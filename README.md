@@ -1,6 +1,4 @@
-Of course. Here is a complete, professional `README.md` file for your Homigo app's GitHub repository.
 
-You can copy the entire text below and paste it into a new file named `README.md` in the root of your project folder.
 
 -----
 
