@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../features/demo/demo_home_page.dart';
 import '../../../../demo/rating_demo_page.dart';
 import '../../../../features/demo/theme_showcase_page.dart';
 import '../../../../features/demo/widget_showcase_page.dart';
@@ -20,12 +19,6 @@ class MorePage extends StatelessWidget {
       body: ListView(
         children: [
           const _SectionHeader('Demos'),
-          _NavTile(
-            title: 'Demo Home',
-            subtitle: 'Dynamic services, quick actions',
-            icon: Icons.home_outlined,
-            builder: (_) => const DemoHomePage(),
-          ),
           _NavTile(
             title: 'Rating Demo',
             subtitle: 'Rate & review flow with bottom sheet',
