@@ -81,7 +81,7 @@ class _ScheduleStepState extends State<ScheduleStep> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,46 +132,47 @@ class _ScheduleStepState extends State<ScheduleStep> {
             
             const SizedBox(height: 16),
             
-            Expanded(
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 2.5,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                itemCount: _availableTimeSlots.length,
-                itemBuilder: (context, index) {
-                  final timeSlot = _availableTimeSlots[index];
-                  final isSelected = timeSlot == _selectedTimeSlot;
-                  
-                  return GestureDetector(
-                    onTap: () => _onTimeSlotSelected(timeSlot),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primary : AppColors.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isSelected ? AppColors.primary : AppColors.border,
-                          width: isSelected ? 2 : 1,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          timeSlot,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: isSelected 
-                                ? AppColors.textOnPrimary 
-                                : AppColors.textPrimary,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
+            // Grid for time slots with proper sizing
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                childAspectRatio: 2.5,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+              ),
+              itemCount: _availableTimeSlots.length,
+              itemBuilder: (context, index) {
+                final timeSlot = _availableTimeSlots[index];
+                final isSelected = timeSlot == _selectedTimeSlot;
+                
+                return GestureDetector(
+                  onTap: () => _onTimeSlotSelected(timeSlot),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isSelected ? AppColors.primary : AppColors.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isSelected ? AppColors.primary : AppColors.border,
+                        width: isSelected ? 2 : 1,
                       ),
                     ),
-                  );
-                },
-              ),
+                    child: Center(
+                      child: Text(
+                        timeSlot,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: isSelected 
+                              ? AppColors.textOnPrimary 
+                              : AppColors.textPrimary,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ],
           
@@ -182,6 +183,8 @@ class _ScheduleStepState extends State<ScheduleStep> {
             title: 'Continue',
             onPressed: _canProceed ? widget.onNext : null,
           ),
+          
+          const SizedBox(height: 24), // Extra padding for bottom
         ],
       ),
     );

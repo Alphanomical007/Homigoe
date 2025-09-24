@@ -963,6 +963,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildEditFAB() {
     return FloatingActionButton(
+      heroTag: 'profile-edit-fab',
       onPressed: () {
         // Navigate to edit profile
       },

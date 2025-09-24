@@ -52,15 +52,15 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 20),
+                SizedBox(height: MediaQuery.of(context).size.height * 0.05),
                 
                 // Header
                 _buildHeader(),
                 
                 const SizedBox(height: 40),
-                
-                // Email Field
-                CustomTextField(
+                        
+                        // Email Field
+                        CustomTextField(
                   controller: _emailController,
                   hintText: 'Enter your email',
                   labelText: 'Email Address',
@@ -121,12 +121,12 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 // Google Sign Up Button
                 _buildGoogleSignUpButton(),
                 
-                const SizedBox(height: 32),
+                const SizedBox(height: 48),
                 
                 // Sign In Link
                 _buildSignInLink(),
                 
-                const SizedBox(height: 24),
+                const SizedBox(height: 32),
               ],
             ),
           ),

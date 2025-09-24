@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'shared/theme/theme.dart';
-import 'features/demo/demo_home_page.dart';
+import 'features/shell/presentation/pages/app_shell.dart';
 import 'core/services/app_initialization_service.dart';
 
 void main() async {
@@ -55,7 +55,7 @@ class _MyAppState extends ConsumerState<MyApp> {
     return MaterialApp(
       title: 'Homigo Customer',
       theme: HomigoTheme.lightTheme,
-      home: const DemoHomePage(),
+      home: const AppShell(),
       debugShowCheckedModeBanner: false,
     );
   }

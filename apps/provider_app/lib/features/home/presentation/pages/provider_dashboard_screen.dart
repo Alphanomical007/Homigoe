@@ -10,7 +10,10 @@ import '../widgets/online_toggle_widget.dart';
 import '../widgets/earnings_summary_card.dart';
 import '../widgets/upcoming_jobs_card.dart';
 import '../widgets/profile_section_widget.dart';
-import '../../../jobs/presentation/pages/my_jobs_screen.dart';
+import '../../../shell/presentation/controllers/provider_shell_controller.dart';
+import '../../../schedule/presentation/pages/schedule_page.dart';
+import '../../../analytics/presentation/pages/analytics_page.dart';
+import '../../../settings/presentation/pages/settings_page.dart';
 
 /// Provider main dashboard screen
 class ProviderDashboardScreen extends StatefulWidget {
@@ -208,7 +211,11 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _navigateToMyJobs,
+        heroTag: 'dashboard-fab',
+        onPressed: () {
+          // Switch shell to Jobs tab (index 1)
+          ProviderShellController.tabIndex.value = 1;
+        },
         icon: const Icon(Icons.work_outline, size: 20),
         label: const Text('Jobs', style: TextStyle(fontSize: 12)),
         backgroundColor: AppColors.primary,
@@ -295,11 +302,7 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                 title: 'Schedule',
                 subtitle: 'Manage availability',
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Schedule management coming soon!'),
-                    ),
-                  );
+                  Navigator.of(context).pushNamed(SchedulePage.routeName);
                 },
               ),
             ),
@@ -312,11 +315,7 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                 title: 'Analytics',
                 subtitle: 'View performance',
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Analytics coming soon!'),
-                    ),
-                  );
+                  Navigator.of(context).pushNamed(AnalyticsPage.routeName);
                 },
               ),
             ),
@@ -350,11 +349,7 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                 title: 'Settings',
                 subtitle: 'App preferences',
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Settings coming soon!'),
-                    ),
-                  );
+                  Navigator.of(context).pushNamed(SettingsPage.routeName);
                 },
               ),
             ),
@@ -425,11 +420,4 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
   }
 
   /// Navigate to My Jobs screen
-  void _navigateToMyJobs() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const MyJobsScreen(),
-      ),
-    );
-  }
 }

@@ -108,10 +108,11 @@ class _AddressStepState extends State<AddressStep> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           // Header
           Text(
@@ -137,8 +138,11 @@ class _AddressStepState extends State<AddressStep> {
           
           const SizedBox(height: 24),
           
-          // Content based on search state
-          Expanded(
+          // Content based on search state with constrained height
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.6,
+            ),
             child: _isSearching ? _buildSearchResults() : _buildSavedAddresses(),
           ),
           
@@ -176,6 +180,8 @@ class _AddressStepState extends State<AddressStep> {
               ),
             ],
           ),
+          
+          const SizedBox(height: 24), // Extra padding for bottom
         ],
       ),
     );
@@ -240,8 +246,9 @@ class _AddressStepState extends State<AddressStep> {
         
         const SizedBox(height: 16),
         
-        Expanded(
+        Flexible(
           child: ListView.builder(
+            shrinkWrap: true,
             itemCount: _filteredResults.length,
             itemBuilder: (context, index) {
               final address = _filteredResults[index];
@@ -332,95 +339,105 @@ class _AddressStepState extends State<AddressStep> {
         
         const SizedBox(height: 16),
         
-        Expanded(
-          child: ListView.builder(
-            itemCount: _savedAddresses.length,
-            itemBuilder: (context, index) {
-              final addressData = _savedAddresses[index];
-              final isSelected = _selectedAddress == addressData['address'];
-              
-              return Card(
-                elevation: 0,
-                color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                    color: isSelected ? AppColors.primary : AppColors.border,
-                    width: isSelected ? 2 : 1,
-                  ),
-                ),
-                child: ListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      addressData['icon'],
-                      color: isSelected ? AppColors.textOnPrimary : AppColors.primary,
-                      size: 20,
-                    ),
-                  ),
-                  title: Text(
-                    addressData['title'],
-                    style: AppTextStyles.labelLarge.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? AppColors.primary : AppColors.textPrimary,
-                    ),
-                  ),
-                  subtitle: Text(
-                    addressData['address'],
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  trailing: isSelected
-                      ? Icon(
-                          Icons.check_circle,
-                          color: AppColors.primary,
-                        )
-                      : null,
-                  onTap: () => _onAddressSelected(addressData['address']),
-                ),
-              );
-            },
-          ),
-        ),
-        
-        const SizedBox(height: 16),
-        
-        // Add new address button
-        InkWell(
-          onTap: () {
-            // TODO: Navigate to add new address page
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Add new address feature coming soon!'),
-              ),
-            );
-          },
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border, style: BorderStyle.solid),
-            ),
-            child: Row(
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
               children: [
-                Icon(
-                  Icons.add_circle_outline,
-                  color: AppColors.primary,
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _savedAddresses.length,
+                  itemBuilder: (context, index) {
+                    final addressData = _savedAddresses[index];
+                    final isSelected = _selectedAddress == addressData['address'];
+                    
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Card(
+                        elevation: 0,
+                        color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: isSelected ? AppColors.primary : AppColors.border,
+                            width: isSelected ? 2 : 1,
+                          ),
+                        ),
+                        child: ListTile(
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: isSelected ? AppColors.primary : AppColors.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              addressData['icon'],
+                              color: isSelected ? AppColors.textOnPrimary : AppColors.primary,
+                              size: 20,
+                            ),
+                          ),
+                          title: Text(
+                            addressData['title'],
+                            style: AppTextStyles.labelLarge.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                            ),
+                          ),
+                          subtitle: Text(
+                            addressData['address'],
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(
+                                  Icons.check_circle,
+                                  color: AppColors.primary,
+                                )
+                              : null,
+                          onTap: () => _onAddressSelected(addressData['address']),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  'Add New Address',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
+                
+                const SizedBox(height: 16),
+                
+                // Add new address button
+                InkWell(
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Add new address feature coming soon!'),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border, style: BorderStyle.solid),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.add_circle_outline,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Add New Address',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

@@ -38,25 +38,28 @@ PrimaryButton(
 )
 
 // Custom dimensions
+### 1. PrimaryButton
 PrimaryButton(
-  title: 'Small Button',
-  width: 150,
-  height: 40,
+  title: 'Continue',
+  leadingIcon: Icon(Icons.check, size: 18),
+  trailingIcon: Icon(Icons.arrow_forward, size: 18),
+  isLoading: false,
   onPressed: () {},
 )
-
-// Disabled state
 PrimaryButton(
-  title: 'Disabled',
-  onPressed: null, // null = disabled
+  title: 'Processing...',
+  isLoading: true,
+  onPressed: null,
 )
-```
-
-#### Parameters:
-- `title` (String, required): Button text
-- `onPressed` (VoidCallback?, required): Tap handler
-- `isLoading` (bool, default: false): Show loading spinner
-- `width` (double?): Custom width (default: full width)
+PrimaryButton(
+  title: 'Pay Now',
+  width: 220,
+)
+PrimaryButton(
+  title: 'Book Service',
+  height: 56,
+)
+├── primary_button.dart       # PrimaryButton & SecondaryButton (legacy import path)
 - `height` (double?): Custom height (default: 50.0)
 
 ### 2. SecondaryButton

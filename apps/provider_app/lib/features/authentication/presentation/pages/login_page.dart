@@ -29,26 +29,28 @@ class _LoginPageState extends State<LoginPage> {
         title: const Text('Provider Login'),
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Form(
             key: _formKey,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Welcome Provider!',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 32),
-                
-                // Email Field
-                TextFormField(
+                SizedBox(height: MediaQuery.of(context).size.height * 0.02),
+                    
+                    const Text(
+                      'Welcome Provider!',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    
+                    SizedBox(height: MediaQuery.of(context).size.height * 0.03),
+                    
+                    // Email Field
+                    TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
@@ -126,6 +128,8 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ],
                 ),
+                
+                SizedBox(height: MediaQuery.of(context).size.height * 0.02),
               ],
             ),
           ),

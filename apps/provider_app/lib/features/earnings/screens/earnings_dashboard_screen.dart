@@ -160,6 +160,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'earnings-withdraw-fab',
         onPressed: () => _showWithdrawBottomSheet(context),
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.textOnAccent,

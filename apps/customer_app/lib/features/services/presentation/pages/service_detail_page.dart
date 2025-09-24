@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
+import '../../../booking/presentation/pages/booking_flow_page.dart';
 
 /// Service detail page that shows information about a specific service
 class ServiceDetailPage extends StatelessWidget {
@@ -235,11 +236,15 @@ class ServiceDetailPage extends StatelessWidget {
       width: double.infinity,
       child: ElevatedButton(
         onPressed: () {
-          // TODO: Navigate to booking page
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Booking for $serviceName coming soon!'),
-              duration: const Duration(seconds: 2),
+          // Navigate to multi-step booking flow (Schedule -> Address -> Confirmation)
+          final startingPrice = double.tryParse(_getStartingPrice()) ?? 0;
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => BookingFlowPage(
+                serviceName: serviceName,
+                serviceDescription: serviceDescription,
+                servicePrice: startingPrice,
+              ),
             ),
           );
         },

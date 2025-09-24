@@ -54,7 +54,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 40),
+                SizedBox(height: MediaQuery.of(context).size.height * 0.1),
                 
                 // App Logo and Title
                 _buildHeader(),
@@ -63,11 +63,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 
                 // Welcome Text
                 _buildWelcomeText(),
-                
-                const SizedBox(height: 32),
-                
-                // Email Field
-                CustomTextField(
+                    
+                    const SizedBox(height: 32),
+                        
+                        // Email Field
+                        CustomTextField(
                   controller: _emailController,
                   hintText: 'Enter your email',
                   labelText: 'Email Address',
@@ -115,12 +115,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 // Google Sign In Button
                 _buildGoogleSignInButton(),
                 
-                const SizedBox(height: 32),
+                const SizedBox(height: 48),
                 
                 // Sign Up Link
                 _buildSignUpLink(),
                 
-                const SizedBox(height: 24),
+                const SizedBox(height: 32),
               ],
             ),
           ),

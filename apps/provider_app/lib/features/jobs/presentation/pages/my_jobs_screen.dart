@@ -5,6 +5,7 @@ import '../../data/services/job_service.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import 'active_job_details_screen.dart';
+import '../../../services/presentation/pages/services_management_page.dart';
 
 /// My Jobs screen with tabs for Upcoming and Completed jobs
 class MyJobsScreen extends StatefulWidget {
@@ -393,13 +394,13 @@ class _MyJobsScreenState extends State<MyJobsScreen>
   /// Handle update services action
   void _handleUpdateServices() {
     // TODO: Navigate to services management
-    Navigator.of(context).pushNamed('/services');
+  Navigator.of(context).pushNamed(ServicesManagementPage.routeName);
   }
 
   /// Handle view services action
   void _handleViewServices() {
     // TODO: Navigate to services
-    Navigator.of(context).pushNamed('/services');
+  Navigator.of(context).pushNamed(ServicesManagementPage.routeName);
   }
 }
 

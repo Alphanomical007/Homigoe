@@ -49,67 +49,85 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Text(
-            'Booking Summary',
-            style: AppTextStyles.h3.copyWith(
-              fontWeight: FontWeight.bold,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Booking Summary',
+                style: AppTextStyles.h3.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              
+              const SizedBox(height: 8),
+              
+              Text(
+                'Please review your booking details',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        
+        const SizedBox(height: 24),
+        
+        // Scrollable content
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Service details card
+                _buildServiceDetailsCard(),
+                
+                const SizedBox(height: 20),
+                
+                // Schedule details card
+                _buildScheduleDetailsCard(),
+                
+                const SizedBox(height: 20),
+                
+                // Address details card
+                _buildAddressDetailsCard(),
+                
+                const SizedBox(height: 20),
+                
+                // Instructions field
+                _buildInstructionsField(),
+                
+                const SizedBox(height: 20),
+                
+                // Price breakdown card
+                _buildPriceBreakdownCard(),
+                
+                const SizedBox(height: 24), // Extra padding for bottom
+              ],
             ),
           ),
-          
-          const SizedBox(height: 8),
-          
-          Text(
-            'Please review your booking details',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-          
-          const SizedBox(height: 24),
-          
-          // Booking details
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Service details card
-                  _buildServiceDetailsCard(),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // Schedule details card
-                  _buildScheduleDetailsCard(),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // Address details card
-                  _buildAddressDetailsCard(),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // Instructions field
-                  _buildInstructionsField(),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // Price breakdown card
-                  _buildPriceBreakdownCard(),
-                ],
+        ),
+        
+        // Fixed bottom navigation
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            border: Border(
+              top: BorderSide(
+                color: AppColors.border,
+                width: 1,
               ),
             ),
           ),
-          
-          const SizedBox(height: 24),
-          
-          // Navigation buttons
-          Row(
+          child: Row(
             children: [
               Expanded(
                 child: OutlinedButton(
@@ -140,8 +158,8 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

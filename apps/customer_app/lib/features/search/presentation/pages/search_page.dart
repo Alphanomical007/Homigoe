@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../services/presentation/pages/service_detail_page.dart';
 
 /// Search page for finding services and providers
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key});
+  final String? initialQuery;
+
+  const SearchPage({super.key, this.initialQuery});
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -11,11 +14,110 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   final _searchController = TextEditingController();
   bool _isLoading = false;
+  String? _activeCategory;
+
+  // Full list of services to search (mirrors Home, plus a few extras)
+  final List<_Service> _allServices = const [
+    _Service(
+      title: 'AC Service & Repair',
+      provider: 'CoolCare',
+      rating: 4.7,
+      priceLabel: '₹89+',
+      icon: Icons.ac_unit,
+      description: 'Professional AC installation, maintenance, and repair services',
+      category: 'AC',
+      gradient: LinearGradient(
+        colors: [Color(0xFF4FC3F7), Color(0xFF29B6F6)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    _Service(
+      title: 'Express Home Cleaning',
+      provider: 'CleanCo Services',
+      rating: 4.8,
+      priceLabel: '₹59+',
+      icon: Icons.cleaning_services,
+      description: 'Quick and thorough cleaning services for your home',
+      category: 'Cleaning',
+      gradient: LinearGradient(
+        colors: [Color(0xFF66BB6A), Color(0xFF4CAF50)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    _Service(
+      title: 'Plumbing Services',
+      provider: 'Fix-It Pros',
+      rating: 4.9,
+      priceLabel: '₹79+',
+      icon: Icons.plumbing,
+      description: 'Expert plumbing repairs and installations',
+      category: 'Plumbing',
+      gradient: LinearGradient(
+        colors: [Color(0xFFFF7043), Color(0xFFFF5722)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    _Service(
+      title: 'Electrical Services',
+      provider: 'ElectroTech',
+      rating: 4.7,
+      priceLabel: '₹69+',
+      icon: Icons.electrical_services,
+      description: 'Electrical repairs, wiring, and installations',
+      category: 'Electrical',
+      gradient: LinearGradient(
+        colors: [Color(0xFFFFB74D), Color(0xFFFF9800)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    _Service(
+      title: 'Painting Services',
+      provider: 'ColorCraft',
+      rating: 4.6,
+      priceLabel: '₹49+',
+      icon: Icons.format_paint,
+      description: 'Interior and exterior painting by professionals',
+      category: 'Painting',
+      gradient: LinearGradient(
+        colors: [Color(0xFFBA68C8), Color(0xFF9C27B0)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    _Service(
+      title: 'Carpentry Work',
+      provider: 'WoodWorks',
+      rating: 4.5,
+      priceLabel: '₹59+',
+      icon: Icons.handyman,
+      description: 'Custom woodwork and furniture repairs',
+      category: 'Carpentry',
+      gradient: LinearGradient(
+        colors: [Color(0xFF8D6E63), Color(0xFF5D4037)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+  ];
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
+      _searchController.text = widget.initialQuery!;
+      // Trigger initial search
+      Future.microtask(() => _performSearch(widget.initialQuery!));
+    }
   }
 
   @override
@@ -41,6 +143,7 @@ class _SearchPageState extends State<SearchPage> {
                           onPressed: () {
                             setState(() {
                               _searchController.clear();
+                              _activeCategory = null;
                             });
                           },
                         )
@@ -60,7 +163,7 @@ class _SearchPageState extends State<SearchPage> {
             
             // Search Results
             Expanded(
-              child: _searchController.text.isEmpty
+              child: _searchController.text.isEmpty && _activeCategory == null
                   ? _buildCategories()
                   : _buildSearchResults(),
             ),
@@ -71,65 +174,30 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildCategories() {
-    return const SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: 16.0),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'Popular Categories',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
           ),
-          SizedBox(height: 16),
-          
-          // Category Grid
+          const SizedBox(height: 16),
           Wrap(
             spacing: 12,
             runSpacing: 12,
             children: [
-              _CategoryChip(
-                icon: Icons.cleaning_services,
-                label: 'Cleaning',
-                color: Colors.blue,
-              ),
-              _CategoryChip(
-                icon: Icons.plumbing,
-                label: 'Plumbing',
-                color: Colors.orange,
-              ),
-              _CategoryChip(
-                icon: Icons.electrical_services,
-                label: 'Electrical',
-                color: Colors.yellow,
-              ),
-              _CategoryChip(
-                icon: Icons.carpenter,
-                label: 'Carpentry',
-                color: Colors.brown,
-              ),
-              _CategoryChip(
-                icon: Icons.local_laundry_service,
-                label: 'Laundry',
-                color: Colors.cyan,
-              ),
-              _CategoryChip(
-                icon: Icons.grass,
-                label: 'Gardening',
-                color: Colors.green,
-              ),
-              _CategoryChip(
-                icon: Icons.format_paint,
-                label: 'Painting',
-                color: Colors.purple,
-              ),
-              _CategoryChip(
-                icon: Icons.build,
-                label: 'Repairs',
-                color: Colors.red,
-              ),
+              _CategoryChip(icon: Icons.cleaning_services, label: 'Cleaning', color: Colors.blue, onTap: _onCategorySelected),
+              _CategoryChip(icon: Icons.plumbing, label: 'Plumbing', color: Colors.orange, onTap: _onCategorySelected),
+              _CategoryChip(icon: Icons.electrical_services, label: 'Electrical', color: Colors.yellow, onTap: _onCategorySelected),
+              _CategoryChip(icon: Icons.carpenter, label: 'Carpentry', color: Colors.brown, onTap: _onCategorySelected),
+              _CategoryChip(icon: Icons.ac_unit, label: 'AC', color: Colors.lightBlue, onTap: _onCategorySelected),
+              _CategoryChip(icon: Icons.format_paint, label: 'Painting', color: Colors.purple, onTap: _onCategorySelected),
+              _CategoryChip(icon: Icons.build, label: 'Repairs', color: Colors.red, onTap: _onCategorySelected),
             ],
           ),
         ],
@@ -144,32 +212,50 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
-    // TODO: Replace with actual search results
-    return const SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: 16.0),
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = _allServices.where((s) {
+      final matchesQuery = query.isEmpty
+          ? true
+          : s.title.toLowerCase().contains(query) ||
+              s.provider.toLowerCase().contains(query) ||
+              s.description.toLowerCase().contains(query) ||
+              s.category.toLowerCase().contains(query);
+      final matchesCategory = _activeCategory == null
+          ? true
+          : s.category.toLowerCase() == _activeCategory!.toLowerCase();
+      return matchesQuery && matchesCategory;
+    }).toList();
+
+    if (filtered.isEmpty) {
+      return const Center(
+        child: Text('No services found. Try a different keyword.'),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Column(
         children: [
-          _ServiceCard(
-            title: 'Professional House Cleaning',
-            provider: 'CleanCo Services',
-            rating: 4.8,
-            price: '\$50/hour',
-            image: Icons.cleaning_services,
-          ),
-          _ServiceCard(
-            title: 'Emergency Plumbing',
-            provider: 'Fix-It Pros',
-            rating: 4.9,
-            price: '\$80/hour',
-            image: Icons.plumbing,
-          ),
-          _ServiceCard(
-            title: 'Electrical Installation',
-            provider: 'ElectroTech',
-            rating: 4.7,
-            price: '\$60/hour',
-            image: Icons.electrical_services,
-          ),
+          for (final s in filtered)
+            _ServiceCard(
+              title: s.title,
+              provider: s.provider,
+              rating: s.rating,
+              price: s.priceLabel,
+              image: s.icon,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ServiceDetailPage(
+                      serviceName: s.title,
+                      serviceDescription: s.description,
+                      serviceIcon: s.icon,
+                      serviceGradient: s.gradient,
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
@@ -189,25 +275,31 @@ class _SearchPageState extends State<SearchPage> {
       }
     });
   }
+
+  void _onCategorySelected(String label) {
+    setState(() {
+      _activeCategory = label;
+    });
+  }
 }
 
 class _CategoryChip extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color color;
+  final void Function(String label)? onTap;
 
   const _CategoryChip({
     required this.icon,
     required this.label,
     required this.color,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () {
-        // Handle category selection
-      },
+      onTap: () => onTap?.call(label),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -241,6 +333,7 @@ class _ServiceCard extends StatelessWidget {
   final double rating;
   final String price;
   final IconData image;
+  final VoidCallback? onTap;
 
   const _ServiceCard({
     required this.title,
@@ -248,6 +341,7 @@ class _ServiceCard extends StatelessWidget {
     required this.rating,
     required this.price,
     required this.image,
+    this.onTap,
   });
 
   @override
@@ -255,9 +349,7 @@ class _ServiceCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: InkWell(
-        onTap: () {
-          // Navigate to service details
-        },
+        onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -325,4 +417,26 @@ class _ServiceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Service {
+  final String title;
+  final String provider;
+  final double rating;
+  final String priceLabel;
+  final IconData icon;
+  final String description;
+  final String category;
+  final Gradient gradient;
+
+  const _Service({
+    required this.title,
+    required this.provider,
+    required this.rating,
+    required this.priceLabel,
+    required this.icon,
+    required this.description,
+    required this.category,
+    required this.gradient,
+  });
 }

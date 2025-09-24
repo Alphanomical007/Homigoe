@@ -11,6 +11,9 @@ import {
   Toolbar,
   Box,
   Divider,
+  Typography,
+  Chip,
+  Badge,
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -19,18 +22,58 @@ import {
   Business as ProvidersIcon,
   Map as MapIcon,
   Build as ServicesIcon,
+  Analytics as AnalyticsIcon,
+  Notifications as NotificationsIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 
 const drawerWidth = 280;
 
 const navigationItems = [
-  { text: 'Dashboard', icon: DashboardIcon, path: '/' },
-  { text: 'Map View', icon: MapIcon, path: '/map' },
-  { text: 'Bookings', icon: BookingsIcon, path: '/bookings' },
-  { text: 'Users', icon: UsersIcon, path: '/users' },
-  { text: 'Providers', icon: ProvidersIcon, path: '/providers' },
-  { text: 'Services', icon: ServicesIcon, path: '/services' },
+  { 
+    text: 'Dashboard', 
+    icon: DashboardIcon, 
+    path: '/',
+    color: '#667eea',
+    description: 'Overview & Analytics'
+  },
+  { 
+    text: 'Map View', 
+    icon: MapIcon, 
+    path: '/map',
+    color: '#4caf50',
+    description: 'Real-time tracking'
+  },
+  { 
+    text: 'Bookings', 
+    icon: BookingsIcon, 
+    path: '/bookings',
+    color: '#2196f3',
+    description: 'Manage appointments',
+    badge: 5 // Active bookings count
+  },
+  { 
+    text: 'Users', 
+    icon: UsersIcon, 
+    path: '/users',
+    color: '#9c27b0',
+    description: 'Customer management'
+  },
+  { 
+    text: 'Providers', 
+    icon: ProvidersIcon, 
+    path: '/providers',
+    color: '#ff9800',
+    description: 'Service providers',
+    badge: 3 // Pending approvals
+  },
+  { 
+    text: 'Services', 
+    icon: ServicesIcon, 
+    path: '/services',
+    color: '#f44336',
+    description: 'Service catalog'
+  },
 ];
 
 const PersistentSidebar: React.FC = () => {
@@ -51,50 +94,201 @@ const PersistentSidebar: React.FC = () => {
         [`& .MuiDrawer-paper`]: {
           width: drawerWidth,
           boxSizing: 'border-box',
+          background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+          borderRight: '1px solid rgba(0,0,0,0.08)',
         },
       }}
     >
-      <Box sx={{ height: '100%', backgroundColor: '#f8fafc' }}>
+      <Box sx={{ height: '100%', position: 'relative' }}>
         <Toolbar />
-        <Divider />
-        <List sx={{ px: 2, pt: 2 }}>
-          {navigationItems.map((item) => {
+        
+        {/* Sidebar Header */}
+        <Box sx={{ px: 3, py: 2 }}>
+          <Typography
+            variant="h6"
+            sx={{
+              fontWeight: 'bold',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              backgroundClip: 'text',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              mb: 1,
+            }}
+          >
+            Navigation
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Manage your platform
+          </Typography>
+        </Box>
+
+        <Divider sx={{ mx: 2, mb: 1 }} />
+
+        {/* Navigation Items */}
+        <List sx={{ px: 2, pt: 1 }}>
+          {navigationItems.map((item, index) => {
             const Icon = item.icon;
             const isActive = pathname === item.path;
             
             return (
-              <ListItem key={item.text} disablePadding sx={{ mb: 1 }}>
+              <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
                 <ListItemButton
                   onClick={() => handleNavigation(item.path)}
                   sx={{
-                    borderRadius: 2,
-                    backgroundColor: isActive ? 'primary.main' : 'transparent',
-                    color: isActive ? 'white' : 'text.primary',
+                    borderRadius: 3,
+                    minHeight: 56,
+                    backgroundColor: isActive ? `${item.color}15` : 'transparent',
+                    border: isActive ? `1px solid ${item.color}30` : '1px solid transparent',
+                    color: isActive ? item.color : 'text.primary',
+                    position: 'relative',
+                    overflow: 'hidden',
                     '&:hover': {
-                      backgroundColor: isActive ? 'primary.dark' : 'action.hover',
+                      backgroundColor: isActive ? `${item.color}20` : 'action.hover',
+                      transform: 'translateX(4px)',
+                      '& .nav-icon': {
+                        transform: 'scale(1.1) rotate(5deg)',
+                      },
                     },
-                    transition: 'all 0.2s ease-in-out',
+                    '&:before': isActive ? {
+                      content: '""',
+                      position: 'absolute',
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 4,
+                      backgroundColor: item.color,
+                      borderRadius: '0 4px 4px 0',
+                    } : {},
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    animation: `slideIn 0.3s ease-out ${index * 0.1}s both`,
+                    '@keyframes slideIn': {
+                      '0%': {
+                        opacity: 0,
+                        transform: 'translateX(-20px)',
+                      },
+                      '100%': {
+                        opacity: 1,
+                        transform: 'translateX(0)',
+                      },
+                    },
                   }}
                 >
                   <ListItemIcon
+                    className="nav-icon"
                     sx={{
-                      color: isActive ? 'white' : 'primary.main',
-                      minWidth: 40,
+                      color: isActive ? item.color : 'text.secondary',
+                      minWidth: 44,
+                      transition: 'all 0.3s ease-in-out',
+                      '& svg': {
+                        fontSize: '1.4rem',
+                      },
                     }}
                   >
-                    <Icon />
+                    <Badge
+                      badgeContent={item.badge}
+                      color="error"
+                      variant="dot"
+                      sx={{
+                        '& .MuiBadge-badge': {
+                          right: -2,
+                          top: -2,
+                          border: `2px solid white`,
+                          padding: '0 4px',
+                        },
+                      }}
+                    >
+                      <Icon />
+                    </Badge>
                   </ListItemIcon>
                   <ListItemText 
-                    primary={item.text}
-                    primaryTypographyProps={{
-                      fontWeight: isActive ? 'bold' : 'medium',
-                    }}
+                    primary={
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          fontWeight: isActive ? 'bold' : 'medium',
+                          fontSize: '0.95rem',
+                        }}
+                      >
+                        {item.text}
+                      </Typography>
+                    }
+                    secondary={
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: isActive ? `${item.color}80` : 'text.secondary',
+                          fontSize: '0.75rem',
+                          mt: 0.5,
+                        }}
+                      >
+                        {item.description}
+                      </Typography>
+                    }
                   />
+                  {item.badge && (
+                    <Chip
+                      label={item.badge}
+                      size="small"
+                      sx={{
+                        height: 20,
+                        fontSize: '0.7rem',
+                        backgroundColor: isActive ? item.color : 'error.main',
+                        color: 'white',
+                        fontWeight: 'bold',
+                      }}
+                    />
+                  )}
                 </ListItemButton>
               </ListItem>
             );
           })}
         </List>
+
+        {/* Footer Section */}
+        <Box
+          sx={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            p: 2,
+            background: 'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.02) 100%)',
+          }}
+        >
+          <Box
+            sx={{
+              p: 2,
+              borderRadius: 2,
+              backgroundColor: 'rgba(102, 126, 234, 0.1)',
+              border: '1px solid rgba(102, 126, 234, 0.2)',
+              textAlign: 'center',
+            }}
+          >
+            <Typography variant="body2" color="primary" fontWeight="bold">
+              System Status
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mt: 1 }}>
+              <Box
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  backgroundColor: '#4caf50',
+                  mr: 1,
+                  animation: 'pulse 2s infinite',
+                  '@keyframes pulse': {
+                    '0%': { opacity: 1 },
+                    '50%': { opacity: 0.5 },
+                    '100%': { opacity: 1 },
+                  },
+                }}
+              />
+              <Typography variant="caption" color="text.secondary">
+                All systems operational
+              </Typography>
+            </Box>
+          </Box>
+        </Box>
       </Box>
     </Drawer>
   );
