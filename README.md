@@ -326,8 +326,3 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 ### 🚀 **Ready to build the future of local services?**
 
-[🔧 Start Contributing](https://github.com/Alphanomical007/Homigo/issues) • [📖 Read the Docs](#) • [💬 Join the Discussion](https://github.com/Alphanomical007/Homigo/discussions)
-
-**Built with passion in 2025 🌟**
-
-</div>
