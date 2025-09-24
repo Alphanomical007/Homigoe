@@ -21,6 +21,10 @@ class RouteConstants {
   static const String bookingDetails = '/booking-details';
   static const String bookingRequests = '/booking-requests';
   
+  // Job Routes
+  static const String myJobs = '/my-jobs';
+  static const String activeJobDetails = '/active-job-details';
+  
   // Schedule Routes
   static const String schedule = '/schedule';
   static const String availability = '/availability';

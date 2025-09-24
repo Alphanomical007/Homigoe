@@ -1,0 +1,554 @@
+import 'package:flutter/material.dart';
+import '../../../home/domain/models/provider_job.dart';
+import '../../../../shared/widgets/primary_button.dart';
+import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/theme/app_text_styles.dart';
+import '../widgets/job_completion_dialog.dart';
+import '../../data/services/job_firestore_service.dart';
+
+/// Active job details screen with mark as complete functionality
+class ActiveJobDetailsScreen extends StatefulWidget {
+  final ProviderJob job;
+
+  const ActiveJobDetailsScreen({
+    super.key,
+    required this.job,
+  });
+
+  @override
+  State<ActiveJobDetailsScreen> createState() => _ActiveJobDetailsScreenState();
+}
+
+class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
+  bool _isUpdatingStatus = false;
+  final JobFirestoreService _jobService = JobFirestoreService();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        title: Text(
+          'Job Details',
+          style: AppTextStyles.h5.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        centerTitle: false,
+        actions: [
+          IconButton(
+            onPressed: _handleCallCustomer,
+            icon: const Icon(Icons.phone_outlined),
+            tooltip: 'Call Customer',
+          ),
+          IconButton(
+            onPressed: _handleChatWithCustomer,
+            icon: const Icon(Icons.chat_bubble_outline),
+            tooltip: 'Chat with Customer',
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildJobHeader(),
+                    const SizedBox(height: 24),
+                    _buildCustomerInfo(),
+                    const SizedBox(height: 24),
+                    _buildJobDetails(),
+                    const SizedBox(height: 24),
+                    _buildLocationInfo(),
+                    if (widget.job.instructions != null) ...[
+                      const SizedBox(height: 24),
+                      _buildInstructions(),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            // Mark as Complete Button - Fixed at bottom
+            if (widget.job.status == JobStatus.inProgress ||
+                widget.job.status == JobStatus.confirmed)
+              _buildMarkCompleteButton(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Build job header with status and price
+  Widget _buildJobHeader() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.border.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  widget.job.serviceIconData,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.job.serviceName,
+                      style: AppTextStyles.h6.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.job.serviceDescription,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: widget.job.statusColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  widget.job.statusText,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: widget.job.statusColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                widget.job.formattedPrice,
+                style: AppTextStyles.h6.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Build customer information section
+  Widget _buildCustomerInfo() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.border.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Customer Information',
+            style: AppTextStyles.h6.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                backgroundImage: widget.job.customerPhoto != null
+                    ? NetworkImage(widget.job.customerPhoto!)
+                    : null,
+                child: widget.job.customerPhoto == null
+                    ? Icon(
+                        Icons.person,
+                        color: AppColors.primary,
+                        size: 28,
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.job.customerName,
+                      style: AppTextStyles.labelLarge.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.phone_outlined,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          widget.job.customerPhone,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Build job timing details
+  Widget _buildJobDetails() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.border.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Job Schedule',
+            style: AppTextStyles.h6.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Icon(
+                Icons.calendar_today_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Date',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.job.formattedDate,
+                      style: AppTextStyles.bodyLarge.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Icon(
+                Icons.access_time_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Time Slot',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.job.timeSlot,
+                      style: AppTextStyles.bodyLarge.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Build location information section
+  Widget _buildLocationInfo() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.border.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Service Location',
+            style: AppTextStyles.h6.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.location_on_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  widget.job.address,
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: SecondaryButton(
+              title: 'Open in Maps',
+              onPressed: _handleOpenInMaps,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Build instructions section if available
+  Widget _buildInstructions() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.border.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Special Instructions',
+            style: AppTextStyles.h6.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Text(
+              widget.job.instructions!,
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Build the prominent "Mark as Complete" button
+  Widget _buildMarkCompleteButton() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(
+          top: BorderSide(
+            color: AppColors.border.withValues(alpha: 0.3),
+          ),
+        ),
+      ),
+      child: SafeArea(
+        child: PrimaryButton(
+          title: 'Mark Job as Complete',
+          onPressed: _handleMarkAsComplete,
+          isLoading: _isUpdatingStatus,
+        ),
+      ),
+    );
+  }
+
+  /// Handle mark as complete action with confirmation
+  Future<void> _handleMarkAsComplete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => JobCompletionDialog(
+        job: widget.job,
+      ),
+    );
+
+    if (confirmed == true) {
+      await _updateJobStatusToCompleted();
+    }
+  }
+
+  /// Update job status to completed in Firestore
+  Future<void> _updateJobStatusToCompleted() async {
+    setState(() {
+      _isUpdatingStatus = true;
+    });
+
+    try {
+      // Update job status using the Firestore service
+      await _jobService.updateJobStatus(widget.job.id, JobStatus.completed);
+
+      // Show success message
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.white),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text('Job marked as complete successfully! Customer will be notified to rate your service.'),
+                ),
+              ],
+            ),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+
+        // Navigate back to jobs list
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to complete job: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdatingStatus = false;
+        });
+      }
+    }
+  }
+
+  /// Handle call customer action
+  void _handleCallCustomer() {
+    // TODO: Implement phone calling functionality
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Calling ${widget.job.customerName}...'),
+        action: SnackBarAction(
+          label: 'Copy',
+          onPressed: () {
+            // TODO: Copy phone number to clipboard
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Handle chat with customer action
+  void _handleChatWithCustomer() {
+    // TODO: Open chat interface
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Opening chat with ${widget.job.customerName}...')),
+    );
+  }
+
+  /// Handle open in maps action
+  void _handleOpenInMaps() {
+    // TODO: Open Google Maps with job address
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Opening navigation to ${widget.job.address}')),
+    );
+  }
+}

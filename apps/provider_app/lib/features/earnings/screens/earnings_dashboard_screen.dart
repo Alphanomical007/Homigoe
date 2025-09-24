@@ -1,0 +1,317 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/earnings_provider.dart';
+import '../widgets/earnings_overview_card.dart';
+import '../widgets/earnings_chart.dart';
+import '../widgets/performance_metrics_card.dart';
+import '../widgets/top_services_card.dart';
+import '../widgets/quick_actions_card.dart';
+import '../widgets/recent_withdrawals_card.dart';
+import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_text_styles.dart';
+
+/// Provider Earnings Dashboard Screen
+/// 
+/// This screen shows comprehensive earnings information including:
+/// - Total earnings and pending amounts
+/// - Monthly earnings chart
+/// - Performance metrics (ratings, completion rate)
+/// - Top performing services
+/// - Quick withdrawal actions
+/// - Recent withdrawal history
+class EarningsDashboardScreen extends ConsumerStatefulWidget {
+  const EarningsDashboardScreen({super.key});
+
+  @override
+  ConsumerState<EarningsDashboardScreen> createState() => _EarningsDashboardScreenState();
+}
+
+class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScreen> {
+  bool _showChart = true;
+  
+  // In a real app, get this from auth provider
+  final String providerId = 'current_provider_id';
+
+  @override
+  Widget build(BuildContext context) {
+    final earningsAsync = ref.watch(earningsStreamProvider(providerId));
+    final summaryAsync = ref.watch(earningsSummaryProvider(providerId));
+    final performanceAsync = ref.watch(performanceMetricsProvider(providerId));
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(
+          'Earnings Dashboard',
+          style: AppTextStyles.h5.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: Icon(
+              _showChart ? Icons.view_list : Icons.show_chart,
+              color: AppColors.primary,
+            ),
+            onPressed: () {
+              setState(() {
+                _showChart = !_showChart;
+              });
+            },
+            tooltip: _showChart ? 'Show List View' : 'Show Chart View',
+          ),
+          IconButton(
+            icon: const Icon(
+              Icons.refresh,
+              color: AppColors.primary,
+            ),
+            onPressed: () {
+              ref.invalidate(earningsStreamProvider(providerId));
+              ref.invalidate(earningsSummaryProvider(providerId));
+              ref.invalidate(performanceMetricsProvider(providerId));
+            },
+            tooltip: 'Refresh',
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(earningsStreamProvider(providerId));
+          ref.invalidate(earningsSummaryProvider(providerId));
+          ref.invalidate(performanceMetricsProvider(providerId));
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Earnings Overview Card
+              earningsAsync.when(
+                data: (earnings) => EarningsOverviewCard(earnings: earnings),
+                loading: () => const _LoadingCard(),
+                error: (error, stack) => _ErrorCard(
+                  message: 'Failed to load earnings: $error',
+                  onRetry: () => ref.invalidate(earningsStreamProvider(providerId)),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Performance Metrics or Chart
+              if (_showChart) ...[
+                earningsAsync.when(
+                  data: (earnings) => EarningsChart(earnings: earnings),
+                  loading: () => const _LoadingCard(),
+                  error: (error, stack) => _ErrorCard(
+                    message: 'Failed to load chart data: $error',
+                    onRetry: () => ref.invalidate(earningsStreamProvider(providerId)),
+                  ),
+                ),
+              ] else ...[
+                performanceAsync.when(
+                  data: (performance) => PerformanceMetricsCard(metrics: performance),
+                  loading: () => const _LoadingCard(),
+                  error: (error, stack) => _ErrorCard(
+                    message: 'Failed to load performance data: $error',
+                    onRetry: () => ref.invalidate(performanceMetricsProvider(providerId)),
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 16),
+
+              // Quick Actions Card
+              earningsAsync.when(
+                data: (earnings) => QuickActionsCard(
+                  earnings: earnings,
+                  providerId: providerId,
+                ),
+                loading: () => const _LoadingCard(),
+                error: (error, stack) => const SizedBox.shrink(),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Top Services Card
+              earningsAsync.when(
+                data: (earnings) => TopServicesCard(earnings: earnings),
+                loading: () => const _LoadingCard(),
+                error: (error, stack) => const SizedBox.shrink(),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Recent Withdrawals Card
+              summaryAsync.when(
+                data: (summary) => RecentWithdrawalsCard(
+                  withdrawals: summary['recentWithdrawals'] ?? [],
+                ),
+                loading: () => const _LoadingCard(),
+                error: (error, stack) => const SizedBox.shrink(),
+              ),
+
+              const SizedBox(height: 32),
+            ],
+          ),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showWithdrawBottomSheet(context),
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.textOnAccent,
+        icon: const Icon(Icons.account_balance_wallet),
+        label: const Text('Withdraw'),
+      ),
+    );
+  }
+
+  void _showWithdrawBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Handle bar
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: AppColors.greyMedium,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            
+            Text(
+              'Withdraw Earnings',
+              style: AppTextStyles.h4.copyWith(
+                color: AppColors.textPrimary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            
+            const SizedBox(height: 16),
+            
+            Text(
+              'Withdrawal feature coming soon!\nStay tuned for updates.',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            
+            const SizedBox(height: 24),
+            
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.textOnPrimary,
+                ),
+                child: const Text('Got it'),
+              ),
+            ),
+            
+            SizedBox(height: MediaQuery.of(context).padding.bottom),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Loading card widget for consistent loading states
+class _LoadingCard extends StatelessWidget {
+  const _LoadingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 120,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: const Center(
+        child: CircularProgressIndicator(
+          color: AppColors.primary,
+        ),
+      ),
+    );
+  }
+}
+
+/// Error card widget for consistent error states
+class _ErrorCard extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _ErrorCard({
+    required this.message,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.error_outline,
+            color: AppColors.error,
+            size: 32,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Oops! Something went wrong',
+            style: AppTextStyles.bodyMedium.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            message,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh, size: 16),
+            label: const Text('Retry'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              textStyle: AppTextStyles.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

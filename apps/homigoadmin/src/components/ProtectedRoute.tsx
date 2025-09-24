@@ -1,0 +1,57 @@
+'use client';
+
+import React from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
+import { Box, Typography, Alert } from '@mui/material';
+import Loading from './Loading';
+
+interface ProtectedRouteProps {
+  children: React.ReactNode;
+}
+
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
+  const { user, loading, error } = useAuth();
+  const router = useRouter();
+
+  React.useEffect(() => {
+    if (!loading && !user && !error) {
+      console.log('Redirecting to login - no authenticated user');
+      router.push('/login');
+    }
+  }, [user, loading, error, router]);
+
+  // Show loading spinner while authentication is being determined
+  if (loading) {
+    return <Loading message="Authenticating..." />;
+  }
+
+  // Show error if authentication failed
+  if (error) {
+    return (
+      <Box
+        display="flex"
+        justifyContent="center"
+        alignItems="center"
+        minHeight="100vh"
+        p={3}
+      >
+        <Alert severity="error" sx={{ maxWidth: 400 }}>
+          <Typography variant="body2">
+            Authentication Error: {error}
+          </Typography>
+        </Alert>
+      </Box>
+    );
+  }
+
+  // Redirect to login if no user (this should be handled by the useEffect, but as a fallback)
+  if (!user) {
+    return null;
+  }
+
+  // Render protected content
+  return <>{children}</>;
+};
+
+export default ProtectedRoute;

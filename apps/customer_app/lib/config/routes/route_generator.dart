@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/route_constants.dart';
-import '../../features/authentication/presentation/pages/login_page.dart';
-import '../../features/authentication/presentation/pages/register_page.dart';
-import '../../features/authentication/presentation/pages/forgot_password_page.dart';
+import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/signup_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/bookings/presentation/pages/bookings_page.dart';
@@ -20,13 +19,13 @@ class RouteGenerator {
       
       case RouteConstants.register:
         return MaterialPageRoute(
-          builder: (_) => const RegisterPage(),
+          builder: (_) => const SignUpPage(),
           settings: settings,
         );
       
       case RouteConstants.forgotPassword:
         return MaterialPageRoute(
-          builder: (_) => const ForgotPasswordPage(),
+          builder: (_) => const LoginPage(), // TODO: Create forgot password page
           settings: settings,
         );
       
