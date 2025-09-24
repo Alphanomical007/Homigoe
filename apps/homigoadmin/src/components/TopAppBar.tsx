@@ -30,6 +30,7 @@ import {
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
+import { useThemeMode } from '@/contexts/ThemeContext';
 
 interface TopAppBarProps {
   onMenuClick: () => void;
@@ -39,7 +40,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
   const { user } = useAuth();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState<null | HTMLElement>(null);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { mode, toggleTheme } = useThemeMode();
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -58,8 +59,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
   };
 
   const handleThemeToggle = () => {
-    setIsDarkMode(!isDarkMode);
-    // TODO: Implement theme switching logic
+    toggleTheme();
   };
 
   const handleLogout = async () => {
@@ -160,7 +160,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
                   transition: 'all 0.3s ease-in-out',
                 }}
               >
-                {isDarkMode ? <LightModeIcon /> : <DarkModeIcon />}
+                {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
               </IconButton>
             </Tooltip>
 

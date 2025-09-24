@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../shared/theme/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_profile.dart';
 import 'provider_profile_page.dart';
@@ -15,38 +14,17 @@ class ProviderProfileTab extends StatefulWidget {
 
 class _ProviderProfileTabState extends State<ProviderProfileTab> {
   final _service = ProviderProfileService();
-  Future<ProviderProfile?>? _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = _service.getCurrentProfile();
-  }
+  late final Stream<ProviderProfile?> _profileStream = _service.getProfileStream();
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<ProviderProfile?>(
-      future: _future,
+    return StreamBuilder<ProviderProfile?>(
+      stream: _profileStream,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (!snapshot.hasData || snapshot.data == null) {
           return const Scaffold(
             backgroundColor: AppColors.background,
             body: Center(child: CircularProgressIndicator()),
-          );
-        }
-        if (!snapshot.hasData || snapshot.data == null) {
-          return Scaffold(
-            backgroundColor: AppColors.background,
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.person_off, size: 64, color: AppColors.textSecondary.withValues(alpha: 0.5)),
-                  const SizedBox(height: 12),
-                  Text('No profile found', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
-                ],
-              ),
-            ),
           );
         }
 

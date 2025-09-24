@@ -1,4 +1,3 @@
-
 <div align="center">
 
 # 🏠 Homigo - Your Local Service Marketplace
