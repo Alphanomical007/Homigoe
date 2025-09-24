@@ -1,327 +1,192 @@
-<div align="center">
-
-# 🏠 Homigo - Your Local Service Marketplace
+# 🏠 Homigo — Your Local Service Marketplace
 
 [![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com)
 [![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://typescriptlang.org)
 
-**🚀 An on-demand, hyper-local service platform connecting users with reliable local service providers**
+An on-demand, hyper‑local service platform connecting users with reliable local service providers.
 
-[📱 Live Demo](#-live-demo) • [🛠️ Features](#-features) • [🏗️ Architecture](#️-architecture) • [🚀 Quick Start](#-quick-start) • [📖 Documentation](#-documentation)
+[Features](#features) • [Architecture](#architecture) • [Apps & Run](#apps--how-to-run) • [Setup](#setup) • [Testing](#testing) • [Troubleshooting](#troubleshooting-windows) • [Docs](#documentation)
 
-</div>
+## Monorepo at a glance
 
----
+```text
+Homigo/
+├─ apps/
+│  ├─ customer_app/      # Flutter (Customer)
+│  ├─ provider_app/      # Flutter (Provider)
+│  └─ homigoadmin/       # Next.js (Admin Panel)
+├─ project_summary/
+│  └─ TECHNICAL_CHANGES.md
+├─ scripts/
+│  ├─ import_services.dart
+│  └─ Services.csv
+└─ start-admin.ps1       # Windows helper to launch Admin
+```
 
-## 📊 Project Status
+Canonical docs: `project_summary/TECHNICAL_CHANGES.md`.
 
-<div align="center">
+## Features
 
-### 🎯 MVP Development Timeline
-**September 2025 - January 2026**
+### Customer
 
-| Phase | Status | Timeline |
-|-------|--------|----------|
-| 📱 **Mobile Apps** | ✅ Complete | Sept 2025 |
-| 🌐 **Admin Panel** | ✅ Complete | Sept 2025 |
-| 🔧 **Backend Setup** | ✅ Complete | Sept 2025 |
-| 🧪 **Testing & QA** | 🔄 In Progress | Oct 2025 |
-| 🚀 **Beta Launch** | ⏳ Planned | Nov 2025 |
-| 🌟 **Public Release** | ⏳ Planned | Jan 2026 |
+- Service discovery and booking
+- Chat, wallet, ratings & reviews
+- Theming and modern UI
 
-**🎯 Target Launch**: Android Platform in Kolkata, India
+### Provider
 
-</div>
+- Job management dashboard
+- Earnings tracking, job alerts
+- On‑the‑go mobile UX
 
----
+### Admin
 
-## 📱 Live Demo
+- Analytics and user/provider management
+- Service catalog and configuration
+- Next.js App Router, TypeScript
 
-> 🚧 **Beta Version Available Soon!** - Contact us for early access
-
-<div align="center">
-
-### 🎮 Interactive Features
-
-| 👥 **Customer App** | 🔧 **Provider App** | 🛠️ **Admin Panel** |
-|:---:|:---:|:---:|
-| 📱 Service Booking | 💼 Job Management | 📊 Analytics Dashboard |
-| 💬 Real-time Chat | 💰 Earnings Tracking | 👥 User Management |
-| 💳 Wallet System | 🔔 Job Alerts | 🛍️ Service Control |
-| ⭐ Review System | 📈 Performance Stats | 🗺️ Geographic Insights |
-
-</div>
-
----
-
-## 🛠️ Features
-
-### ✨ **Customer Experience**
-- 🔍 **Smart Service Discovery** - AI-powered service matching
-- 📅 **Flexible Scheduling** - Book services at your convenience  
-- 💬 **Real-time Communication** - Direct chat with providers
-- 💳 **Secure Payments** - Multiple payment options with wallet
-- ⭐ **Transparent Reviews** - Rate and review service providers
-- 📍 **Location Tracking** - Real-time provider location updates
-
-### 🔧 **Provider Tools**
-- 💼 **Job Management Dashboard** - Accept, track, and complete jobs
-- 💰 **Earnings Analytics** - Detailed income tracking and insights
-- 🔔 **Smart Notifications** - Instant job alerts and updates
-- 📈 **Performance Metrics** - Track ratings, completion rates
-- 📱 **Mobile-first Design** - Optimized for on-the-go management
-- 🎯 **Service Optimization** - Data-driven service recommendations
-
-### 🛠️ **Admin Control Center**
-- 📊 **Real-time Analytics** - Platform performance insights
-- 👥 **User Management** - Customer and provider administration
-- 🛍️ **Service Catalog** - Dynamic service management
-- 🗺️ **Geographic Dashboard** - Location-based analytics
-- 💰 **Financial Oversight** - Transaction and earnings monitoring
-- 🔧 **Platform Configuration** - System settings and controls
-
----
-
-## 🏗️ Architecture
-
-<div align="center">
-
-### 🔧 **Modern Tech Stack**
+## Architecture
 
 ```mermaid
 graph TD
-    A[👥 Users] --> B[📱 Flutter Apps]
-    B --> C[🔥 Firebase Backend]
-    C --> D[📊 Admin Dashboard]
-    
-    B1[Customer App] --> C
-    B2[Provider App] --> C
-    D1[Next.js Admin] --> C
-    
-    C --> E[🗄️ Firestore]
-    C --> F[🔐 Auth]
-    C --> G[☁️ Functions]
-    C --> H[📁 Storage]
+    A[Users] --> B[Flutter Apps]
+    B --> C[Firebase Backend]
+    C --> D[Next.js Admin]
+    C --> E[Firestore]
+    C --> F[Auth]
+    C --> G[Functions]
+    C --> H[Storage]
 ```
 
-| **Layer** | **Technology** | **Purpose** |
-|:---:|:---:|:---:|
-| 📱 **Frontend** | Flutter + Dart | Cross-platform mobile apps |
-| 🌐 **Web Admin** | Next.js + TypeScript | Admin dashboard & management |
-| ⚡ **Backend** | Firebase Ecosystem | Serverless, scalable infrastructure |
-| 🗄️ **Database** | Cloud Firestore | Real-time NoSQL database |
-| 🔐 **Auth** | Firebase Auth | Secure user authentication |
-| ☁️ **Functions** | Cloud Functions | Server-side logic & automation |
-| 📁 **Storage** | Cloud Storage | File & media management |
+| Layer | Tech | Purpose |
+|---|---|---|
+| Mobile | Flutter + Dart | Customer & Provider apps |
+| Admin | Next.js + TypeScript | Admin dashboard |
+| Backend | Firebase | Serverless infra |
+| Data | Firestore | Real‑time NoSQL |
+| Auth | Firebase Auth | Authentication |
+| Files | Cloud Storage | Media & files |
 
-</div>
+## Apps & How to run
 
----
+Prereqs
 
-## 📂 Repository Structure
+- Windows + PowerShell
+- Flutter 3.x, Android SDK/emulator
+- Node.js 18+
+- Git
 
-This monorepo contains all applications and shared resources:
+Customer (Flutter)
 
-```bash
-homigo/
-├── 📱 apps/
-│   ├── customer_app/          # Flutter Customer Mobile App
-│   │   ├── lib/features/      # Feature-based architecture
-│   │   ├── lib/shared/        # Shared widgets & utilities
-│   │   └── lib/core/          # Core services & configuration
-│   │
-│   ├── provider_app/          # Flutter Provider Mobile App
-│   │   ├── lib/features/      # Provider-specific features
-│   │   ├── lib/shared/        # Shared components
-│   │   └── lib/data/          # Data models & services
-│   │
-│   └── homigoadmin/           # Next.js Admin Panel
-│       ├── src/app/           # App Router pages
-│       ├── src/components/    # Reusable UI components
-│       └── src/services/      # API & business logic
-│
-├── 📜 scripts/                # Utility scripts & data
-├── 🔥 firebase/              # Firebase configuration
-├── 📋 project_summary/       # Documentation & summaries
-└── 📖 docs/                  # Additional documentation
+```powershell
+cd apps\customer_app
+flutter pub get
+flutter run -d emulator-5554 -t lib\main.dart --debug
 ```
 
----
+Provider (Flutter)
 
-## 🚀 Quick Start
-
-<details>
-<summary>🔧 <strong>Prerequisites</strong> (Click to expand)</summary>
-
-### Required Software
-
-- **Flutter SDK**: Version 3.x or higher
-- **Node.js**: Version 18.x or higher  
-- **Firebase CLI**: `npm install -g firebase-tools`
-- **Git**: Latest version
-
-### Development Tools (Recommended)
-
-- **VS Code** with Flutter extensions
-- **Android Studio** for Android development
-- **Postman** for API testing
-
-</details>
-
-### 📦 Installation Steps
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/Alphanomical007/Homigo.git
-cd Homigo
-
-# 2. Set up Firebase (Development)
-firebase login
-firebase use --add  # Select your Firebase project
-
-# 3. Install Customer App dependencies
-cd apps/customer_app
+```powershell
+cd apps\provider_app
 flutter pub get
+flutter run -d emulator-5554 -t lib\main.dart --debug
+```
 
-# 4. Install Provider App dependencies  
-cd ../provider_app
-flutter pub get
+Admin (Next.js)
 
-# 5. Install Admin Panel dependencies
-cd ../homigoadmin
+```powershell
+# Option A: helper script
+./start-admin.ps1
+
+# Option B: manual
+cd apps\homigoadmin
 npm install
-
-# 6. Run the Customer App
-cd ../customer_app
-flutter run
-
-# 7. Run the Provider App (separate terminal)
-cd ../provider_app  
-flutter run
-
-# 8. Run the Admin Panel (separate terminal)
-cd ../homigoadmin
 npm run dev
 ```
 
-### 🎯 Quick Commands
+Notes
 
-| Command | Description |
-|---------|-------------|
-| `flutter run` | Start mobile app in debug mode |
-| `flutter build apk` | Build Android APK |
-| `npm run dev` | Start admin panel development server |
-| `npm run build` | Build admin panel for production |
-| `firebase emulators:start` | Start Firebase emulators |
+- Admin dev server prefers port 3000. If it’s taken, it will run on 3002.
+- If Flutter loses connection to the emulator, rerun the last flutter command.
 
----
+## Setup
 
-## 🔥 Firebase Services
+Clone & initialize
 
-<div align="center">
+```powershell
+git clone https://github.com/Alphanomical007/Homigo.git
+cd Homigo
+```
 
-### 🛠️ **Backend Infrastructure**
+Firebase configuration
 
-| Service | Purpose | Status |
-|:---:|:---:|:---:|
-| 🗄️ **Firestore** | Real-time NoSQL database | ✅ Active |
-| 🔐 **Authentication** | User & provider login/signup | ✅ Active |
-| ⚡ **Cloud Functions** | Server-side logic & automation | ✅ Active |
-| 📁 **Cloud Storage** | Profile pictures & file uploads | ✅ Active |
-| 🌐 **Hosting** | Admin panel deployment | ✅ Active |
-| 📊 **Analytics** | User behavior tracking | 🔄 Planned |
+- The Customer app has a demo/offline mode for placeholder Firebase options. When placeholder config is detected or init fails, it disables Firestore network to avoid noisy permission errors and allow UI exploration offline.
+- To connect to your real Firebase project, provide valid Firebase options (Android/iOS/web) and remove the demo/placeholder config from `apps/customer_app/lib/main.dart`.
 
-</div>
+Admin build
 
----
+```powershell
+cd apps\homigoadmin
+npm run build
+```
 
-## 🤝 Contributing
+## Testing
 
-<div align="center">
+Run Flutter tests
 
-### 🎯 **We Welcome Contributors!**
+```powershell
+cd apps\customer_app
+flutter test
 
-[![Contributors Welcome](https://img.shields.io/badge/contributors-welcome-brightgreen.svg?style=flat-square)](https://github.com/Alphanomical007/Homigo/issues)
-[![Good First Issues](https://img.shields.io/badge/good%20first%20issues-available-blue.svg?style=flat-square)](https://github.com/Alphanomical007/Homigo/labels/good%20first%20issue)
+cd ..\provider_app
+flutter test
+```
 
-</div>
+Notes
 
-### 🛠️ **How to Contribute**
+- Tests are isolated UI structure checks (no Firebase deps) to avoid flakes.
 
-1. **Fork** the repository and clone your fork
-2. **Create** a feature branch: `git checkout -b feature/amazing-feature`
-3. **Make** your changes and test thoroughly  
-4. **Commit** your changes: `git commit -m 'Add amazing feature'`
-5. **Push** to the branch: `git push origin feature/amazing-feature`
-6. **Open** a Pull Request with a detailed description
+## Scripts
 
-### 🐛 **Found a Bug?**
+Import services seed data (example)
 
-- Check existing [Issues](https://github.com/Alphanomical007/Homigo/issues) first
-- Create a [Bug Report](https://github.com/Alphanomical007/Homigo/issues/new) with details
-- Include steps to reproduce and expected behavior
+```powershell
+cd scripts
+dart run import_services.dart
+```
 
-### 💡 **Have an Idea?**
+Input file: `scripts/Services.csv`.
 
-- Open a [Feature Request](https://github.com/Alphanomical007/Homigo/issues/new) 
-- Join our discussions and share your thoughts
-- Help prioritize features with the community
+## Troubleshooting (Windows)
 
----
+- OneDrive file locks: If edits/deletes seem stuck, close open tabs and refresh the Explorer. OneDrive may delay file ops briefly.
+- PowerShell script execution: If `start-admin.ps1` is blocked, run PowerShell as Administrator and temporarily allow scripts:
 
-## 📊 Project Stats
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy Bypass
+```
 
-<div align="center">
+- Next.js port busy: If port 3000 is in use, the admin dev server will prompt and switch to 3002 automatically.
+- Emulator disconnects: Re-run `flutter run ...`; ensure an emulator device is listed by `flutter devices`.
 
-![GitHub Stars](https://img.shields.io/github/stars/Alphanomical007/Homigo?style=social)
-![GitHub Forks](https://img.shields.io/github/forks/Alphanomical007/Homigo?style=social)
-![GitHub Issues](https://img.shields.io/github/issues/Alphanomical007/Homigo?style=flat-square)
-![GitHub Pull Requests](https://img.shields.io/github/issues-pr/Alphanomical007/Homigo?style=flat-square)
+## Documentation
 
-### 📈 **Development Activity**
+- Canonical technical notes: `project_summary/TECHNICAL_CHANGES.md`
+- Security: `SECURITY.md`
+- License: `LICENSE`
 
-![Commit Activity](https://img.shields.io/github/commit-activity/m/Alphanomical007/Homigo?style=flat-square)
-![Last Commit](https://img.shields.io/github/last-commit/Alphanomical007/Homigo?style=flat-square)
-![Code Size](https://img.shields.io/github/languages/code-size/Alphanomical007/Homigo?style=flat-square)
+## Contributing
 
-</div>
+1. Fork → create a branch → commit → PR
+2. Use clear commit messages and include repro steps for fixes
+3. Keep UI tests isolated from backend services
 
----
+## License
 
-## 📄 License
+MIT — see [LICENSE](LICENSE).
 
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+Made with ❤️ for the local service community.
 
----
-
-## 🙏 Acknowledgments
-
-<div align="center">
-
-**Made with ❤️ for the local service community**
-
-### 🌟 **Special Thanks To**
-
-- Flutter team for the amazing framework
-- Firebase for reliable backend infrastructure  
-- Next.js team for excellent web development tools
-- Open source community for inspiration and support
-
-### 📞 **Connect With Us**
-
-[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Alphanomical007)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/yourprofile)
-[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/yourhandle)
-
-**⭐ If you found this project helpful, please give it a star!**
-
-</div>
-
----
-
-<div align="center">
-
-### 🚀 **Ready to build the future of local services?**
 
