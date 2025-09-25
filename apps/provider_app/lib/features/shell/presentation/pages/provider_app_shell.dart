@@ -1,5 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import '../../../../shared/theme/app_colors.dart';
+
+import '../../../../shared/theme/homigo_shadows.dart';
+import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../home/presentation/pages/provider_dashboard_screen.dart';
 import '../../../jobs/presentation/pages/my_jobs_screen.dart';
 import '../../../profile/presentation/pages/provider_profile_tab.dart';
@@ -38,36 +41,80 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shadows = theme.extension<HomigoShadows>()?.strong ??
+        const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 28,
+            offset: Offset(0, 18),
+          ),
+        ];
+
+    final navigationBar = NavigationBar(
+      backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.94),
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: theme.colorScheme.primary.withValues(alpha: 0.1),
+      selectedIndex: _currentIndex,
+      onDestinationSelected: (i) async {
+        if (_currentIndex != i) {
+          await HomigoHaptics.selectionChanged();
+        }
+        setState(() => _currentIndex = i);
+      },
+      animationDuration: const Duration(milliseconds: 260),
+      destinations: [
+        NavigationDestination(
+          icon: const Icon(CupertinoIcons.square_grid_2x2),
+          selectedIcon: const Icon(CupertinoIcons.square_grid_2x2_fill),
+          label: 'Dashboard',
+          tooltip: 'Dashboard',
+        ),
+        NavigationDestination(
+          icon: const Icon(CupertinoIcons.briefcase),
+          selectedIcon: const Icon(CupertinoIcons.briefcase_fill),
+          label: 'Jobs',
+          tooltip: 'Jobs',
+        ),
+        NavigationDestination(
+          icon: const Icon(CupertinoIcons.person_crop_circle),
+          selectedIcon: const Icon(CupertinoIcons.person_crop_circle_fill),
+          label: 'Profile',
+          tooltip: 'Profile',
+        ),
+      ],
+    );
+
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _tabs,
+      extendBody: true,
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 320),
+        switchInCurve: Curves.easeInOut,
+        switchOutCurve: Curves.easeOut,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+        child: IndexedStack(
+          key: ValueKey(_currentIndex),
+          index: _currentIndex,
+          children: _tabs,
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => setState(() => _currentIndex = i),
-        height: 70,
-        indicatorColor: AppColors.primary.withValues(alpha: 0.1),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.dashboard_outlined),
-            selectedIcon: const Icon(Icons.dashboard),
-            label: 'Dashboard',
-            tooltip: 'Dashboard',
+      bottomNavigationBar: Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: shadows,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.work_outline),
-            selectedIcon: const Icon(Icons.work),
-            label: 'Jobs',
-            tooltip: 'Jobs',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: navigationBar,
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: 'Profile',
-            tooltip: 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }

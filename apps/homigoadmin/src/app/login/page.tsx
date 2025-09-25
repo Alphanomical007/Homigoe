@@ -3,8 +3,6 @@
 import React, { useState } from 'react';
 import {
   Box,
-  Card,
-  CardContent,
   TextField,
   Button,
   Typography,
@@ -16,6 +14,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { FirebaseError } from 'firebase/app';
 
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -61,14 +60,14 @@ const LoginPage: React.FC = () => {
         await signInWithEmailAndPassword(auth, email, password);
         router.push('/');
       }
-    } catch (error: any) {
-      console.error('Login error:', error);
+    } catch (err: unknown) {
+      console.error('Login error:', err);
       
       // Handle specific Firebase error codes
       let errorMessage = 'Login failed. Please try again.';
       
-      if (error.code) {
-        switch (error.code) {
+      if (err instanceof FirebaseError) {
+        switch (err.code) {
           case 'auth/invalid-email':
             errorMessage = 'Invalid email address.';
             break;
@@ -85,7 +84,12 @@ const LoginPage: React.FC = () => {
             errorMessage = 'Too many failed attempts. Please try again later.';
             break;
           default:
-            errorMessage = error.message || 'An unexpected error occurred.';
+            errorMessage = err.message || 'An unexpected error occurred.';
+        }
+      } else if (typeof err === 'object' && err !== null) {
+        const possibleMessage = (err as { message?: unknown }).message;
+        if (typeof possibleMessage === 'string' && possibleMessage.trim().length > 0) {
+          errorMessage = possibleMessage;
         }
       }
       

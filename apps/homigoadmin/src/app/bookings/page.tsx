@@ -9,7 +9,6 @@ import {
   Card,
   CardContent,
   Paper,
-  IconButton,
   Menu,
   MenuItem,
   Chip,
@@ -60,6 +59,11 @@ interface TabPanelProps {
   value: number;
 }
 
+const STATUS_TABS = ['All', 'Pending', 'Active', 'Completed', 'Canceled'] as const;
+
+type StatusTab = (typeof STATUS_TABS)[number];
+type StatusChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning';
+
 function TabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
 
@@ -97,7 +101,7 @@ const BookingsPage: React.FC = () => {
   const [selectedProvider, setSelectedProvider] = useState<AvailableProvider | null>(null);
   const [assignLoading, setAssignLoading] = useState(false);
 
-  const statusTabs = ['All', 'Pending', 'Active', 'Completed', 'Canceled'];
+  const statusTabs = STATUS_TABS;
 
   // Real-time subscription
   useEffect(() => {
@@ -133,11 +137,17 @@ const BookingsPage: React.FC = () => {
   useEffect(() => {
     if (tabValue === 0) {
       setFilteredBookings(bookings);
-    } else {
-      const statusFilter = statusTabs[tabValue] as Booking['status'];
-      setFilteredBookings(bookings.filter(booking => booking.status === statusFilter));
+      return;
     }
-  }, [bookings, tabValue]);
+
+    const statusFilter = statusTabs[tabValue];
+    if (statusFilter && statusFilter !== 'All') {
+      setFilteredBookings(bookings.filter(booking => booking.status === statusFilter));
+      return;
+    }
+
+    setFilteredBookings(bookings);
+  }, [bookings, tabValue, statusTabs]);
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
@@ -215,7 +225,7 @@ const BookingsPage: React.FC = () => {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: Booking['status'] | 'All'): StatusChipColor => {
     switch (status) {
       case 'Active':
         return 'success';
@@ -230,7 +240,7 @@ const BookingsPage: React.FC = () => {
     }
   };
 
-  const getStatusCount = (status: string) => {
+  const getStatusCount = (status: StatusTab) => {
     if (status === 'All') return bookings.length;
     return bookings.filter(b => b.status === status).length;
   };
@@ -293,7 +303,7 @@ const BookingsPage: React.FC = () => {
       renderCell: (params) => (
         <Chip
           label={params.value}
-          color={getStatusColor(params.value) as any}
+          color={getStatusColor(params.value as Booking['status'])}
           size="small"
           variant="filled"
         />

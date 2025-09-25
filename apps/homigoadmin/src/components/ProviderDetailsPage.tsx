@@ -7,7 +7,6 @@ import {
   CardContent,
   Typography,
   Paper,
-  Grid,
   Avatar,
   Chip,
   Button,
@@ -606,7 +605,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
         <DialogTitle>Reject Provider Application</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
-            Please provide a reason for rejecting this provider's application. This will help them understand what needs to be improved for future applications.
+            Please provide a reason for rejecting this provider&rsquo;s application. This will help them understand what needs to be improved for future applications.
           </DialogContentText>
           <TextField
             autoFocus

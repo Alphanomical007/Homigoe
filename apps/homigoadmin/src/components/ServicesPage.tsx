@@ -15,7 +15,6 @@ import {
   Switch,
   FormControlLabel,
   Paper,
-  IconButton,
   Tooltip,
   Avatar,
   Chip,
@@ -29,7 +28,6 @@ import {
   Edit as EditIcon,
   Visibility as VisibilityIcon,
   VisibilityOff as VisibilityOffIcon,
-  Delete as DeleteIcon,
   AttachMoney as PriceIcon,
   Build as ServiceIcon,
   Description as DescriptionIcon,
@@ -438,7 +436,7 @@ const ServicesPage: React.FC = () => {
                 opacity: 0.8
               }}
             >
-              Manage your platform's service offerings with ease
+              Manage your platform&rsquo;s service offerings with ease
             </Typography>
           </Box>
           <Button
@@ -485,7 +483,7 @@ const ServicesPage: React.FC = () => {
             🛠️ Demo Mode: Service Management
           </Typography>
           <Typography variant="body2" sx={{ opacity: 0.9 }}>
-            This is a simulated service management interface. Changes are stored locally and won't persist after refresh.
+            This is a simulated service management interface. Changes are stored locally and won&rsquo;t persist after refresh.
           </Typography>
         </Alert>
       )}

@@ -9,7 +9,8 @@ import {
   Timestamp,
   onSnapshot,
   QuerySnapshot,
-  DocumentData
+  DocumentData,
+  FirestoreError
 } from 'firebase/firestore';
 import { db, checkDemoMode } from '@/lib/firebase';
 
@@ -422,7 +423,7 @@ export const BookingService = {
         })) as Booking[];
         
         callback(bookings);
-      }, (error: any) => {
+  }, (error: FirestoreError) => {
         console.error('Error in bookings listener:', error);
         // Fallback to demo data on error
         callback(demoBookings);

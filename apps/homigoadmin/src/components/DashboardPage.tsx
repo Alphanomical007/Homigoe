@@ -19,8 +19,6 @@ import {
 } from '@mui/material';
 import {
   People as PeopleIcon,
-  Business as BusinessIcon,
-  BookOnline as BookOnlineIcon,
   CheckCircle as CheckCircleIcon,
   PendingActions as PendingIcon,
   Wifi as OnlineIcon,
@@ -32,7 +30,8 @@ import {
   Star as ReviewsIcon,
 } from '@mui/icons-material';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { UserService, ProviderService, BookingService, type User, type Provider, type Booking } from '@/services/userService';
+import type { PieLabelRenderProps } from 'recharts';
+import { UserService, ProviderService, BookingService, type Booking } from '@/services/userService';
 
 interface KPICardProps {
   title: string;
@@ -42,6 +41,17 @@ interface KPICardProps {
   loading?: boolean;
   subtitle?: string;
 }
+
+type BookingTrendDatum = {
+  date: string;
+  bookings: number;
+};
+
+type ServicePopularityDatum = {
+  name: string;
+  value: number;
+  fill: string;
+};
 
 const KPICard: React.FC<KPICardProps> = ({ title, value, icon, color, loading = false, subtitle }) => {
   return (
@@ -173,9 +183,9 @@ const demoActivities: ActivityItem[] = [
 ];
 
 // Generate booking trend data (last 30 days)
-const generateBookingTrendData = (bookings: Booking[]) => {
+const generateBookingTrendData = (bookings: Booking[]): BookingTrendDatum[] => {
   const today = new Date();
-  const trendData = [];
+  const trendData: BookingTrendDatum[] = [];
   
   for (let i = 29; i >= 0; i--) {
     const date = new Date(today);
@@ -196,9 +206,9 @@ const generateBookingTrendData = (bookings: Booking[]) => {
 };
 
 // Generate service popularity data
-const generateServicePopularityData = (bookings: Booking[]) => {
+const generateServicePopularityData = (bookings: Booking[]): ServicePopularityDatum[] => {
   const completedBookings = bookings.filter(b => b.status === 'Completed');
-  const serviceCategories: { [key: string]: number } = {};
+  const serviceCategories: Record<string, number> = {};
   
   completedBookings.forEach(booking => {
     serviceCategories[booking.serviceCategory] = (serviceCategories[booking.serviceCategory] || 0) + 1;
@@ -206,7 +216,7 @@ const generateServicePopularityData = (bookings: Booking[]) => {
   
   const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#8dd1e1'];
   
-  return Object.entries(serviceCategories).map(([category, count], index) => ({
+  return Object.entries(serviceCategories).map<ServicePopularityDatum>(([category, count], index) => ({
     name: category,
     value: count,
     fill: colors[index % colors.length],
@@ -282,11 +292,8 @@ const DashboardPage: React.FC = () => {
   });
   const [loading, setLoading] = useState(true);
   const [isDemoMode, setIsDemoMode] = useState(false);
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [providers, setProviders] = useState<Provider[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
-  const [bookingTrendData, setBookingTrendData] = useState<any[]>([]);
-  const [servicePopularityData, setServicePopularityData] = useState<any[]>([]);
+  const [bookingTrendData, setBookingTrendData] = useState<BookingTrendDatum[]>([]);
+  const [servicePopularityData, setServicePopularityData] = useState<ServicePopularityDatum[]>([]);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -299,10 +306,6 @@ const DashboardPage: React.FC = () => {
           ProviderService.getAllProviders(),
           BookingService.getAllBookings(),
         ]);
-
-        setUsers(fetchedUsers);
-        setProviders(fetchedProviders);
-        setBookings(fetchedBookings);
 
         // Check if we're in demo mode by checking if data is from demo
         const demoCheck = fetchedUsers.some(user => user.id.startsWith('user-'));
@@ -351,8 +354,6 @@ const DashboardPage: React.FC = () => {
 
     // Set up real-time listener for bookings
     const unsubscribe = BookingService.subscribeToBookings((updatedBookings) => {
-      setBookings(updatedBookings);
-      
       // Update active jobs count in real-time
       const activeJobs = updatedBookings.filter(b => b.status === 'Active').length;
       setKpis(prev => ({ ...prev, activeJobs }));
@@ -529,7 +530,11 @@ const DashboardPage: React.FC = () => {
                       cx="50%"
                       cy="50%"
                       labelLine={false}
-                      label={({ name, percent }: any) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      label={({ name, percent }: PieLabelRenderProps) => {
+                        const safeName = typeof name === 'string' ? name : 'Other';
+                        const safePercent = typeof percent === 'number' ? Math.round(percent * 100) : 0;
+                        return `${safeName} ${safePercent}%`;
+                      }}
                       outerRadius={80}
                       fill="#8884d8"
                       dataKey="value"

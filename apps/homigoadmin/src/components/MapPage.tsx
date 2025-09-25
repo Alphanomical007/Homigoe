@@ -4,13 +4,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
   Card,
-  CardContent,
   Typography,
   Paper,
   Chip,
   Avatar,
   Rating,
-  IconButton,
   Tooltip,
   CircularProgress,
   Alert,
@@ -23,7 +21,6 @@ import {
   Divider,
 } from '@mui/material';
 import {
-  MyLocation as MyLocationIcon,
   Refresh as RefreshIcon,
   Fullscreen as FullscreenIcon,
   FullscreenExit as FullscreenExitIcon,
@@ -31,8 +28,6 @@ import {
   Phone as PhoneIcon,
   Email as EmailIcon,
   LocationOn as LocationIcon,
-  Layers as LayersIcon,
-  FilterList as FilterListIcon,
 } from '@mui/icons-material';
 import { Wrapper, Status } from '@googlemaps/react-wrapper';
 import { ProviderService, type Provider } from '@/services/userService';
@@ -59,7 +54,6 @@ interface OnlineProvider extends Provider {
 
 interface GoogleMapProps {
   providers: OnlineProvider[];
-  selectedProvider: OnlineProvider | null;
   onProviderSelect: (provider: OnlineProvider) => void;
   center: { lat: number; lng: number };
   zoom: number;
@@ -68,7 +62,6 @@ interface GoogleMapProps {
 // Custom Google Maps Component
 const GoogleMap: React.FC<GoogleMapProps> = ({
   providers,
-  selectedProvider,
   onProviderSelect,
   center,
   zoom,
@@ -454,7 +447,6 @@ const MapPage: React.FC = () => {
           <Wrapper apiKey={GOOGLE_MAPS_API_KEY} render={render}>
             <GoogleMap
               providers={providers}
-              selectedProvider={selectedProvider}
               onProviderSelect={handleProviderSelect}
               center={mapCenter}
               zoom={mapZoom}

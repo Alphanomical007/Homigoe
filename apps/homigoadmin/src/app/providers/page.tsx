@@ -9,7 +9,6 @@ import {
   Card,
   CardContent,
   Paper,
-  IconButton,
   Menu,
   MenuItem,
   Chip,
@@ -37,6 +36,10 @@ import {
   Block as BlockIcon,
 } from '@mui/icons-material';
 import { ProviderService, Provider } from '@/services/userService';
+
+type ProviderStatus = Provider['status'];
+
+type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning';
 
 const ProvidersPage: React.FC = () => {
   const [providers, setProviders] = useState<Provider[]>([]);
@@ -175,7 +178,7 @@ const ProvidersPage: React.FC = () => {
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: ProviderStatus): ChipColor => {
     switch (status) {
       case 'Active':
         return 'success';
@@ -236,7 +239,7 @@ const ProvidersPage: React.FC = () => {
       renderCell: (params) => (
         <Chip
           label={params.value}
-          color={getStatusColor(params.value) as any}
+          color={getStatusColor(params.value as ProviderStatus)}
           size="small"
           variant="filled"
         />

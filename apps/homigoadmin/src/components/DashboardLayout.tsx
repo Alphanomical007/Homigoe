@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Box, Toolbar, Fade, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Toolbar, Fade } from '@mui/material';
 import TopAppBar from '@/components/TopAppBar';
 import Sidebar from '@/components/Sidebar';
 import PersistentSidebar from '@/components/PersistentSidebar';
@@ -15,8 +15,6 @@ interface DashboardLayoutProps {
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   useEffect(() => {
     setIsLoaded(true);

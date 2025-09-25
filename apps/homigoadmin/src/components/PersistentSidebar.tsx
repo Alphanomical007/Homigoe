@@ -22,8 +22,6 @@ import {
   Business as ProvidersIcon,
   Map as MapIcon,
   Build as ServicesIcon,
-  Analytics as AnalyticsIcon,
-  Notifications as NotificationsIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 

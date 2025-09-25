@@ -1,72 +1,65 @@
-# Homigo Flutter Project Structure
+# Homigo Flutter Architecture Guide
 
-This document describes the professional, feature-first folder structure implemented for both `customer_app` and `provider_app`.
+Both `customer_app` and `provider_app` follow the same polished, feature-first structure highlighted below. Think of `lib/` as your design system playground: every layer is intentional, Apple-inspired, and ready for rapid iteration without sacrificing clarity.
 
-## 📁 Folder Structure Overview
+## 📁 High-Level Blueprint
 
 ```
 lib/
-├── core/                     # Core application logic and utilities
-├── shared/                   # Shared UI components and resources  
-├── features/                 # Feature-based modules (Clean Architecture)
-├── config/                   # App configuration and setup
-├── injection/                # Dependency injection setup
-└── main.dart                 # App entry point
+├── core/                     # Cross-cutting logic (services, errors, utils)
+├── shared/                   # Design system + reusable UI
+├── features/                 # Clean Architecture feature modules
+├── config/                   # Routing, env setup, localization
+├── injection/                # Dependency graph and service wiring
+└── main.dart                 # App bootstrap
 ```
+
+> **When in doubt:** ask “Does this code belong to everyone or a specific feature?” Shared logic lives in `core/` or `shared/`; feature-specific behavior stays inside `features/`.
 
 ## 🎯 Core Layer (`core/`)
 
-Contains business-agnostic code used throughout the entire application:
+Everything in `core/` is framework-agnostic and available to *any* feature.
 
-- **`constants/`** - App-wide constants (API endpoints, app settings, routes)
-- **`services/`** - Core services (API client, storage, authentication, notifications)
-- **`utils/`** - Utility functions and helpers (validators, formatters, extensions)
-- **`errors/`** - Error handling and custom exceptions
-- **`network/`** - Network-related utilities (connection checker, network info)
+- **`constants/`** — URLs, feature flags, semantic spacing tokens.
+- **`services/`** — API client wrappers, secure storage, notification hubs.
+- **`utils/`** — Formatter extensions, validators, date helpers.
+- **`errors/`** — Custom exceptions with friendly `DisplayMessage`s.
+- **`network/`** — Connection observers, retry policies, network info cache.
+
+> **Use it when…** the code has no UI dependencies and would be equally at home in both apps.
 
 ## 🎨 Shared Layer (`shared/`)
 
-Reusable UI components and design system:
+Our Cupertino-first design system lives here. Any widget you’d expect to re-use across multiple features belongs in `shared/`.
 
-- **`widgets/`** - Reusable UI components
-  - `buttons/` - Custom button components
-  - `forms/` - Form-related widgets
-  - `dialogs/` - Dialog components
-  - `cards/` - Card components
-  - `navigation/` - Navigation widgets
-- **`theme/`** - App theming and styling
-  - `app_theme.dart` - Main theme configuration
-  - `app_colors.dart` - Color scheme
-  - `app_text_styles.dart` - Typography
-  - `app_dimensions.dart` - Spacing and dimensions
-- **`assets/`** - Asset path constants
+- **`widgets/`** — Buttons, forms, dialogs, glass panels, navigation shells.
+- **`theme/`** — `theme.dart`, color palette, typography scales, motion tokens.
+- **`assets/`** — Centralized asset lookups so imports stay tidy.
+
+> **Use it when…** the UI must feel identical in both the customer and provider experience.
 
 ## 🏗️ Features Layer (`features/`)
 
 Feature-based modules following Clean Architecture:
 
-Each feature contains three layers:
-- **`data/`** - External data sources and repository implementations
-  - `models/` - Data models and DTOs
-  - `repositories/` - Repository implementations
-  - `datasources/` - Remote and local data sources
-- **`domain/`** - Business logic (framework-independent)
-  - `entities/` - Business entities
-  - `repositories/` - Repository contracts
-  - `usecases/` - Business use cases
-- **`presentation/`** - UI layer
-  - `pages/` - Screen/page widgets
-  - `widgets/` - Feature-specific widgets
-  - `controllers/` - State management (BLoC/Cubit/GetX)
+Every feature is a self-contained Clean Architecture module:
 
-### Customer App Features:
+- **`data/`** — DTOs, remote/local data sources, repository implementations.
+- **`domain/`** — Entities, repository contracts, use cases; pure Dart.
+- **`presentation/`** — Screens, Riverpod/BLoC controllers, view widgets.
+
+> **Use it when…** a change affects only one slice of functionality (e.g., bookings, search, schedule).
+
+### Customer App Feature Set
+
 - `authentication/` - User login, registration, password recovery
 - `home/` - Dashboard and main navigation
 - `search/` - Service and provider discovery
 - `bookings/` - Booking management and history
 - `profile/` - User profile management
 
-### Provider App Features:
+### Provider App Feature Set
+
 - `authentication/` - Provider authentication
 - `home/` - Provider dashboard
 - `services/` - Service management
@@ -76,62 +69,57 @@ Each feature contains three layers:
 
 ## ⚙️ Config Layer (`config/`)
 
-Application configuration and setup:
+Bootstrapping and global app wiring.
 
-- **`routes/`** - Navigation and routing
-  - `app_routes.dart` - Route definitions
-  - `route_generator.dart` - Route generation logic
-  - `route_names.dart` - Route name constants
-- **`environment/`** - Environment-specific configuration
-  - `dev_config.dart` - Development settings
-  - `prod_config.dart` - Production settings
-  - `base_config.dart` - Base configuration
-- **`localization/`** - Internationalization setup
+- **`routes/`** — Declarative `GoRoute`/`RouterConfig` (or your chosen navigator).
+- **`environment/`** — `dev`, `staging`, `prod` config surfaces.
+- **`localization/`** — Translation delegates, locale resolution.
+
+> **Use it when…** you touch navigation, configuration, or localization.
 
 ## 💉 Injection Layer (`injection/`)
 
-Dependency injection and service locator:
+Home of our `get_it`/`riverpod` wiring. Keep service registration centralized, and remember to expose feature-specific modules for easier testing.
 
-- `injection_container.dart` - Main DI container
-- `injection_modules.dart` - Feature-specific DI modules
+## 🚀 Quick Start Checklist
 
-## 🚀 Getting Started
+1. **Spin up routing:** wire new screens via `config/routes/`.
+2. **Match the design system:** extend `shared/theme/` or reuse existing widgets.
+3. **Scope the feature:** scaffold `features/<name>/data|domain|presentation`.
+4. **Register dependencies:** expose services in `injection/`.
+5. **Add smoke tests:** leverage `test/` + `flutter_test` for feature happy paths.
 
-1. **Navigation**: Use the routing system in `config/routes/`
-2. **Theming**: Customize app appearance in `shared/theme/`
-3. **New Features**: Create new features following the Clean Architecture pattern
-4. **Shared Components**: Add reusable widgets to `shared/widgets/`
-5. **Dependencies**: Register services in `injection/`
+## 📋 Contributor Playbooks
 
-## 📋 Development Guidelines
+### Adding a Feature Module
 
-### Adding a New Feature:
-1. Create feature folder in `features/`
-2. Add data, domain, and presentation layers
-3. Implement entities, repositories, and use cases
-4. Create UI pages and widgets
-5. Register dependencies in injection module
-6. Add routes to route generator
+1. Create `features/<feature_name>/` with `data`, `domain`, `presentation` subfolders.
+2. Define entities + contracts in `domain/` before touching the UI.
+3. Flesh out repositories/datasources in `data/` (mockable, testable).
+4. Build screens/widgets in `presentation/`, leaning on shared components.
+5. Register providers/services in `injection/` and expose routes.
+6. Verify with `flutter analyze` and feature-level tests.
 
-### Creating Reusable Components:
-1. Add to appropriate folder in `shared/widgets/`
-2. Follow design system colors and dimensions
-3. Include proper documentation
-4. Add to exports for easy importing
+### Crafting Reusable Components
 
-### State Management:
-- Use your preferred solution (BLoC, Cubit, GetX, Riverpod)
-- Keep controllers in `presentation/controllers/`
-- Follow separation of concerns
+1. Place the widget inside `shared/widgets/<category>/`.
+2. Mirror the SF Pro Apple aesthetic: frosted surfaces, subtle motion, tactile feedback.
+3. Document props and include a usage example (e.g., story, README snippet).
+4. Export via the relevant barrel file for easy imports.
 
-## 🔧 Benefits
+### State Management Notes
 
-- ✅ **Scalable** - Easy to add new features
-- ✅ **Maintainable** - Clear separation of concerns
-- ✅ **Testable** - Each layer can be tested independently
-- ✅ **Reusable** - Shared components across features
-- ✅ **Team-Friendly** - Multiple developers can work on different features
-- ✅ **Professional** - Industry-standard architecture patterns
+- Riverpod is the default; prefer `StateNotifier`/`AsyncNotifier` for business logic.
+- Keep side effects inside controllers, not widgets.
+- Expose providers through `presentation/controllers/` and wire them via `injection/` or feature entrypoints.
+
+## 🔧 Why This Structure Works
+
+- ✅ **Scalable** – Feature modules stay autonomous.
+- ✅ **Maintainable** – Clean separation of concerns keeps churn low.
+- ✅ **Testable** – Pure Dart domain logic + mockable data layers.
+- ✅ **Reusable** – The design system and utilities stay in sync across apps.
+- ✅ **Team-Friendly** – Parallel feature development without merge chaos.
 
 ## 📚 Recommended Packages
 
@@ -174,4 +162,4 @@ dev_dependencies:
   bloc_test: ^9.1.5
 ```
 
-This structure provides a solid foundation for building scalable, maintainable Flutter applications!
+With this structure in place, both Homigo apps stay fast to develop, consistent to ship, and delightful to maintain.

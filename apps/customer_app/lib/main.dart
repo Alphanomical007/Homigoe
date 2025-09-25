@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart';
 import 'shared/theme/theme.dart';
+import 'shared/theme/homigo_scroll_behavior.dart';
 import 'features/shell/presentation/pages/app_shell.dart';
 import 'core/services/app_initialization_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+  ));
   
   // Initialize Firebase (in production, use proper firebase_options.dart)
   bool demoMode = false;
@@ -73,7 +80,9 @@ class _MyAppState extends ConsumerState<MyApp> {
     return MaterialApp(
       title: 'Homigo Customer',
       theme: HomigoTheme.lightTheme,
+      scrollBehavior: const HomigoScrollBehavior(),
       home: const AppShell(),
+      themeMode: ThemeMode.light,
       debugShowCheckedModeBanner: false,
     );
   }

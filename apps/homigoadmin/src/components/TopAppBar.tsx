@@ -6,7 +6,6 @@ import {
   Toolbar,
   Typography,
   IconButton,
-  Button,
   Box,
   Badge,
   Avatar,
@@ -31,6 +30,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useThemeMode } from '@/contexts/ThemeContext';
+import { alpha, useTheme } from '@mui/material/styles';
 
 interface TopAppBarProps {
   onMenuClick: () => void;
@@ -41,6 +41,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState<null | HTMLElement>(null);
   const { mode, toggleTheme } = useThemeMode();
+  const theme = useTheme();
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -89,9 +90,11 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
         position="fixed"
         sx={{
           zIndex: (theme) => theme.zIndex.drawer + 1,
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-          backdropFilter: 'blur(10px)',
+          backgroundColor: alpha(theme.palette.background.paper, 0.92),
+          borderBottom: `1px solid ${alpha(theme.palette.divider, 0.85)}`,
+          boxShadow: 'none',
+          backdropFilter: 'blur(18px)',
+          WebkitBackdropFilter: 'blur(18px)',
         }}
       >
         <Toolbar>
@@ -100,13 +103,15 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
             aria-label="open drawer"
             edge="start"
             onClick={onMenuClick}
-            sx={{ 
+            sx={{
               mr: 2,
+              borderRadius: 12,
+              padding: 1,
               '&:hover': {
-                backgroundColor: 'rgba(255,255,255,0.1)',
-                transform: 'scale(1.05)',
+                backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                transform: 'scale(1.04)',
               },
-              transition: 'all 0.2s ease-in-out',
+              transition: 'all 0.22s ease',
             }}
           >
             <MenuIcon />
@@ -119,10 +124,8 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
             sx={{ 
               flexGrow: 1, 
               fontWeight: 'bold',
-              background: 'linear-gradient(45deg, #fff 30%, rgba(255,255,255,0.8) 90%)',
-              backgroundClip: 'text',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              color: theme.palette.text.primary,
+              letterSpacing: '-0.04em',
             }}
           >
             Homigo Admin Dashboard
@@ -134,8 +137,8 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
             size="small"
             sx={{
               mr: 2,
-              backgroundColor: '#4caf50',
-              color: 'white',
+              backgroundColor: alpha(theme.palette.success.main, 0.18),
+              color: theme.palette.success.main,
               fontWeight: 'bold',
               animation: 'pulse 2s infinite',
               '@keyframes pulse': {
@@ -154,8 +157,8 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
                 onClick={handleThemeToggle}
                 sx={{
                   '&:hover': {
-                    backgroundColor: 'rgba(255,255,255,0.1)',
-                    transform: 'rotate(180deg)',
+                    backgroundColor: alpha(theme.palette.primary.main, 0.12),
+                    transform: 'rotate(160deg)',
                   },
                   transition: 'all 0.3s ease-in-out',
                 }}
@@ -171,7 +174,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
                 onClick={handleNotificationMenuOpen}
                 sx={{
                   '&:hover': {
-                    backgroundColor: 'rgba(255,255,255,0.1)',
+                    backgroundColor: alpha(theme.palette.primary.main, 0.12),
                   },
                 }}
               >
@@ -189,6 +192,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
                   p: 0.5,
                   '&:hover': {
                     transform: 'scale(1.05)',
+                    backgroundColor: alpha(theme.palette.primary.main, 0.12),
                   },
                   transition: 'all 0.2s ease-in-out',
                 }}
@@ -197,9 +201,9 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
                   sx={{
                     width: 36,
                     height: 36,
-                    bgcolor: 'rgba(255,255,255,0.2)',
-                    color: 'white',
-                    border: '2px solid rgba(255,255,255,0.3)',
+                    bgcolor: alpha(theme.palette.primary.main, 0.16),
+                    color: theme.palette.primary.main,
+                    border: `2px solid ${alpha(theme.palette.primary.main, 0.32)}`,
                   }}
                 >
                   {user?.email?.[0]?.toUpperCase() || 'A'}
@@ -220,7 +224,11 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
           elevation: 0,
           sx: {
             overflow: 'visible',
-            filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.32))',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            borderRadius: 20,
+            border: `1px solid ${alpha(theme.palette.divider, 0.7)}`,
+            boxShadow: theme.shadows[8],
             mt: 1.5,
             '& .MuiAvatar-root': {
               width: 32,
@@ -236,7 +244,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
               right: 14,
               width: 10,
               height: 10,
-              bgcolor: 'background.paper',
+              bgcolor: theme.palette.background.paper,
               transform: 'translateY(-50%) rotate(45deg)',
               zIndex: 0,
             },
@@ -284,6 +292,10 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick }) => {
           sx: {
             width: 320,
             maxHeight: 400,
+            borderRadius: 22,
+            border: `1px solid ${alpha(theme.palette.divider, 0.65)}`,
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
           },
         }}
       >
