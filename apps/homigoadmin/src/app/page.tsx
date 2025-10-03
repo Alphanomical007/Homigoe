@@ -1,15 +1,28 @@
 'use client';
 
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import DashboardLayout from '@/components/DashboardLayout';
-import DashboardPage from '@/components/DashboardPage';
 
 export default function Home() {
+  const router = useRouter();
+
+  useEffect(() => {
+    // Redirect to the new dashboard page
+    router.push('/dashboard');
+  }, [router]);
+
   return (
     <ProtectedRoute>
-      <DashboardLayout>
-        <DashboardPage />
-      </DashboardLayout>
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        height: '100vh',
+        fontFamily: 'Inter, system-ui, sans-serif'
+      }}>
+        <p>Redirecting to dashboard...</p>
+      </div>
     </ProtectedRoute>
   );
 }

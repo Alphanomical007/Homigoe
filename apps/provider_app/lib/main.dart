@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/theme/app_theme.dart';
 import 'features/analytics/presentation/pages/analytics_page.dart';
 import 'features/schedule/presentation/pages/schedule_page.dart';
 import 'features/services/presentation/pages/services_management_page.dart';
@@ -13,7 +14,6 @@ import 'features/shell/presentation/pages/provider_app_shell.dart';
 import 'shared/navigation/app_navigator.dart';
 import 'shared/notifications/push_notification_service.dart';
 import 'shared/theme/homigo_scroll_behavior.dart';
-import 'shared/theme/theme.dart';
 
 // Demo mode configuration - set to true to skip onboarding
 const bool kDemoMode = true;
@@ -26,7 +26,10 @@ const FirebaseOptions _demoFirebaseOptions = FirebaseOptions(
 );
 
 Future<void> main() async {
+  // Ensure Flutter binding is initialized before any async operations
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
@@ -35,11 +38,14 @@ Future<void> main() async {
 
   bool demoMode = false;
   try {
+    // Initialize Firebase first before any Firebase-related operations
     if (kIsWeb) {
       await Firebase.initializeApp(options: _demoFirebaseOptions);
     } else {
       await Firebase.initializeApp(options: _demoFirebaseOptions);
     }
+    
+    // Check if using placeholder credentials
     final usingPlaceholder = _demoFirebaseOptions.apiKey == 'your-api-key' ||
         _demoFirebaseOptions.appId == 'your-app-id';
     if (usingPlaceholder) {
@@ -51,6 +57,7 @@ Future<void> main() async {
     demoMode = true;
   }
 
+  // Configure Firebase based on mode
   if (demoMode) {
     try {
       await FirebaseFirestore.instance.disableNetwork();
@@ -60,9 +67,14 @@ Future<void> main() async {
     }
     debugPrint('Push notifications disabled in demo mode.');
   } else {
-    await PushNotificationService.instance.initialize(
-      navigatorKey: AppNavigator.navigatorKey,
-    );
+    // Initialize push notifications only in production mode
+    try {
+      await PushNotificationService.instance.initialize(
+        navigatorKey: AppNavigator.navigatorKey,
+      );
+    } catch (error) {
+      debugPrint('Failed to initialize push notifications: $error');
+    }
   }
 
   runApp(const ProviderScope(child: MyApp()));
@@ -75,7 +87,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Homigo Provider',
-      theme: HomigoTheme.lightTheme,
+      theme: AppTheme.getAppTheme(),
       scrollBehavior: const HomigoScrollBehavior(),
       navigatorKey: AppNavigator.navigatorKey,
       home: const ProviderAppShell(), // Skip onboarding in demo mode

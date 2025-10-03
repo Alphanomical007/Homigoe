@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/theme/theme.dart'
     show HomigoFrostedSurface, HomigoHaptics;
@@ -11,28 +12,27 @@ import '../../../profile/domain/models/provider_profile.dart';
 import '../../../shell/presentation/controllers/provider_shell_controller.dart';
 import '../../data/services/job_alert_service.dart';
 import '../../domain/models/provider_job.dart';
+import '../providers/provider_status_provider.dart';
 
 /// Provider dashboard designed around a focused, Cupertino-first workflow.
-class ProviderDashboardScreen extends StatefulWidget {
+class ProviderDashboardScreen extends ConsumerStatefulWidget {
   const ProviderDashboardScreen({super.key});
 
   @override
-  State<ProviderDashboardScreen> createState() => _ProviderDashboardScreenState();
+  ConsumerState<ProviderDashboardScreen> createState() => _ProviderDashboardScreenState();
 }
 
-class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
+class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScreen> {
   final ProviderProfileService _profileService = ProviderProfileService();
   final JobAlertService _jobAlertService = JobAlertService();
   final JobFirestoreService _jobFirestoreService = JobFirestoreService();
 
   ProviderProfile? _profile;
-  bool _isOnline = true;
   bool _isLoading = true;
   List<ProviderJob> _jobs = const <ProviderJob>[];
   StreamSubscription<ProviderJob>? _jobAlertSubscription;
   StreamSubscription<List<ProviderJob>>? _jobsStreamSubscription;
 
-  String get _statusValue => _isOnline ? 'online' : 'offline';
   String get _greetingName {
     final String? fullName = _profile?.name;
     if (fullName == null) return 'Provider';
@@ -98,9 +98,13 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
       if (!mounted) return;
       setState(() {
         _profile = profile;
-        _isOnline = profile?.isOnline ?? _isOnline;
         _isLoading = false;
       });
+      
+      // Initialize the status provider with profile data
+      if (profile != null) {
+        ref.read(providerStatusProvider.notifier).initializeFromProfile(profile.isOnline);
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -114,19 +118,15 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
     });
   }
 
-  Future<void> _handleStatusChange(String? value) async {
-    if (value == null) return;
-    final bool nextOnline = value == 'online';
-    if (nextOnline == _isOnline) return;
+  Future<void> _handleStatusChange(bool nextOnline) async {
+    final currentOnline = ref.read(providerStatusProvider);
+    if (nextOnline == currentOnline) return;
 
     await HomigoHaptics.toggleChanged(nextOnline);
-    if (mounted) {
-      setState(() => _isOnline = nextOnline);
-    }
-
-    final bool success = await _profileService.updateOnlineStatus(nextOnline);
+    
+    final success = await ref.read(providerStatusProvider.notifier).updateStatus(nextOnline);
+    
     if (!success && mounted) {
-      setState(() => _isOnline = !nextOnline);
       await _showErrorDialog('Unable to update your availability. Please try again.');
     }
   }
@@ -206,15 +206,32 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
 
   Widget _buildNavigationBar(BuildContext context) {
     final String name = _greetingName;
+    final bool isOnline = ref.watch(providerStatusProvider);
+    
     return CupertinoSliverNavigationBar(
       largeTitle: Text('Hi, $name'),
       border: const Border(bottom: BorderSide(color: CupertinoColors.separator, width: 0.4)),
+      trailing: SizedBox(
+        width: 180,
+        child: CupertinoListTile(
+          title: Text(
+            isOnline ? 'You are Online' : 'You are Offline',
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          ),
+          trailing: CupertinoSwitch(
+            value: isOnline,
+            activeTrackColor: CupertinoColors.activeGreen,
+            onChanged: _handleStatusChange,
+          ),
+          padding: EdgeInsets.zero,
+        ),
+      ),
     );
   }
 
   Widget _buildStatusBanner(BuildContext context) {
     final CupertinoTextThemeData textTheme = CupertinoTheme.of(context).textTheme;
-    final bool isOnline = _isOnline;
+    final bool isOnline = ref.watch(providerStatusProvider);
     final String headline = isOnline ? "You're online" : "You're offline";
     final String supporting = isOnline
         ? 'Stay ready—new requests will appear here instantly.'
@@ -262,37 +279,6 @@ class _ProviderDashboardScreenState extends State<ProviderDashboardScreen> {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints constraints) {
-                final double maxWidth = constraints.maxWidth.isFinite
-                    ? constraints.maxWidth
-                    : MediaQuery.sizeOf(context).width - 40; // account for padding
-
-                return Align(
-                  alignment: Alignment.center,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: maxWidth, minWidth: 0),
-                    child: CupertinoSlidingSegmentedControl<String>(
-                      groupValue: _statusValue,
-                      backgroundColor: CupertinoDynamicColor.resolve(CupertinoColors.systemFill, context),
-                      thumbColor: statusColor,
-                      children: const <String, Widget>{
-                        'offline': Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          child: Text('Go Offline'),
-                        ),
-                        'online': Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          child: Text('Go Online'),
-                        ),
-                      },
-                      onValueChanged: _handleStatusChange,
-                    ),
-                  ),
-                );
-              },
             ),
             const SizedBox(height: 18),
             Row(

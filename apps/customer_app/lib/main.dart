@@ -5,11 +5,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
-import 'shared/theme/theme.dart';
+import 'core/theme/app_theme.dart';
 import 'shared/theme/homigo_scroll_behavior.dart';
 import 'core/services/app_initialization_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'features/shell/presentation/pages/app_shell.dart';
+import 'features/location/presentation/pages/location_loading_screen.dart';
 import 'config/payment_config.dart';
 
 // Demo mode configuration - set to true to skip login
@@ -17,12 +18,15 @@ const bool kDemoMode = true;
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
+  // Firebase should already be initialized by main()
   debugPrint('📬 Background message received (${message.messageId})');
 }
 
-void main() async {
+Future<void> main() async {
+  // Ensure Flutter binding is initialized before any async operations
   WidgetsFlutterBinding.ensureInitialized();
+  
+  // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
@@ -38,8 +42,14 @@ void main() async {
       messagingSenderId: "your-messaging-sender-id",
       projectId: "homigo-demo",
     );
+    
+    // Initialize Firebase first before any Firebase-related operations
     await Firebase.initializeApp(options: options);
+    
+    // Register background message handler after Firebase is initialized
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    
+    // Initialize Stripe if configured
     if (PaymentConfig.isStripeConfigured) {
       Stripe.publishableKey = PaymentConfig.stripePublishableKey;
       Stripe.merchantIdentifier = PaymentConfig.merchantDisplayName;
@@ -47,6 +57,7 @@ void main() async {
     } else {
       debugPrint('Stripe publishable key not provided. Payment flow will stay disabled.');
     }
+    
     // If placeholder options are in use, treat as demo mode and avoid network calls
     final usingPlaceholder = options.apiKey == 'your-api-key' || options.appId == 'your-app-id';
     if (usingPlaceholder) {
@@ -56,7 +67,6 @@ void main() async {
     // Firebase initialization failed - continue with demo mode
     debugPrint('Firebase initialization failed: $e. Running in demo mode.');
     demoMode = true;
-    // Try to continue even if Firebase isn't initialized
   }
 
   // In demo mode, force Firestore to offline to suppress backend permission/network errors
@@ -101,9 +111,12 @@ class _MyAppState extends ConsumerState<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Homigo Customer',
-      theme: HomigoTheme.lightTheme,
+      theme: AppTheme.getAppTheme(),
       scrollBehavior: const HomigoScrollBehavior(),
-      home: const AppShell(), // Skip auth in demo mode
+      home: const LocationLoadingScreen(), // Start with location screen
+      routes: {
+        '/home': (context) => const AppShell(), // Home route after location fetch
+      },
       themeMode: ThemeMode.light,
       debugShowCheckedModeBanner: false,
     );

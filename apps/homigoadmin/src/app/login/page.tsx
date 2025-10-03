@@ -7,9 +7,18 @@ import {
   Button,
   Typography,
   Alert,
-  Container,
-  Paper,
+  Card,
+  CardContent,
+  InputAdornment,
+  IconButton,
+  CircularProgress,
 } from '@mui/material';
+import {
+  Visibility,
+  VisibilityOff,
+  Email as EmailIcon,
+  Lock as LockIcon,
+} from '@mui/icons-material';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -19,6 +28,7 @@ import { FirebaseError } from 'firebase/app';
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -104,40 +114,50 @@ const LoginPage: React.FC = () => {
   }
 
   return (
-    <Container component="main" maxWidth="sm">
-      <Box
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        padding: 3,
+      }}
+    >
+      <Card
         sx={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          py: 4,
+          maxWidth: 450,
+          width: '100%',
+          boxShadow: '0px 20px 60px rgba(0, 0, 0, 0.3)',
         }}
       >
-        <Paper
-          elevation={8}
-          sx={{
-            p: 4,
-            width: '100%',
-            maxWidth: 400,
-            borderRadius: 2,
-          }}
-        >
-          <Box sx={{ textAlign: 'center', mb: 3 }}>
-            <Typography
-              component="h1"
-              variant="h4"
+        <CardContent sx={{ p: 5 }}>
+          {/* Logo and Title */}
+          <Box sx={{ textAlign: 'center', mb: 4 }}>
+            <Box
               sx={{
+                width: 80,
+                height: 80,
+                borderRadius: 3,
+                background: 'linear-gradient(135deg, #2563eb 0%, #8b5cf6 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'white',
                 fontWeight: 'bold',
-                color: 'primary.main',
-                mb: 1,
+                fontSize: '2.5rem',
+                margin: '0 auto',
+                mb: 2,
+                boxShadow: '0px 8px 24px rgba(37, 99, 235, 0.3)',
               }}
             >
+              H
+            </Box>
+            <Typography variant="h4" fontWeight={700} gutterBottom color="primary">
               Homigo Admin
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Sign in to access the admin dashboard
+              Sign in to access the admin panel
             </Typography>
             {!auth && (
               <Typography variant="caption" color="warning.main" sx={{ mt: 1, display: 'block' }}>
@@ -146,60 +166,97 @@ const LoginPage: React.FC = () => {
             )}
           </Box>
 
-          <Box component="form" onSubmit={handleSubmit}>
-            {error && (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
-              </Alert>
-            )}
+          {/* Error Alert */}
+          {error && (
+            <Alert severity="error" sx={{ mb: 3 }}>
+              {error}
+            </Alert>
+          )}
 
+          {/* Login Form */}
+          <Box component="form" onSubmit={handleSubmit}>
             <TextField
-              margin="normal"
-              required
               fullWidth
-              id="email"
               label="Email Address"
-              name="email"
-              autoComplete="email"
-              autoFocus
+              type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              sx={{ mb: 2 }}
+              required
+              autoComplete="email"
+              autoFocus
+              sx={{ mb: 2.5 }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <EmailIcon color="action" />
+                  </InputAdornment>
+                ),
+              }}
             />
 
             <TextField
-              margin="normal"
-              required
               fullWidth
-              name="password"
               label="Password"
-              type="password"
-              id="password"
-              autoComplete="current-password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
               sx={{ mb: 3 }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <LockIcon color="action" />
+                  </InputAdornment>
+                ),
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      aria-label="toggle password visibility"
+                      onClick={() => setShowPassword(!showPassword)}
+                      edge="end"
+                    >
+                      {showPassword ? <VisibilityOff /> : <Visibility />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              }}
             />
 
             <Button
-              type="submit"
               fullWidth
+              type="submit"
               variant="contained"
+              size="large"
               disabled={loading}
               sx={{
-                mt: 2,
-                mb: 2,
                 py: 1.5,
                 fontSize: '1rem',
-                fontWeight: 'bold',
+                background: 'linear-gradient(135deg, #2563eb 0%, #8b5cf6 100%)',
+                '&:hover': {
+                  background: 'linear-gradient(135deg, #1e40af 0%, #6d28d9 100%)',
+                },
               }}
             >
-              {loading ? 'Signing In...' : 'Sign In'}
+              {loading ? (
+                <CircularProgress size={24} color="inherit" />
+              ) : (
+                'Sign In'
+              )}
             </Button>
           </Box>
-        </Paper>
-      </Box>
-    </Container>
+
+          {/* Footer */}
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', textAlign: 'center', mt: 3 }}
+          >
+            © 2025 Homigo. All rights reserved.
+          </Typography>
+        </CardContent>
+      </Card>
+    </Box>
   );
 };
 

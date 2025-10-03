@@ -219,7 +219,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         Text(
           '${_formatPrice(_priceRange.start)} - ${_formatPrice(_priceRange.end)}',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.textTheme.bodySmall?.color?.withOpacity(0.75),
+            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.75),
           ),
         ),
         RangeSlider(
@@ -295,7 +295,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         Text(
           'Filtering uses your saved location to surface nearby providers in real time.',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.textTheme.bodySmall?.color?.withOpacity(0.7),
+            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
           ),
         ),
       ],
@@ -340,7 +340,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               'Try adjusting the filters or search for a different service category.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7),
+                color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
               ),
             ),
           ],
@@ -365,7 +365,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               'Please check your connection and try again.\n$error',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.textTheme.bodyMedium?.color?.withOpacity(0.7),
+                color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 16),
@@ -397,7 +397,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           serviceIcon: _iconFromString(service.icon),
           serviceGradient: LinearGradient(
             colors: [
-              Theme.of(context).colorScheme.primary.withOpacity(0.85),
+              Theme.of(context).colorScheme.primary.withValues(alpha: 0.85),
               Theme.of(context).colorScheme.primary,
             ],
             begin: Alignment.topLeft,
@@ -492,7 +492,7 @@ class _ServiceResultCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: theme.colorScheme.primary.withOpacity(0.12),
+                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
                 ),
                 child: Icon(
                   icon,
@@ -514,7 +514,7 @@ class _ServiceResultCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.textTheme.bodyMedium?.color?.withOpacity(0.75),
+                        color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.75),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -532,7 +532,7 @@ class _ServiceResultCard extends StatelessWidget {
                         Text(
                           bookingsLabel,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.textTheme.bodySmall?.color?.withOpacity(0.7),
+                            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
                           ),
                         ),
                         const Spacer(),
@@ -544,7 +544,7 @@ class _ServiceResultCard extends StatelessWidget {
                               Text(
                                 distanceLabel,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.textTheme.bodySmall?.color?.withOpacity(0.7),
+                                  color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
                                 ),
                               ),
                             ],

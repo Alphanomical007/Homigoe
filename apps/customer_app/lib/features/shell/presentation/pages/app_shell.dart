@@ -99,11 +99,20 @@ class _AppShellState extends State<AppShell> {
       onDestinationSelected: _handleNavigationChange,
       height: 74,
       surfaceTintColor: Colors.transparent,
+      backgroundColor: colorScheme.surface,
+      indicatorColor: colorScheme.primaryContainer,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       destinations: _destinations
           .map(
             (destination) => NavigationDestination(
-              icon: Icon(destination.icon),
-              selectedIcon: Icon(destination.selectedIcon),
+              icon: Icon(
+                destination.icon,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              selectedIcon: Icon(
+                destination.selectedIcon,
+                color: colorScheme.primary,
+              ),
               label: destination.label,
             ),
           )

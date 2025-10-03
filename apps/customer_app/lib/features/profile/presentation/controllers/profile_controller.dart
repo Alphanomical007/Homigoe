@@ -169,7 +169,7 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
 }
 
 final profileControllerProvider =
-    StateNotifierProvider<ProfileController, AsyncValue<CustomerProfile?>>((StateNotifierProviderRef<ProfileController, AsyncValue<CustomerProfile?>> ref) {
+    StateNotifierProvider<ProfileController, AsyncValue<CustomerProfile?>>((Ref ref) {
   final ProfileController controller = ProfileController(ref);
   ref.listen<AsyncValue<AppUser?>>(authStateChangesProvider, (AsyncValue<AppUser?>? previous, AsyncValue<AppUser?> next) {
     controller.handleAuthState(next);
