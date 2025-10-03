@@ -1,0 +1,161 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../auth/domain/app_user.dart';
+import '../domain/models/customer_profile.dart';
+import '../domain/models/saved_address.dart';
+
+/// Repository responsible for persisting customer profiles inside Firestore.
+class UserProfileRepository {
+  UserProfileRepository({FirebaseFirestore? firestore})
+      : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _firestore;
+
+  CollectionReference<Map<String, dynamic>> get _collection =>
+      _firestore.collection('users');
+
+  /// Ensures that a profile document exists for this user and returns it.
+  Future<CustomerProfile> ensureUserProfile(AppUser user) async {
+    final DocumentReference<Map<String, dynamic>> docRef = _collection.doc(user.uid);
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await docRef.get();
+    if (snapshot.exists) {
+      return CustomerProfile.fromFirestore(snapshot);
+    }
+
+    final CustomerProfile profile = CustomerProfile.fromAuthUser(user);
+    await docRef.set(profile.toFirestore());
+    return profile;
+  }
+
+  Future<CustomerProfile?> fetchProfile(String uid) async {
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await _collection.doc(uid).get();
+    if (!snapshot.exists) {
+      return null;
+    }
+    return CustomerProfile.fromFirestore(snapshot);
+  }
+
+  Future<CustomerProfile> updateProfile(
+    String uid, {
+    String? displayName,
+    String? phoneNumber,
+    String? photoUrl,
+  }) async {
+    final Map<String, dynamic> updates = <String, dynamic>{
+      if (displayName != null) 'displayName': displayName,
+      if (phoneNumber != null) 'phoneNumber': phoneNumber,
+      if (photoUrl != null) 'photoUrl': photoUrl,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    await _collection.doc(uid).set(updates, SetOptions(merge: true));
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await _collection.doc(uid).get();
+    return CustomerProfile.fromFirestore(snapshot);
+  }
+
+  Future<CustomerProfile> upsertAddress(
+    String uid,
+    SavedAddress address,
+  ) async {
+    final CustomerProfile? profile = await fetchProfile(uid);
+    if (profile == null) {
+      throw Exception('Profile not found for uid $uid');
+    }
+
+    List<SavedAddress> updatedAddresses = List<SavedAddress>.from(profile.addresses);
+    final int index = updatedAddresses.indexWhere((SavedAddress a) => a.id == address.id);
+
+    if (index >= 0) {
+      updatedAddresses[index] = address;
+    } else {
+      updatedAddresses.add(address);
+    }
+
+    final bool wantsDefault = address.isDefault || updatedAddresses.length == 1;
+    updatedAddresses = _normalizeDefault(
+      updatedAddresses,
+      preferredDefaultId: wantsDefault ? address.id : null,
+    );
+
+    final Map<String, dynamic> updates = <String, dynamic>{
+      'savedAddresses': SavedAddress.listToRaw(updatedAddresses),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    await _collection.doc(uid).set(updates, SetOptions(merge: true));
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await _collection.doc(uid).get();
+    return CustomerProfile.fromFirestore(snapshot);
+  }
+
+  Future<CustomerProfile> deleteAddress(String uid, String addressId) async {
+    final CustomerProfile? profile = await fetchProfile(uid);
+    if (profile == null) {
+      throw Exception('Profile not found for uid $uid');
+    }
+
+  List<SavedAddress> updated = profile.addresses
+    .where((SavedAddress address) => address.id != addressId)
+    .toList();
+
+  updated = _normalizeDefault(updated);
+
+    await _collection.doc(uid).set(<String, dynamic>{
+      'savedAddresses': SavedAddress.listToRaw(updated),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await _collection.doc(uid).get();
+    return CustomerProfile.fromFirestore(snapshot);
+  }
+
+  Future<CustomerProfile> setDefaultAddress(String uid, String addressId) async {
+    final CustomerProfile? profile = await fetchProfile(uid);
+    if (profile == null) {
+      throw Exception('Profile not found for uid $uid');
+    }
+
+    final List<SavedAddress> updated = _normalizeDefault(
+      profile.addresses,
+      preferredDefaultId: addressId,
+    );
+
+    await _collection.doc(uid).set(<String, dynamic>{
+      'savedAddresses': SavedAddress.listToRaw(updated),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await _collection.doc(uid).get();
+    return CustomerProfile.fromFirestore(snapshot);
+  }
+}
+
+List<SavedAddress> _normalizeDefault(
+  List<SavedAddress> addresses, {
+  String? preferredDefaultId,
+}) {
+  if (addresses.isEmpty) {
+    return addresses;
+  }
+
+  String? defaultId = preferredDefaultId;
+  if (defaultId == null) {
+    for (final SavedAddress address in addresses) {
+      if (address.isDefault) {
+        defaultId = address.id;
+        break;
+      }
+    }
+  }
+
+  defaultId ??= addresses.first.id;
+
+  return addresses
+      .map((SavedAddress address) => address.copyWith(isDefault: address.id == defaultId))
+      .toList();
+}
+
+/// Provider for [UserProfileRepository].
+final userProfileRepositoryProvider = Provider<UserProfileRepository>((Ref ref) {
+  return UserProfileRepository();
+});

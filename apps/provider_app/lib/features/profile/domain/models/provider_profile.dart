@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 /// Provider profile model
 class ProviderProfile {
   final String id;
@@ -59,8 +61,8 @@ class ProviderProfile {
     );
   }
 
-  /// Convert to JSON for Firestore
-  Map<String, dynamic> toJson() {
+  /// Convert to cache-friendly JSON
+  Map<String, dynamic> toCacheJson() {
     return {
       'id': id,
       'name': name,
@@ -77,21 +79,63 @@ class ProviderProfile {
     };
   }
 
-  /// Create from JSON from Firestore
-  factory ProviderProfile.fromJson(Map<String, dynamic> json) {
+  /// Convert to Firestore map
+  Map<String, dynamic> toFirestoreMap({bool includeTimestamps = true}) {
+    return {
+      'name': name,
+      'profileImageUrl': profileImageUrl,
+      'email': email,
+      'phone': phone,
+      'services': services,
+      'rating': rating,
+      'totalJobs': totalJobs,
+      'isOnline': isOnline,
+      'address': address,
+      if (includeTimestamps)
+        'createdAt': Timestamp.fromDate(createdAt),
+      if (includeTimestamps)
+        'updatedAt': Timestamp.fromDate(updatedAt),
+    };
+  }
+
+  /// Create from cache JSON
+  factory ProviderProfile.fromCacheJson(Map<String, dynamic> json) {
     return ProviderProfile(
       id: json['id'] ?? '',
       name: json['name'] ?? '',
       profileImageUrl: json['profileImageUrl'],
       email: json['email'] ?? '',
       phone: json['phone'] ?? '',
-      services: List<String>.from(json['services'] ?? []),
+      services: List<String>.from(json['services'] ?? const <String>[]),
       rating: (json['rating'] ?? 0.0).toDouble(),
       totalJobs: json['totalJobs'] ?? 0,
       isOnline: json['isOnline'] ?? false,
       address: json['address'],
-      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
-      updatedAt: DateTime.parse(json['updatedAt'] ?? DateTime.now().toIso8601String()),
+      createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
+      updatedAt: _parseDate(json['updatedAt']) ?? DateTime.now(),
+    );
+  }
+
+  /// Create from Firestore document data
+  factory ProviderProfile.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data();
+    if (data == null) {
+      throw StateError('Provider profile document ${doc.id} is empty');
+    }
+
+    return ProviderProfile(
+      id: data['id'] as String? ?? doc.id,
+      name: data['name'] as String? ?? '',
+      profileImageUrl: data['profileImageUrl'] as String?,
+      email: data['email'] as String? ?? '',
+      phone: data['phone'] as String? ?? '',
+      services: List<String>.from(data['services'] as List<dynamic>? ?? const <String>[]),
+      rating: (data['rating'] as num?)?.toDouble() ?? 0.0,
+      totalJobs: (data['totalJobs'] as num?)?.toInt() ?? 0,
+      isOnline: data['isOnline'] as bool? ?? false,
+      address: data['address'] as String?,
+      createdAt: _parseDate(data['createdAt']) ?? DateTime.now(),
+      updatedAt: _parseDate(data['updatedAt']) ?? DateTime.now(),
     );
   }
 
@@ -112,20 +156,17 @@ class ProviderProfile {
     }
     return '${services.take(2).join(', ')} +${services.length - 2} more';
   }
-}
 
-/// Demo provider profile for testing
-ProviderProfile get demoProviderProfile => ProviderProfile(
-  id: 'provider_demo_123',
-  name: 'Rajesh Kumar',
-  profileImageUrl: 'https://i.pravatar.cc/150?img=1',
-  email: 'rajesh.kumar@example.com',
-  phone: '+91 98765 43210',
-  services: ['AC Service', 'Electrical Work', 'Plumbing'],
-  rating: 4.8,
-  totalJobs: 156,
-  isOnline: false,
-  address: 'Bangalore, Karnataka',
-  createdAt: DateTime.now().subtract(const Duration(days: 180)),
-  updatedAt: DateTime.now(),
-);
+  static DateTime? _parseDate(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    if (value is Timestamp) return value.toDate();
+    if (value is String && value.isNotEmpty) {
+      return DateTime.tryParse(value);
+    }
+    if (value is int) {
+      return DateTime.fromMillisecondsSinceEpoch(value);
+    }
+    return null;
+  }
+}

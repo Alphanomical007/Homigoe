@@ -1,185 +1,218 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/models/provider_profile.dart';
 
-/// Demo service for managing provider profiles (without Firebase dependencies)
+/// Firestore-backed profile service with SharedPreferences caching for instant UI loads.
 class ProviderProfileService {
   static final ProviderProfileService _instance = ProviderProfileService._internal();
   factory ProviderProfileService() => _instance;
-  ProviderProfileService._internal() {
-    // Seed the stream with initial value from storage
-    _seedFromStorage();
-  }
+  ProviderProfileService._internal();
 
-  // For demo purposes - in-memory storage
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
   ProviderProfile? _cachedProfile;
-  final _controller = StreamController<ProviderProfile?>.broadcast();
-  static const _prefsKey = 'provider_profile';
+  String? _cachedProviderId;
 
-  Future<void> _seedFromStorage() async {
-    final profile = await _loadFromPrefs();
-    if (profile != null) {
-      _cachedProfile = profile;
-      _controller.add(profile);
-    } else {
-      // Seed with demo profile
-      _cachedProfile = demoProviderProfile;
-      _controller.add(_cachedProfile);
-    }
-  }
+  static const String _defaultProviderId = 'current_provider_id';
 
-  Future<ProviderProfile?> _loadFromPrefs() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final jsonStr = prefs.getString(_prefsKey);
-      if (jsonStr == null) return null;
-      final map = json.decode(jsonStr) as Map<String, dynamic>;
-      return ProviderProfile.fromJson(map);
-    } catch (e) {
-      debugPrint('Error loading profile from prefs: $e');
-      return null;
-    }
-  }
+  static String _prefsKey(String providerId) => 'provider_profile_$providerId';
 
-  Future<void> _saveToPrefs(ProviderProfile profile) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, json.encode(profile.toJson()));
-    } catch (e) {
-      debugPrint('Error saving profile to prefs: $e');
-    }
-  }
-
-  Future<void> _clearFromPrefs() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_prefsKey);
-    } catch (e) {
-      debugPrint('Error clearing profile from prefs: $e');
-    }
-  }
-
-  /// Get current provider profile
-  Future<ProviderProfile?> getCurrentProfile() async {
-    try {
-      // Return cached profile if present
-      if (_cachedProfile != null) {
-        return _cachedProfile;
-      }
-      // Try loading from local storage
-      final stored = await _loadFromPrefs();
-      if (stored != null) {
-        _cachedProfile = stored;
-        return stored;
-      }
-      // Fallback to demo profile
-      _cachedProfile = demoProviderProfile;
+  /// Returns the latest known provider profile, preferring cache before hitting Firestore.
+  Future<ProviderProfile?> getCurrentProfile({String providerId = _defaultProviderId}) async {
+    if (_cachedProviderId == providerId && _cachedProfile != null) {
       return _cachedProfile;
-      
-    } catch (e) {
-      debugPrint('Error getting profile: $e');
-      return demoProviderProfile; // Fallback to demo
     }
+
+    final cached = await _loadFromCache(providerId);
+    if (cached != null) {
+      _cachedProfile = cached;
+      _cachedProviderId = providerId;
+    }
+
+    try {
+      final doc = await _firestore.collection('providers').doc(providerId).get();
+      if (doc.exists && doc.data() != null) {
+        final profile = ProviderProfile.fromFirestore(doc);
+        await _cacheProfile(providerId, profile);
+        _cachedProfile = profile;
+        _cachedProviderId = providerId;
+        return profile;
+      }
+    } catch (e, stack) {
+      debugPrint('Error fetching profile for $providerId: $e');
+      debugPrintStack(stackTrace: stack);
+    }
+
+    return _cachedProfile;
   }
 
-  /// Update provider profile
+  /// Stream profile updates, emitting cached data immediately followed by Firestore changes.
+  Stream<ProviderProfile?> watchProfile({String providerId = _defaultProviderId}) async* {
+    final cached = await _loadFromCache(providerId);
+    if (cached != null) {
+      yield cached;
+    }
+
+    yield* _firestore.collection('providers').doc(providerId).snapshots().map((doc) {
+      if (!doc.exists || doc.data() == null) {
+        return null;
+      }
+      final profile = ProviderProfile.fromFirestore(doc);
+      _cachedProfile = profile;
+      _cachedProviderId = providerId;
+      unawaited(_cacheProfile(providerId, profile));
+      return profile;
+    });
+  }
+
+  /// Legacy accessor retained for existing callers.
+  Stream<ProviderProfile?> getProfileStream({String providerId = _defaultProviderId}) {
+    return watchProfile(providerId: providerId);
+  }
+
+  /// Create or update the provider profile in Firestore and refresh the cache.
   Future<ProviderProfile?> updateProfile({
+    String providerId = _defaultProviderId,
     String? name,
     String? phone,
     List<String>? services,
     String? address,
+    String? email,
+    String? profileImageUrl,
   }) async {
+    final now = DateTime.now();
+    final existing = await getCurrentProfile(providerId: providerId);
+
+    final baseline = existing ??
+        ProviderProfile(
+          id: providerId,
+          name: name ?? '',
+          profileImageUrl: profileImageUrl,
+          email: email ?? '',
+          phone: phone ?? '',
+          services: services ?? const <String>[],
+          rating: 0,
+          totalJobs: 0,
+          isOnline: false,
+          address: address,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+    final updated = baseline.copyWith(
+      name: name ?? baseline.name,
+      phone: phone ?? baseline.phone,
+      services: services ?? baseline.services,
+      address: address ?? baseline.address,
+      email: email ?? baseline.email,
+      profileImageUrl: profileImageUrl ?? baseline.profileImageUrl,
+      updatedAt: now,
+    );
+
     try {
-      final currentProfile = await getCurrentProfile();
-      if (currentProfile == null) return null;
+      final data = updated.toFirestoreMap(includeTimestamps: false)
+        ..addAll({
+          'id': providerId,
+          'updatedAt': FieldValue.serverTimestamp(),
+          if (existing == null) 'createdAt': FieldValue.serverTimestamp(),
+        });
 
-      final updatedProfile = currentProfile.copyWith(
-        name: name ?? currentProfile.name,
-        phone: phone ?? currentProfile.phone,
-        services: services ?? currentProfile.services,
-        address: address ?? currentProfile.address,
-        updatedAt: DateTime.now(),
-      );
+      await _firestore.collection('providers').doc(providerId).set(
+            data,
+            SetOptions(merge: true),
+          );
 
-      // Update cached profile
-      _cachedProfile = updatedProfile;
-      // Persist and notify
-      await _saveToPrefs(updatedProfile);
-      _controller.add(updatedProfile);
-
-      return updatedProfile;
-    } catch (e) {
-      debugPrint('Error updating profile: $e');
+      _cachedProfile = updated;
+      _cachedProviderId = providerId;
+      await _cacheProfile(providerId, updated);
+      return updated;
+    } catch (e, stack) {
+      debugPrint('Error upserting profile for $providerId: $e');
+      debugPrintStack(stackTrace: stack);
       return null;
     }
   }
 
-  /// Update online/offline status
-  Future<bool> updateOnlineStatus(bool isOnline) async {
+  /// Toggle online/offline status with optimistic cache updates.
+  Future<bool> updateOnlineStatus(bool isOnline, {String providerId = _defaultProviderId}) async {
     try {
-      final currentProfile = await getCurrentProfile();
-      if (currentProfile == null) return false;
-
-      final updatedProfile = currentProfile.copyWith(
-        isOnline: isOnline,
-        updatedAt: DateTime.now(),
+      await _firestore.collection('providers').doc(providerId).set(
+        {
+          'isOnline': isOnline,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
       );
 
-      // Update cached profile
-      _cachedProfile = updatedProfile;
-      await _saveToPrefs(updatedProfile);
-      _controller.add(updatedProfile);
-
+  final profile = await getCurrentProfile(providerId: providerId);
+      if (profile != null) {
+        final updated = profile.copyWith(
+          isOnline: isOnline,
+          updatedAt: DateTime.now(),
+        );
+        _cachedProfile = updated;
+        _cachedProviderId = providerId;
+        await _cacheProfile(providerId, updated);
+      }
       return true;
-    } catch (e) {
-      debugPrint('Error updating online status: $e');
+    } catch (e, stack) {
+      debugPrint('Failed to update online status: $e');
+      debugPrintStack(stackTrace: stack);
       return false;
     }
   }
 
-  /// Update profile image (demo version)
-  Future<String?> updateProfileImage() async {
+  /// Update only the profile image URL.
+  Future<bool> updateProfileImage(String imageUrl, {String providerId = _defaultProviderId}) async {
+    final result = await updateProfile(providerId: providerId, profileImageUrl: imageUrl);
+    return result != null;
+  }
+
+  /// Clear cached data for the provider.
+  Future<void> clearCache({String providerId = _defaultProviderId}) async {
+    if (_cachedProviderId == providerId) {
+      _cachedProfile = null;
+      _cachedProviderId = null;
+    }
+    await _removeFromCache(providerId);
+  }
+
+  Future<ProviderProfile?> _loadFromCache(String providerId) async {
     try {
-      // For demo mode, simulate image selection and return a new placeholder URL
-      await Future.delayed(const Duration(seconds: 1)); // Simulate upload time
-      
-      const demoImageUrl = 'https://i.pravatar.cc/150?img=2';
-      
-      // Update profile with new image URL
-      final currentProfile = await getCurrentProfile();
-      if (currentProfile != null) {
-        final updatedProfile = currentProfile.copyWith(
-          profileImageUrl: demoImageUrl,
-          updatedAt: DateTime.now(),
-        );
-        _cachedProfile = updatedProfile;
-        await _saveToPrefs(updatedProfile);
-        _controller.add(updatedProfile);
-      }
-      
-      return demoImageUrl;
-      
-    } catch (e) {
-      debugPrint('Error uploading profile image: $e');
+      final prefs = await SharedPreferences.getInstance();
+      final jsonStr = prefs.getString(_prefsKey(providerId));
+      if (jsonStr == null) return null;
+      final map = json.decode(jsonStr) as Map<String, dynamic>;
+      return ProviderProfile.fromCacheJson(map);
+    } catch (e, stack) {
+      debugPrint('Error reading cached profile for $providerId: $e');
+      debugPrintStack(stackTrace: stack);
       return null;
     }
   }
 
-  /// Clear cached profile (for testing)
-  void clearCache() {
-    _cachedProfile = null;
-    _clearFromPrefs();
-    _controller.add(null);
+  Future<void> _cacheProfile(String providerId, ProviderProfile profile) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsKey(providerId), json.encode(profile.toCacheJson()));
+    } catch (e, stack) {
+      debugPrint('Error caching profile for $providerId: $e');
+      debugPrintStack(stackTrace: stack);
+    }
   }
 
-  /// Get profile stream for real-time updates
-  /// Each new subscriber first receives the latest cached/stored value, then subsequent updates.
-  Stream<ProviderProfile?> getProfileStream() async* {
-    yield _cachedProfile ?? await getCurrentProfile();
-    yield* _controller.stream;
+  Future<void> _removeFromCache(String providerId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefsKey(providerId));
+    } catch (e, stack) {
+      debugPrint('Error clearing cached profile for $providerId: $e');
+      debugPrintStack(stackTrace: stack);
+    }
   }
 }

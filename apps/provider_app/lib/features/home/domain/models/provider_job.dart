@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 /// Job status enumeration
@@ -27,6 +28,7 @@ class ProviderJob {
   final String? instructions;
   final DateTime createdAt;
   final DateTime? completedAt;
+  final bool requiresRating;
 
   const ProviderJob({
     required this.id,
@@ -45,6 +47,7 @@ class ProviderJob {
     this.instructions,
     required this.createdAt,
     this.completedAt,
+    this.requiresRating = false,
   });
 
   /// Check if job is scheduled for today
@@ -146,6 +149,7 @@ class ProviderJob {
     String? instructions,
     DateTime? createdAt,
     DateTime? completedAt,
+    bool? requiresRating,
   }) {
     return ProviderJob(
       id: id ?? this.id,
@@ -164,6 +168,7 @@ class ProviderJob {
       instructions: instructions ?? this.instructions,
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,
+      requiresRating: requiresRating ?? this.requiresRating,
     );
   }
 
@@ -186,11 +191,46 @@ class ProviderJob {
       'instructions': instructions,
       'createdAt': createdAt.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),
+      'requiresRating': requiresRating,
     };
   }
 
   /// Create from JSON
   factory ProviderJob.fromJson(Map<String, dynamic> json) {
+    DateTime parseDate(dynamic value, {DateTime? fallback}) {
+      if (value == null) return fallback ?? DateTime.now();
+      if (value is Timestamp) return value.toDate();
+      if (value is DateTime) return value;
+      if (value is String) {
+        return DateTime.tryParse(value) ?? (fallback ?? DateTime.now());
+      }
+      if (value is num) {
+        return DateTime.fromMillisecondsSinceEpoch(value.toInt());
+      }
+      return fallback ?? DateTime.now();
+    }
+
+    JobStatus parseStatus(dynamic value) {
+      if (value is JobStatus) return value;
+      final String statusString = (value?.toString() ?? 'pending').toLowerCase();
+      for (final JobStatus status in JobStatus.values) {
+        if (status.name.toLowerCase() == statusString) {
+          return status;
+        }
+      }
+      return JobStatus.pending;
+    }
+
+    double parsePrice(dynamic value) {
+      if (value is num) {
+        return value.toDouble();
+      }
+      if (value is String) {
+        return double.tryParse(value) ?? 0;
+      }
+      return 0;
+    }
+
     return ProviderJob(
       id: json['id'] ?? '',
       customerId: json['customerId'] ?? '',
@@ -200,17 +240,15 @@ class ProviderJob {
       serviceName: json['serviceName'] ?? '',
       serviceDescription: json['serviceDescription'] ?? '',
       serviceIcon: json['serviceIcon'] ?? 'home_repair_service',
-      scheduledDate: DateTime.parse(json['scheduledDate']),
+      scheduledDate: parseDate(json['scheduledDate']),
       timeSlot: json['timeSlot'] ?? '',
       address: json['address'] ?? '',
-      price: (json['price'] ?? 0.0).toDouble(),
-      status: JobStatus.values.firstWhere(
-        (e) => e.name == json['status'],
-        orElse: () => JobStatus.pending,
-      ),
+      price: parsePrice(json['price']),
+      status: parseStatus(json['status']),
       instructions: json['instructions'],
-      createdAt: DateTime.parse(json['createdAt'] ?? DateTime.now().toIso8601String()),
-      completedAt: json['completedAt'] != null ? DateTime.parse(json['completedAt']) : null,
+      createdAt: parseDate(json['createdAt'], fallback: DateTime.now()),
+      completedAt: json['completedAt'] != null ? parseDate(json['completedAt']) : null,
+      requiresRating: json['requiresRating'] as bool? ?? false,
     );
   }
 }
@@ -233,6 +271,7 @@ List<ProviderJob> get demoUpcomingJobs => [
     status: JobStatus.confirmed,
     instructions: 'Please check both bedroom ACs',
     createdAt: DateTime.now().subtract(const Duration(days: 1)),
+    requiresRating: false,
   ),
   ProviderJob(
     id: 'job_2',
@@ -250,6 +289,7 @@ List<ProviderJob> get demoUpcomingJobs => [
     status: JobStatus.confirmed,
     instructions: 'Call before arrival',
     createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+    requiresRating: false,
   ),
   ProviderJob(
     id: 'job_3',
@@ -266,5 +306,6 @@ List<ProviderJob> get demoUpcomingJobs => [
     price: 1500.0,
     status: JobStatus.pending,
     createdAt: DateTime.now().subtract(const Duration(minutes: 30)),
+    requiresRating: false,
   ),
 ];

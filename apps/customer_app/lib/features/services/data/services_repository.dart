@@ -1,15 +1,20 @@
 import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rxdart/rxdart.dart';
+
 import '../../../data/models/service_model.dart';
+import '../../../shared/utils/geohash_util.dart';
+import 'service_search_query.dart';
 
 /// Repository for managing service data
 class ServicesRepository {
-  final FirebaseFirestore _firestore;
-
   ServicesRepository({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _firestore;
 
   /// Get all active services
   Stream<List<ServiceModel>> getActiveServices() {
@@ -19,7 +24,7 @@ class ServicesRepository {
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => ServiceModel.fromFirestore(doc, null))
-            .toList());
+            .toList(growable: false));
   }
 
   /// Get services by category
@@ -31,7 +36,7 @@ class ServicesRepository {
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => ServiceModel.fromFirestore(doc, null))
-            .toList());
+            .toList(growable: false));
   }
 
   /// Get service by ID
@@ -43,13 +48,196 @@ class ServicesRepository {
     return null;
   }
 
-  /// Initialize services with expanded list
-  /// This method will populate Firestore with our expanded service data
+  /// Live search and filtering with Firestore-backed queries.
+  Stream<List<ServiceModel>> searchServices(ServiceSearchQuery query) {
+    final baseQuery = _buildBaseQuery(query);
+
+    if (query.hasLocationFilter) {
+      return _executeLocationAwareQuery(baseQuery, query);
+    }
+
+    return baseQuery
+        .orderBy('serviceNameLower')
+        .limit(50)
+        .snapshots()
+        .map((snapshot) => _mapSnapshot(snapshot, query))
+        .map((services) => _sortServices(services, query));
+  }
+
+  Query<Map<String, dynamic>> _buildBaseQuery(ServiceSearchQuery query) {
+    Query<Map<String, dynamic>> firestoreQuery =
+        _firestore.collection('services').where('isActive', isEqualTo: true);
+
+    final tokens = <String>{...query.tokenizedText};
+    if (query.hasText) {
+      tokens.add(query.text.trim().toLowerCase());
+    }
+    if (tokens.isNotEmpty) {
+      firestoreQuery = firestoreQuery.where(
+        'searchTokens',
+        arrayContainsAny: tokens.take(10).toList(growable: false),
+      );
+    }
+    if (query.minPrice != null) {
+      firestoreQuery = firestoreQuery.where(
+        'basePrice',
+        isGreaterThanOrEqualTo: (query.minPrice! * 100).round(),
+      );
+    }
+    if (query.maxPrice != null) {
+      firestoreQuery = firestoreQuery.where(
+        'basePrice',
+        isLessThanOrEqualTo: (query.maxPrice! * 100).round(),
+      );
+    }
+    if (query.hasRatingFilter) {
+      firestoreQuery = firestoreQuery.where(
+        'ratingBands',
+        arrayContains: query.ratingBand,
+      );
+    }
+    return firestoreQuery;
+  }
+
+  Stream<List<ServiceModel>> _executeLocationAwareQuery(
+    Query<Map<String, dynamic>> baseQuery,
+    ServiceSearchQuery query,
+  ) {
+    final center = query.center;
+    final radiusKm = query.radiusKm ?? 5;
+    if (center == null) {
+      return const Stream<List<ServiceModel>>.empty();
+    }
+
+    final bounds = GeoHashUtils.queryBounds(
+      center.latitude,
+      center.longitude,
+      radiusKm,
+    );
+    if (bounds.isEmpty) {
+      return const Stream<List<ServiceModel>>.empty();
+    }
+
+    final streams = bounds.map((range) {
+      final rangeQuery = baseQuery
+          .orderBy('geohash')
+          .startAt([range.start])
+          .endAt([range.end])
+          .limit(50);
+      return rangeQuery
+          .snapshots()
+          .map((snapshot) => _mapSnapshot(snapshot, query));
+    }).toList(growable: false);
+
+    return Rx.combineLatestList<List<ServiceModel>>(streams)
+        .map((slices) => _sortServices(_mergeSlices(slices), query));
+  }
+
+  List<ServiceModel> _mergeSlices(List<List<ServiceModel>> slices) {
+    final Map<String, ServiceModel> merged = <String, ServiceModel>{};
+    for (final slice in slices) {
+      for (final service in slice) {
+        final existing = merged[service.id];
+        if (existing == null) {
+          merged[service.id] = service;
+        } else {
+          final existingDistance = existing.distanceKm ?? double.infinity;
+          final candidateDistance = service.distanceKm ?? double.infinity;
+          if (candidateDistance < existingDistance) {
+            merged[service.id] = service;
+          }
+        }
+      }
+    }
+    return merged.values.toList(growable: false);
+  }
+
+  List<ServiceModel> _mapSnapshot(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+    ServiceSearchQuery query,
+  ) {
+    final center = query.center;
+    final radiusKm = query.radiusKm ?? 0;
+    return snapshot.docs.map((doc) {
+      final model = ServiceModel.fromFirestore(doc, null);
+      if (center != null && model.location != null) {
+        final distance = GeoHashUtils.distanceKm(
+          center.latitude,
+          center.longitude,
+          model.location!.latitude,
+          model.location!.longitude,
+        );
+        return model.withDistance(distance);
+      }
+      return model;
+    }).where((service) {
+      final distance = service.distanceKm;
+      if (center != null && radiusKm > 0 && distance != null) {
+        return distance <= radiusKm + 0.1;
+      }
+      return true;
+    }).toList(growable: false);
+  }
+
+  List<ServiceModel> _sortServices(
+    List<ServiceModel> services,
+    ServiceSearchQuery query,
+  ) {
+    final list = List<ServiceModel>.from(services);
+    if (query.hasLocationFilter) {
+      list.sort((a, b) {
+        final distanceA = a.distanceKm ?? double.infinity;
+        final distanceB = b.distanceKm ?? double.infinity;
+        final comparison = distanceA.compareTo(distanceB);
+        if (comparison != 0) return comparison;
+        return a.serviceName.toLowerCase().compareTo(b.serviceName.toLowerCase());
+      });
+      return list;
+    }
+
+    if (query.hasText) {
+      final tokens = query.tokenizedText;
+      list.sort((a, b) {
+        final scoreA = _matchScore(a, tokens);
+        final scoreB = _matchScore(b, tokens);
+        final comparison = scoreB.compareTo(scoreA);
+        if (comparison != 0) return comparison;
+        return b.averageRating.compareTo(a.averageRating);
+      });
+      return list;
+    }
+
+    list.sort((a, b) {
+      final ratingComparison = b.averageRating.compareTo(a.averageRating);
+      if (ratingComparison != 0) return ratingComparison;
+      return a.serviceName.toLowerCase().compareTo(b.serviceName.toLowerCase());
+    });
+    return list;
+  }
+
+  double _matchScore(ServiceModel service, List<String> tokens) {
+    if (tokens.isEmpty) return 0;
+    final name = service.serviceName.toLowerCase();
+    final description = service.description.toLowerCase();
+    var score = 0.0;
+    for (final token in tokens) {
+      if (token.isEmpty) continue;
+      if (name.startsWith(token)) {
+        score += 3;
+      } else if (name.contains(token)) {
+        score += 2;
+      } else if (description.contains(token)) {
+        score += 1;
+      }
+    }
+    return score + service.averageRating / 10;
+  }
+
+  /// Initialize services with expanded list.
   Future<void> initializeServices() async {
     final batch = _firestore.batch();
     final servicesCollection = _firestore.collection('services');
-    
-    // Check if services already exist
+
     final existingServices = await servicesCollection.limit(1).get();
     if (existingServices.docs.isNotEmpty) {
       debugPrint('Services already initialized');
@@ -57,7 +245,6 @@ class ServicesRepository {
     }
 
     final services = _getExpandedServiceData();
-    
     for (final serviceData in services) {
       final docRef = servicesCollection.doc();
       batch.set(docRef, serviceData);
@@ -67,247 +254,300 @@ class ServicesRepository {
     debugPrint('✅ Initialized ${services.length} services');
   }
 
-  /// Generate expanded service data
+  /// Generate expanded service data with geospatial metadata.
   List<Map<String, dynamic>> _getExpandedServiceData() {
     final random = Random();
     final now = DateTime.now();
+    const baseLat = 12.9716; // Bengaluru
+    const baseLng = 77.5946;
 
     final services = [
       {
         'serviceName': 'AC Service & Repair',
         'description': 'Professional AC installation, maintenance, and repair services for all types of air conditioning units',
-        'basePrice': 250000, // ₹2,500
+        'basePrice': 250000,
         'priceModel': 'fixed',
         'priceDetails': 'Starting from ₹2500',
         'icon': 'ac_unit',
         'category': 'Appliance Repair',
         'estimatedDurationMinutes': 120,
-        'requiredSkills': ['AC Repair', 'Electrical Work', 'Refrigeration']
+        'requiredSkills': ['AC Repair', 'Electrical Work', 'Refrigeration'],
       },
       {
         'serviceName': 'Express Home Cleaning',
         'description': 'Quick and thorough cleaning services for your home including deep cleaning and surface cleaning',
-        'basePrice': 150000, // ₹1,500
+        'basePrice': 150000,
         'priceModel': 'fixed',
         'priceDetails': 'Starting from ₹1500',
         'icon': 'cleaning_services',
         'category': 'Cleaning',
         'estimatedDurationMinutes': 180,
-        'requiredSkills': ['Deep Cleaning', 'Surface Cleaning', 'Sanitization']
+        'requiredSkills': ['Deep Cleaning', 'Surface Cleaning', 'Sanitization'],
       },
       {
         'serviceName': 'Electrician for Minor Repairs',
         'description': 'Professional electrician services for minor electrical repairs, wiring, and installations',
-        'basePrice': 80000, // ₹800
+        'basePrice': 80000,
         'priceModel': 'hourly',
         'priceDetails': '₹800/hour + materials',
         'icon': 'electrical_services',
         'category': 'Electrical',
         'estimatedDurationMinutes': 90,
-        'requiredSkills': ['Electrical Wiring', 'Circuit Repair', 'Safety Protocols']
+        'requiredSkills': ['Electrical Wiring', 'Circuit Repair', 'Safety Protocols'],
       },
       {
         'serviceName': 'Plumber for Leaks & Blocks',
         'description': 'Expert plumbing services for leak repairs, pipe unblocking, and water system maintenance',
-        'basePrice': 100000, // ₹1,000
+        'basePrice': 100000,
         'priceModel': 'fixed',
         'priceDetails': 'Starting from ₹1000',
         'icon': 'plumbing',
         'category': 'Plumbing',
         'estimatedDurationMinutes': 120,
-        'requiredSkills': ['Pipe Repair', 'Drain Cleaning', 'Water Systems']
+        'requiredSkills': ['Pipe Repair', 'Drain Cleaning', 'Water Systems'],
       },
       {
         'serviceName': 'Instant Errand Runner',
         'description': 'Quick errand services including grocery shopping, document collection, and delivery tasks',
-        'basePrice': 30000, // ₹300
+        'basePrice': 30000,
         'priceModel': 'per_item',
         'priceDetails': '₹300 per task + travel',
         'icon': 'delivery_dining',
         'category': 'Delivery',
         'estimatedDurationMinutes': 60,
-        'requiredSkills': ['Time Management', 'Local Knowledge', 'Communication']
+        'requiredSkills': ['Time Management', 'Local Knowledge', 'Communication'],
       },
       {
         'serviceName': 'House Cleaning',
         'description': 'Complete house cleaning service including all rooms, bathrooms, and kitchen',
-        'basePrice': 200000, // ₹2,000
+        'basePrice': 200000,
         'priceModel': 'fixed',
         'priceDetails': 'Starting from ₹2000',
         'icon': 'home_filled',
         'category': 'Cleaning',
         'estimatedDurationMinutes': 240,
-        'requiredSkills': ['Deep Cleaning', 'Surface Cleaning', 'Organizing']
+        'requiredSkills': ['Deep Cleaning', 'Surface Cleaning', 'Organizing'],
       },
       {
         'serviceName': 'Plumbing Repair',
         'description': 'Professional plumbing services for pipes, fixtures, and water systems',
-        'basePrice': 120000, // ₹1,200
+        'basePrice': 120000,
         'priceModel': 'hourly',
         'priceDetails': '₹1200/hour + parts',
         'icon': 'plumbing',
         'category': 'Plumbing',
         'estimatedDurationMinutes': 90,
-        'requiredSkills': ['Pipe Installation', 'Fixture Repair', 'Water Systems']
+        'requiredSkills': ['Pipe Installation', 'Fixture Repair', 'Water Systems'],
       },
       {
         'serviceName': 'Electrical Work',
         'description': 'Complete electrical services including wiring, installations, and repairs',
-        'basePrice': 150000, // ₹1,500
+        'basePrice': 150000,
         'priceModel': 'quote_based',
         'priceDetails': 'Quote based on scope',
         'icon': 'electrical_services',
         'category': 'Electrical',
         'estimatedDurationMinutes': 180,
-        'requiredSkills': ['Electrical Installation', 'Wiring', 'Safety Protocols']
+        'requiredSkills': ['Electrical Installation', 'Wiring', 'Safety Protocols'],
       },
       {
         'serviceName': 'Painting Services',
         'description': 'Interior and exterior painting services with quality materials and professional finish',
-        'basePrice': 50000, // ₹500
+        'basePrice': 50000,
         'priceModel': 'per_item',
         'priceDetails': '₹500 per sq ft',
         'icon': 'format_paint',
         'category': 'Maintenance',
         'estimatedDurationMinutes': 360,
-        'requiredSkills': ['Interior Painting', 'Exterior Painting', 'Surface Preparation']
+        'requiredSkills': ['Interior Painting', 'Exterior Painting', 'Surface Preparation'],
       },
       {
         'serviceName': 'Appliance Repair',
         'description': 'Repair services for home appliances including washing machines, refrigerators, and more',
-        'basePrice': 180000, // ₹1,800
+        'basePrice': 180000,
         'priceModel': 'fixed',
         'priceDetails': 'Starting from ₹1800',
         'icon': 'home_repair_service',
         'category': 'Appliance Repair',
         'estimatedDurationMinutes': 120,
-        'requiredSkills': ['Appliance Diagnostics', 'Electrical Repair', 'Mechanical Repair']
+        'requiredSkills': ['Appliance Diagnostics', 'Electrical Repair', 'Mechanical Repair'],
       },
       {
         'serviceName': 'Furniture Assembly',
         'description': 'Professional furniture assembly and installation services for all types of furniture',
-        'basePrice': 80000, // ₹800
+        'basePrice': 80000,
         'priceModel': 'per_item',
         'priceDetails': '₹800 per item',
         'icon': 'chair',
         'category': 'Assembly',
         'estimatedDurationMinutes': 90,
-        'requiredSkills': ['Furniture Assembly', 'Tool Usage', 'Installation']
+        'requiredSkills': ['Furniture Assembly', 'Tool Usage', 'Installation'],
       },
       {
         'serviceName': 'Gardening Services',
         'description': 'Complete gardening and landscaping services including planting, pruning, and maintenance',
-        'basePrice': 120000, // ₹1,200
+        'basePrice': 120000,
         'priceModel': 'hourly',
         'priceDetails': '₹1200/hour',
         'icon': 'grass',
         'category': 'Outdoor',
         'estimatedDurationMinutes': 180,
-        'requiredSkills': ['Landscaping', 'Plant Care', 'Garden Design']
+        'requiredSkills': ['Landscaping', 'Plant Care', 'Garden Design'],
       },
       {
         'serviceName': 'Pest Control',
         'description': 'Professional pest control and termite treatment services for homes and offices',
-        'basePrice': 300000, // ₹3,000
+        'basePrice': 300000,
         'priceModel': 'fixed',
         'priceDetails': 'Starting from ₹3000',
         'icon': 'pest_control',
         'category': 'Maintenance',
         'estimatedDurationMinutes': 150,
-        'requiredSkills': ['Pest Control', 'Chemical Handling', 'Safety Protocols']
+        'requiredSkills': ['Pest Control', 'Chemical Handling', 'Safety Protocols'],
       },
       {
         'serviceName': 'Carpentry Work',
         'description': 'Custom carpentry services including repairs, installations, and woodwork',
-        'basePrice': 100000, // ₹1,000
+        'basePrice': 100000,
         'priceModel': 'hourly',
         'priceDetails': '₹1000/hour + materials',
         'icon': 'carpenter',
         'category': 'Maintenance',
         'estimatedDurationMinutes': 180,
-        'requiredSkills': ['Woodworking', 'Tool Usage', 'Measurement']
+        'requiredSkills': ['Woodworking', 'Tool Usage', 'Measurement'],
       },
       {
         'serviceName': 'Deep Cleaning',
         'description': 'Intensive deep cleaning service for homes including hard-to-reach areas',
-        'basePrice': 350000, // ₹3,500
+        'basePrice': 350000,
         'priceModel': 'fixed',
         'priceDetails': 'Starting from ₹3500',
         'icon': 'cleaning_services',
         'category': 'Cleaning',
         'estimatedDurationMinutes': 300,
-        'requiredSkills': ['Deep Cleaning', 'Sanitization', 'Equipment Usage']
+        'requiredSkills': ['Deep Cleaning', 'Sanitization', 'Equipment Usage'],
       },
       {
         'serviceName': 'Tutoring Services',
         'description': 'Professional tutoring for students in various subjects and academic levels',
-        'basePrice': 80000, // ₹800
+        'basePrice': 80000,
         'priceModel': 'hourly',
         'priceDetails': '₹800/hour',
         'icon': 'school',
         'category': 'Education',
         'estimatedDurationMinutes': 60,
-        'requiredSkills': ['Subject Expertise', 'Teaching', 'Communication']
+        'requiredSkills': ['Subject Expertise', 'Teaching', 'Communication'],
       },
       {
         'serviceName': 'Laundry Services',
         'description': 'Professional laundry and dry cleaning services with pickup and delivery',
-        'basePrice': 5000, // ₹50
+        'basePrice': 5000,
         'priceModel': 'per_item',
         'priceDetails': '₹50 per kg',
         'icon': 'local_laundry_service',
         'category': 'Cleaning',
-        'estimatedDurationMinutes': 1440, // 24 hours
-        'requiredSkills': ['Fabric Care', 'Stain Removal', 'Quality Control']
+        'estimatedDurationMinutes': 1440,
+        'requiredSkills': ['Fabric Care', 'Stain Removal', 'Quality Control'],
       },
       {
         'serviceName': 'Moving & Packing',
         'description': 'Complete moving and packing services for home and office relocations',
-        'basePrice': 500000, // ₹5,000
+        'basePrice': 500000,
         'priceModel': 'quote_based',
         'priceDetails': 'Quote based on distance & volume',
         'icon': 'moving',
         'category': 'Moving',
         'estimatedDurationMinutes': 480,
-        'requiredSkills': ['Packing', 'Heavy Lifting', 'Organization']
+        'requiredSkills': ['Packing', 'Heavy Lifting', 'Organization'],
       },
       {
         'serviceName': 'Beauty Services',
         'description': 'At-home beauty services including haircuts, styling, and grooming',
-        'basePrice': 150000, // ₹1,500
+        'basePrice': 150000,
         'priceModel': 'per_item',
         'priceDetails': 'Starting from ₹1500',
         'icon': 'content_cut',
         'category': 'Beauty',
         'estimatedDurationMinutes': 90,
-        'requiredSkills': ['Hair Styling', 'Beauty Techniques', 'Customer Service']
+        'requiredSkills': ['Hair Styling', 'Beauty Techniques', 'Customer Service'],
       },
       {
         'serviceName': 'Computer Repair',
         'description': 'Computer and laptop repair services including hardware and software issues',
-        'basePrice': 100000, // ₹1,000
+        'basePrice': 100000,
         'priceModel': 'fixed',
         'priceDetails': 'Starting from ₹1000',
         'icon': 'computer',
         'category': 'Technology',
         'estimatedDurationMinutes': 120,
-        'requiredSkills': ['Hardware Repair', 'Software Troubleshooting', 'Diagnostics']
+        'requiredSkills': ['Hardware Repair', 'Software Troubleshooting', 'Diagnostics'],
       },
     ];
 
     return services.map((service) {
-      final rating = 4.2 + (random.nextDouble() * 0.7); // 4.2 to 4.9
-      final totalBookings = 50 + random.nextInt(400); // 50 to 449
+      final rating = 4.2 + (random.nextDouble() * 0.7);
+      final totalBookings = 50 + random.nextInt(400);
+      final latitude = baseLat + (random.nextDouble() - 0.5) * 0.18;
+      final longitude = baseLng + (random.nextDouble() - 0.5) * 0.18;
+      final geoPoint = GeoPoint(latitude, longitude);
+      final geohash = GeoHashUtils.encode(latitude, longitude);
+      final ratingValue = double.parse(rating.toStringAsFixed(1));
+      final tokens = _generateSearchTokens(service);
+      final ratingBands = _ratingBandsFor(ratingValue);
+      final serviceNameLower = (service['serviceName'] as String).toLowerCase();
 
       return {
         ...service,
         'isActive': true,
-        'averageRating': double.parse(rating.toStringAsFixed(1)),
+        'averageRating': ratingValue,
         'totalBookings': totalBookings,
         'createdAt': Timestamp.fromDate(now),
         'updatedAt': Timestamp.fromDate(now),
+        'location': geoPoint,
+        'geohash': geohash,
+        'serviceNameLower': serviceNameLower,
+        'searchTokens': tokens,
+        'ratingBands': ratingBands,
       };
-    }).toList();
+    }).toList(growable: false);
+  }
+
+  List<String> _generateSearchTokens(Map<String, dynamic> service) {
+    final Set<String> tokens = <String>{};
+
+    void collect(String? input) {
+      if (input == null) return;
+      final sanitized = input.toLowerCase().trim();
+      if (sanitized.isEmpty) return;
+      tokens.add(sanitized);
+      final parts = sanitized
+          .split(RegExp(r'[^a-z0-9]+'))
+          .where((part) => part.isNotEmpty);
+      for (final part in parts) {
+        tokens.add(part);
+        final maxPrefix = min(part.length, 6);
+        for (var i = 1; i <= maxPrefix; i++) {
+          tokens.add(part.substring(0, i));
+        }
+      }
+    }
+
+    collect(service['serviceName'] as String?);
+    collect(service['category'] as String?);
+    collect(service['description'] as String?);
+    final skills = service['requiredSkills'] as List<dynamic>? ?? [];
+    for (final skill in skills) {
+      collect(skill as String?);
+    }
+    return tokens.take(200).toList(growable: false);
+  }
+
+  List<String> _ratingBandsFor(double rating) {
+    const thresholds = [3.0, 3.5, 4.0, 4.5, 4.8];
+    return thresholds
+        .where((value) => rating >= value)
+        .map((value) => '${value.toStringAsFixed(1)}+')
+        .toList(growable: false);
   }
 }
 

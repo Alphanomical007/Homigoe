@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Service model representing services offered in the Homigo platform
@@ -53,6 +55,21 @@ class ServiceModel {
   /// Timestamp when the service was last updated
   final DateTime updatedAt;
 
+  /// Optional geo location of the service for distance filtering
+  final GeoPoint? location;
+
+  /// Geohash for spatial querying
+  final String? geohash;
+
+  /// Precomputed search tokens for prefix and keyword search
+  final List<String> searchTokens;
+
+  /// Rating buckets (e.g. ["4.0+", "4.5+"]) for server-side filtering
+  final List<String> ratingBands;
+
+  /// Distance from the active search origin in kilometres (derived at runtime)
+  final double? distanceKm;
+
   const ServiceModel({
     required this.id,
     required this.serviceName,
@@ -69,6 +86,11 @@ class ServiceModel {
     this.requiredSkills = const [],
     required this.createdAt,
     required this.updatedAt,
+    this.location,
+    this.geohash,
+    this.searchTokens = const [],
+    this.ratingBands = const [],
+    this.distanceKm,
   });
 
   /// Creates a ServiceModel from a Firestore document snapshot
@@ -113,7 +135,11 @@ class ServiceModel {
           : DateTime.now(),
       updatedAt: json['updatedAt'] != null 
           ? (json['updatedAt'] as Timestamp).toDate()
-          : DateTime.now(),
+      : DateTime.now(),
+    location: json['location'] is GeoPoint ? json['location'] as GeoPoint : null,
+    geohash: json['geohash'] as String?,
+    searchTokens: List<String>.from(json['searchTokens'] ?? const <String>[]),
+    ratingBands: List<String>.from(json['ratingBands'] ?? const <String>[]),
     );
   }
 
@@ -134,6 +160,10 @@ class ServiceModel {
       'requiredSkills': requiredSkills,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
+      if (location != null) 'location': location,
+      if (geohash != null) 'geohash': geohash,
+      if (searchTokens.isNotEmpty) 'searchTokens': searchTokens,
+      if (ratingBands.isNotEmpty) 'ratingBands': ratingBands,
     };
   }
 
@@ -159,6 +189,11 @@ class ServiceModel {
     List<String>? requiredSkills,
     DateTime? createdAt,
     DateTime? updatedAt,
+    GeoPoint? location,
+    String? geohash,
+    List<String>? searchTokens,
+    List<String>? ratingBands,
+    double? distanceKm,
   }) {
     return ServiceModel(
       id: id ?? this.id,
@@ -176,6 +211,11 @@ class ServiceModel {
       requiredSkills: requiredSkills ?? this.requiredSkills,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      location: location ?? this.location,
+      geohash: geohash ?? this.geohash,
+      searchTokens: searchTokens ?? this.searchTokens,
+      ratingBands: ratingBands ?? this.ratingBands,
+      distanceKm: distanceKm ?? this.distanceKm,
     );
   }
 
@@ -217,6 +257,29 @@ class ServiceModel {
     return '${hours}h ${minutes}min';
   }
 
+  /// Returns a copy with an updated derived distance value.
+  ServiceModel withDistance(double? km) => copyWith(distanceKm: km);
+
+  /// Calculates distance in kilometres from the provided position if the
+  /// service has a location associated with it.
+  double? distanceTo(double latitude, double longitude) {
+    final loc = location;
+    if (loc == null) return null;
+    const earthRadiusKm = 6371.0;
+    final dLat = _degreesToRadians(latitude - loc.latitude);
+    final dLon = _degreesToRadians(longitude - loc.longitude);
+    final lat1 = _degreesToRadians(loc.latitude);
+    final lat2 = _degreesToRadians(latitude);
+
+    final a =
+        (math.sin(dLat / 2) * math.sin(dLat / 2)) +
+            (math.sin(dLon / 2) * math.sin(dLon / 2) * math.cos(lat1) * math.cos(lat2));
+    final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+    return earthRadiusKm * c;
+  }
+
+  double _degreesToRadians(double degrees) => degrees * (math.pi / 180);
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -234,7 +297,11 @@ class ServiceModel {
         other.estimatedDurationMinutes == estimatedDurationMinutes &&
         other.requiredSkills.toString() == requiredSkills.toString() &&
         other.createdAt == createdAt &&
-        other.updatedAt == updatedAt;
+    other.updatedAt == updatedAt &&
+    other.geohash == geohash &&
+    other.location == location &&
+    other.searchTokens.toString() == searchTokens.toString() &&
+    other.ratingBands.toString() == ratingBands.toString();
   }
 
   @override
@@ -254,6 +321,10 @@ class ServiceModel {
       requiredSkills,
       createdAt,
       updatedAt,
+      location,
+      geohash,
+      searchTokens,
+      ratingBands,
     );
   }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User } from 'firebase/auth';
+import { User, signOut } from 'firebase/auth';
 import { auth, checkDemoMode, isFirebaseConfigured } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 
@@ -10,6 +10,9 @@ interface AuthContextType {
   loading: boolean;
   isDemo: boolean;
   error: string | null;
+  token: string | null;
+  isAdmin: boolean;
+  refreshToken: () => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -17,6 +20,9 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   isDemo: false,
   error: null,
+  token: null,
+  isAdmin: false,
+  refreshToken: async () => null,
 });
 
 // Custom hook with error handling
@@ -37,6 +43,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isDemo, setIsDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
@@ -53,6 +61,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             emailVerified: true,
             displayName: 'Demo Admin',
           } as User);
+          setToken('demo-token');
+          setIsAdmin(true);
           setLoading(false);
           setError(null);
           return;
@@ -62,16 +72,55 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setIsDemo(false);
         
         if (auth) {
+          const firebaseAuth = auth;
+
           unsubscribe = onAuthStateChanged(
-            auth,
-            (user) => {
-              setUser(user);
-              setLoading(false);
-              setError(null);
+            firebaseAuth,
+            async (firebaseUser) => {
+              if (!firebaseUser) {
+                setUser(null);
+                setToken(null);
+                setIsAdmin(false);
+                setLoading(false);
+                return;
+              }
+
+              setLoading(true);
+
+              try {
+                const tokenResult = await firebaseUser.getIdTokenResult(true);
+                const hasAdminClaim = Boolean(tokenResult.claims?.admin);
+
+                if (!hasAdminClaim) {
+                  await signOut(firebaseAuth);
+                  setUser(null);
+                  setToken(null);
+                  setIsAdmin(false);
+                  setError('Admin privileges required');
+                  setLoading(false);
+                  return;
+                }
+
+                setUser(firebaseUser);
+                setToken(tokenResult.token);
+                setIsAdmin(true);
+                setError(null);
+              } catch (tokenError) {
+                console.error('Error retrieving ID token:', tokenError);
+                setError('Failed to validate authentication');
+                setUser(null);
+                setToken(null);
+                setIsAdmin(false);
+              } finally {
+                setLoading(false);
+              }
             },
             (authError) => {
               console.error('Auth state change error:', authError);
               setError('Authentication error occurred');
+              setUser(null);
+              setToken(null);
+              setIsAdmin(false);
               setLoading(false);
             }
           );
@@ -79,6 +128,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch (initError) {
         console.error('Auth initialization error:', initError);
         setError('Failed to initialize authentication');
+        setUser(null);
+        setToken(null);
+        setIsAdmin(false);
         setLoading(false);
       }
     };
@@ -93,11 +145,41 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }, []);
 
+  const refreshToken = async (): Promise<string | null> => {
+    if (isDemo) {
+      return 'demo-token';
+    }
+
+    const currentUser = auth?.currentUser;
+
+    if (!currentUser) {
+      setToken(null);
+      setIsAdmin(false);
+      return null;
+    }
+
+    try {
+      const result = await currentUser.getIdTokenResult(true);
+      setToken(result.token);
+      setIsAdmin(Boolean(result.claims?.admin));
+      return result.token;
+    } catch (refreshError) {
+      console.error('Failed to refresh token:', refreshError);
+      setError('Failed to refresh authentication token');
+      setToken(null);
+      setIsAdmin(false);
+      return null;
+    }
+  };
+
   const value: AuthContextType = {
     user,
     loading,
     isDemo,
     error,
+    token,
+    isAdmin,
+    refreshToken,
   };
 
   return (

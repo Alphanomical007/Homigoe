@@ -11,25 +11,40 @@ class JobFirestoreService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   /// Collection reference for bookings
-  CollectionReference get _bookingsCollection => _firestore.collection('bookings');
+  CollectionReference<Map<String, dynamic>> get _bookingsCollection =>
+      _firestore.collection('bookings');
 
   /// Update job status in Firestore
   Future<void> updateJobStatus(String jobId, JobStatus status) async {
     try {
-      final updateData = {
-        'status': _statusToString(status),
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
+      final DocumentReference<Map<String, dynamic>> docRef = _bookingsCollection.doc(jobId);
 
-      // Add completion timestamp for completed jobs
-      if (status == JobStatus.completed) {
-        updateData['completedAt'] = FieldValue.serverTimestamp();
-      }
+      final bool shouldNotifyCustomer = await _firestore.runTransaction<bool>((transaction) async {
+        final DocumentSnapshot<Map<String, dynamic>> snapshot = await transaction.get(docRef);
+        if (!snapshot.exists) {
+          throw Exception('Job not found');
+        }
 
-      await _bookingsCollection.doc(jobId).update(updateData);
+        final data = snapshot.data() ?? <String, dynamic>{};
+        final String currentStatus = data['status'] as String? ?? 'pending';
+        final bool isTransitionToCompleted =
+            status == JobStatus.completed && currentStatus != _statusToString(JobStatus.completed);
 
-      // If job is completed, trigger customer notification
-      if (status == JobStatus.completed) {
+        final Map<String, dynamic> updateData = <String, dynamic>{
+          'status': _statusToString(status),
+          'updatedAt': FieldValue.serverTimestamp(),
+        };
+
+        if (status == JobStatus.completed) {
+          updateData['completedAt'] = FieldValue.serverTimestamp();
+          updateData['requiresRating'] = true;
+        }
+
+        transaction.update(docRef, updateData);
+        return isTransitionToCompleted;
+      });
+
+      if (status == JobStatus.completed && shouldNotifyCustomer) {
         await _triggerCustomerRatingNotification(jobId);
       }
     } catch (e) {
@@ -42,7 +57,12 @@ class JobFirestoreService {
     try {
       final doc = await _bookingsCollection.doc(jobId).get();
       if (doc.exists) {
-        return ProviderJob.fromJson(doc.data() as Map<String, dynamic>);
+          final data = doc.data();
+        if (data == null) {
+          return null;
+        }
+        data['id'] = doc.id;
+        return ProviderJob.fromJson(data);
       }
       return null;
     } catch (e) {
@@ -57,11 +77,13 @@ class JobFirestoreService {
         .orderBy('scheduledDate', descending: false)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        data['id'] = doc.id; // Ensure the document ID is included
-        return ProviderJob.fromJson(data);
-      }).toList();
+      return snapshot.docs
+          .map((doc) {
+            final data = doc.data();
+            data['id'] = doc.id;
+            return ProviderJob.fromJson(data);
+          })
+          .toList();
     });
   }
 
@@ -73,11 +95,13 @@ class JobFirestoreService {
         .orderBy('scheduledDate', descending: false)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        data['id'] = doc.id;
-        return ProviderJob.fromJson(data);
-      }).toList();
+      return snapshot.docs
+          .map((doc) {
+            final data = doc.data();
+            data['id'] = doc.id; // Ensure the document ID is included
+            return ProviderJob.fromJson(data);
+          })
+          .toList();
     });
   }
 
@@ -89,11 +113,13 @@ class JobFirestoreService {
         .orderBy('completedAt', descending: true)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        data['id'] = doc.id;
-        return ProviderJob.fromJson(data);
-      }).toList();
+      return snapshot.docs
+          .map((doc) {
+            final data = doc.data();
+            data['id'] = doc.id; // Ensure the document ID is included
+            return ProviderJob.fromJson(data);
+          })
+          .toList();
     });
   }
 
@@ -135,10 +161,11 @@ class JobFirestoreService {
   Future<void> _triggerCustomerRatingNotification(String jobId) async {
     try {
       // Get job details to get customer ID
-      final jobDoc = await _bookingsCollection.doc(jobId).get();
+    final DocumentSnapshot<Map<String, dynamic>> jobDoc = await _bookingsCollection.doc(jobId).get();
       if (!jobDoc.exists) return;
 
-      final jobData = jobDoc.data() as Map<String, dynamic>;
+    final jobData = jobDoc.data();
+    if (jobData == null) return;
       final customerId = jobData['customerId'] as String?;
 
       if (customerId == null) return;

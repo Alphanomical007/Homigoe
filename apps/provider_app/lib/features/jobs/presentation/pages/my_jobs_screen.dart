@@ -145,12 +145,15 @@ class _MyJobsScreenState extends State<MyJobsScreen>
           ),
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildUpcomingJobsTab(),
-          _buildCompletedJobsTab(),
-        ],
+      body: SafeArea(
+        top: false,
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildUpcomingJobsTab(),
+            _buildCompletedJobsTab(),
+          ],
+        ),
       ),
     );
   }

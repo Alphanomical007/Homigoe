@@ -16,8 +16,10 @@ class SettingsPage extends StatelessWidget {
         title: Text('Settings', style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600)),
         elevation: 0,
       ),
-      body: Center(
-        child: Text('App preferences (coming soon)', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+      body: SafeArea(
+        child: Center(
+          child: Text('App preferences (coming soon)', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+        ),
       ),
     );
   }

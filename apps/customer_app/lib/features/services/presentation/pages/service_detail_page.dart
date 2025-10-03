@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../booking/application/booking_flow_coordinator.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../booking/presentation/pages/booking_flow_page.dart';
+import '../../../../config/payment_config.dart';
 
 /// Service detail page that shows information about a specific service
-class ServiceDetailPage extends StatelessWidget {
+class ServiceDetailPage extends ConsumerWidget {
   final String serviceName;
   final String serviceDescription;
   final IconData serviceIcon;
@@ -19,7 +22,7 @@ class ServiceDetailPage extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
@@ -70,32 +73,35 @@ class ServiceDetailPage extends StatelessWidget {
           ),
           
           // Service content
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Service description
-                  _buildServiceDescription(),
-                  
-                  const SizedBox(height: 32),
-                  
-                  // Service features
-                  _buildServiceFeatures(),
-                  
-                  const SizedBox(height: 32),
-                  
-                  // Pricing information
-                  _buildPricingInfo(),
-                  
-                  const SizedBox(height: 32),
-                  
-                  // Book service button
-                  _buildBookServiceButton(context),
-                  
-                  const SizedBox(height: 20),
-                ],
+          SliverSafeArea(
+            top: false,
+            sliver: SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Service description
+                    _buildServiceDescription(),
+                    
+                    const SizedBox(height: 32),
+                    
+                    // Service features
+                    _buildServiceFeatures(),
+                    
+                    const SizedBox(height: 32),
+                    
+                    // Pricing information
+                    _buildPricingInfo(),
+                    
+                    const SizedBox(height: 32),
+                    
+                    // Book service button
+                    _buildBookServiceButton(context, ref),
+                    
+                    const SizedBox(height: 20),
+                  ],
+                ),
               ),
             ),
           ),
@@ -231,21 +237,26 @@ class ServiceDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _buildBookServiceButton(BuildContext context) {
+  Widget _buildBookServiceButton(BuildContext context, WidgetRef ref) {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: () {
-          // Navigate to multi-step booking flow (Schedule -> Address -> Confirmation)
-          final startingPrice = double.tryParse(_getStartingPrice()) ?? 0;
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => BookingFlowPage(
-                serviceName: serviceName,
-                serviceDescription: serviceDescription,
-                servicePrice: startingPrice,
-              ),
-            ),
+        onPressed: () async {
+          final request = await BookingSheet.show(
+            context,
+            serviceName: serviceName,
+            suggestedAddress: '17 Cherry Tree Lane',
+          );
+
+          if (!context.mounted || request == null) return;
+          final coordinator = ref.read(bookingFlowCoordinatorProvider);
+          await coordinator.startBooking(
+            context: context,
+            request: request,
+            amount: _getStartingPriceValue(),
+            currency: PaymentConfig.currency,
+            serviceIconKey: _mapIconToKey(serviceIcon),
+            serviceDescription: serviceDescription,
           );
         },
         style: ElevatedButton.styleFrom(
@@ -298,11 +309,37 @@ class ServiceDetailPage extends StatelessWidget {
   String _getStartingPrice() {
     switch (serviceName) {
       case 'AC Service & Repair':
-        return '89';
+        return _getStartingPriceValue().toStringAsFixed(0);
       case 'Express Home Cleaning':
-        return '59';
+        return _getStartingPriceValue().toStringAsFixed(0);
       default:
-        return '49';
+        return _getStartingPriceValue().toStringAsFixed(0);
     }
+  }
+
+  double _getStartingPriceValue() {
+    switch (serviceName) {
+      case 'AC Service & Repair':
+        return 1499;
+      case 'Express Home Cleaning':
+        return 1299;
+      case 'Plumbing Repair':
+        return 899;
+      case 'Electrical Work':
+        return 999;
+      case 'House Painting':
+        return 2499;
+      default:
+        return 999;
+    }
+  }
+
+  String _mapIconToKey(IconData icon) {
+    if (icon == Icons.ac_unit) return 'ac';
+    if (icon == Icons.cleaning_services) return 'cleaning';
+    if (icon == Icons.plumbing) return 'plumbing';
+    if (icon == Icons.electrical_services) return 'electrical';
+    if (icon == Icons.format_paint) return 'painting';
+    return 'home_repair_service';
   }
 }

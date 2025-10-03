@@ -22,6 +22,9 @@ import {
   Business as ProvidersIcon,
   Map as MapIcon,
   Build as ServicesIcon,
+  NearMe as LiveTrackIcon,
+  VerifiedUser as VerifiedIcon,
+  Gavel as GavelIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -34,6 +37,13 @@ const navigationItems = [
     path: '/',
     color: '#667eea',
     description: 'Overview & Analytics'
+  },
+  { 
+    text: 'Live Track', 
+    icon: LiveTrackIcon, 
+    path: '/live-track',
+    color: '#2563eb',
+    description: 'Active routes & ETAs'
   },
   { 
     text: 'Map View', 
@@ -66,11 +76,25 @@ const navigationItems = [
     badge: 3 // Pending approvals
   },
   { 
+    text: 'Provider Verification', 
+    icon: VerifiedIcon, 
+    path: '/providers/verification',
+    color: '#22c55e',
+    description: 'Review onboarding submissions'
+  },
+  { 
     text: 'Services', 
     icon: ServicesIcon, 
     path: '/services',
     color: '#f44336',
     description: 'Service catalog'
+  },
+  { 
+    text: 'Disputes & Refunds', 
+    icon: GavelIcon, 
+    path: '/disputes',
+    color: '#fb923c',
+    description: 'Resolve disputes & refunds'
   },
 ];
 
@@ -92,8 +116,9 @@ const PersistentSidebar: React.FC = () => {
         [`& .MuiDrawer-paper`]: {
           width: drawerWidth,
           boxSizing: 'border-box',
-          background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
-          borderRight: '1px solid rgba(0,0,0,0.08)',
+          backgroundColor: '#ffffff',
+          borderRight: '1px solid rgba(15,23,42,0.06)',
+          boxShadow: '4px 0 24px rgba(15, 23, 42, 0.08)',
         },
       }}
     >
@@ -214,7 +239,7 @@ const PersistentSidebar: React.FC = () => {
                       <Typography
                         variant="caption"
                         sx={{
-                          color: isActive ? `${item.color}80` : 'text.secondary',
+                          color: isActive ? `${item.color}80` : 'rgba(15,23,42,0.62)',
                           fontSize: '0.75rem',
                           mt: 0.5,
                         }}

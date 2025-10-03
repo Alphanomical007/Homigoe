@@ -1,84 +1,123 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/DashboardLayout';
 import {
+  Alert,
   Box,
-  Typography,
+  Button,
   Card,
   CardContent,
-  Paper,
-  Menu,
-  MenuItem,
   Chip,
-  Alert,
-  Snackbar,
   CircularProgress,
-  Rating,
   Dialog,
-  DialogTitle,
+  DialogActions,
   DialogContent,
   DialogContentText,
-  DialogActions,
-  Button,
+  DialogTitle,
+  InputAdornment,
+  Menu,
+  MenuItem,
+  Paper,
+  Snackbar,
+  TextField,
+  Typography,
 } from '@mui/material';
 import {
   DataGrid,
-  GridColDef,
   GridActionsCellItem,
+  GridColDef,
+  GridPaginationModel,
   GridRowParams,
+  GridSortModel,
 } from '@mui/x-data-grid';
 import {
-  MoreVert as MoreVertIcon,
-  CheckCircle as CheckCircleIcon,
-  Cancel as CancelIcon,
   Block as BlockIcon,
+  Cancel as CancelIcon,
+  CheckCircle as CheckCircleIcon,
+  MoreVert as MoreVertIcon,
+  Search as SearchIcon,
 } from '@mui/icons-material';
-import { ProviderService, Provider } from '@/services/userService';
+import { Provider, ProviderService } from '@/services/userService';
+
+interface ConfirmDialogState {
+  open: boolean;
+  title: string;
+  message: string;
+  action: (() => Promise<void>) | null;
+}
 
 type ProviderStatus = Provider['status'];
 
-type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning';
+type ChipColor = 'default' | 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error';
 
 const ProvidersPage: React.FC = () => {
   const [providers, setProviders] = useState<Provider[]>([]);
+  const [rowCount, setRowCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
-  const [confirmDialog, setConfirmDialog] = useState<{
-    open: boolean;
-    title: string;
-    message: string;
-    action: (() => void) | null;
-  }>({
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
     open: false,
     title: '',
     message: '',
     action: null,
   });
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 10 });
+  const [sortModel, setSortModel] = useState<GridSortModel>([
+    { field: 'joinDate', sort: 'desc' },
+  ]);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
-  // Fetch providers on component mount
   useEffect(() => {
-    loadProviders();
-  }, []);
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 400);
 
-  const loadProviders = async () => {
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  const { page, pageSize } = paginationModel;
+
+  const { sortField, sortOrder } = useMemo(() => {
+    const sort = sortModel[0];
+    return {
+      sortField: sort?.field ?? 'joinDate',
+      sortOrder: (sort?.sort ?? 'desc') as 'asc' | 'desc',
+    };
+  }, [sortModel]);
+
+  const loadProviders = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const fetchedProviders = await ProviderService.getAllProviders();
-      setProviders(fetchedProviders);
+
+      const { data, total } = await ProviderService.getProviders({
+        page,
+        pageSize,
+        search: debouncedSearch || undefined,
+        sortField,
+        sortOrder,
+      });
+
+      setProviders(data);
+      setRowCount(total);
     } catch (err) {
       console.error('Error loading providers:', err);
       setError('Failed to load providers. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, pageSize, debouncedSearch, sortField, sortOrder]);
+
+  useEffect(() => {
+    loadProviders();
+  }, [loadProviders]);
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, providerId: string) => {
     setAnchorEl(event.currentTarget);
@@ -90,7 +129,7 @@ const ProvidersPage: React.FC = () => {
     setSelectedProviderId(null);
   };
 
-  const showConfirmDialog = (title: string, message: string, action: () => void) => {
+  const showConfirmDialog = (title: string, message: string, action: () => Promise<void>) => {
     setConfirmDialog({
       open: true,
       title,
@@ -108,9 +147,9 @@ const ProvidersPage: React.FC = () => {
     });
   };
 
-  const handleConfirmAction = () => {
+  const handleConfirmAction = async () => {
     if (confirmDialog.action) {
-      confirmDialog.action();
+      await confirmDialog.action();
     }
     handleConfirmClose();
   };
@@ -120,11 +159,7 @@ const ProvidersPage: React.FC = () => {
 
     try {
       await ProviderService.approveProvider(selectedProviderId);
-      setProviders(prevProviders =>
-        prevProviders.map(provider =>
-          provider.id === selectedProviderId ? { ...provider, status: 'Active' } : provider
-        )
-      );
+      await loadProviders();
       setSnackbarMessage('Provider approved successfully');
       setSnackbarOpen(true);
     } catch (err) {
@@ -141,11 +176,7 @@ const ProvidersPage: React.FC = () => {
 
     try {
       await ProviderService.rejectProvider(selectedProviderId);
-      setProviders(prevProviders =>
-        prevProviders.map(provider =>
-          provider.id === selectedProviderId ? { ...provider, status: 'Rejected' } : provider
-        )
-      );
+      await loadProviders();
       setSnackbarMessage('Provider rejected successfully');
       setSnackbarOpen(true);
     } catch (err) {
@@ -162,11 +193,7 @@ const ProvidersPage: React.FC = () => {
 
     try {
       await ProviderService.suspendProvider(selectedProviderId);
-      setProviders(prevProviders =>
-        prevProviders.map(provider =>
-          provider.id === selectedProviderId ? { ...provider, status: 'Suspended' } : provider
-        )
-      );
+      await loadProviders();
       setSnackbarMessage('Provider suspended successfully');
       setSnackbarOpen(true);
     } catch (err) {
@@ -221,19 +248,18 @@ const ProvidersPage: React.FC = () => {
       width: 150,
       headerAlign: 'center',
       align: 'center',
-      renderCell: (params) => (
-        <Box display="flex" alignItems="center" gap={1}>
-          <Rating value={params.value} readOnly size="small" precision={0.1} />
-          <Typography variant="caption">
-            {params.value > 0 ? params.value.toFixed(1) : 'N/A'}
-          </Typography>
-        </Box>
-      ),
+      valueFormatter: ({ value }) => {
+        if (typeof value !== 'number') {
+          return 'N/A';
+        }
+
+        return value > 0 ? (value as number).toFixed(1) : 'N/A';
+      },
     },
     {
       field: 'status',
       headerName: 'Status',
-      width: 150,
+      width: 160,
       headerAlign: 'center',
       align: 'center',
       renderCell: (params) => (
@@ -244,6 +270,37 @@ const ProvidersPage: React.FC = () => {
           variant="filled"
         />
       ),
+    },
+    {
+      field: 'joinDate',
+      headerName: 'Join Date',
+      width: 150,
+      headerAlign: 'left',
+      align: 'left',
+      valueFormatter: ({ value }) => {
+        if (!value) {
+          return '';
+        }
+
+        const raw = value as unknown;
+        const date = raw instanceof Date ? raw : new Date(raw as string | number);
+
+        return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString();
+      },
+    },
+    {
+      field: 'email',
+      headerName: 'Email',
+      width: 240,
+      headerAlign: 'left',
+      align: 'left',
+    },
+    {
+      field: 'phone',
+      headerName: 'Phone',
+      width: 160,
+      headerAlign: 'left',
+      align: 'left',
     },
     {
       field: 'actions',
@@ -263,9 +320,11 @@ const ProvidersPage: React.FC = () => {
     },
   ];
 
-  const selectedProvider = selectedProviderId ? providers.find(p => p.id === selectedProviderId) : null;
+  const selectedProvider = selectedProviderId
+    ? providers.find((provider) => provider.id === selectedProviderId)
+    : null;
 
-  if (loading) {
+  if (loading && providers.length === 0 && !error) {
     return (
       <ProtectedRoute>
         <DashboardLayout>
@@ -310,20 +369,50 @@ const ProvidersPage: React.FC = () => {
           {/* Content */}
           <Card elevation={3}>
             <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" component="h2" sx={{ fontWeight: 'bold', mb: 3 }}>
-                Providers Overview ({providers.length} total)
-              </Typography>
-              
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  alignItems: { xs: 'stretch', sm: 'center' },
+                  justifyContent: 'space-between',
+                  gap: 2,
+                  mb: 3,
+                }}
+              >
+                <Typography variant="h6" component="h2" sx={{ fontWeight: 'bold' }}>
+                  Providers Overview ({rowCount} total)
+                </Typography>
+                <TextField
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search by name, email or category"
+                  size="small"
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon fontSize="small" />
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{ width: { xs: '100%', sm: 320 } }}
+                />
+              </Box>
+
               <Box sx={{ height: 600, width: '100%' }}>
                 <DataGrid
                   rows={providers}
                   columns={columns}
+                  rowCount={rowCount}
+                  paginationMode="server"
+                  paginationModel={paginationModel}
+                  onPaginationModelChange={setPaginationModel}
                   pageSizeOptions={[10, 25, 50]}
-                  initialState={{
-                    pagination: {
-                      paginationModel: { page: 0, pageSize: 10 },
-                    },
-                  }}
+                  sortingMode="server"
+                  sortModel={sortModel}
+                  onSortModelChange={(model) =>
+                    setSortModel(model.length ? model : [{ field: 'joinDate', sort: 'desc' }])
+                  }
+                  loading={loading}
                   disableRowSelectionOnClick
                   sx={{
                     border: 0,
@@ -349,39 +438,45 @@ const ProvidersPage: React.FC = () => {
           >
             {selectedProvider?.status === 'Pending Approval' && (
               <>
-                <MenuItem onClick={() => {
-                  handleMenuClose();
-                  showConfirmDialog(
-                    'Approve Provider',
-                    `Are you sure you want to approve "${selectedProvider.name}"? This will allow them to start offering services on the platform.`,
-                    handleApproveProvider
-                  );
-                }}>
+                <MenuItem
+                  onClick={() => {
+                    handleMenuClose();
+                    showConfirmDialog(
+                      'Approve Provider',
+                      `Are you sure you want to approve "${selectedProvider.name}"? This will allow them to start offering services on the platform.`,
+                      handleApproveProvider,
+                    );
+                  }}
+                >
                   <CheckCircleIcon sx={{ mr: 1, color: 'success.main' }} />
                   Approve
                 </MenuItem>
-                <MenuItem onClick={() => {
-                  handleMenuClose();
-                  showConfirmDialog(
-                    'Reject Provider',
-                    `Are you sure you want to reject "${selectedProvider.name}"? This action cannot be easily undone.`,
-                    handleRejectProvider
-                  );
-                }}>
+                <MenuItem
+                  onClick={() => {
+                    handleMenuClose();
+                    showConfirmDialog(
+                      'Reject Provider',
+                      `Are you sure you want to reject "${selectedProvider.name}"? This action cannot be easily undone.`,
+                      handleRejectProvider,
+                    );
+                  }}
+                >
                   <CancelIcon sx={{ mr: 1, color: 'error.main' }} />
                   Reject
                 </MenuItem>
               </>
             )}
             {selectedProvider?.status === 'Active' && (
-              <MenuItem onClick={() => {
-                handleMenuClose();
-                showConfirmDialog(
-                  'Suspend Provider',
-                  `Are you sure you want to suspend "${selectedProvider.name}"? They will no longer be able to offer services until reactivated.`,
-                  handleSuspendProvider
-                );
-              }}>
+              <MenuItem
+                onClick={() => {
+                  handleMenuClose();
+                  showConfirmDialog(
+                    'Suspend Provider',
+                    `Are you sure you want to suspend "${selectedProvider.name}"? They will no longer be able to offer services until reactivated.`,
+                    handleSuspendProvider,
+                  );
+                }}
+              >
                 <BlockIcon sx={{ mr: 1, color: 'warning.main' }} />
                 Suspend
               </MenuItem>
@@ -392,14 +487,12 @@ const ProvidersPage: React.FC = () => {
           <Dialog
             open={confirmDialog.open}
             onClose={handleConfirmClose}
-            aria-labelledby="alert-dialog-title"
-            aria-describedby="alert-dialog-description"
+            aria-labelledby="provider-confirm-dialog-title"
+            aria-describedby="provider-confirm-dialog-description"
           >
-            <DialogTitle id="alert-dialog-title">
-              {confirmDialog.title}
-            </DialogTitle>
+            <DialogTitle id="provider-confirm-dialog-title">{confirmDialog.title}</DialogTitle>
             <DialogContent>
-              <DialogContentText id="alert-dialog-description">
+              <DialogContentText id="provider-confirm-dialog-description">
                 {confirmDialog.message}
               </DialogContentText>
             </DialogContent>

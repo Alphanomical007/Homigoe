@@ -16,6 +16,7 @@ class RouteConstants {
   static const String bookingDetails = '/booking-details';
   static const String createBooking = '/create-booking';
   static const String bookingConfirmation = '/booking-confirmation';
+  static const String chatRoom = '/job-chat';
   
   // Service Routes
   static const String serviceDetails = '/service-details';

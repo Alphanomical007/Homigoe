@@ -1,6 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../../core/services/push_notification_service.dart';
 import '../domain/app_user.dart';
 import 'auth_providers.dart';
+import '../../profile/data/user_profile_repository.dart';
 
 part 'auth_controller.g.dart';
 
@@ -14,8 +16,15 @@ class AuthController extends _$AuthController {
       if (next.hasValue) {
         final user = next.value;
         if (user != null) {
+          ref.read(pushNotificationServiceProvider).syncUserToken(user.uid);
           state = AuthState.authenticated(user);
         } else {
+          final previousUser = previous?.value;
+          if (previousUser != null) {
+            ref
+                .read(pushNotificationServiceProvider)
+                .removeUserToken(previousUser.uid);
+          }
           state = const AuthState.unauthenticated();
         }
       }
@@ -38,14 +47,22 @@ class AuthController extends _$AuthController {
     state = const AuthState.loading();
     
     final authRepository = ref.read(authRepositoryProvider);
+    final profileRepository = ref.read(userProfileRepositoryProvider);
+
     final result = await authRepository.signInWithEmailAndPassword(
       email: email,
       password: password,
     );
 
-    result.when(
-      success: (user) => state = AuthState.authenticated(user),
-      failure: (message) => state = AuthState.error(message),
+    await result.when(
+      success: (user) async {
+        await profileRepository.ensureUserProfile(user);
+        await ref.read(pushNotificationServiceProvider).syncUserToken(user.uid);
+        state = AuthState.authenticated(user);
+      },
+      failure: (message) async {
+        state = AuthState.error(message);
+      },
     );
   }
 
@@ -57,14 +74,22 @@ class AuthController extends _$AuthController {
     state = const AuthState.loading();
     
     final authRepository = ref.read(authRepositoryProvider);
+    final profileRepository = ref.read(userProfileRepositoryProvider);
+
     final result = await authRepository.registerWithEmailAndPassword(
       email: email,
       password: password,
     );
 
-    result.when(
-      success: (user) => state = AuthState.authenticated(user),
-      failure: (message) => state = AuthState.error(message),
+    await result.when(
+      success: (user) async {
+        await profileRepository.ensureUserProfile(user);
+        await ref.read(pushNotificationServiceProvider).syncUserToken(user.uid);
+        state = AuthState.authenticated(user);
+      },
+      failure: (message) async {
+        state = AuthState.error(message);
+      },
     );
   }
 
@@ -73,17 +98,29 @@ class AuthController extends _$AuthController {
     state = const AuthState.loading();
     
     final authRepository = ref.read(authRepositoryProvider);
+    final profileRepository = ref.read(userProfileRepositoryProvider);
+
     final result = await authRepository.signInWithGoogle();
 
-    result.when(
-      success: (user) => state = AuthState.authenticated(user),
-      failure: (message) => state = AuthState.error(message),
+    await result.when(
+      success: (user) async {
+        await profileRepository.ensureUserProfile(user);
+        await ref.read(pushNotificationServiceProvider).syncUserToken(user.uid);
+        state = AuthState.authenticated(user);
+      },
+      failure: (message) async {
+        state = AuthState.error(message);
+      },
     );
   }
 
   /// Sign out
   Future<void> signOut() async {
     final authRepository = ref.read(authRepositoryProvider);
+    final current = ref.read(currentUserProvider);
+    if (current != null) {
+      await ref.read(pushNotificationServiceProvider).removeUserToken(current.uid);
+    }
     await authRepository.signOut();
     state = const AuthState.unauthenticated();
   }

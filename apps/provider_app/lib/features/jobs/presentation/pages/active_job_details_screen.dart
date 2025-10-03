@@ -22,9 +22,17 @@ class ActiveJobDetailsScreen extends StatefulWidget {
 class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
   bool _isUpdatingStatus = false;
   final JobFirestoreService _jobService = JobFirestoreService();
+  late ProviderJob _currentJob;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentJob = widget.job;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final ProviderJob job = _currentJob;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -67,7 +75,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                     _buildJobDetails(),
                     const SizedBox(height: 24),
                     _buildLocationInfo(),
-                    if (widget.job.instructions != null) ...[
+                    if (job.instructions != null) ...[
                       const SizedBox(height: 24),
                       _buildInstructions(),
                     ],
@@ -76,8 +84,8 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
               ),
             ),
             // Mark as Complete Button - Fixed at bottom
-            if (widget.job.status == JobStatus.inProgress ||
-                widget.job.status == JobStatus.confirmed)
+            if (job.status == JobStatus.inProgress ||
+                job.status == JobStatus.confirmed)
               _buildMarkCompleteButton(),
           ],
         ),
@@ -108,7 +116,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  widget.job.serviceIconData,
+                  _currentJob.serviceIconData,
                   color: AppColors.primary,
                   size: 24,
                 ),
@@ -119,14 +127,14 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.job.serviceName,
+                      _currentJob.serviceName,
                       style: AppTextStyles.h6.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      widget.job.serviceDescription,
+                      _currentJob.serviceDescription,
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -146,19 +154,19 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: widget.job.statusColor.withValues(alpha: 0.1),
+                  color: _currentJob.statusColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  widget.job.statusText,
+                  _currentJob.statusText,
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: widget.job.statusColor,
+                    color: _currentJob.statusColor,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               Text(
-                widget.job.formattedPrice,
+                _currentJob.formattedPrice,
                 style: AppTextStyles.h6.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w700,
@@ -197,10 +205,10 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
               CircleAvatar(
                 radius: 28,
                 backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                backgroundImage: widget.job.customerPhoto != null
-                    ? NetworkImage(widget.job.customerPhoto!)
+        backgroundImage: _currentJob.customerPhoto != null
+          ? NetworkImage(_currentJob.customerPhoto!)
                     : null,
-                child: widget.job.customerPhoto == null
+        child: _currentJob.customerPhoto == null
                     ? Icon(
                         Icons.person,
                         color: AppColors.primary,
@@ -214,7 +222,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.job.customerName,
+                      _currentJob.customerName,
                       style: AppTextStyles.labelLarge.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -229,7 +237,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          widget.job.customerPhone,
+                          _currentJob.customerPhone,
                           style: AppTextStyles.bodyMedium.copyWith(
                             color: AppColors.textSecondary,
                           ),
@@ -287,7 +295,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      widget.job.formattedDate,
+                      _currentJob.formattedDate,
                       style: AppTextStyles.bodyLarge.copyWith(
                         fontWeight: FontWeight.w500,
                       ),
@@ -318,7 +326,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      widget.job.timeSlot,
+                      _currentJob.timeSlot,
                       style: AppTextStyles.bodyLarge.copyWith(
                         fontWeight: FontWeight.w500,
                       ),
@@ -365,7 +373,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  widget.job.address,
+                  _currentJob.address,
                   style: AppTextStyles.bodyLarge.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
@@ -418,7 +426,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
               ),
             ),
             child: Text(
-              widget.job.instructions!,
+              _currentJob.instructions!,
               style: AppTextStyles.bodyMedium.copyWith(
                 fontStyle: FontStyle.italic,
               ),
@@ -457,7 +465,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => JobCompletionDialog(
-        job: widget.job,
+        job: _currentJob,
       ),
     );
 
@@ -474,7 +482,15 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
 
     try {
       // Update job status using the Firestore service
-      await _jobService.updateJobStatus(widget.job.id, JobStatus.completed);
+      await _jobService.updateJobStatus(_currentJob.id, JobStatus.completed);
+
+      setState(() {
+        _currentJob = _currentJob.copyWith(
+          status: JobStatus.completed,
+          completedAt: DateTime.now(),
+          requiresRating: true,
+        );
+      });
 
       // Show success message
       if (mounted) {
@@ -525,7 +541,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
     // TODO: Implement phone calling functionality
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Calling ${widget.job.customerName}...'),
+        content: Text('Calling ${_currentJob.customerName}...'),
         action: SnackBarAction(
           label: 'Copy',
           onPressed: () {
@@ -540,7 +556,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
   void _handleChatWithCustomer() {
     // TODO: Open chat interface
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Opening chat with ${widget.job.customerName}...')),
+      SnackBar(content: Text('Opening chat with ${_currentJob.customerName}...')),
     );
   }
 
@@ -548,7 +564,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
   void _handleOpenInMaps() {
     // TODO: Open Google Maps with job address
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Opening navigation to ${widget.job.address}')),
+      SnackBar(content: Text('Opening navigation to ${_currentJob.address}')),
     );
   }
 }

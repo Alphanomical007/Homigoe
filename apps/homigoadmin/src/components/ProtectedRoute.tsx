@@ -11,7 +11,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { user, loading, error } = useAuth();
+  const { user, loading, error, isAdmin, isDemo } = useAuth();
   const router = useRouter();
 
   React.useEffect(() => {
@@ -48,6 +48,27 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   // Redirect to login if no user (this should be handled by the useEffect, but as a fallback)
   if (!user) {
     return null;
+  }
+
+  if (!isDemo && !isAdmin) {
+    return (
+      <Box
+        display="flex"
+        justifyContent="center"
+        alignItems="center"
+        minHeight="100vh"
+        p={3}
+      >
+        <Alert severity="warning" sx={{ maxWidth: 420 }}>
+          <Typography variant="body1" fontWeight={600} gutterBottom>
+            Admin access required
+          </Typography>
+          <Typography variant="body2">
+            Your account is authenticated but doesn&rsquo;t have administrator privileges. Please contact support to request access.
+          </Typography>
+        </Alert>
+      </Box>
+    );
   }
 
   // Render protected content

@@ -80,32 +80,35 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(),
-          
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                _buildProfileHeader(),
-                _buildTrustSignals(),
-                _buildTabBar(),
-              ],
+      body: SafeArea(
+        top: false,
+        child: CustomScrollView(
+          slivers: [
+            _buildSliverAppBar(),
+            
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  _buildProfileHeader(),
+                  _buildTrustSignals(),
+                  _buildTabBar(),
+                ],
+              ),
             ),
-          ),
-          
-          SliverFillRemaining(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildAboutTab(),
-                _buildServicesTab(),
-                _buildReviewsTab(),
-                _buildGalleryTab(),
-              ],
+            
+            SliverFillRemaining(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildAboutTab(),
+                  _buildServicesTab(),
+                  _buildReviewsTab(),
+                  _buildGalleryTab(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: widget.isOwnProfile ? _buildEditFAB() : null,
     );

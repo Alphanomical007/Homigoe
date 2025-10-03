@@ -16,8 +16,10 @@ class SchedulePage extends StatelessWidget {
         title: Text('Schedule', style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600)),
         elevation: 0,
       ),
-      body: Center(
-        child: Text('Manage your availability (coming soon)', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+      body: SafeArea(
+        child: Center(
+          child: Text('Manage your availability (coming soon)', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+        ),
       ),
     );
   }

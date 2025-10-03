@@ -1,15 +1,13 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../shared/theme/homigo_shadows.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
-import '../../../bookings/presentation/pages/bookings_page.dart';
+import '../../../activity/presentation/pages/activity_page.dart';
 import '../../../home/presentation/pages/home_page.dart';
-import '../../../more/presentation/pages/more_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
-import '../../../search/presentation/pages/search_page.dart';
+import '../../../search/presentation/pages/search_screen.dart';
+import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/widgets/demo_banner.dart';
+import '../../../../main.dart' show kDemoMode;
 
-/// Main app shell with bottom navigation to expose core features
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -17,105 +15,248 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
-  int _selectedIndex = 0;
+class _Destination {
+  const _Destination({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+  });
 
-  late final List<Widget> _pages = const [
-    HomePage(),
-    SearchPage(),
-    BookingsPage(),
-    ProfilePage(),
-    MorePage(),
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
+class _AppShellState extends State<AppShell> {
+  static const List<_Destination> _destinations = <_Destination>[
+    _Destination(
+      label: 'Home',
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
+    ),
+    _Destination(
+      label: 'Discover',
+      icon: Icons.search_outlined,
+      selectedIcon: Icons.search_rounded,
+    ),
+    _Destination(
+      label: 'Activity',
+      icon: Icons.upcoming_outlined,
+      selectedIcon: Icons.upcoming_rounded,
+    ),
   ];
 
-  void _onItemTapped(int index) {
-    setState(() => _selectedIndex = index);
-  }
+  final PageStorageBucket _pageStorageBucket = PageStorageBucket();
+
+  int _currentIndex = 0;
+
+  List<Widget> get _pages => const <Widget>[
+    HomePage(key: PageStorageKey<String>('home')),
+    SearchScreen(key: PageStorageKey<String>('search')),
+    ActivityPage(key: PageStorageKey<String>('activity')),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final shadows = theme.extension<HomigoShadows>()?.strong ??
-        const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 28,
-            offset: Offset(0, 18),
-          ),
-        ];
-
-    final navigationBar = NavigationBar(
-      backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.94),
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: theme.colorScheme.primary.withValues(alpha: 0.12),
-      selectedIndex: _selectedIndex,
-      onDestinationSelected: (index) async {
-        if (_selectedIndex != index) {
-          await HomigoHaptics.selectionChanged();
-        }
-        _onItemTapped(index);
-      },
-      animationDuration: const Duration(milliseconds: 260),
-      destinations: [
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.house),
-          selectedIcon: const Icon(CupertinoIcons.house_fill),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.search),
-          selectedIcon: const Icon(CupertinoIcons.search_circle_fill),
-          label: 'Search',
-        ),
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.calendar),
-          selectedIcon: const Icon(CupertinoIcons.calendar_today),
-          label: 'Bookings',
-        ),
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.person_crop_circle),
-          selectedIcon: const Icon(CupertinoIcons.person_crop_circle_fill),
-          label: 'Profile',
-        ),
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.square_grid_2x2),
-          selectedIcon: const Icon(CupertinoIcons.square_grid_2x2_fill),
-          label: 'More',
-        ),
-      ],
-    );
-
-    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+    final bool useRail = MediaQuery.of(context).size.width >= 960;
 
     return Scaffold(
       extendBody: true,
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
-        switchInCurve: Curves.easeInOut,
-        switchOutCurve: Curves.easeOut,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
-        child: IndexedStack(
-          key: ValueKey(_selectedIndex),
-          index: _selectedIndex,
-          children: _pages,
-        ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: shadows,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: navigationBar,
-          ),
+      drawer: useRail ? null : _buildDrawer(context),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            if (kDemoMode) const DemoBanner(),
+            Expanded(
+              child: Row(
+                children: <Widget>[
+                  if (useRail) _buildRail(colorScheme),
+                  Expanded(
+                    child: PageStorage(
+                      bucket: _pageStorageBucket,
+                      child: IndexedStack(
+                        index: _currentIndex,
+                        children: _pages,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
+      bottomNavigationBar: useRail ? null : _buildBottomBar(colorScheme),
+    );
+  }
+
+  Widget _buildBottomBar(ColorScheme colorScheme) {
+    return NavigationBar(
+      selectedIndex: _currentIndex,
+      onDestinationSelected: _handleNavigationChange,
+      height: 74,
+      surfaceTintColor: Colors.transparent,
+      destinations: _destinations
+          .map(
+            (destination) => NavigationDestination(
+              icon: Icon(destination.icon),
+              selectedIcon: Icon(destination.selectedIcon),
+              label: destination.label,
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildRail(ColorScheme colorScheme) {
+    return NavigationRail(
+      selectedIndex: _currentIndex,
+      onDestinationSelected: _handleNavigationChange,
+      labelType: NavigationRailLabelType.selected,
+      backgroundColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+      destinations: _destinations
+          .map(
+            (destination) => NavigationRailDestination(
+              icon: Icon(destination.icon),
+              selectedIcon: Icon(destination.selectedIcon),
+              label: Text(destination.label),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  void _handleNavigationChange(int index) {
+    if (index == _currentIndex) {
+      return;
+    }
+    HomigoHaptics.selectionChanged();
+    setState(() => _currentIndex = index);
+  }
+
+  Drawer _buildDrawer(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final TextTheme textTheme = theme.textTheme;
+
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            UserAccountsDrawerHeader(
+              accountName: Text(
+                'Amelia Harper',
+                style: textTheme.titleMedium?.copyWith(color: Colors.white),
+              ),
+              accountEmail: const Text('amelia.harper@homigo.app'),
+              currentAccountPicture: CircleAvatar(
+                backgroundColor: theme.colorScheme.primary,
+                child: Text(
+                  'A',
+                  style: textTheme.headlineSmall?.copyWith(color: Colors.white),
+                ),
+              ),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: <Color>[
+                    theme.colorScheme.primary,
+                    theme.colorScheme.primaryContainer,
+                  ],
+                ),
+              ),
+            ),
+            _DrawerTile(
+              icon: Icons.home_outlined,
+              label: 'Home',
+              onTap: () => _navigateFromDrawer(context, 0),
+            ),
+            _DrawerTile(
+              icon: Icons.search_outlined,
+              label: 'Discover services',
+              onTap: () => _navigateFromDrawer(context, 1),
+            ),
+            _DrawerTile(
+              icon: Icons.schedule_outlined,
+              label: 'Your activity',
+              onTap: () => _navigateFromDrawer(context, 2),
+            ),
+            _DrawerTile(
+              icon: Icons.person_outline,
+              label: 'Profile & settings',
+              onTap: () => _openProfileFromDrawer(context),
+            ),
+            const Divider(),
+            _DrawerTile(
+              icon: Icons.support_agent_outlined,
+              label: 'Help centre',
+              onTap: () => _showComingSoon(context, 'Help centre'),
+            ),
+            _DrawerTile(
+              icon: Icons.policy_outlined,
+              label: 'Policies & privacy',
+              onTap: () => _showComingSoon(context, 'Policies & privacy'),
+            ),
+            _DrawerTile(
+              icon: Icons.feedback_outlined,
+              label: 'Send feedback',
+              onTap: () => _showComingSoon(context, 'Feedback'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _navigateFromDrawer(BuildContext context, int index) {
+    Navigator.of(context).pop();
+    if (!context.mounted) return;
+    _handleNavigationChange(index);
+  }
+
+  Future<void> _openProfileFromDrawer(BuildContext context) async {
+    Navigator.of(context).pop();
+    if (!context.mounted) return;
+    await HomigoHaptics.selectionChanged();
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const ProfilePage(),
+      ),
+    );
+  }
+
+  Future<void> _showComingSoon(BuildContext context, String feature) async {
+    await Navigator.of(context).maybePop();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$feature is coming soon to Homigo!'),
+      ),
+    );
+  }
+
+}
+
+class _DrawerTile extends StatelessWidget {
+  const _DrawerTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(label),
+      onTap: onTap,
     );
   }
 }

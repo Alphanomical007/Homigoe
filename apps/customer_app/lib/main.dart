@@ -2,11 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'shared/theme/theme.dart';
 import 'shared/theme/homigo_scroll_behavior.dart';
-import 'features/shell/presentation/pages/app_shell.dart';
 import 'core/services/app_initialization_service.dart';
+import 'core/services/push_notification_service.dart';
+import 'features/shell/presentation/pages/app_shell.dart';
+import 'config/payment_config.dart';
+
+// Demo mode configuration - set to true to skip login
+const bool kDemoMode = true;
+
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+  debugPrint('📬 Background message received (${message.messageId})');
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +39,14 @@ void main() async {
       projectId: "homigo-demo",
     );
     await Firebase.initializeApp(options: options);
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    if (PaymentConfig.isStripeConfigured) {
+      Stripe.publishableKey = PaymentConfig.stripePublishableKey;
+      Stripe.merchantIdentifier = PaymentConfig.merchantDisplayName;
+      await Stripe.instance.applySettings();
+    } else {
+      debugPrint('Stripe publishable key not provided. Payment flow will stay disabled.');
+    }
     // If placeholder options are in use, treat as demo mode and avoid network calls
     final usingPlaceholder = options.apiKey == 'your-api-key' || options.appId == 'your-app-id';
     if (usingPlaceholder) {
@@ -69,6 +90,7 @@ class _MyAppState extends ConsumerState<MyApp> {
     try {
       final initService = ref.read(appInitializationServiceProvider);
       await initService.initializeApp();
+      await ref.read(pushNotificationServiceProvider).initialize();
     } catch (e) {
       debugPrint('App initialization failed: $e');
       // Continue with demo mode
@@ -81,7 +103,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       title: 'Homigo Customer',
       theme: HomigoTheme.lightTheme,
       scrollBehavior: const HomigoScrollBehavior(),
-      home: const AppShell(),
+      home: const AppShell(), // Skip auth in demo mode
       themeMode: ThemeMode.light,
       debugShowCheckedModeBanner: false,
     );

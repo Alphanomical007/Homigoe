@@ -1,22 +1,46 @@
 import 'package:flutter/material.dart';
+
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
+import '../../domain/models/provider_onboarding.dart';
 
 /// Completion step in provider onboarding
 class CompletionStep extends StatelessWidget {
-  final VoidCallback onComplete;
-  final VoidCallback onBack;
-  final Map<String, dynamic> allData;
-
   const CompletionStep({
     super.key,
+    required this.status,
+    required this.isSubmitting,
     required this.onComplete,
     required this.onBack,
     required this.allData,
   });
 
+  final ProviderOnboardingStatus status;
+  final bool isSubmitting;
+  final VoidCallback onComplete;
+  final VoidCallback onBack;
+  final Map<String, dynamic> allData;
+
   @override
   Widget build(BuildContext context) {
+    final ProviderReviewState reviewState = status.state;
+    final bool awaitingReview = reviewState == ProviderReviewState.submitted;
+    final bool needsChanges = reviewState == ProviderReviewState.needsChanges;
+    final bool isApproved = status.isApproved;
+
+    String primaryLabel;
+    if (isApproved) {
+      primaryLabel = 'Enter Dashboard';
+    } else if (awaitingReview) {
+      primaryLabel = 'Return Later';
+    } else if (needsChanges) {
+      primaryLabel = isSubmitting ? 'Resubmitting…' : 'Resubmit Application';
+    } else {
+      primaryLabel = isSubmitting ? 'Submitting…' : 'Submit Application';
+    }
+
+    final bool isPrimaryEnabled = !isSubmitting;
+
     return Padding(
       padding: const EdgeInsets.all(24.0),
       child: Column(
@@ -25,7 +49,6 @@ class CompletionStep extends StatelessWidget {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Success animation/icon
                   Container(
                     width: 120,
                     height: 120,
@@ -39,54 +62,47 @@ class CompletionStep extends StatelessWidget {
                       color: AppColors.success,
                     ),
                   ),
-                  
                   const SizedBox(height: 32),
-                  
                   Text(
-                    'Welcome to Homigo!',
+                    isApproved
+                        ? 'You\'re approved!'
+                        : 'Welcome to Homigo!',
                     style: AppTextStyles.h2.copyWith(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.bold,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  
                   const SizedBox(height: 16),
-                  
                   Text(
-                    'Your provider application has been submitted successfully. We\'ll review your information and notify you once approved.',
+                    awaitingReview
+                        ? 'Thanks for submitting your details. Our team is reviewing your application and will notify you once it\'s approved.'
+                        : needsChanges
+                            ? 'We spotted a few items that need updates before we can proceed. Review the admin notes and resubmit when ready.'
+                            : isApproved
+                                ? 'Great news! Your provider profile is live. Jump into the dashboard to start accepting jobs.'
+                                : 'Complete this final review and send your application. We\'ll review your information and notify you once approved.',
                     style: AppTextStyles.bodyLarge.copyWith(
                       color: AppColors.textSecondary,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  
                   const SizedBox(height: 40),
-                  
-                  // What's next section
-                  _buildWhatNextSection(),
-                  
+                  _buildWhatNextSection(awaitingReview: awaitingReview, isApproved: isApproved),
                   const SizedBox(height: 32),
-                  
-                  // Tips section
-                  _buildTipsSection(),
-                  
+                  _buildTipsSection(needsChanges: needsChanges),
                   const SizedBox(height: 32),
-                  
-                  // Application summary
                   _buildApplicationSummary(),
                 ],
               ),
             ),
           ),
-          
-          // Action buttons
           Column(
             children: [
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: onComplete,
+                  onPressed: isPrimaryEnabled ? onComplete : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -96,7 +112,7 @@ class CompletionStep extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Continue to App',
+                    primaryLabel,
                     style: AppTextStyles.h5.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -104,15 +120,13 @@ class CompletionStep extends StatelessWidget {
                   ),
                 ),
               ),
-              
               const SizedBox(height: 12),
-              
               TextButton(
-                onPressed: onBack,
+                onPressed: awaitingReview ? null : onBack,
                 child: Text(
-                  'Back to Edit',
+                  awaitingReview ? 'Awaiting review' : 'Back to Edit',
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: awaitingReview ? AppColors.textSecondary.withValues(alpha: 0.6) : AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -123,7 +137,7 @@ class CompletionStep extends StatelessWidget {
     );
   }
 
-  Widget _buildWhatNextSection() {
+  Widget _buildWhatNextSection({required bool awaitingReview, required bool isApproved}) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -151,30 +165,29 @@ class CompletionStep extends StatelessWidget {
               ),
             ],
           ),
-          
           const SizedBox(height: 16),
-          
           _buildNextStep(
             Icons.fact_check,
             'Application Review',
-            'We\'ll review your documents and information within 2-3 business days.',
-            isActive: true,
+            awaitingReview
+                ? 'We\'re reviewing your documents right now. Most reviews finish within 2–3 business days.'
+                : 'Submit your full profile and our team will review everything within 2–3 business days.',
+            isActive: awaitingReview,
           ),
-          
           const SizedBox(height: 16),
-          
           _buildNextStep(
             Icons.notifications_active,
             'Approval Notification',
-            'You\'ll receive an email and app notification once approved.',
+            'You\'ll receive an email and app notification as soon as your profile status changes.',
+            isActive: isApproved,
           ),
-          
           const SizedBox(height: 16),
-          
           _buildNextStep(
             Icons.star,
             'Start Earning',
-            'Complete your first job and start earning money!',
+            isApproved
+                ? 'Open the dashboard to accept your first booking and start earning today.'
+                : 'Once approved you can start accepting bookings immediately from your dashboard.',
           ),
         ],
       ),
@@ -226,7 +239,18 @@ class CompletionStep extends StatelessWidget {
     );
   }
 
-  Widget _buildTipsSection() {
+  Widget _buildTipsSection({required bool needsChanges}) {
+    final List<String> tips = <String>[
+      'Complete your profile with high-quality photos.',
+      'Respond quickly to customer inquiries.',
+      'Maintain a professional and friendly attitude.',
+      'Deliver quality work on time, every time.',
+    ];
+
+    if (needsChanges) {
+      tips.insert(0, 'Review the admin feedback and update any requested fields before resubmitting.');
+    }
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -254,13 +278,8 @@ class CompletionStep extends StatelessWidget {
               ),
             ],
           ),
-          
           const SizedBox(height: 16),
-          
-          _buildTip('Complete your profile with high-quality photos'),
-          _buildTip('Respond quickly to customer inquiries'),
-          _buildTip('Maintain a professional and friendly attitude'),
-          _buildTip('Deliver quality work on time, every time'),
+          for (final String tip in tips) _buildTip(tip),
         ],
       ),
     );

@@ -1,7 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 /// Booking status enumeration
 enum BookingStatus {
+  pending,
+  paymentProcessing,
+  paymentFailed,
   confirmed,
   inProgress,
   completed,
@@ -9,74 +14,15 @@ enum BookingStatus {
   rescheduled,
 }
 
-/// Booking data model
-class Booking {
-  final String id;
-  final String serviceName;
-  final String serviceDescription;
-  final String serviceIcon;
-  final DateTime scheduledDate;
-  final String timeSlot;
-  final String address;
-  final double price;
-  final BookingStatus status;
-  final String? providerName;
-  final String? providerPhoto;
-  final double? providerRating;
-  final String? providerPhone;
-  final String? instructions;
-  final DateTime createdAt;
-
-  Booking({
-    required this.id,
-    required this.serviceName,
-    required this.serviceDescription,
-    required this.serviceIcon,
-    required this.scheduledDate,
-    required this.timeSlot,
-    required this.address,
-    required this.price,
-    required this.status,
-    this.providerName,
-    this.providerPhoto,
-    this.providerRating,
-    this.providerPhone,
-    this.instructions,
-    required this.createdAt,
-  });
-
-  /// Check if booking is in the past
-  bool get isPast {
-    final now = DateTime.now();
-    final bookingDateTime = DateTime(
-      scheduledDate.year,
-      scheduledDate.month,
-      scheduledDate.day,
-      int.parse(timeSlot.split(':')[0]),
-    );
-    return bookingDateTime.isBefore(now) || status == BookingStatus.completed || status == BookingStatus.cancelled;
-  }
-
-  /// Check if booking is upcoming
-  bool get isUpcoming => !isPast;
-
-  /// Get formatted date string
-  String get formattedDate {
-    final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    
-    final day = scheduledDate.day;
-    final month = months[scheduledDate.month - 1];
-    final year = scheduledDate.year;
-    
-    return '$day $month $year';
-  }
-
-  /// Get status display text
-  String get statusText {
-    switch (status) {
+extension BookingStatusMapper on BookingStatus {
+  String get label {
+    switch (this) {
+      case BookingStatus.pending:
+        return 'PENDING';
+      case BookingStatus.paymentProcessing:
+        return 'PAYMENT PROCESSING';
+      case BookingStatus.paymentFailed:
+        return 'PAYMENT FAILED';
       case BookingStatus.confirmed:
         return 'CONFIRMED';
       case BookingStatus.inProgress:
@@ -90,37 +36,243 @@ class Booking {
     }
   }
 
-  /// Get status color
-  Color get statusColor {
-    switch (status) {
+  Color get color {
+    switch (this) {
+      case BookingStatus.pending:
+        return const Color(0xFF9E9E9E); // Grey
+      case BookingStatus.paymentProcessing:
+        return const Color(0xFF2196F3); // Blue
+      case BookingStatus.paymentFailed:
+        return const Color(0xFFF44336); // Red
       case BookingStatus.confirmed:
         return const Color(0xFF4CAF50); // Green
       case BookingStatus.inProgress:
-        return const Color(0xFF2196F3); // Blue
+        return const Color(0xFF3F51B5); // Indigo
       case BookingStatus.completed:
         return const Color(0xFF9C27B0); // Purple
       case BookingStatus.cancelled:
-        return const Color(0xFFF44336); // Red
+        return const Color(0xFFB71C1C); // Dark red
       case BookingStatus.rescheduled:
         return const Color(0xFFFF9800); // Orange
     }
   }
 
-  /// Get service icon
+  static BookingStatus fromString(String value) {
+    switch (value) {
+      case 'pending':
+        return BookingStatus.pending;
+      case 'payment_processing':
+        return BookingStatus.paymentProcessing;
+      case 'payment_failed':
+        return BookingStatus.paymentFailed;
+      case 'confirmed':
+        return BookingStatus.confirmed;
+      case 'in_progress':
+        return BookingStatus.inProgress;
+      case 'completed':
+        return BookingStatus.completed;
+      case 'cancelled':
+        return BookingStatus.cancelled;
+      case 'rescheduled':
+        return BookingStatus.rescheduled;
+      default:
+        return BookingStatus.pending;
+    }
+  }
+
+  String get firestoreValue {
+    switch (this) {
+      case BookingStatus.pending:
+        return 'pending';
+      case BookingStatus.paymentProcessing:
+        return 'payment_processing';
+      case BookingStatus.paymentFailed:
+        return 'payment_failed';
+      case BookingStatus.confirmed:
+        return 'confirmed';
+      case BookingStatus.inProgress:
+        return 'in_progress';
+      case BookingStatus.completed:
+        return 'completed';
+      case BookingStatus.cancelled:
+        return 'cancelled';
+      case BookingStatus.rescheduled:
+        return 'rescheduled';
+    }
+  }
+}
+
+/// Booking data model
+class Booking {
+  final String id;
+  final String userId;
+  final String serviceName;
+  final String? serviceDescription;
+  final String serviceIcon;
+  final DateTime scheduledDate;
+  final String timeSlot;
+  final String address;
+  final String currency;
+  final double price;
+  final BookingStatus status;
+  final String? providerId;
+  final String? providerName;
+  final String? providerPhoto;
+  final double? providerRating;
+  final String? providerPhone;
+  final String? instructions;
+  final String? paymentIntentId;
+  final String? paymentStatus;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  const Booking({
+    required this.id,
+    required this.userId,
+    required this.serviceName,
+    this.serviceDescription,
+    required this.serviceIcon,
+    required this.scheduledDate,
+    required this.timeSlot,
+    required this.address,
+    required this.currency,
+    required this.price,
+    required this.status,
+    this.providerId,
+    this.providerName,
+    this.providerPhoto,
+    this.providerRating,
+    this.providerPhone,
+    this.instructions,
+    this.paymentIntentId,
+    this.paymentStatus,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  bool get isPast {
+    final now = DateTime.now();
+    if (status == BookingStatus.completed || status == BookingStatus.cancelled) {
+      return true;
+    }
+    return scheduledDate.isBefore(now);
+  }
+
+  bool get isUpcoming => !isPast;
+
+  String get formattedDate => DateFormat('dd MMM yyyy').format(scheduledDate);
+
+  String get formattedAmount =>
+      NumberFormat.simpleCurrency(name: currency.toUpperCase())
+          .format(price);
+
+  String get statusText => status.label;
+
+  Color get statusColor => status.color;
+
   IconData get serviceIconData {
     switch (serviceIcon) {
       case 'ac':
+      case 'ac_unit':
         return Icons.ac_unit;
       case 'cleaning':
+      case 'cleaning_services':
         return Icons.cleaning_services;
       case 'plumbing':
         return Icons.plumbing;
       case 'electrical':
+      case 'electrical_services':
         return Icons.electrical_services;
       case 'painting':
+      case 'format_paint':
         return Icons.format_paint;
+      case 'delivery':
+        return Icons.delivery_dining;
+      case 'moving':
+        return Icons.local_shipping;
       default:
         return Icons.home_repair_service;
     }
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'customerId': userId,
+      'serviceName': serviceName,
+      'serviceDescription': serviceDescription,
+      'serviceIcon': serviceIcon,
+      'scheduledAt': Timestamp.fromDate(scheduledDate),
+      'timeSlot': timeSlot,
+      'address': address,
+      'currency': currency,
+      'totalAmount': price,
+      'status': status.firestoreValue,
+      'providerId': providerId,
+      'providerName': providerName,
+      'providerPhoto': providerPhoto,
+      'providerRating': providerRating,
+      'providerPhone': providerPhone,
+      'instructions': instructions,
+      'payment': {
+        'intentId': paymentIntentId,
+        'status': paymentStatus,
+      },
+      'createdAt': Timestamp.fromDate(createdAt),
+      'updatedAt': Timestamp.fromDate(updatedAt),
+    };
+  }
+
+  factory Booking.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final data = snapshot.data() ?? <String, dynamic>{};
+    final payment = (data['payment'] as Map<String, dynamic>?) ?? {};
+    final scheduledAt = (data['scheduledAt'] as Timestamp?)?.toDate() ??
+        (data['scheduledDate'] as Timestamp?)?.toDate() ??
+        DateTime.now();
+    final createdAt =
+        (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
+    final updatedAt =
+        (data['updatedAt'] as Timestamp?)?.toDate() ?? createdAt;
+
+    return Booking(
+      id: snapshot.id,
+      userId: (data['customerId'] as String?) ?? '',
+      serviceName: (data['serviceName'] as String?) ?? 'Service',
+      serviceDescription: data['serviceDescription'] as String?,
+      serviceIcon: (data['serviceIcon'] as String?) ?? 'home_repair_service',
+      scheduledDate: scheduledAt,
+      timeSlot: (data['timeSlot'] as String?) ?? 'To be scheduled',
+      address: (data['address'] as String?) ?? 'Address unavailable',
+      currency: (data['currency'] as String?) ?? 'inr',
+      price: _readDouble(data['totalAmount']),
+      status: BookingStatusMapper.fromString(
+        (data['status'] as String?) ?? 'pending',
+      ),
+      providerId: data['providerId'] as String?,
+      providerName: data['providerName'] as String?,
+      providerPhoto: data['providerPhoto'] as String?,
+      providerRating: (data['providerRating'] as num?)?.toDouble(),
+      providerPhone: data['providerPhone'] as String?,
+      instructions: data['instructions'] as String?,
+      paymentIntentId: payment['intentId'] as String?,
+      paymentStatus: payment['status'] as String?,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+    );
+  }
+
+  static double _readDouble(dynamic value) {
+    if (value is int) {
+      return value.toDouble();
+    }
+    if (value is num) {
+      return value.toDouble();
+    }
+    if (value is String) {
+      return double.tryParse(value) ?? 0;
+    }
+    return 0;
   }
 }

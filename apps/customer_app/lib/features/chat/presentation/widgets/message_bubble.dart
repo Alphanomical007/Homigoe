@@ -11,6 +11,7 @@ class MessageBubble extends StatelessWidget {
   final bool isMe;
   final bool showTimestamp;
   final VoidCallback? onImageTap;
+  final String? readReceiptUserId;
 
   const MessageBubble({
     super.key,
@@ -18,6 +19,7 @@ class MessageBubble extends StatelessWidget {
     required this.isMe,
     this.showTimestamp = false,
     this.onImageTap,
+    this.readReceiptUserId,
   });
 
   @override
@@ -107,9 +109,9 @@ class MessageBubble extends StatelessWidget {
             if (isMe) ...[
               const SizedBox(width: 4),
               Icon(
-                message.isRead ? Icons.done_all : Icons.done,
+                _hasBeenRead ? Icons.done_all : Icons.done,
                 size: 14,
-                color: message.isRead
+                color: _hasBeenRead
                     ? AppColors.primary
                     : _getTextColor().withValues(alpha: 0.7),
               ),
@@ -182,9 +184,9 @@ class MessageBubble extends StatelessWidget {
             if (isMe) ...[
               const SizedBox(width: 4),
               Icon(
-                message.isRead ? Icons.done_all : Icons.done,
+                _hasBeenRead ? Icons.done_all : Icons.done,
                 size: 14,
-                color: message.isRead
+                color: _hasBeenRead
                     ? AppColors.primary
                     : _getTextColor().withValues(alpha: 0.7),
               ),
@@ -252,6 +254,14 @@ class MessageBubble extends StatelessWidget {
     return isMe 
         ? AppColors.textOnPrimary
         : AppColors.textPrimary;
+  }
+
+  bool get _hasBeenRead {
+    final readTarget = readReceiptUserId;
+    if (readTarget != null && readTarget.isNotEmpty) {
+      return message.isReadBy(readTarget);
+    }
+    return message.isRead;
   }
 
   /// Get bubble border radius

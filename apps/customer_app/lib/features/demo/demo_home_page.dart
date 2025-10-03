@@ -8,6 +8,8 @@ import '../bookings/presentation/pages/my_bookings_page.dart';
 import '../services/data/services_repository.dart';
 import '../../data/models/service_model.dart';
 import '../empty_states/presentation/widgets/empty_state_widgets.dart';
+import '../../config/payment_config.dart';
+import '../booking/application/booking_flow_coordinator.dart';
 
 /// Standalone demo home page with dynamic services
 class DemoHomePage extends ConsumerWidget {
@@ -478,7 +480,7 @@ class DemoHomePage extends ConsumerWidget {
             const SizedBox(height: 24),
             
             // Top 3 featured services in main cards
-            ..._buildFeaturedServices(context, services.take(3).toList()),
+            ..._buildFeaturedServices(context, ref, services.take(3).toList()),
             
             if (services.length > 3) ...[
               const SizedBox(height: 32),
@@ -501,7 +503,7 @@ class DemoHomePage extends ConsumerWidget {
                   itemCount: services.length - 3,
                   itemBuilder: (context, index) {
                     final service = services[index + 3];
-                    return _buildCompactServiceCard(context, service);
+                    return _buildCompactServiceCard(context, ref, service);
                   },
                 ),
               ),
@@ -515,7 +517,7 @@ class DemoHomePage extends ConsumerWidget {
   }
 
   /// Build featured service cards (top 3)
-  List<Widget> _buildFeaturedServices(BuildContext context, List<ServiceModel> services) {
+  List<Widget> _buildFeaturedServices(BuildContext context, WidgetRef ref, List<ServiceModel> services) {
     return services.asMap().entries.map((entry) {
       final index = entry.key;
       final service = entry.value;
@@ -526,7 +528,7 @@ class DemoHomePage extends ConsumerWidget {
             context: context,
             service: service,
             gradient: _getServiceGradient(index),
-            onTap: () => _navigateToServiceModel(context, service),
+            onTap: () => _navigateToServiceModel(context, ref, service),
           ),
         ],
       );
@@ -534,12 +536,12 @@ class DemoHomePage extends ConsumerWidget {
   }
 
   /// Build compact service card for horizontal scroll
-  Widget _buildCompactServiceCard(BuildContext context, ServiceModel service) {
+  Widget _buildCompactServiceCard(BuildContext context, WidgetRef ref, ServiceModel service) {
     return Container(
       width: 160,
       margin: const EdgeInsets.only(right: 16),
       child: GestureDetector(
-        onTap: () => _navigateToServiceModel(context, service),
+        onTap: () => _navigateToServiceModel(context, ref, service),
         child: Card(
           elevation: 2,
           shape: RoundedRectangleBorder(
@@ -844,57 +846,85 @@ class DemoHomePage extends ConsumerWidget {
   }
 
   /// Navigate to service booking (ServiceModel version)
-  void _navigateToServiceModel(BuildContext context, ServiceModel service) {
-    Navigator.push(
+  Future<void> _navigateToServiceModel(BuildContext context, WidgetRef ref, ServiceModel service) async {
+    final request = await BookingSheet.show(
       context,
-      MaterialPageRoute(
-        builder: (context) => BookingFlowPage(
-          serviceName: service.serviceName,
-          serviceDescription: service.description,
-          servicePrice: service.basePrice.toDouble(),
-        ),
-      ),
+      serviceName: service.serviceName,
+      suggestedAddress: 'Demo Residence',
     );
+
+    if (!context.mounted || request == null) return;
+
+    final coordinator = ref.read(bookingFlowCoordinatorProvider);
+    final amount = _deriveServiceAmount(service);
+    await coordinator.startBooking(
+      context: context,
+      request: request,
+      amount: amount,
+      currency: PaymentConfig.currency,
+      serviceIconKey: _mapServiceIconKey(service.icon),
+      serviceDescription: service.description,
+    );
+  }
+
+  double _deriveServiceAmount(ServiceModel service) {
+    if (service.basePrice > 0) {
+      return service.basePriceInDollars;
+    }
+    switch (service.priceModel) {
+      case 'hourly':
+      case 'per_item':
+        return 1299;
+      case 'quote_based':
+        return 1499;
+      case 'fixed':
+      default:
+        return 999;
+    }
+  }
+
+  String _mapServiceIconKey(String iconName) {
+    switch (iconName) {
+      case 'ac_unit':
+        return 'ac';
+      case 'cleaning_services':
+        return 'cleaning';
+      case 'electrical_services':
+      case 'electric_bolt':
+        return 'electrical';
+      case 'plumbing':
+        return 'plumbing';
+      case 'home_repair_service':
+        return 'home_repair_service';
+      case 'format_paint':
+        return 'painting';
+      case 'chair':
+      case 'chair_alt_outlined':
+        return 'furniture';
+      default:
+        return 'general';
+    }
   }
 
   /// Navigate to specific service
-  void _navigateToService(BuildContext context, String serviceName) {
-    Navigator.push(
+  Future<void> _navigateToService(BuildContext context, String serviceName) async {
+    final request = await BookingSheet.show(
       context,
-      MaterialPageRoute(
-        builder: (context) => BookingFlowPage(
-          serviceName: serviceName,
-          serviceDescription: _getServiceDescription(serviceName),
-          servicePrice: _getServicePrice(serviceName),
+      serviceName: serviceName,
+      suggestedAddress: 'Demo Residence',
+    );
+
+    if (!context.mounted || request == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Booking started for ${request.serviceName} on ${request.formattedDate}.',
         ),
       ),
     );
   }
   
-  /// Get service description based on service name
-  String _getServiceDescription(String serviceName) {
-    switch (serviceName) {
-      case 'AC Service & Repair':
-        return 'Professional AC installation, maintenance, and repair services';
-      case 'Express Home Cleaning':
-        return 'Quick and thorough cleaning services for your home';
-      default:
-        return 'Professional home service';
-    }
-  }
-  
-  /// Get service price based on service name
-  double _getServicePrice(String serviceName) {
-    switch (serviceName) {
-      case 'AC Service & Repair':
-        return 999.0;
-      case 'Express Home Cleaning':
-        return 799.0;
-      default:
-        return 500.0;
-    }
-  }
-
   /// Show logout confirmation dialog
   Future<void> _showLogoutDialog(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(

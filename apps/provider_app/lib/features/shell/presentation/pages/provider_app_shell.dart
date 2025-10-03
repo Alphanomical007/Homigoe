@@ -1,14 +1,14 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 
-import '../../../../shared/theme/homigo_shadows.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/widgets/demo_banner.dart';
+import '../../../../main.dart' show kDemoMode;
 import '../../../home/presentation/pages/provider_dashboard_screen.dart';
 import '../../../jobs/presentation/pages/my_jobs_screen.dart';
 import '../../../profile/presentation/pages/provider_profile_tab.dart';
 import '../controllers/provider_shell_controller.dart';
 
-/// Provider bottom navigation shell to surface all core areas
+/// Provider bottom navigation shell to surface all core areas with a Cupertino tab scaffold.
 class ProviderAppShell extends StatefulWidget {
   const ProviderAppShell({super.key});
 
@@ -17,104 +17,98 @@ class ProviderAppShell extends StatefulWidget {
 }
 
 class _ProviderAppShellState extends State<ProviderAppShell> {
-  int _currentIndex = 0;
-
-  late final List<Widget> _tabs;
+  late final CupertinoTabController _controller;
+  late final List<WidgetBuilder> _tabs;
 
   @override
   void initState() {
     super.initState();
-    _tabs = const [
-      ProviderDashboardScreen(),
-      MyJobsScreen(),
-      ProviderProfileTab(),
+    _controller = CupertinoTabController(initialIndex: ProviderShellController.tabIndex.value);
+    _controller.addListener(_handleInternalTabChange);
+
+    _tabs = [
+      (_) => const ProviderDashboardScreen(),
+      (_) => const MyJobsScreen(),
+      (_) => const ProviderProfileTab(),
     ];
 
-    // Listen for external tab change requests
-    ProviderShellController.tabIndex.addListener(() {
-      final idx = ProviderShellController.tabIndex.value;
-      if (idx != _currentIndex && idx >= 0 && idx < _tabs.length) {
-        setState(() => _currentIndex = idx);
-      }
-    });
+    ProviderShellController.tabIndex.addListener(_handleExternalTabChange);
+  }
+
+  void _handleInternalTabChange() {
+    final int index = _controller.index;
+    if (ProviderShellController.tabIndex.value != index) {
+      ProviderShellController.tabIndex.value = index;
+    }
+  }
+
+  void _handleExternalTabChange() {
+    final int index = ProviderShellController.tabIndex.value;
+    if (index != _controller.index && index >= 0 && index < _tabs.length) {
+      _controller.index = index;
+    }
+  }
+
+  @override
+  void dispose() {
+    ProviderShellController.tabIndex.removeListener(_handleExternalTabChange);
+    _controller.removeListener(_handleInternalTabChange);
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final shadows = theme.extension<HomigoShadows>()?.strong ??
-        const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 28,
-            offset: Offset(0, 18),
-          ),
-        ];
+    final CupertinoThemeData theme = CupertinoTheme.of(context);
 
-    final navigationBar = NavigationBar(
-      backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.94),
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: theme.colorScheme.primary.withValues(alpha: 0.1),
-      selectedIndex: _currentIndex,
-      onDestinationSelected: (i) async {
-        if (_currentIndex != i) {
-          await HomigoHaptics.selectionChanged();
-        }
-        setState(() => _currentIndex = i);
-      },
-      animationDuration: const Duration(milliseconds: 260),
-      destinations: [
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.square_grid_2x2),
-          selectedIcon: const Icon(CupertinoIcons.square_grid_2x2_fill),
-          label: 'Dashboard',
-          tooltip: 'Dashboard',
-        ),
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.briefcase),
-          selectedIcon: const Icon(CupertinoIcons.briefcase_fill),
-          label: 'Jobs',
-          tooltip: 'Jobs',
-        ),
-        NavigationDestination(
-          icon: const Icon(CupertinoIcons.person_crop_circle),
-          selectedIcon: const Icon(CupertinoIcons.person_crop_circle_fill),
-          label: 'Profile',
-          tooltip: 'Profile',
-        ),
-      ],
-    );
-
-    final bottomInset = MediaQuery.of(context).padding.bottom;
-
-    return Scaffold(
-      extendBody: true,
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
-        switchInCurve: Curves.easeInOut,
-        switchOutCurve: Curves.easeOut,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
-        child: IndexedStack(
-          key: ValueKey(_currentIndex),
-          index: _currentIndex,
-          children: _tabs,
-        ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + bottomInset),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: shadows,
+    return CupertinoPageScaffold(
+      child: Column(
+        children: [
+          if (kDemoMode) const DemoBanner(),
+          Expanded(
+            child: CupertinoTabScaffold(
+              controller: _controller,
+              tabBar: CupertinoTabBar(
+                backgroundColor: theme.barBackgroundColor.withValues(alpha: 0.92),
+                activeColor: theme.primaryColor,
+                inactiveColor: CupertinoColors.systemGrey,
+                onTap: (int index) async {
+                  if (_controller.index != index) {
+                    await HomigoHaptics.selectionChanged();
+                  }
+                  ProviderShellController.tabIndex.value = index;
+                  _controller.index = index;
+                },
+                items: const <BottomNavigationBarItem>[
+                  BottomNavigationBarItem(
+                    icon: Icon(CupertinoIcons.square_grid_2x2),
+                    activeIcon: Icon(CupertinoIcons.square_grid_2x2_fill),
+                    label: 'Dashboard',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(CupertinoIcons.briefcase),
+                    activeIcon: Icon(CupertinoIcons.briefcase_fill),
+                    label: 'Jobs',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(CupertinoIcons.person_crop_circle),
+                    activeIcon: Icon(CupertinoIcons.person_crop_circle_fill),
+                    label: 'Profile',
+                  ),
+                ],
+              ),
+              tabBuilder: (BuildContext context, int index) {
+                return SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: CupertinoTabView(
+                    builder: _tabs[index],
+                  ),
+                );
+              },
+            ),
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: navigationBar,
-          ),
-        ),
+        ],
       ),
     );
   }

@@ -77,18 +77,20 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(earningsStreamProvider(providerId));
-          ref.invalidate(earningsSummaryProvider(providerId));
-          ref.invalidate(performanceMetricsProvider(providerId));
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(earningsStreamProvider(providerId));
+            ref.invalidate(earningsSummaryProvider(providerId));
+            ref.invalidate(performanceMetricsProvider(providerId));
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               // Earnings Overview Card
               earningsAsync.when(
                 data: (earnings) => EarningsOverviewCard(earnings: earnings),
@@ -155,7 +157,8 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
               ),
 
               const SizedBox(height: 32),
-            ],
+              ],
+            ),
           ),
         ),
       ),

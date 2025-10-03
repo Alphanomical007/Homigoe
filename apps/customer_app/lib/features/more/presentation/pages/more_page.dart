@@ -16,7 +16,8 @@ class MorePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('More'),
       ),
-      body: ListView(
+      body: SafeArea(
+        child: ListView(
         children: [
           const _SectionHeader('Demos'),
           _NavTile(
@@ -71,6 +72,7 @@ class MorePage extends StatelessWidget {
             builder: (_) => const MyBookingsPage(),
           ),
         ],
+        ),
       ),
     );
   }

@@ -27,12 +27,14 @@ class _RatingDemoPageState extends State<RatingDemoPage> {
   // Demo booking data
   final Booking _demoBooking = Booking(
     id: 'demo_booking_123',
+    userId: 'demo_user_123',
     serviceName: 'AC Service & Repair',
     serviceDescription: 'Complete AC maintenance and cleaning',
     serviceIcon: 'ac',
     scheduledDate: DateTime.now().subtract(const Duration(days: 1)),
     timeSlot: '10:00 AM - 11:00 AM',
     address: '123, MG Road, Bangalore, Karnataka 560001',
+    currency: 'INR',
     price: 999.0,
     status: BookingStatus.completed,
     providerName: 'Rajesh Kumar',
@@ -40,6 +42,7 @@ class _RatingDemoPageState extends State<RatingDemoPage> {
     providerRating: 4.8,
     providerPhone: '+91 98765 43210',
     createdAt: DateTime.now().subtract(const Duration(days: 2)),
+    updatedAt: DateTime.now().subtract(const Duration(days: 1)),
   );
 
   void _showRatingModal() {

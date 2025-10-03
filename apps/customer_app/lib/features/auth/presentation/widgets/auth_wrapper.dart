@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth_controller.dart';
 import '../pages/login_page.dart';
-import '../../../home/presentation/widgets/main_navigation.dart';
+import '../../../shell/presentation/pages/app_shell.dart';
 
 /// Widget that handles authentication routing
 class AuthWrapper extends ConsumerWidget {
@@ -19,7 +19,7 @@ class AuthWrapper extends ConsumerWidget {
           child: CircularProgressIndicator(),
         ),
       ),
-      authenticated: (user) => const MainNavigation(),
+  authenticated: (user) => const AppShell(),
       unauthenticated: () => const LoginPage(),
       error: (message) => const LoginPage(),
     );

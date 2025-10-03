@@ -112,7 +112,7 @@ class BookingCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  booking.serviceDescription,
+                  booking.serviceDescription ?? 'No description available',
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -306,7 +306,7 @@ class BookingCard extends StatelessWidget {
           _buildInfoRow(
             icon: Icons.payments,
             label: 'Amount',
-            value: '₹${booking.price.toStringAsFixed(0)}',
+            value: booking.formattedAmount,
             iconColor: Colors.green[600]!,
             isPrice: true,
           ),
@@ -424,7 +424,84 @@ class BookingCard extends StatelessWidget {
           ),
         ),
       ),
-      child: booking.isUpcoming ? _buildUpcomingActions() : _buildPastActions(),
+      child: _buildActionBody(),
+    );
+  }
+
+  Widget _buildActionBody() {
+    switch (booking.status) {
+      case BookingStatus.pending:
+        return _buildInfoAction(
+          icon: Icons.lock_clock,
+          title: 'Awaiting payment',
+          subtitle: 'Complete the payment to confirm your booking. You can retry from the My Bookings screen.',
+        );
+      case BookingStatus.paymentProcessing:
+        return _buildInfoAction(
+          icon: Icons.timelapse,
+          title: 'Payment processing',
+          subtitle: 'We received your payment and are waiting for confirmation. We’ll update the status shortly.',
+        );
+      case BookingStatus.paymentFailed:
+        return _buildInfoAction(
+          icon: Icons.error_outline,
+          title: 'Payment failed',
+          subtitle: 'The payment could not be completed. Tap Rebook to try again once you have a moment.',
+          trailing: OutlinedButton(
+            onPressed: onRebook,
+            child: Text('Rebook', style: AppTextStyles.buttonSmall),
+          ),
+        );
+      case BookingStatus.confirmed:
+      case BookingStatus.inProgress:
+      case BookingStatus.rescheduled:
+        return _buildUpcomingActions();
+      case BookingStatus.completed:
+      case BookingStatus.cancelled:
+        return _buildPastActions();
+    }
+  }
+
+  Widget _buildInfoAction({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.1),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: AppColors.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: 12),
+          trailing,
+        ],
+      ],
     );
   }
 

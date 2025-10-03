@@ -1,29 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
-import '../../../chat/presentation/pages/demo_chat_screen.dart';
+import '../../../../core/constants/route_constants.dart';
+import '../../../chat/presentation/pages/chat_room_page.dart';
+import '../../../chat/models/chat_message.dart';
 import '../../../reviews/presentation/widgets/rating_review_bottom_sheet.dart';
 import '../../../reviews/services/review_service.dart';
 import '../../../reviews/models/review.dart';
 import '../widgets/booking_card.dart';
 import '../widgets/filter_tabs.dart';
 import '../../models/booking.dart';
+import '../../data/booking_repository.dart';
 
 /// My Bookings screen with filter tabs and rich booking cards
-class MyBookingsPage extends StatefulWidget {
+class MyBookingsPage extends ConsumerStatefulWidget {
   const MyBookingsPage({super.key});
 
   @override
-  State<MyBookingsPage> createState() => _MyBookingsPageState();
+  ConsumerState<MyBookingsPage> createState() => _MyBookingsPageState();
 }
 
-class _MyBookingsPageState extends State<MyBookingsPage>
+class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  
-  // Mock bookings data
-  late List<Booking> _allBookings;
-  
+  final Set<String> _reviewPromptedBookings = <String>{};
+
   // Services
   final ReviewService _reviewService = ReviewService();
 
@@ -31,12 +33,7 @@ class _MyBookingsPageState extends State<MyBookingsPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _initializeMockData();
-    
-    // Check for unrated bookings after the widget is built
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkForUnratedBookings();
-    });
+    _tabController.addListener(() => setState(() {}));
   }
 
   @override
@@ -45,145 +42,50 @@ class _MyBookingsPageState extends State<MyBookingsPage>
     super.dispose();
   }
 
-  /// Initialize mock booking data
-  void _initializeMockData() {
-    _allBookings = [
-      // Upcoming bookings
-      Booking(
-        id: '1',
-        serviceName: 'AC Service & Repair',
-        serviceDescription: 'Complete AC maintenance and cleaning',
-        serviceIcon: 'ac',
-        scheduledDate: DateTime.now().add(const Duration(days: 2)),
-        timeSlot: '10:00 AM - 11:00 AM',
-        address: '123, MG Road, Bangalore, Karnataka 560001',
-        price: 999.0,
-        status: BookingStatus.confirmed,
-        providerName: 'Rajesh Kumar',
-        providerPhoto: 'https://i.pravatar.cc/150?img=1',
-        providerRating: 4.8,
-        providerPhone: '+91 98765 43210',
-        instructions: 'Please check both bedroom ACs',
-        createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-      
-      Booking(
-        id: '2',
-        serviceName: 'Express Home Cleaning',
-        serviceDescription: 'Deep cleaning for 2BHK apartment',
-        serviceIcon: 'cleaning',
-        scheduledDate: DateTime.now().add(const Duration(days: 5)),
-        timeSlot: '2:00 PM - 4:00 PM',
-        address: '456, Brigade Road, Bangalore, Karnataka 560025',
-        price: 1299.0,
-        status: BookingStatus.confirmed,
-        providerName: 'Priya Sharma',
-        providerPhoto: 'https://i.pravatar.cc/150?img=5',
-        providerRating: 4.9,
-        providerPhone: '+91 87654 32109',
-        createdAt: DateTime.now().subtract(const Duration(hours: 6)),
-      ),
-      
-      Booking(
-        id: '3',
-        serviceName: 'Plumbing Repair',
-        serviceDescription: 'Kitchen sink and bathroom tap repair',
-        serviceIcon: 'plumbing',
-        scheduledDate: DateTime.now().add(const Duration(days: 1)),
-        timeSlot: '11:00 AM - 12:00 PM',
-        address: '789, Koramangala, Bangalore, Karnataka 560034',
-        price: 450.0,
-        status: BookingStatus.inProgress,
-        providerName: 'Suresh Reddy',
-        providerPhoto: 'https://i.pravatar.cc/150?img=8',
-        providerRating: 4.6,
-        providerPhone: '+91 76543 21098',
-        instructions: 'Call before arrival',
-        createdAt: DateTime.now().subtract(const Duration(days: 2)),
-      ),
-      
-      // Past bookings
-      Booking(
-        id: '4',
-        serviceName: 'Electrical Work',
-        serviceDescription: 'Fan installation and wiring check',
-        serviceIcon: 'electrical',
-        scheduledDate: DateTime.now().subtract(const Duration(days: 3)),
-        timeSlot: '3:00 PM - 4:00 PM',
-        address: '321, Indiranagar, Bangalore, Karnataka 560038',
-        price: 750.0,
-        status: BookingStatus.completed,
-        providerName: 'Arun Electrician',
-        providerPhoto: 'https://i.pravatar.cc/150?img=12',
-        providerRating: 4.7,
-        providerPhone: '+91 65432 10987',
-        createdAt: DateTime.now().subtract(const Duration(days: 5)),
-      ),
-      
-      Booking(
-        id: '5',
-        serviceName: 'House Painting',
-        serviceDescription: 'Living room wall painting',
-        serviceIcon: 'painting',
-        scheduledDate: DateTime.now().subtract(const Duration(days: 10)),
-        timeSlot: '9:00 AM - 3:00 PM',
-        address: '654, HSR Layout, Bangalore, Karnataka 560102',
-        price: 2500.0,
-        status: BookingStatus.completed,
-        providerName: 'Painting Pro Team',
-        providerPhoto: 'https://i.pravatar.cc/150?img=15',
-        providerRating: 4.5,
-        providerPhone: '+91 54321 09876',
-        instructions: 'Use eco-friendly paint',
-        createdAt: DateTime.now().subtract(const Duration(days: 12)),
-      ),
-      
-      Booking(
-        id: '6',
-        serviceName: 'AC Service & Repair',
-        serviceDescription: 'AC not cooling properly',
-        serviceIcon: 'ac',
-        scheduledDate: DateTime.now().subtract(const Duration(days: 15)),
-        timeSlot: '4:00 PM - 5:00 PM',
-        address: '987, Whitefield, Bangalore, Karnataka 560066',
-        price: 899.0,
-        status: BookingStatus.cancelled,
-        createdAt: DateTime.now().subtract(const Duration(days: 16)),
-      ),
-    ];
-  }
-
-  /// Get filtered bookings based on selected tab
-  List<Booking> get _filteredBookings {
+  List<Booking> _filteredBookings(List<Booking> allBookings) {
     if (_tabController.index == 0) {
-      // Upcoming bookings
-      return _allBookings.where((booking) => booking.isUpcoming).toList()
+      return allBookings
+          .where((booking) => booking.isUpcoming)
+          .toList()
         ..sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
-    } else {
-      // Past bookings
-      return _allBookings.where((booking) => booking.isPast).toList()
-        ..sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
     }
+    return allBookings
+        .where((booking) => booking.isPast)
+        .toList()
+      ..sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
   }
 
   @override
   Widget build(BuildContext context) {
+    final bookingsState = ref.watch(userBookingsProvider);
+
+  bookingsState.whenData(_checkForUnratedBookings);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: _buildAppBar(),
-      body: Column(
-        children: [
-          // Filter tabs
-          FilterTabs(
-            tabController: _tabController,
-            onTabChanged: (index) => setState(() {}),
-          ),
-          
-          // Bookings list
-          Expanded(
-            child: _buildBookingsList(),
-          ),
-        ],
+      body: bookingsState.when(
+        data: (bookings) => Column(
+          children: [
+            FilterTabs(
+              tabController: _tabController,
+              onTabChanged: (index) => setState(() {}),
+            ),
+            Expanded(child: _buildBookingsList(bookings)),
+          ],
+        ),
+        loading: () => Column(
+          children: [
+            FilterTabs(
+              tabController: _tabController,
+              onTabChanged: (index) => setState(() {}),
+            ),
+            const Expanded(
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ],
+        ),
+        error: (error, stackTrace) => _buildErrorState(error),
       ),
     );
   }
@@ -241,8 +143,8 @@ class _MyBookingsPageState extends State<MyBookingsPage>
   }
 
   /// Build the bookings list
-  Widget _buildBookingsList() {
-    final bookings = _filteredBookings;
+  Widget _buildBookingsList(List<Booking> allBookings) {
+    final bookings = _filteredBookings(allBookings);
     
     if (bookings.isEmpty) {
       return _buildEmptyState();
@@ -251,9 +153,8 @@ class _MyBookingsPageState extends State<MyBookingsPage>
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: () async {
-        // TODO: Implement refresh functionality
-        await Future.delayed(const Duration(seconds: 1));
-        setState(() {});
+        ref.invalidate(userBookingsProvider);
+        await ref.read(userBookingsProvider.future);
       },
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
@@ -272,6 +173,38 @@ class _MyBookingsPageState extends State<MyBookingsPage>
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildErrorState(Object error) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.cloud_off, size: 56, color: AppColors.textSecondary.withValues(alpha: 0.4)),
+            const SizedBox(height: 16),
+            Text(
+              'Unable to load your bookings',
+              style: AppTextStyles.h5.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$error',
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () {
+                ref.invalidate(userBookingsProvider);
+              },
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -378,7 +311,7 @@ class _MyBookingsPageState extends State<MyBookingsPage>
 
   /// Handle chat action
   void _handleChat(Booking booking) {
-    if (booking.providerName == null) {
+    if (booking.providerId == null || booking.providerName == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Provider information not available'),
@@ -387,14 +320,20 @@ class _MyBookingsPageState extends State<MyBookingsPage>
       return;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DemoChatScreen(
-          booking: booking,
-        ),
-      ),
+    final args = ChatRoomPageArgs(
+      jobId: booking.id,
+      jobTitle: booking.serviceName,
+      otherUserId: booking.providerId!,
+      otherUserName: booking.providerName!,
+      otherUserRole: ChatParticipantRole.provider,
+      otherUserAvatar: booking.providerPhoto,
+      otherUserPhone: booking.providerPhone,
+      otherUserRating: booking.providerRating,
+      serviceIcon: booking.serviceIconData,
+      currentUserRole: ChatParticipantRole.customer,
     );
+
+    Navigator.of(context).pushNamed(RouteConstants.chatRoom, arguments: args);
   }
 
   /// Handle view details action
@@ -446,23 +385,25 @@ class _MyBookingsPageState extends State<MyBookingsPage>
   }
 
   /// Check and show rating modal for unrated completed bookings
-  void _checkForUnratedBookings() {
-    final completedBookings = _allBookings.where((booking) => 
-      booking.status == BookingStatus.completed
-    ).toList();
-    
+  void _checkForUnratedBookings(List<Booking> bookings) {
+    final completedBookings = bookings.where(
+      (booking) => booking.status == BookingStatus.completed,
+    );
+
     for (final booking in completedBookings) {
-      if (!_reviewService.hasBookingBeenReviewed(booking.id)) {
-        // Show rating modal for first unrated completed booking
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          RatingReviewBottomSheet.show(
-            context: context,
-            booking: booking,
-            onSubmitReview: (review) => _onReviewSubmitted(review),
-          );
-        });
-        break; // Only show one at a time
-      }
+      if (_reviewPromptedBookings.contains(booking.id)) continue;
+      if (_reviewService.hasBookingBeenReviewed(booking.id)) continue;
+
+      _reviewPromptedBookings.add(booking.id);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        RatingReviewBottomSheet.show(
+          context: context,
+          booking: booking,
+          onSubmitReview: (review) => _onReviewSubmitted(review),
+        );
+      });
+      break;
     }
   }
 

@@ -1,15 +1,20 @@
 import '../../../home/domain/models/provider_job.dart';
 import '../../domain/repositories/job_repository.dart';
+import 'job_firestore_service.dart';
 
 /// Service implementation for job management
 /// This is a mock implementation - replace with actual API calls
 class JobService implements JobRepository {
   // In-memory storage for demo purposes
   static List<ProviderJob> _allJobs = [];
-  
-  /// Initialize with demo data
-  JobService() {
-    if (_allJobs.isEmpty) {
+  final JobFirestoreService _firestoreService;
+
+  /// Initialize with demo data or custom seed jobs
+  JobService({JobFirestoreService? firestoreService, List<ProviderJob>? seedJobs})
+      : _firestoreService = firestoreService ?? JobFirestoreService() {
+    if (seedJobs != null) {
+      _allJobs = List<ProviderJob>.from(seedJobs);
+    } else if (_allJobs.isEmpty) {
       _allJobs = [
         ...demoUpcomingJobs,
         ...demoCompletedJobs,
@@ -53,13 +58,14 @@ class JobService implements JobRepository {
 
   @override
   Future<void> updateJobStatus(String jobId, JobStatus status) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    
-    final jobIndex = _allJobs.indexWhere((job) => job.id == jobId);
+    await _firestoreService.updateJobStatus(jobId, status);
+
+    final int jobIndex = _allJobs.indexWhere((ProviderJob job) => job.id == jobId);
     if (jobIndex != -1) {
       _allJobs[jobIndex] = _allJobs[jobIndex].copyWith(
         status: status,
         completedAt: status == JobStatus.completed ? DateTime.now() : null,
+        requiresRating: status == JobStatus.completed ? true : _allJobs[jobIndex].requiresRating,
       );
     }
   }
@@ -166,6 +172,7 @@ List<ProviderJob> get demoCompletedJobs => [
     instructions: 'Fixed leaky pipes under kitchen sink',
     createdAt: DateTime.now().subtract(const Duration(days: 3)),
     completedAt: DateTime.now().subtract(const Duration(days: 2)),
+    requiresRating: false,
   ),
   ProviderJob(
     id: 'job_comp_2',
@@ -184,6 +191,7 @@ List<ProviderJob> get demoCompletedJobs => [
     instructions: 'Used premium paint as requested',
     createdAt: DateTime.now().subtract(const Duration(days: 6)),
     completedAt: DateTime.now().subtract(const Duration(days: 5)),
+    requiresRating: false,
   ),
   ProviderJob(
     id: 'job_comp_3',
@@ -202,5 +210,6 @@ List<ProviderJob> get demoCompletedJobs => [
     instructions: 'Installed 1.5 ton split AC with copper pipes',
     createdAt: DateTime.now().subtract(const Duration(days: 8)),
     completedAt: DateTime.now().subtract(const Duration(days: 7)),
+    requiresRating: false,
   ),
 ];

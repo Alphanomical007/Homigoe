@@ -1,20 +1,132 @@
-import { 
-  collection, 
-  getDocs, 
-  doc, 
-  updateDoc, 
-  query, 
-  orderBy, 
+import {
+  collection,
+  getDocs,
+  doc,
+  updateDoc,
+  query,
+  orderBy,
   where,
   Timestamp,
   onSnapshot,
   QuerySnapshot,
   DocumentData,
-  FirestoreError
+  FirestoreError,
 } from 'firebase/firestore';
-import { db, checkDemoMode } from '@/lib/firebase';
+import { auth, checkDemoMode, db } from '@/lib/firebase';
 
-// User interface
+const API_BASE = '/api';
+const DEFAULT_PAGE_SIZE = 20;
+
+export interface PaginationOptions {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  sortField?: string;
+  sortOrder?: 'asc' | 'desc';
+  fetchAll?: boolean;
+  status?: string;
+}
+
+export interface PaginatedResult<T> {
+  data: T[];
+  total: number;
+}
+
+const normaliseString = (value?: string): string => (value ?? '').toLowerCase();
+
+const buildQueryString = (options: PaginationOptions = {}): string => {
+  const params = new URLSearchParams();
+
+  if (typeof options.page === 'number') params.set('page', `${options.page}`);
+  if (typeof options.pageSize === 'number') params.set('pageSize', `${options.pageSize}`);
+  if (options.search) params.set('search', options.search);
+  if (options.sortField) params.set('sortField', options.sortField);
+  if (options.sortOrder) params.set('sortOrder', options.sortOrder);
+  if (options.fetchAll) params.set('all', 'true');
+  if (options.status) params.set('status', options.status);
+
+  const queryString = params.toString();
+  return queryString ? `?${queryString}` : '';
+};
+
+const parseErrorResponse = async (response: Response): Promise<string> => {
+  try {
+    const data = await response.json();
+    if (data && typeof data.message === 'string') {
+      return data.message;
+    }
+  } catch (error) {
+    console.error('Failed to parse error response:', error);
+  }
+
+  return response.statusText || 'Unexpected error';
+};
+
+const getIdToken = async (forceRefresh = false): Promise<string | null> => {
+  if (checkDemoMode()) {
+    return 'demo-token';
+  }
+
+  const currentUser = auth?.currentUser;
+  if (!currentUser) {
+    return null;
+  }
+
+  try {
+    return await currentUser.getIdToken(forceRefresh);
+  } catch (error) {
+    console.error('Failed to get ID token:', error);
+    return null;
+  }
+};
+
+const fetchWithAuth = async <T>(endpoint: string, init: RequestInit = {}, retry = true): Promise<T> => {
+  if (checkDemoMode()) {
+    throw new Error('API requests are unavailable in demo mode');
+  }
+
+  let token = await getIdToken();
+
+  if (!token) {
+    throw new Error('Missing authentication token');
+  }
+
+  const headers = new Headers(init.headers ?? undefined);
+  headers.set('Authorization', `Bearer ${token}`);
+
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const response = await fetch(endpoint, { ...init, headers });
+
+  if (response.status === 401 && retry) {
+    token = await getIdToken(true);
+    if (!token) {
+      throw new Error('Authentication expired. Please sign in again.');
+    }
+
+    headers.set('Authorization', `Bearer ${token}`);
+    const retryResponse = await fetch(endpoint, { ...init, headers });
+
+    if (!retryResponse.ok) {
+      throw new Error(await parseErrorResponse(retryResponse));
+    }
+
+    return retryResponse.json() as Promise<T>;
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorResponse(response));
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  return response.json() as Promise<T>;
+};
+
 export interface User {
   id: string;
   name: string;
@@ -25,7 +137,165 @@ export interface User {
   address?: string;
 }
 
-// Provider interface
+interface ApiUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  signupDate: string;
+  isActive: boolean;
+  phone?: string;
+  address?: string;
+}
+
+const mapUserRecord = (record: ApiUserRecord): User => ({
+  id: record.id,
+  name: record.name,
+  email: record.email,
+  signupDate: new Date(record.signupDate),
+  isActive: Boolean(record.isActive),
+  phone: record.phone,
+  address: record.address,
+});
+
+const demoUsers: User[] = [
+  {
+    id: 'user-1',
+    name: 'John Doe',
+    email: 'john.doe@example.com',
+    signupDate: new Date('2024-01-15'),
+    isActive: true,
+    phone: '+1-555-0123',
+  },
+  {
+    id: 'user-2',
+    name: 'Jane Smith',
+    email: 'jane.smith@example.com',
+    signupDate: new Date('2024-02-20'),
+    isActive: true,
+    phone: '+1-555-0124',
+  },
+  {
+    id: 'user-3',
+    name: 'Bob Johnson',
+    email: 'bob.johnson@example.com',
+    signupDate: new Date('2024-03-10'),
+    isActive: false,
+    phone: '+1-555-0125',
+  },
+  {
+    id: 'user-4',
+    name: 'Alice Williams',
+    email: 'alice.williams@example.com',
+    signupDate: new Date('2024-03-25'),
+    isActive: true,
+    phone: '+1-555-0126',
+  },
+];
+
+const applyUserListOptions = (items: User[], options: PaginationOptions = {}): PaginatedResult<User> => {
+  const page = options.page ?? 0;
+  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
+  const searchTerm = normaliseString(options.search);
+  const sortField = options.sortField ?? 'signupDate';
+  const sortOrder = options.sortOrder ?? 'desc';
+
+  let filtered = [...items];
+
+  if (searchTerm) {
+    filtered = filtered.filter((user) =>
+      [user.name, user.email, user.phone, user.address]
+        .filter(Boolean)
+        .some((value) => normaliseString(value).includes(searchTerm)),
+    );
+  }
+
+  const multiplier = sortOrder === 'asc' ? 1 : -1;
+
+  filtered.sort((a, b) => {
+    switch (sortField) {
+      case 'name':
+        return normaliseString(a.name).localeCompare(normaliseString(b.name)) * multiplier;
+      case 'email':
+        return normaliseString(a.email).localeCompare(normaliseString(b.email)) * multiplier;
+      case 'signupDate':
+        return (a.signupDate.getTime() - b.signupDate.getTime()) * multiplier;
+      case 'isActive':
+        return (Number(a.isActive) - Number(b.isActive)) * multiplier;
+      default:
+        return a.id.localeCompare(b.id) * multiplier;
+    }
+  });
+
+  if (options.fetchAll) {
+    return { data: filtered, total: filtered.length };
+  }
+
+  const start = page * pageSize;
+  const paginated = filtered.slice(start, start + pageSize);
+
+  return {
+    data: paginated,
+    total: filtered.length,
+  };
+};
+
+export const UserService = {
+  async getUsers(options: PaginationOptions = {}): Promise<PaginatedResult<User>> {
+    if (checkDemoMode()) {
+      return applyUserListOptions(demoUsers, options);
+    }
+
+    try {
+      const response = await fetchWithAuth<{ data: ApiUserRecord[]; total: number }>(
+        `${API_BASE}/users${buildQueryString(options)}`,
+      );
+
+      return {
+        data: response.data.map(mapUserRecord),
+        total: response.total,
+      };
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      return applyUserListOptions(demoUsers, options);
+    }
+  },
+
+  async getAllUsers(): Promise<User[]> {
+    const { data } = await this.getUsers({ fetchAll: true, page: 0, pageSize: 1000 });
+    return data;
+  },
+
+  async deactivateUser(userId: string): Promise<void> {
+    if (checkDemoMode()) {
+      const user = demoUsers.find((item) => item.id === userId);
+      if (user) {
+        user.isActive = false;
+      }
+      return;
+    }
+
+    await fetchWithAuth(`${API_BASE}/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: false }),
+    });
+  },
+
+  async activateUser(userId: string): Promise<void> {
+    if (checkDemoMode()) {
+      const user = demoUsers.find((item) => item.id === userId);
+      if (user) {
+        user.isActive = true;
+      }
+      return;
+    }
+
+    await fetchWithAuth(`${API_BASE}/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: true }),
+    });
+  },
+};
+
 export interface Provider {
   id: string;
   name: string;
@@ -38,43 +308,30 @@ export interface Provider {
   joinDate: Date;
 }
 
-// Demo data for users
-const demoUsers: User[] = [
-  {
-    id: 'user-1',
-    name: 'John Doe',
-    email: 'john.doe@example.com',
-    signupDate: new Date('2024-01-15'),
-    isActive: true,
-    phone: '+1-555-0123'
-  },
-  {
-    id: 'user-2',
-    name: 'Jane Smith',
-    email: 'jane.smith@example.com',
-    signupDate: new Date('2024-02-20'),
-    isActive: true,
-    phone: '+1-555-0124'
-  },
-  {
-    id: 'user-3',
-    name: 'Bob Johnson',
-    email: 'bob.johnson@example.com',
-    signupDate: new Date('2024-03-10'),
-    isActive: false,
-    phone: '+1-555-0125'
-  },
-  {
-    id: 'user-4',
-    name: 'Alice Williams',
-    email: 'alice.williams@example.com',
-    signupDate: new Date('2024-03-25'),
-    isActive: true,
-    phone: '+1-555-0126'
-  }
-];
+interface ApiProviderRecord {
+  id: string;
+  name: string;
+  serviceCategory: string;
+  averageRating: number;
+  status: Provider['status'];
+  email: string;
+  phone?: string;
+  description?: string;
+  joinDate: string;
+}
 
-// Demo data for providers
+const mapProviderRecord = (record: ApiProviderRecord): Provider => ({
+  id: record.id,
+  name: record.name,
+  serviceCategory: record.serviceCategory,
+  averageRating: typeof record.averageRating === 'number' ? record.averageRating : 0,
+  status: record.status,
+  email: record.email,
+  phone: record.phone,
+  description: record.description,
+  joinDate: new Date(record.joinDate),
+});
+
 const demoProviders: Provider[] = [
   {
     id: 'provider-1',
@@ -85,7 +342,7 @@ const demoProviders: Provider[] = [
     email: 'info@cleanpro.com',
     phone: '+1-555-0200',
     description: 'Professional cleaning services',
-    joinDate: new Date('2024-01-10')
+    joinDate: new Date('2024-01-10'),
   },
   {
     id: 'provider-2',
@@ -96,7 +353,7 @@ const demoProviders: Provider[] = [
     email: 'contact@handyfix.com',
     phone: '+1-555-0201',
     description: 'Home repair and maintenance',
-    joinDate: new Date('2024-03-15')
+    joinDate: new Date('2024-03-15'),
   },
   {
     id: 'provider-3',
@@ -107,7 +364,7 @@ const demoProviders: Provider[] = [
     email: 'hello@greenthumb.com',
     phone: '+1-555-0202',
     description: 'Landscaping and garden maintenance',
-    joinDate: new Date('2024-02-05')
+    joinDate: new Date('2024-02-05'),
   },
   {
     id: 'provider-4',
@@ -118,96 +375,359 @@ const demoProviders: Provider[] = [
     email: 'services@quickmove.com',
     phone: '+1-555-0203',
     description: 'Moving and relocation services',
-    joinDate: new Date('2024-03-28')
-  }
+    joinDate: new Date('2024-03-28'),
+  },
 ];
 
-// User service functions
-export const UserService = {
-  // Get all users
-  getAllUsers: async (): Promise<User[]> => {
-    if (checkDemoMode()) {
-      console.log('🚀 Demo mode: Returning demo users');
-      return demoUsers;
+const applyProviderListOptions = (items: Provider[], options: PaginationOptions = {}): PaginatedResult<Provider> => {
+  const page = options.page ?? 0;
+  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
+  const searchTerm = normaliseString(options.search);
+  const sortField = options.sortField ?? 'joinDate';
+  const sortOrder = options.sortOrder ?? 'desc';
+  const statusFilter = options.status ? normaliseString(options.status) : null;
+
+  let filtered = [...items];
+
+  if (searchTerm) {
+    filtered = filtered.filter((provider) =>
+      [provider.name, provider.email, provider.serviceCategory]
+        .filter(Boolean)
+        .some((value) => normaliseString(value).includes(searchTerm)),
+    );
+  }
+
+  if (statusFilter) {
+    filtered = filtered.filter((provider) => normaliseString(provider.status) === statusFilter);
+  }
+
+  const multiplier = sortOrder === 'asc' ? 1 : -1;
+
+  filtered.sort((a, b) => {
+    switch (sortField) {
+      case 'name':
+        return normaliseString(a.name).localeCompare(normaliseString(b.name)) * multiplier;
+      case 'serviceCategory':
+        return normaliseString(a.serviceCategory).localeCompare(normaliseString(b.serviceCategory)) * multiplier;
+      case 'status':
+        return normaliseString(a.status).localeCompare(normaliseString(b.status)) * multiplier;
+      case 'joinDate':
+        return (a.joinDate.getTime() - b.joinDate.getTime()) * multiplier;
+      case 'averageRating':
+        return (a.averageRating - b.averageRating) * multiplier;
+      default:
+        return a.id.localeCompare(b.id) * multiplier;
     }
+  });
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
+  if (options.fetchAll) {
+    return { data: filtered, total: filtered.length };
+  }
 
-      const usersCollection = collection(db, 'users');
-      const usersQuery = query(usersCollection, orderBy('signupDate', 'desc'));
-      const querySnapshot = await getDocs(usersQuery);
-      
-      return querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        signupDate: doc.data().signupDate?.toDate() || new Date(),
-      })) as User[];
-    } catch (error) {
-      console.error('Error fetching users:', error);
-      // Fallback to demo data on error
-      return demoUsers;
-    }
-  },
+  const start = page * pageSize;
+  const paginated = filtered.slice(start, start + pageSize);
 
-  // Deactivate user
-  deactivateUser: async (userId: string): Promise<void> => {
-    if (checkDemoMode()) {
-      console.log(`🚀 Demo mode: Deactivating user ${userId}`);
-      const user = demoUsers.find(u => u.id === userId);
-      if (user) {
-        user.isActive = false;
-      }
-      return;
-    }
+  return {
+    data: paginated,
+    total: filtered.length,
+  };
+};
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const userRef = doc(db, 'users', userId);
-      await updateDoc(userRef, {
-        isActive: false,
-        updatedAt: Timestamp.now()
-      });
-    } catch (error) {
-      console.error('Error deactivating user:', error);
-      throw error;
-    }
-  },
-
-  // Activate user
-  activateUser: async (userId: string): Promise<void> => {
-    if (checkDemoMode()) {
-      console.log(`🚀 Demo mode: Activating user ${userId}`);
-      const user = demoUsers.find(u => u.id === userId);
-      if (user) {
-        user.isActive = true;
-      }
-      return;
-    }
-
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const userRef = doc(db, 'users', userId);
-      await updateDoc(userRef, {
-        isActive: true,
-        updatedAt: Timestamp.now()
-      });
-    } catch (error) {
-      console.error('Error activating user:', error);
-      throw error;
-    }
+const updateDemoProviderStatus = (providerId: string, status: Provider['status']): void => {
+  const provider = demoProviders.find((item) => item.id === providerId);
+  if (provider) {
+    provider.status = status;
+    provider.joinDate = provider.joinDate ?? new Date();
   }
 };
 
-// Booking interface
+const patchProviderStatus = async (providerId: string, status: Provider['status']): Promise<void> => {
+  await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+};
+
+export const ProviderService = {
+  async getProviders(options: PaginationOptions = {}): Promise<PaginatedResult<Provider>> {
+    if (checkDemoMode()) {
+      return applyProviderListOptions(demoProviders, options);
+    }
+
+    try {
+      const response = await fetchWithAuth<{ data: ApiProviderRecord[]; total: number }>(
+        `${API_BASE}/providers${buildQueryString(options)}`,
+      );
+
+      return {
+        data: response.data.map(mapProviderRecord),
+        total: response.total,
+      };
+    } catch (error) {
+      console.error('Error fetching providers:', error);
+      return applyProviderListOptions(demoProviders, options);
+    }
+  },
+
+  async getAllProviders(): Promise<Provider[]> {
+    const { data } = await this.getProviders({ fetchAll: true, page: 0, pageSize: 1000 });
+    return data;
+  },
+
+  async approveProvider(providerId: string): Promise<void> {
+    if (checkDemoMode()) {
+      updateDemoProviderStatus(providerId, 'Active');
+      return;
+    }
+
+    await patchProviderStatus(providerId, 'Active');
+  },
+
+  async rejectProvider(providerId: string): Promise<void> {
+    if (checkDemoMode()) {
+      updateDemoProviderStatus(providerId, 'Rejected');
+      return;
+    }
+
+    await patchProviderStatus(providerId, 'Rejected');
+  },
+
+  async suspendProvider(providerId: string): Promise<void> {
+    if (checkDemoMode()) {
+      updateDemoProviderStatus(providerId, 'Suspended');
+      return;
+    }
+
+    await patchProviderStatus(providerId, 'Suspended');
+  },
+};
+
+export interface ServiceItem {
+  id: string;
+  name: string;
+  description: string;
+  basePrice: number;
+  icon?: string;
+  isActive: boolean;
+  category: string;
+  createdAt: Date;
+  updatedAt?: Date;
+}
+
+interface ApiServiceRecord {
+  id: string;
+  name: string;
+  description: string;
+  basePrice: number;
+  icon?: string | null;
+  isActive: boolean;
+  category: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+const mapServiceRecord = (record: ApiServiceRecord): ServiceItem => ({
+  id: record.id,
+  name: record.name,
+  description: record.description,
+  basePrice: Number(record.basePrice) || 0,
+  icon: record.icon ?? undefined,
+  isActive: Boolean(record.isActive),
+  category: record.category,
+  createdAt: new Date(record.createdAt),
+  updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
+});
+
+const demoServices: ServiceItem[] = [
+  {
+    id: 'service-1',
+    name: 'House Cleaning',
+    description: 'Professional residential cleaning services',
+    basePrice: 120,
+    icon: '🧹',
+    isActive: true,
+    category: 'Cleaning',
+    createdAt: new Date('2024-01-15'),
+  },
+  {
+    id: 'service-2',
+    name: 'Plumbing Repair',
+    description: 'Expert plumbing repair and maintenance',
+    basePrice: 85,
+    icon: '🔧',
+    isActive: true,
+    category: 'Repair & Maintenance',
+    createdAt: new Date('2024-01-20'),
+  },
+  {
+    id: 'service-3',
+    name: 'Garden Maintenance',
+    description: 'Lawn mowing and garden care services',
+    basePrice: 60,
+    icon: '🌱',
+    isActive: true,
+    category: 'Gardening',
+    createdAt: new Date('2024-02-01'),
+  },
+  {
+    id: 'service-4',
+    name: 'Moving Services',
+    description: 'Professional home and office moving',
+    basePrice: 250,
+    icon: '📦',
+    isActive: false,
+    category: 'Moving',
+    createdAt: new Date('2024-02-10'),
+  },
+  {
+    id: 'service-5',
+    name: 'AC Repair',
+    description: 'Air conditioning repair and maintenance',
+    basePrice: 150,
+    icon: '❄️',
+    isActive: true,
+    category: 'Repair & Maintenance',
+    createdAt: new Date('2024-02-15'),
+  },
+];
+
+const applyServiceListOptions = (
+  items: ServiceItem[],
+  options: PaginationOptions = {},
+): PaginatedResult<ServiceItem> => {
+  const page = options.page ?? 0;
+  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
+  const searchTerm = normaliseString(options.search);
+  const sortField = options.sortField ?? 'createdAt';
+  const sortOrder = options.sortOrder ?? 'desc';
+
+  let filtered = [...items];
+
+  if (searchTerm) {
+    filtered = filtered.filter((service) =>
+      [service.name, service.category, service.description]
+        .filter(Boolean)
+        .some((value) => normaliseString(value).includes(searchTerm)),
+    );
+  }
+
+  const multiplier = sortOrder === 'asc' ? 1 : -1;
+
+  filtered.sort((a, b) => {
+    switch (sortField) {
+      case 'name':
+        return normaliseString(a.name).localeCompare(normaliseString(b.name)) * multiplier;
+      case 'category':
+        return normaliseString(a.category).localeCompare(normaliseString(b.category)) * multiplier;
+      case 'basePrice':
+        return (a.basePrice - b.basePrice) * multiplier;
+      case 'createdAt':
+        return (a.createdAt.getTime() - b.createdAt.getTime()) * multiplier;
+      case 'updatedAt':
+        return (
+          (a.updatedAt ?? a.createdAt).getTime() - (b.updatedAt ?? b.createdAt).getTime()
+        ) * multiplier;
+      default:
+        return a.id.localeCompare(b.id) * multiplier;
+    }
+  });
+
+  if (options.fetchAll) {
+    return { data: filtered, total: filtered.length };
+  }
+
+  const start = page * pageSize;
+  const paginated = filtered.slice(start, start + pageSize);
+
+  return {
+    data: paginated,
+    total: filtered.length,
+  };
+};
+
+export interface ServicePayload {
+  name: string;
+  description: string;
+  basePrice: number;
+  icon?: string;
+  isActive?: boolean;
+  category: string;
+}
+
+export const ServicesService = {
+  async getServices(options: PaginationOptions = {}): Promise<PaginatedResult<ServiceItem>> {
+    if (checkDemoMode()) {
+      return applyServiceListOptions(demoServices, options);
+    }
+
+    try {
+      const response = await fetchWithAuth<{ data: ApiServiceRecord[]; total: number }>(
+        `${API_BASE}/services${buildQueryString(options)}`,
+      );
+
+      return {
+        data: response.data.map(mapServiceRecord),
+        total: response.total,
+      };
+    } catch (error) {
+      console.error('Error fetching services:', error);
+      return applyServiceListOptions(demoServices, options);
+    }
+  },
+
+  async createService(payload: ServicePayload): Promise<ServiceItem> {
+    if (checkDemoMode()) {
+      const newService: ServiceItem = {
+        id: `service-${Date.now()}`,
+        ...payload,
+        isActive: payload.isActive ?? true,
+        icon: payload.icon,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      demoServices.unshift(newService);
+      return newService;
+    }
+
+    const response = await fetchWithAuth<{ data: ApiServiceRecord }>(`${API_BASE}/services`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    return mapServiceRecord(response.data);
+  },
+
+  async updateService(serviceId: string, payload: Partial<ServicePayload>): Promise<void> {
+    if (checkDemoMode()) {
+      const service = demoServices.find((item) => item.id === serviceId);
+      if (service) {
+        Object.assign(service, payload, { updatedAt: new Date(), id: service.id });
+      }
+      return;
+    }
+
+    await fetchWithAuth(`${API_BASE}/services/${serviceId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async deleteService(serviceId: string): Promise<void> {
+    if (checkDemoMode()) {
+      const index = demoServices.findIndex((item) => item.id === serviceId);
+      if (index !== -1) {
+        demoServices.splice(index, 1);
+      }
+      return;
+    }
+
+    await fetchWithAuth(`${API_BASE}/services/${serviceId}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
 export interface Booking {
   id: string;
   customerId: string;
@@ -225,7 +745,6 @@ export interface Booking {
   updatedAt?: Date;
 }
 
-// Available Provider interface (for assignment)
 export interface AvailableProvider {
   id: string;
   name: string;
@@ -235,7 +754,6 @@ export interface AvailableProvider {
   status: string;
 }
 
-// Demo data for bookings
 const demoBookings: Booking[] = [
   {
     id: 'booking-1',
@@ -310,7 +828,6 @@ const demoBookings: Booking[] = [
   },
 ];
 
-// Demo available providers
 const demoAvailableProviders: AvailableProvider[] = [
   {
     id: 'provider-1',
@@ -346,143 +863,142 @@ const demoAvailableProviders: AvailableProvider[] = [
   },
 ];
 
-// Booking service functions
 export const BookingService = {
-  // Get all bookings with real-time updates
-  getAllBookings: async (): Promise<Booking[]> => {
+  async getAllBookings(): Promise<Booking[]> {
     if (checkDemoMode()) {
-      console.log('🚀 Demo mode: Returning demo bookings');
       return demoBookings;
     }
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const bookingsCollection = collection(db, 'bookings');
-      const bookingsQuery = query(bookingsCollection, orderBy('createdAt', 'desc'));
-      const querySnapshot = await getDocs(bookingsQuery);
-      
-      return querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        scheduledDate: doc.data().scheduledDate?.toDate() || new Date(),
-        createdAt: doc.data().createdAt?.toDate() || new Date(),
-        updatedAt: doc.data().updatedAt?.toDate(),
-      })) as Booking[];
-    } catch (error) {
-      console.error('Error fetching bookings:', error);
-      // Fallback to demo data on error
-      return demoBookings;
+    if (!db) {
+      throw new Error('Firestore not initialized');
     }
+
+    const bookingsCollection = collection(db, 'bookings');
+    const bookingsQuery = query(bookingsCollection, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(bookingsQuery);
+
+    return querySnapshot.docs.map((snapshot) => {
+      const data = snapshot.data();
+
+      return {
+        id: snapshot.id,
+        customerId: data.customerId,
+        customerName: data.customerName,
+        providerId: data.providerId ?? undefined,
+        providerName: data.providerName ?? undefined,
+        service: data.service,
+        serviceCategory: data.serviceCategory,
+        scheduledDate: data.scheduledDate?.toDate() ?? new Date(),
+        status: data.status ?? 'Pending',
+        description: data.description ?? undefined,
+        address: data.address,
+        price: data.price ?? undefined,
+        createdAt: data.createdAt?.toDate() ?? new Date(),
+        updatedAt: data.updatedAt?.toDate(),
+      } satisfies Booking;
+    });
   },
 
-  // Set up real-time listener for bookings
-  subscribeToBookings: (callback: (bookings: Booking[]) => void): (() => void) => {
+  subscribeToBookings(callback: (bookings: Booking[]) => void): (() => void) {
     if (checkDemoMode()) {
-      console.log('🚀 Demo mode: Setting up mock real-time listener');
-      // Simulate real-time updates in demo mode
-      callback(demoBookings);
-      
-      // Simulate periodic updates
+      callback([...demoBookings]);
+
       const interval = setInterval(() => {
-        // Randomly update a booking status for demo purposes
         const randomIndex = Math.floor(Math.random() * demoBookings.length);
         const statuses: Booking['status'][] = ['Pending', 'Active', 'Completed', 'Canceled'];
-        const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
-        
         demoBookings[randomIndex] = {
           ...demoBookings[randomIndex],
-          status: randomStatus,
+          status: statuses[Math.floor(Math.random() * statuses.length)],
           updatedAt: new Date(),
         };
-        
+
         callback([...demoBookings]);
-      }, 30000); // Update every 30 seconds in demo mode
-      
+      }, 30000);
+
       return () => clearInterval(interval);
     }
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const bookingsCollection = collection(db, 'bookings');
-      const bookingsQuery = query(bookingsCollection, orderBy('createdAt', 'desc'));
-      
-      // Set up real-time listener
-      const unsubscribe = onSnapshot(bookingsQuery, (snapshot: QuerySnapshot<DocumentData>) => {
-        const bookings = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data(),
-          scheduledDate: doc.data().scheduledDate?.toDate() || new Date(),
-          createdAt: doc.data().createdAt?.toDate() || new Date(),
-          updatedAt: doc.data().updatedAt?.toDate(),
-        })) as Booking[];
-        
-        callback(bookings);
-  }, (error: FirestoreError) => {
-        console.error('Error in bookings listener:', error);
-        // Fallback to demo data on error
-        callback(demoBookings);
-      });
-
-      return unsubscribe;
-    } catch (error) {
-      console.error('Error setting up bookings listener:', error);
-      // Fallback to demo data
+    if (!db) {
+      console.warn('Firestore not initialized; falling back to demo bookings');
       callback(demoBookings);
       return () => {};
     }
+
+    const bookingsCollection = collection(db, 'bookings');
+    const bookingsQuery = query(bookingsCollection, orderBy('createdAt', 'desc'));
+
+    const unsubscribe = onSnapshot(
+      bookingsQuery,
+      (snapshot: QuerySnapshot<DocumentData>) => {
+        const bookings = snapshot.docs.map((docSnapshot) => {
+          const data = docSnapshot.data();
+
+          return {
+            id: docSnapshot.id,
+            customerId: data.customerId,
+            customerName: data.customerName,
+            providerId: data.providerId ?? undefined,
+            providerName: data.providerName ?? undefined,
+            service: data.service,
+            serviceCategory: data.serviceCategory,
+            scheduledDate: data.scheduledDate?.toDate() ?? new Date(),
+            status: data.status ?? 'Pending',
+            description: data.description ?? undefined,
+            address: data.address,
+            price: data.price ?? undefined,
+            createdAt: data.createdAt?.toDate() ?? new Date(),
+            updatedAt: data.updatedAt?.toDate(),
+          } satisfies Booking;
+        });
+
+        callback(bookings);
+      },
+      (error: FirestoreError) => {
+        console.error('Error in bookings listener:', error);
+        callback(demoBookings);
+      },
+    );
+
+    return unsubscribe;
   },
 
-  // Get available providers for a service category
-  getAvailableProviders: async (serviceCategory: string): Promise<AvailableProvider[]> => {
+  async getAvailableProviders(serviceCategory: string): Promise<AvailableProvider[]> {
     if (checkDemoMode()) {
-      console.log(`🚀 Demo mode: Getting available providers for ${serviceCategory}`);
-      return demoAvailableProviders.filter(p => 
-        p.serviceCategory === serviceCategory && p.status === 'Active'
+      return demoAvailableProviders.filter(
+        (provider) => provider.serviceCategory === serviceCategory && provider.status === 'Active',
       );
     }
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const providersCollection = collection(db, 'providers');
-      const providersQuery = query(
-        providersCollection, 
-        where('serviceCategory', '==', serviceCategory),
-        where('status', '==', 'Active'),
-        where('isOnline', '==', true)
-      );
-      const querySnapshot = await getDocs(providersQuery);
-      
-      return querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        name: doc.data().name,
-        serviceCategory: doc.data().serviceCategory,
-        averageRating: doc.data().averageRating || 0,
-        isOnline: doc.data().isOnline || false,
-        status: doc.data().status,
-      })) as AvailableProvider[];
-    } catch (error) {
-      console.error('Error fetching available providers:', error);
-      // Fallback to demo data
-      return demoAvailableProviders.filter(p => 
-        p.serviceCategory === serviceCategory && p.status === 'Active'
-      );
+    if (!db) {
+      throw new Error('Firestore not initialized');
     }
+
+    const providersCollection = collection(db, 'providers');
+    const providersQuery = query(
+      providersCollection,
+      where('serviceCategory', '==', serviceCategory),
+      where('status', '==', 'Active'),
+      where('isOnline', '==', true),
+    );
+    const querySnapshot = await getDocs(providersQuery);
+
+    return querySnapshot.docs.map((snapshot) => {
+      const data = snapshot.data();
+
+      return {
+        id: snapshot.id,
+        name: data.name,
+        serviceCategory: data.serviceCategory,
+        averageRating: data.averageRating ?? 0,
+        isOnline: data.isOnline ?? false,
+        status: data.status,
+      } satisfies AvailableProvider;
+    });
   },
 
-  // Assign provider to booking
-  assignProvider: async (bookingId: string, providerId: string, providerName: string): Promise<void> => {
+  async assignProvider(bookingId: string, providerId: string, providerName: string): Promise<void> {
     if (checkDemoMode()) {
-      console.log(`🚀 Demo mode: Assigning provider ${providerId} to booking ${bookingId}`);
-      const booking = demoBookings.find(b => b.id === bookingId);
+      const booking = demoBookings.find((item) => item.id === bookingId);
       if (booking) {
         booking.providerId = providerId;
         booking.providerName = providerName;
@@ -492,30 +1008,23 @@ export const BookingService = {
       return;
     }
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const bookingRef = doc(db, 'bookings', bookingId);
-      await updateDoc(bookingRef, {
-        providerId,
-        providerName,
-        status: 'Active',
-        assignedAt: Timestamp.now(),
-        updatedAt: Timestamp.now()
-      });
-    } catch (error) {
-      console.error('Error assigning provider to booking:', error);
-      throw error;
+    if (!db) {
+      throw new Error('Firestore not initialized');
     }
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    await updateDoc(bookingRef, {
+      providerId,
+      providerName,
+      status: 'Active',
+      assignedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
   },
 
-  // Update booking status
-  updateBookingStatus: async (bookingId: string, status: Booking['status']): Promise<void> => {
+  async updateBookingStatus(bookingId: string, status: Booking['status']): Promise<void> {
     if (checkDemoMode()) {
-      console.log(`🚀 Demo mode: Updating booking ${bookingId} status to ${status}`);
-      const booking = demoBookings.find(b => b.id === bookingId);
+      const booking = demoBookings.find((item) => item.id === bookingId);
       if (booking) {
         booking.status = status;
         booking.updatedAt = new Date();
@@ -523,134 +1032,213 @@ export const BookingService = {
       return;
     }
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const bookingRef = doc(db, 'bookings', bookingId);
-      await updateDoc(bookingRef, {
-        status,
-        updatedAt: Timestamp.now()
-      });
-    } catch (error) {
-      console.error('Error updating booking status:', error);
-      throw error;
+    if (!db) {
+      throw new Error('Firestore not initialized');
     }
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    await updateDoc(bookingRef, {
+      status,
+      updatedAt: Timestamp.now(),
+    });
   },
 };
 
-// Provider service functions
-export const ProviderService = {
-  // Get all providers
-  getAllProviders: async (): Promise<Provider[]> => {
-    if (checkDemoMode()) {
-      console.log('🚀 Demo mode: Returning demo providers');
-      return demoProviders;
-    }
+export type DisputeStatus = 'Pending' | 'In Review' | 'Resolved' | 'Refund Issued';
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
+export interface Dispute {
+  id: string;
+  bookingId: string;
+  customerName: string;
+  providerName: string;
+  issueType: string;
+  description: string;
+  status: DisputeStatus;
+  requestedAt: Date;
+  totalAmount: number;
+  refundAmount?: number;
+  resolutionNotes?: string;
+  evidenceUrls?: string[];
+  updatedAt?: Date;
+}
 
-      const providersCollection = collection(db, 'providers');
-      const providersQuery = query(providersCollection, orderBy('joinDate', 'desc'));
-      const querySnapshot = await getDocs(providersQuery);
-      
-      return querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        joinDate: doc.data().joinDate?.toDate() || new Date(),
-      })) as Provider[];
-    } catch (error) {
-      console.error('Error fetching providers:', error);
-      // Fallback to demo data on error
-      return demoProviders;
-    }
+interface ApiDisputeRecord {
+  id: string;
+  bookingId: string;
+  customerName: string;
+  providerName: string;
+  issueType?: string;
+  description?: string;
+  status: DisputeStatus;
+  requestedAt: string;
+  totalAmount?: number;
+  refundAmount?: number;
+  resolutionNotes?: string;
+  evidenceUrls?: string[];
+  updatedAt?: string;
+}
+
+const mapDisputeRecord = (record: ApiDisputeRecord): Dispute => ({
+  id: record.id,
+  bookingId: record.bookingId,
+  customerName: record.customerName,
+  providerName: record.providerName,
+  issueType: record.issueType ?? 'General',
+  description: record.description ?? '',
+  status: record.status,
+  requestedAt: new Date(record.requestedAt),
+  totalAmount: Number(record.totalAmount ?? 0),
+  refundAmount: typeof record.refundAmount === 'number' ? record.refundAmount : undefined,
+  resolutionNotes: record.resolutionNotes,
+  evidenceUrls: Array.isArray(record.evidenceUrls) ? record.evidenceUrls : undefined,
+  updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
+});
+
+const demoDisputes: Dispute[] = [
+  {
+    id: 'dispute-1',
+    bookingId: 'booking-101',
+    customerName: 'Sarah Johnson',
+    providerName: 'CleanPro Services',
+    issueType: 'Service Quality',
+    description: 'Customer reported incomplete cleaning service.',
+    status: 'Pending',
+    requestedAt: new Date('2024-04-12T09:30:00Z'),
+    totalAmount: 150,
+    evidenceUrls: ['https://example.com/evidence-1.jpg'],
   },
-
-  // Approve provider
-  approveProvider: async (providerId: string): Promise<void> => {
-    if (checkDemoMode()) {
-      console.log(`🚀 Demo mode: Approving provider ${providerId}`);
-      const provider = demoProviders.find(p => p.id === providerId);
-      if (provider) {
-        provider.status = 'Active';
-      }
-      return;
-    }
-
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const providerRef = doc(db, 'providers', providerId);
-      await updateDoc(providerRef, {
-        status: 'Active',
-        approvedAt: Timestamp.now(),
-        updatedAt: Timestamp.now()
-      });
-    } catch (error) {
-      console.error('Error approving provider:', error);
-      throw error;
-    }
+  {
+    id: 'dispute-2',
+    bookingId: 'booking-102',
+    customerName: 'Michael Lee',
+    providerName: 'HandyFix Solutions',
+    issueType: 'No-Show',
+    description: 'Provider did not arrive for scheduled appointment.',
+    status: 'In Review',
+    requestedAt: new Date('2024-04-10T14:00:00Z'),
+    totalAmount: 200,
+    refundAmount: 200,
+    resolutionNotes: 'Contacted provider for explanation.',
   },
+];
 
-  // Reject provider
-  rejectProvider: async (providerId: string): Promise<void> => {
-    if (checkDemoMode()) {
-      console.log(`🚀 Demo mode: Rejecting provider ${providerId}`);
-      const provider = demoProviders.find(p => p.id === providerId);
-      if (provider) {
-        provider.status = 'Rejected';
-      }
-      return;
-    }
+const applyDisputeListOptions = (items: Dispute[], options: PaginationOptions = {}): PaginatedResult<Dispute> => {
+  const page = options.page ?? 0;
+  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
+  const searchTerm = normaliseString(options.search);
+  const sortField = options.sortField ?? 'requestedAt';
+  const sortOrder = options.sortOrder ?? 'desc';
+  const statusFilter = options.status ? normaliseString(options.status) : null;
 
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
+  let filtered = [...items];
 
-      const providerRef = doc(db, 'providers', providerId);
-      await updateDoc(providerRef, {
-        status: 'Rejected',
-        rejectedAt: Timestamp.now(),
-        updatedAt: Timestamp.now()
-      });
-    } catch (error) {
-      console.error('Error rejecting provider:', error);
-      throw error;
-    }
-  },
-
-  // Suspend provider
-  suspendProvider: async (providerId: string): Promise<void> => {
-    if (checkDemoMode()) {
-      console.log(`🚀 Demo mode: Suspending provider ${providerId}`);
-      const provider = demoProviders.find(p => p.id === providerId);
-      if (provider) {
-        provider.status = 'Suspended';
-      }
-      return;
-    }
-
-    try {
-      if (!db) {
-        throw new Error('Firestore not initialized');
-      }
-
-      const providerRef = doc(db, 'providers', providerId);
-      await updateDoc(providerRef, {
-        status: 'Suspended',
-        suspendedAt: Timestamp.now(),
-        updatedAt: Timestamp.now()
-      });
-    } catch (error) {
-      console.error('Error suspending provider:', error);
-      throw error;
-    }
+  if (searchTerm) {
+    filtered = filtered.filter((dispute) =>
+      [dispute.bookingId, dispute.customerName, dispute.providerName, dispute.issueType]
+        .filter(Boolean)
+        .some((value) => normaliseString(value).includes(searchTerm)),
+    );
   }
+
+  if (statusFilter) {
+    filtered = filtered.filter((dispute) => normaliseString(dispute.status) === statusFilter);
+  }
+
+  const multiplier = sortOrder === 'asc' ? 1 : -1;
+
+  filtered.sort((a, b) => {
+    switch (sortField) {
+      case 'bookingId':
+        return a.bookingId.localeCompare(b.bookingId) * multiplier;
+      case 'customerName':
+        return normaliseString(a.customerName).localeCompare(normaliseString(b.customerName)) * multiplier;
+      case 'providerName':
+        return normaliseString(a.providerName).localeCompare(normaliseString(b.providerName)) * multiplier;
+      case 'status':
+        return normaliseString(a.status).localeCompare(normaliseString(b.status)) * multiplier;
+      case 'totalAmount':
+        return (a.totalAmount - b.totalAmount) * multiplier;
+      case 'requestedAt':
+      default:
+        return (a.requestedAt.getTime() - b.requestedAt.getTime()) * multiplier;
+    }
+  });
+
+  if (options.fetchAll) {
+    return { data: filtered, total: filtered.length };
+  }
+
+  const start = page * pageSize;
+  const paginated = filtered.slice(start, start + pageSize);
+
+  return {
+    data: paginated,
+    total: filtered.length,
+  };
+};
+
+export interface UpdateDisputePayload {
+  status: DisputeStatus;
+  resolutionNotes?: string;
+}
+
+export interface IssueRefundPayload {
+  amount: number;
+  notes?: string;
+}
+
+export const DisputeService = {
+  async getDisputes(options: PaginationOptions = {}): Promise<PaginatedResult<Dispute>> {
+    if (checkDemoMode()) {
+      return applyDisputeListOptions(demoDisputes, options);
+    }
+
+    try {
+      const response = await fetchWithAuth<{ data: ApiDisputeRecord[]; total: number }>(
+        `${API_BASE}/disputes${buildQueryString(options)}`,
+      );
+
+      return {
+        data: response.data.map(mapDisputeRecord),
+        total: response.total,
+      };
+    } catch (error) {
+      console.error('Error fetching disputes:', error);
+      return applyDisputeListOptions(demoDisputes, options);
+    }
+  },
+
+  async updateDispute(disputeId: string, payload: UpdateDisputePayload): Promise<void> {
+    if (checkDemoMode()) {
+      const dispute = demoDisputes.find((item) => item.id === disputeId);
+      if (dispute) {
+        dispute.status = payload.status;
+        dispute.resolutionNotes = payload.resolutionNotes;
+        dispute.updatedAt = new Date();
+      }
+      return;
+    }
+
+    await fetchWithAuth(`${API_BASE}/disputes/${disputeId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async issueRefund(disputeId: string, payload: IssueRefundPayload): Promise<void> {
+    if (checkDemoMode()) {
+      const dispute = demoDisputes.find((item) => item.id === disputeId);
+      if (dispute) {
+        dispute.status = 'Refund Issued';
+        dispute.refundAmount = payload.amount;
+        dispute.updatedAt = new Date();
+      }
+      return;
+    }
+
+    await fetchWithAuth(`${API_BASE}/disputes/${disputeId}/refund`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };
