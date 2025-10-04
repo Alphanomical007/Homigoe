@@ -19,23 +19,26 @@ const bool kDemoMode = true;
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Firebase should already be initialized by main()
-  debugPrint('📬 Background message received (${message.messageId})');
+  // Background message received
 }
 
+/// Main entry point - async to ensure Firebase initialization completes before running app
 Future<void> main() async {
-  // Ensure Flutter binding is initialized before any async operations
+  // Step 1: Ensure Flutter binding is initialized before any async operations
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Set system UI overlay style
+  // Step 2: Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
   ));
   
-  // Initialize Firebase (in production, use proper firebase_options.dart)
+  // Step 3: Initialize Firebase and wait for completion before proceeding
   bool demoMode = false;
   try {
+    // Initializing Firebase...
+    
     const options = FirebaseOptions(
       apiKey: "your-api-key",
       appId: "your-app-id",
@@ -43,7 +46,7 @@ Future<void> main() async {
       projectId: "homigo-demo",
     );
     
-    // Initialize Firebase first before any Firebase-related operations
+    // CRITICAL: Await Firebase initialization to complete before any Firebase operations
     await Firebase.initializeApp(options: options);
     
     // Register background message handler after Firebase is initialized
@@ -54,8 +57,6 @@ Future<void> main() async {
       Stripe.publishableKey = PaymentConfig.stripePublishableKey;
       Stripe.merchantIdentifier = PaymentConfig.merchantDisplayName;
       await Stripe.instance.applySettings();
-    } else {
-      debugPrint('Stripe publishable key not provided. Payment flow will stay disabled.');
     }
     
     // If placeholder options are in use, treat as demo mode and avoid network calls
@@ -65,20 +66,19 @@ Future<void> main() async {
     }
   } catch (e) {
     // Firebase initialization failed - continue with demo mode
-    debugPrint('Firebase initialization failed: $e. Running in demo mode.');
     demoMode = true;
   }
 
-  // In demo mode, force Firestore to offline to suppress backend permission/network errors
+  // Step 4: In demo mode, disable Firestore network to suppress backend errors
   if (demoMode) {
     try {
       await FirebaseFirestore.instance.disableNetwork();
-      debugPrint('Demo mode: Firestore network disabled (offline).');
     } catch (e) {
-      debugPrint('Could not disable Firestore network: $e');
+      // Could not disable network
     }
   }
   
+  // Step 5: Run the app ONLY after all initialization is complete
   runApp(const ProviderScope(child: MyApp()));
 }
 

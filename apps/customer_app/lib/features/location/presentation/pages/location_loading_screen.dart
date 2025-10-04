@@ -31,15 +31,20 @@ class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen> {
   @override
   void initState() {
     super.initState();
-    _fetchLocation();
+    // Use addPostFrameCallback to avoid modifying providers during build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchLocation();
+    });
   }
 
   /// Main method to fetch location and convert to address
   Future<void> _fetchLocation() async {
     try {
       // Update loading state
-      ref.read(locationLoadingProvider.notifier).state = true;
-      ref.read(locationErrorProvider.notifier).state = null;
+      if (mounted) {
+        ref.read(locationLoadingProvider.notifier).state = true;
+        ref.read(locationErrorProvider.notifier).state = null;
+      }
 
       // Step 1: Check if location services are enabled
       setState(() {
@@ -105,7 +110,9 @@ class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen> {
       final String address = _formatAddress(place);
 
       // Step 6: Store address in global state provider
-      ref.read(currentAddressProvider.notifier).state = address;
+      if (mounted) {
+        ref.read(currentAddressProvider.notifier).state = address;
+      }
 
       // Success!
       setState(() {
@@ -130,7 +137,9 @@ class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen> {
       _handleError('Failed to fetch location: ${e.toString()}');
     } finally {
       // Update loading state
-      ref.read(locationLoadingProvider.notifier).state = false;
+      if (mounted) {
+        ref.read(locationLoadingProvider.notifier).state = false;
+      }
     }
   }
 
@@ -180,7 +189,9 @@ class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen> {
       _statusMessage = message;
       _hasError = true;
     });
-    ref.read(locationErrorProvider.notifier).state = message;
+    if (mounted) {
+      ref.read(locationErrorProvider.notifier).state = message;
+    }
     debugPrint('❌ Location error: $message');
   }
 

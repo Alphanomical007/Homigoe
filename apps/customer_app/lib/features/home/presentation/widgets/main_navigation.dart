@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../pages/home_page.dart';
 
 /// Main navigation wrapper for the customer app

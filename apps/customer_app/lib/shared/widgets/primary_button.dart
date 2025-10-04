@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_text_styles.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_dimensions.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_dimensions.dart';
+import '../../core/constants/app_spacing.dart';
 
 /// A custom primary button widget that follows the Homigo design system
 /// 
@@ -79,17 +80,17 @@ class PrimaryButton extends StatelessWidget {
       shadowColor: WidgetStateProperty.all(AppColors.primary.withValues(alpha: 0.35)),
       shape: WidgetStateProperty.all(
         RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.borderRadiusXLarge),
+          borderRadius: AppSpacing.radiusXl,
         ),
       ),
       padding: WidgetStateProperty.all(
-        const EdgeInsets.symmetric(
-          horizontal: AppDimensions.paddingLarge,
-          vertical: AppDimensions.paddingMedium,
+        EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
         ),
       ),
       minimumSize: WidgetStateProperty.all(
-        Size(width ?? double.infinity, height ?? AppDimensions.buttonHeightLarge),
+        Size(width ?? double.infinity, height ?? AppDimensions.buttonHeightLg),
       ),
     );
 
@@ -107,11 +108,11 @@ class PrimaryButton extends StatelessWidget {
       children: [
         if (leadingIcon != null) ...[
           leadingIcon!,
-          const SizedBox(width: AppDimensions.paddingSmall),
+          SizedBox(width: AppSpacing.sm),
         ],
         Flexible(child: label),
         if (trailingIcon != null) ...[
-          const SizedBox(width: AppDimensions.paddingSmall),
+          SizedBox(width: AppSpacing.sm),
           trailingIcon!,
         ],
       ],
@@ -119,7 +120,7 @@ class PrimaryButton extends StatelessWidget {
 
     return SizedBox(
       width: width ?? double.infinity,
-      height: height ?? AppDimensions.buttonHeightLarge,
+      height: height ?? AppDimensions.buttonHeightLg,
       child: ElevatedButton(
         onPressed: disabled ? null : onPressed,
         style: style,
@@ -179,11 +180,11 @@ class SecondaryButton extends StatelessWidget {
       foregroundColor: outline,
       side: BorderSide(color: disabled ? outline.withValues(alpha: 0.5) : outline, width: 1.6),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimensions.borderRadiusXLarge),
+        borderRadius: AppSpacing.radiusXl,
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.paddingLarge,
-        vertical: AppDimensions.paddingMedium,
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
       ),
     ).copyWith(
       overlayColor: WidgetStateProperty.resolveWith((states) {
@@ -193,13 +194,13 @@ class SecondaryButton extends StatelessWidget {
         return outline.withValues(alpha: 0.03);
       }),
       minimumSize: WidgetStateProperty.all(
-        Size(width ?? double.infinity, height ?? AppDimensions.buttonHeightLarge),
+        Size(width ?? double.infinity, height ?? AppDimensions.buttonHeightLg),
       ),
     );
 
     return SizedBox(
       width: width ?? double.infinity,
-      height: height ?? AppDimensions.buttonHeightLarge,
+      height: height ?? AppDimensions.buttonHeightLg,
       child: OutlinedButton(
         onPressed: disabled ? null : onPressed,
         style: style,

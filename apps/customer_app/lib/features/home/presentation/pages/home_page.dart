@@ -1,15 +1,18 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/constants/app_dimensions.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
-import '../../../booking/presentation/pages/booking_flow_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
-import '../../../../config/payment_config.dart';
-import '../../../booking/application/booking_flow_coordinator.dart';
+import '../../../services/presentation/pages/service_detail_page_v2.dart';
 import '../widgets/location_header.dart';
-import '../widgets/service_list_item_card.dart';
+import '../widgets/service_category_card.dart';
+import '../widgets/promotional_banner_card.dart';
+import '../../domain/models/service_category.dart';
+import '../../domain/models/promotional_banner.dart';
 
+/// Overhauled home page - Rich service discovery hub
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -19,10 +22,13 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   final ScrollController _scrollController = ScrollController();
+  final PageController _bannerController = PageController();
+  int _currentBannerIndex = 0;
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _bannerController.dispose();
     super.dispose();
   }
 
@@ -30,14 +36,23 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
+    
+    // Get demo data (in production, this would come from Firestore)
+    final serviceCategories = ServiceCategoryData.demoCategories;
+    final promotionalBanners = PromotionalBannerData.demoBanners
+        .where((banner) => banner.isCurrentlyActive)
+        .toList()
+      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
     return Scaffold(
+      backgroundColor: colorScheme.surface,
       body: SafeArea(
         top: false,
         child: CustomScrollView(
           controller: _scrollController,
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           slivers: <Widget>[
+            // LOCATION HEADER APP BAR
             SliverAppBar(
               pinned: true,
               floating: false,
@@ -46,48 +61,64 @@ class _HomePageState extends ConsumerState<HomePage> {
               backgroundColor: colorScheme.surface,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
-              titleSpacing: 16,
-              toolbarHeight: 80,
+              titleSpacing: AppSpacing.md,
+              toolbarHeight: AppDimensions.appBarToolbarHeight,
               title: const LocationHeader(),
               actions: <Widget>[
                 Padding(
-                  padding: const EdgeInsets.only(right: 16),
+                  padding: EdgeInsets.only(right: AppSpacing.md),
                   child: IconButton(
                     onPressed: () => _openProfile(context),
                     tooltip: 'Profile',
                     icon: CircleAvatar(
-                      radius: 18,
+                      radius: AppDimensions.avatarRadiusSm,
                       backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
                       child: Icon(Icons.person_outline, color: colorScheme.primary),
                     ),
                   ),
                 ),
               ],
+              // TAPPABLE SEARCH BAR
               bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(88),
+                preferredSize: Size.fromHeight(AppDimensions.searchBarHeight + AppSpacing.xl),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  padding: EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
                   child: Hero(
-                    tag: 'search-bar',
+                    tag: 'home-tab-search-bar',
                     child: GestureDetector(
                       onTap: () => _openSearch(context),
                       child: Container(
-                        height: 56,
+                        height: AppDimensions.searchBarHeight,
                         decoration: BoxDecoration(
                           color: colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(28),
+                          borderRadius: AppSpacing.radiusXxl,
                           border: Border.all(
-                            color: colorScheme.outline.withValues(alpha: 0.5),
+                            color: colorScheme.outline.withValues(alpha: 0.3),
+                            width: AppDimensions.borderNormal,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
-                            SizedBox(width: 16),
-                            Icon(Icons.search_rounded),
-                            SizedBox(width: 12),
+                            AppSpacing.hGapMd,
+                            Icon(
+                              Icons.search_rounded,
+                              size: AppDimensions.iconMd,
+                              color: colorScheme.onSurface.withValues(alpha: 0.6),
+                            ),
+                            SizedBox(width: AppSpacing.sm + AppSpacing.xs),
                             Text(
                               'Search for services...',
-                              style: TextStyle(fontSize: 16),
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: colorScheme.onSurface.withValues(alpha: 0.6),
+                              ),
                             ),
                           ],
                         ),
@@ -97,20 +128,127 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            _buildSectionHeader(context, title: 'Popular services near you'),
-            _buildServiceList(context, ref, _services),
-            _buildSectionHeader(
-              context,
-              title: 'Because you booked plumbing',
-              subtitle: 'Professionals with top ratings in your area',
+
+            // PROMOTIONAL BANNER CAROUSEL
+            if (promotionalBanners.isNotEmpty) ...[
+              SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 200,
+                  child: PageView.builder(
+                    controller: _bannerController,
+                    onPageChanged: (index) {
+                      setState(() {
+                        _currentBannerIndex = index;
+                      });
+                    },
+                    itemCount: promotionalBanners.length,
+                    itemBuilder: (context, index) {
+                      final banner = promotionalBanners[index];
+                      return Padding(
+                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                        child: PromotionalBannerCard(
+                          banner: banner,
+                          onTap: () => _handleBannerTap(banner, serviceCategories),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              
+              // Banner indicators
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.only(top: AppSpacing.md),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      promotionalBanners.length,
+                      (index) => Container(
+                        margin: EdgeInsets.symmetric(horizontal: AppSpacing.xs / 2),
+                        width: _currentBannerIndex == index ? 24 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: _currentBannerIndex == index
+                              ? colorScheme.primary
+                              : colorScheme.outline.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+
+            // SECTION HEADER
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xl,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Services Near You',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Kolkata',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurface.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _openSearch(context),
+                      icon: const Icon(Icons.tune, size: 20),
+                      label: const Text('Filter'),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            _buildServiceList(context, ref, _recommended),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-            _buildCommunityHighlights(context),
+
+            // SERVICE GRID
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 16,
+                  childAspectRatio: 0.85, // Slightly taller cards
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final category = serviceCategories[index];
+                    return ServiceCategoryCard(
+                      category: category,
+                      onTap: () => _openServiceDetail(category),
+                    );
+                  },
+                  childCount: serviceCategories.length,
+                ),
+              ),
+            ),
+
+            // BOTTOM PADDING
             SliverPadding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).padding.bottom + 32,
+                bottom: MediaQuery.of(context).padding.bottom + AppSpacing.xxl,
               ),
             ),
           ],
@@ -138,222 +276,40 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  SliverToBoxAdapter _buildSectionHeader(
-    BuildContext context, {
-    required String title,
-    String? subtitle,
-  }) {
-    final TextTheme textTheme = Theme.of(context).textTheme;
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              title,
-              style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            if (subtitle != null) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: textTheme.bodySmall?.copyWith(
-                  color: textTheme.bodySmall?.color?.withValues(alpha: 0.7),
-                ),
-              ),
-            ],
-          ],
+  void _openServiceDetail(ServiceCategory category) async {
+    await HomigoHaptics.selectionChanged();
+    if (!mounted) return;
+    
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ServiceDetailPageV2(
+          category: category,
         ),
       ),
     );
   }
 
-  SliverToBoxAdapter _buildServiceList(
-    BuildContext context,
-    WidgetRef ref,
-    List<ServiceData> services,
-  ) {
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          children: <Widget>[
-            for (final ServiceData service in services)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: ServiceListItemCard(
-                  service: service,
-                  onTap: () async {
-                    await HomigoHaptics.selectionChanged();
-                    if (!context.mounted) return;
-                    final BookingRequest? request = await BookingSheet.show(
-                      context,
-                      serviceName: service.title,
-                      suggestedAddress: service.suggestedAddress,
-                    );
+  void _handleBannerTap(PromotionalBanner banner, List<ServiceCategory> categories) async {
+    await HomigoHaptics.selectionChanged();
+    if (!mounted) return;
 
-                    if (!context.mounted || request == null) return;
-                    final coordinator = ref.read(bookingFlowCoordinatorProvider);
-                    await coordinator.startBooking(
-                      context: context,
-                      request: request,
-                      amount: _estimatePriceForService(service.title),
-                      currency: PaymentConfig.currency,
-                      serviceIconKey: _mapIconToKey(service.icon),
-                      serviceDescription: service.subtitle,
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  double _estimatePriceForService(String title) {
-    switch (title) {
-      case 'Premium Home Cleaning':
-      case 'Express Home Cleaning':
-        return 1299;
-      case 'AC Service & Repair':
-        return 1499;
-      case 'Expert Plumbing':
-        return 899;
-      case 'Electrical Safety Check':
-        return 999;
-      case 'Furniture Assembly':
-        return 799;
-      default:
-        return 999;
+    if (banner.actionType == 'service' && banner.actionUrl != null) {
+      // Find service by ID and open detail page
+      final category = categories.firstWhere(
+        (c) => c.id == banner.actionUrl,
+        orElse: () => categories.first,
+      );
+      _openServiceDetail(category);
+    } else if (banner.actionType == 'screen' && banner.actionUrl == 'referral') {
+      // Navigate to referral screen (will be implemented in Phase 4)
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Referral program coming soon!')),
+      );
+    } else {
+      // Generic action
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Opening: ${banner.title}')),
+      );
     }
-  }
-
-  String _mapIconToKey(IconData icon) {
-    if (icon == Icons.cleaning_services ||
-        icon == Icons.cleaning_services_outlined) {
-      return 'cleaning';
-    }
-    if (icon == Icons.ac_unit) return 'ac';
-    if (icon == Icons.plumbing) return 'plumbing';
-    if (icon == Icons.electric_bolt || icon == Icons.electrical_services) {
-      return 'electrical';
-    }
-    if (icon == Icons.chair_alt_outlined) return 'furniture';
-    return 'home_repair_service';
-  }
-
-  SliverToBoxAdapter _buildCommunityHighlights(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final TextTheme textTheme = theme.textTheme;
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Card(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Text('Community highlights', style: textTheme.titleMedium),
-                    FilledButton.tonal(
-                      onPressed: () => _showComingSoon(context, 'Community'),
-                      child: const Text('See stories'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: const <Widget>[
-                    _HighlightChip(
-                      icon: Icons.eco_outlined,
-                      label: '98% eco-safe cleaning',
-                    ),
-                    _HighlightChip(
-                      icon: Icons.favorite_outline,
-                      label: 'Top-rated living room refresh',
-                    ),
-                    _HighlightChip(
-                      icon: Icons.workspace_premium_outlined,
-                      label: 'Elite pros in your neighbourhood',
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${feature[0].toUpperCase()}${feature.substring(1)} coming soon')),
-    );
-  }
-}
-
-const List<ServiceData> _services = [
-  ServiceData(
-    title: 'Premium Home Cleaning',
-    subtitle: 'Spotless, eco-friendly upkeep for every room.',
-    icon: Icons.cleaning_services_outlined,
-    estimatedTime: '60 mins',
-    suggestedAddress: '221B Baker Street',
-  ),
-  ServiceData(
-    title: 'AC Service & Repair',
-    subtitle: 'Certified technicians for tune-ups and fixes.',
-    icon: Icons.ac_unit,
-    estimatedTime: '45 mins',
-    suggestedAddress: '17 Cherry Tree Lane',
-  ),
-  ServiceData(
-    title: 'Expert Plumbing',
-    subtitle: 'Leaks, installs, and everything in between.',
-    icon: Icons.plumbing,
-    estimatedTime: '50 mins',
-  ),
-];
-
-const List<ServiceData> _recommended = [
-  ServiceData(
-    title: 'Electrical Safety Check',
-    subtitle: 'Prevent surprises with a quick home audit.',
-    icon: Icons.electric_bolt,
-    estimatedTime: '40 mins',
-  ),
-  ServiceData(
-    title: 'Furniture Assembly',
-    subtitle: 'Flat-pack pros with zero guesswork.',
-    icon: Icons.chair_alt_outlined,
-    estimatedTime: '90 mins',
-  ),
-];
-
-class _HighlightChip extends StatelessWidget {
-  const _HighlightChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Chip(
-      avatar: Icon(icon, size: 18, color: theme.colorScheme.primary),
-      label: Text(label),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.08),
-      labelStyle: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
-    );
   }
 }

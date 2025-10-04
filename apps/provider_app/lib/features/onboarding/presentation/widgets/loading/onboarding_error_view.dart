@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../shared/theme/app_colors.dart';
+import '../../../../../core/constants/app_colors.dart';
 import '../../../../../shared/theme/app_text_styles.dart';
 
 class OnboardingErrorView extends StatelessWidget {

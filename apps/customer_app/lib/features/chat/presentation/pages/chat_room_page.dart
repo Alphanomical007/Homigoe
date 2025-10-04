@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/route_constants.dart';
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../auth/presentation/auth_providers.dart';
 import '../../application/job_chat_providers.dart';

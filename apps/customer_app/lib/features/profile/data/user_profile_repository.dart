@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../main.dart' show kDemoMode;
 import '../../auth/domain/app_user.dart';
 import '../domain/models/customer_profile.dart';
 import '../domain/models/saved_address.dart';
@@ -17,6 +19,36 @@ class UserProfileRepository {
 
   /// Ensures that a profile document exists for this user and returns it.
   Future<CustomerProfile> ensureUserProfile(AppUser user) async {
+    // DEMO MODE: Return a mock profile immediately
+    if (kDemoMode) {
+      debugPrint('🔧 UserProfileRepository: Demo mode detected, returning mock profile');
+      final profile = CustomerProfile(
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName ?? 'Demo User',
+        phoneNumber: user.phoneNumber ?? '+1234567890',
+        photoUrl: user.photoUrl,
+        addresses: [
+          SavedAddress(
+            id: 'demo-address-1',
+            label: 'Home',
+            line1: '123 Main Street',
+            line2: 'Apt 4B',
+            city: 'Mountain View',
+            state: 'California',
+            postalCode: '94043',
+            country: 'United States',
+            isDefault: true,
+          ),
+        ],
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      debugPrint('🔧 Returning profile: uid=${profile.uid}, name=${profile.displayName}');
+      return profile;
+    }
+
+    debugPrint('🔧 UserProfileRepository: Real mode, connecting to Firestore');
     final DocumentReference<Map<String, dynamic>> docRef = _collection.doc(user.uid);
     final DocumentSnapshot<Map<String, dynamic>> snapshot = await docRef.get();
     if (snapshot.exists) {
@@ -29,6 +61,11 @@ class UserProfileRepository {
   }
 
   Future<CustomerProfile?> fetchProfile(String uid) async {
+    // DEMO MODE: Return null, use ensureUserProfile instead
+    if (kDemoMode) {
+      return null;
+    }
+
     final DocumentSnapshot<Map<String, dynamic>> snapshot = await _collection.doc(uid).get();
     if (!snapshot.exists) {
       return null;
@@ -42,6 +79,20 @@ class UserProfileRepository {
     String? phoneNumber,
     String? photoUrl,
   }) async {
+    // DEMO MODE: Return mock profile with updates
+    if (kDemoMode) {
+      return CustomerProfile(
+        uid: uid,
+        email: 'demo@homigo.com',
+        displayName: displayName ?? 'Demo User',
+        phoneNumber: phoneNumber ?? '+1234567890',
+        photoUrl: photoUrl,
+        addresses: const [],
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+    }
+
     final Map<String, dynamic> updates = <String, dynamic>{
       if (displayName != null) 'displayName': displayName,
       if (phoneNumber != null) 'phoneNumber': phoneNumber,
@@ -58,6 +109,20 @@ class UserProfileRepository {
     String uid,
     SavedAddress address,
   ) async {
+    // DEMO MODE: Return mock profile with the address
+    if (kDemoMode) {
+      return CustomerProfile(
+        uid: uid,
+        email: 'demo@homigo.com',
+        displayName: 'Demo User',
+        phoneNumber: '+1234567890',
+        photoUrl: null,
+        addresses: [address],
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+    }
+
     final CustomerProfile? profile = await fetchProfile(uid);
     if (profile == null) {
       throw Exception('Profile not found for uid $uid');
@@ -89,6 +154,20 @@ class UserProfileRepository {
   }
 
   Future<CustomerProfile> deleteAddress(String uid, String addressId) async {
+    // DEMO MODE: Return mock profile without the address
+    if (kDemoMode) {
+      return CustomerProfile(
+        uid: uid,
+        email: 'demo@homigo.com',
+        displayName: 'Demo User',
+        phoneNumber: '+1234567890',
+        photoUrl: null,
+        addresses: const [],
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+    }
+
     final CustomerProfile? profile = await fetchProfile(uid);
     if (profile == null) {
       throw Exception('Profile not found for uid $uid');
@@ -110,6 +189,32 @@ class UserProfileRepository {
   }
 
   Future<CustomerProfile> setDefaultAddress(String uid, String addressId) async {
+    // DEMO MODE: Return mock profile with default address
+    if (kDemoMode) {
+      return CustomerProfile(
+        uid: uid,
+        email: 'demo@homigo.com',
+        displayName: 'Demo User',
+        phoneNumber: '+1234567890',
+        photoUrl: null,
+        addresses: [
+          SavedAddress(
+            id: addressId,
+            label: 'Home',
+            line1: '123 Main Street',
+            line2: 'Apt 4B',
+            city: 'Mountain View',
+            state: 'California',
+            postalCode: '94043',
+            country: 'United States',
+            isDefault: true,
+          ),
+        ],
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+    }
+
     final CustomerProfile? profile = await fetchProfile(uid);
     if (profile == null) {
       throw Exception('Profile not found for uid $uid');

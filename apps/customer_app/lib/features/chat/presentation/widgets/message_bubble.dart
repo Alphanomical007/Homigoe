@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../models/chat_message.dart';
 

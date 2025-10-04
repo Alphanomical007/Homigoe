@@ -3,7 +3,7 @@ import '../../features/bookings/models/booking.dart';
 import '../../features/reviews/presentation/widgets/rating_review_bottom_sheet.dart';
 import '../../features/reviews/services/review_service.dart';
 import '../../features/reviews/models/review.dart';
-import '../../shared/theme/app_colors.dart';
+import '../../core/constants/app_colors.dart';
 import '../../shared/theme/app_text_styles.dart';
 
 /// Demo page to test the rating system

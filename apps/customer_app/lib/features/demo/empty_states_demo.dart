@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../shared/theme/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../shared/theme/app_text_styles.dart';
 import '../empty_states/presentation/widgets/empty_state_widgets.dart';
 

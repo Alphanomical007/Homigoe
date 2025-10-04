@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../core/constants/route_constants.dart';
 import '../../../chat/presentation/pages/chat_room_page.dart';
@@ -8,10 +8,11 @@ import '../../../chat/models/chat_message.dart';
 import '../../../reviews/presentation/widgets/rating_review_bottom_sheet.dart';
 import '../../../reviews/services/review_service.dart';
 import '../../../reviews/models/review.dart';
-import '../widgets/booking_card.dart';
+import '../widgets/enhanced_booking_card.dart';
 import '../widgets/filter_tabs.dart';
 import '../../models/booking.dart';
 import '../../data/booking_repository.dart';
+import 'booking_detail_screen.dart';
 
 /// My Bookings screen with filter tabs and rich booking cards
 class MyBookingsPage extends ConsumerStatefulWidget {
@@ -163,13 +164,14 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
           final booking = bookings[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: BookingCard(
+            child: EnhancedBookingCard(
               booking: booking,
-              onReschedule: () => _handleReschedule(booking),
-              onChat: () => _handleChat(booking),
-              onViewDetails: () => _handleViewDetails(booking),
-              onRate: () => _handleRate(booking),
-              onRebook: () => _handleRebook(booking),
+              onTap: () => _handleViewDetails(booking),
+              onCall: booking.providerPhone != null ? () => _handleCall(booking) : null,
+              onChat: booking.providerId != null ? () => _handleChat(booking) : null,
+              onReschedule: booking.isUpcoming ? () => _handleReschedule(booking) : null,
+              onNeedHelp: () => _handleNeedHelp(booking),
+              onRate: booking.status == BookingStatus.completed ? () => _handleRate(booking) : null,
             ),
           );
         },
@@ -338,14 +340,59 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
 
   /// Handle view details action
   void _handleViewDetails(Booking booking) {
-    // TODO: Navigate to booking details screen
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('View details for ${booking.serviceName}'),
-        action: SnackBarAction(
-          label: 'Coming Soon',
-          onPressed: () {},
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => BookingDetailScreen(booking: booking),
+      ),
+    );
+  }
+
+  /// Handle call action
+  void _handleCall(Booking booking) {
+    if (booking.providerPhone == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Provider phone number not available'),
         ),
+      );
+      return;
+    }
+
+    // Show dialog with phone number
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Call Provider'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${booking.providerName ?? "Provider"}'),
+            const SizedBox(height: 8),
+            SelectableText(
+              booking.providerPhone!,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Handle need help action
+  void _handleNeedHelp(Booking booking) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Help center coming soon'),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -405,19 +452,5 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
       });
       break;
     }
-  }
-
-  /// Handle rebook action
-  void _handleRebook(Booking booking) {
-    // TODO: Navigate to booking flow with pre-filled service
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Rebook ${booking.serviceName}'),
-        action: SnackBarAction(
-          label: 'Coming Soon',
-          onPressed: () {},
-        ),
-      ),
-    );
   }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../shared/theme/app_colors.dart';
+import '../../core/constants/app_colors.dart';
 import '../../shared/theme/app_text_styles.dart';
 import '../../demo/rating_demo_page.dart';
 import '../booking/presentation/pages/booking_flow_page.dart';

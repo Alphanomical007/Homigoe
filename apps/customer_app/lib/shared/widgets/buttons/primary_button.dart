@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../theme/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../theme/app_text_styles.dart';
-import '../../theme/app_dimensions.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_spacing.dart';
 
 /// Primary button widget with consistent styling
 class PrimaryButton extends StatelessWidget {
@@ -49,17 +50,17 @@ class PrimaryButton extends StatelessWidget {
       }),
       shape: WidgetStateProperty.all(
         RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.borderRadiusXLarge),
+          borderRadius: AppSpacing.radiusXl,
         ),
       ),
       padding: WidgetStateProperty.all(
-        const EdgeInsets.symmetric(
-          horizontal: AppDimensions.paddingLarge,
-          vertical: AppDimensions.paddingMedium,
+        EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
         ),
       ),
       minimumSize: WidgetStateProperty.all(
-        Size(width ?? double.infinity, height ?? AppDimensions.buttonHeightLarge),
+        Size(width ?? double.infinity, height ?? AppDimensions.buttonHeightLg),
       ),
       shadowColor: WidgetStateProperty.all(AppColors.primary.withValues(alpha: 0.3)),
     );
@@ -70,7 +71,7 @@ class PrimaryButton extends StatelessWidget {
       children: [
         if (icon != null) ...[
           icon!,
-          const SizedBox(width: AppDimensions.paddingSmall),
+          SizedBox(width: AppSpacing.sm),
         ],
         Flexible(
           child: Text(
@@ -81,7 +82,7 @@ class PrimaryButton extends StatelessWidget {
           ),
         ),
         if (trailingIcon != null) ...[
-          const SizedBox(width: AppDimensions.paddingSmall),
+          SizedBox(width: AppSpacing.sm),
           trailingIcon!,
         ],
       ],
@@ -89,7 +90,7 @@ class PrimaryButton extends StatelessWidget {
 
     return SizedBox(
       width: width ?? double.infinity,
-      height: height ?? AppDimensions.buttonHeightLarge,
+      height: height ?? AppDimensions.buttonHeightLg,
       child: ElevatedButton(
         onPressed: disabled ? null : onPressed,
         style: style,

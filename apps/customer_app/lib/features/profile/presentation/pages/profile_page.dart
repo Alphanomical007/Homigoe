@@ -4,8 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../address/presentation/pages/address_list_screen.dart';
 import '../../../auth/domain/app_user.dart';
 import '../../../auth/presentation/auth_controller.dart';
+import '../../../wallet/screens/wallet_screen.dart';
+import '../../../referral/presentation/pages/referral_screen.dart';
 import '../../domain/models/customer_profile.dart';
 import '../controllers/profile_controller.dart';
+import 'edit_profile_screen.dart';
+import 'manage_addresses_screen.dart';
+import 'payment_options_screen.dart';
+import '../../../help/presentation/pages/help_center_screen.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -22,6 +28,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           authenticated: (AppUser appUser) => appUser,
           orElse: () => null,
         );
+
+    // DEBUG: Log profile state
+    debugPrint('🟣 ProfilePage build - profileAsync state: ${profileAsync.runtimeType}');
+    profileAsync.when(
+      loading: () => debugPrint('🟣 Profile is LOADING'),
+      error: (e, st) => debugPrint('🟣 Profile has ERROR: $e'),
+      data: (profile) => debugPrint('🟣 Profile has DATA: ${profile?.displayName ?? "null"}'),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -58,6 +72,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               email: user?.email ?? profile.email,
               onRefresh: () => ref.read(profileControllerProvider.notifier).refresh(),
               onEditProfile: () => _showEditProfileSheet(context, profile),
+              userId: user?.uid,
             );
           },
         ),
@@ -217,12 +232,14 @@ class _ProfileContent extends StatelessWidget {
     required this.email,
     required this.onRefresh,
     required this.onEditProfile,
+    this.userId,
   });
 
   final CustomerProfile profile;
   final String email;
   final Future<void> Function() onRefresh;
   final VoidCallback onEditProfile;
+  final String? userId;
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +256,11 @@ class _ProfileContent extends StatelessWidget {
           const SizedBox(height: 16),
           _ContactCard(profile: profile, email: email),
           const SizedBox(height: 16),
+          _QuickActionsSection(userId: userId),
+          const SizedBox(height: 16),
           _AddressNavigationCard(addressCount: profile.addresses.length),
+          const SizedBox(height: 16),
+          const _ProfileMenuSection(),
         ],
       ),
     );
@@ -475,6 +496,121 @@ class _AddressNavigationCard extends StatelessWidget {
   }
 }
 
+/// Quick action buttons section for Wallet, Refer & Earn, etc.
+class _QuickActionsSection extends StatelessWidget {
+  const _QuickActionsSection({this.userId});
+
+  final String? userId;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Text(
+            'Quick Actions',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickActionCard(
+                icon: Icons.account_balance_wallet,
+                label: 'Wallet',
+                gradient: LinearGradient(
+                  colors: [
+                    theme.colorScheme.primary,
+                    theme.colorScheme.primary.withValues(alpha: 0.7),
+                  ],
+                ),
+                onTap: userId != null
+                    ? () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (context) => WalletScreen(userId: userId!),
+                          ),
+                        )
+                    : null,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionCard(
+                icon: Icons.card_giftcard,
+                label: 'Refer & Earn',
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.green.shade600,
+                    Colors.green.shade400,
+                  ],
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const ReferralScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Individual quick action card widget
+class _QuickActionCard extends StatelessWidget {
+  const _QuickActionCard({
+    required this.icon,
+    required this.label,
+    required this.gradient,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Gradient gradient;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 120,
+          decoration: BoxDecoration(gradient: gradient),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 40, color: Colors.white),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ProfileError extends StatelessWidget {
   const _ProfileError({required this.message, required this.onRetry});
 
@@ -528,5 +664,124 @@ class _FullScreenLoader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Center(child: CircularProgressIndicator());
+  }
+}
+
+/// Profile Menu Section
+/// Displays menu items for various profile-related actions
+class _ProfileMenuSection extends StatelessWidget {
+  const _ProfileMenuSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Column(
+        children: [
+          _ProfileMenuItem(
+            icon: Icons.person_outline,
+            title: 'Edit Profile',
+            subtitle: 'Update your personal information',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const EditProfileScreen(),
+                ),
+              );
+            },
+          ),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+          _ProfileMenuItem(
+            icon: Icons.location_on_outlined,
+            title: 'Manage Addresses',
+            subtitle: 'Add, edit or delete addresses',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const ManageAddressesScreen(),
+                ),
+              );
+            },
+          ),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+          _ProfileMenuItem(
+            icon: Icons.payment,
+            title: 'Payment Options',
+            subtitle: 'Manage your payment methods',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const PaymentOptionsScreen(),
+                ),
+              );
+            },
+          ),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+          _ProfileMenuItem(
+            icon: Icons.help_outline,
+            title: 'Help & Support',
+            subtitle: 'FAQs, contact us, policies',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const HelpCenterScreen(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Individual menu item widget
+class _ProfileMenuItem extends StatelessWidget {
+  const _ProfileMenuItem({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 8,
+      ),
+      leading: CircleAvatar(
+        backgroundColor: theme.colorScheme.primaryContainer,
+        child: Icon(
+          icon,
+          color: theme.colorScheme.primary,
+        ),
+      ),
+      title: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: theme.textTheme.bodySmall,
+      ),
+      trailing: Icon(
+        Icons.chevron_right,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+      onTap: onTap,
+    );
   }
 }

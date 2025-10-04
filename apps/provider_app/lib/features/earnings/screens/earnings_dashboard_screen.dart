@@ -7,7 +7,7 @@ import '../widgets/performance_metrics_card.dart';
 import '../widgets/top_services_card.dart';
 import '../widgets/quick_actions_card.dart';
 import '../widgets/recent_withdrawals_card.dart';
-import '../../../shared/theme/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../shared/theme/app_text_styles.dart';
 
 /// Provider Earnings Dashboard Screen

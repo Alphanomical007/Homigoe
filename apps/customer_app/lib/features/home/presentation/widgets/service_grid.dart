@@ -255,7 +255,7 @@ class _ServiceGridSkeleton extends StatelessWidget {
 
 /// Custom animated skeleton loader card
 class _SkeletonCard extends StatefulWidget {
-  const _SkeletonCard({Key? key}) : super(key: key);
+  const _SkeletonCard();
 
   @override
   State<_SkeletonCard> createState() => _SkeletonCardState();

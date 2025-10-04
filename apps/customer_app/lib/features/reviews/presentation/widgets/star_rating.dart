@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../core/constants/app_colors.dart';
 
 /// Interactive 5-star rating widget
 class StarRating extends StatefulWidget {

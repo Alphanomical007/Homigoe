@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'app_colors.dart';
+import '../../core/constants/app_colors.dart';
 
 /// Text styles for consistent typography throughout the app using Poppins font
 class AppTextStyles {

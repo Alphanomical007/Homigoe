@@ -123,6 +123,7 @@ class Booking {
   final String? instructions;
   final String? paymentIntentId;
   final String? paymentStatus;
+  final String? otp; // 6-digit OTP for job verification
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -146,6 +147,7 @@ class Booking {
     this.instructions,
     this.paymentIntentId,
     this.paymentStatus,
+    this.otp,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -214,6 +216,7 @@ class Booking {
       'providerRating': providerRating,
       'providerPhone': providerPhone,
       'instructions': instructions,
+      'otp': otp,
       'payment': {
         'intentId': paymentIntentId,
         'status': paymentStatus,
@@ -256,6 +259,7 @@ class Booking {
       providerRating: (data['providerRating'] as num?)?.toDouble(),
       providerPhone: data['providerPhone'] as String?,
       instructions: data['instructions'] as String?,
+      otp: data['otp'] as String?,
       paymentIntentId: payment['intentId'] as String?,
       paymentStatus: payment['status'] as String?,
       createdAt: createdAt,

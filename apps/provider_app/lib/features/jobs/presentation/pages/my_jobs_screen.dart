@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../widgets/job_card.dart';
 import '../../data/services/job_service.dart';
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import 'active_job_details_screen.dart';
 import '../../../services/presentation/pages/services_management_page.dart';

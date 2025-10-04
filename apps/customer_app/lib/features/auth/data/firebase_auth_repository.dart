@@ -1,5 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
+import '../../../main.dart' show kDemoMode;
 import '../domain/auth_repository.dart';
 import '../domain/app_user.dart';
 
@@ -111,6 +114,18 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   AppUser? getCurrentUser() {
+    // DEMO MODE: Return a mock demo user
+    if (kDemoMode) {
+      debugPrint('🔐 Auth Repository: Demo mode detected, returning demo user');
+      return const AppUser(
+        uid: 'demo-user-123',
+        email: 'demo@homigo.com',
+        displayName: 'Demo User',
+        phoneNumber: '+1234567890',
+        isEmailVerified: true,
+      );
+    }
+
     final user = _firebaseAuth.currentUser;
     if (user != null) {
       return _mapFirebaseUserToAppUser(user);
@@ -120,6 +135,18 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AppUser?> authStateChanges() {
+    // DEMO MODE: Return a stream with the demo user
+    if (kDemoMode) {
+      debugPrint('🔐 Auth Repository: Demo mode authStateChanges returning demo user stream');
+      return Stream.value(const AppUser(
+        uid: 'demo-user-123',
+        email: 'demo@homigo.com',
+        displayName: 'Demo User',
+        phoneNumber: '+1234567890',
+        isEmailVerified: true,
+      ));
+    }
+
     return _firebaseAuth.authStateChanges().map((user) {
       if (user != null) {
         return _mapFirebaseUserToAppUser(user);
@@ -138,7 +165,13 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  bool get isSignedIn => _firebaseAuth.currentUser != null;
+  bool get isSignedIn {
+    // DEMO MODE: Always return true (user is signed in as demo user)
+    if (kDemoMode) {
+      return true;
+    }
+    return _firebaseAuth.currentUser != null;
+  }
 
   /// Maps Firebase User to AppUser
   AppUser _mapFirebaseUserToAppUser(User firebaseUser) {

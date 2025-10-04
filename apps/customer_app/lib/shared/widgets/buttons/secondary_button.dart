@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../theme/app_colors.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../theme/app_text_styles.dart';
-import '../../theme/app_dimensions.dart';
+import '../../../core/constants/app_dimensions.dart';
+import '../../../core/constants/app_spacing.dart';
 
 /// Secondary button widget with outline styling
 class SecondaryButton extends StatelessWidget {
@@ -28,7 +29,7 @@ class SecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width ?? double.infinity,
-      height: height ?? AppDimensions.buttonHeight,
+      height: height ?? AppDimensions.buttonHeightLg,
       child: OutlinedButton(
         onPressed: (isEnabled && !isLoading) ? onPressed : null,
         style: OutlinedButton.styleFrom(
@@ -39,11 +40,11 @@ class SecondaryButton extends StatelessWidget {
             width: 1.5,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.borderRadius),
+            borderRadius: AppSpacing.radiusLg,
           ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.paddingLarge,
-            vertical: AppDimensions.paddingMedium,
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
           ),
         ),
         child: isLoading
@@ -61,7 +62,7 @@ class SecondaryButton extends StatelessWidget {
                 children: [
                   if (icon != null) ...[
                     icon!,
-                    const SizedBox(width: AppDimensions.paddingSmall),
+                    SizedBox(width: AppSpacing.sm),
                   ],
                   Text(
                     text,

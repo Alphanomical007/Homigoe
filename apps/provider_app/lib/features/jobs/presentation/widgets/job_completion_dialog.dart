@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../../../../shared/widgets/primary_button.dart';
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 
 /// Confirmation dialog for marking job as complete

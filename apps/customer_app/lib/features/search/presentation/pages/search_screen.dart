@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:customer_app/data/models/service_model.dart';
 import 'package:customer_app/features/search/application/service_search_controller.dart';
-import 'package:customer_app/features/services/presentation/pages/service_detail_page.dart';
+import '../../../services/presentation/pages/service_detail_page.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.initialQuery});
@@ -130,7 +130,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         title: Hero(
-          tag: 'search-bar',
+          tag: 'search-tab-search-bar',
           child: Padding(
             padding: const EdgeInsets.fromLTRB(0, 8, 16, 8),
             child: TextField(
