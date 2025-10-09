@@ -292,15 +292,6 @@ const ServicesPage: React.FC = () => {
     }
   };
 
-  const handleResetToDemo = () => {
-    if (confirm('Are you sure you want to reset all services to demo data? This will delete all custom services you\'ve added.')) {
-      setServices(demoServices);
-      localStorage.setItem('homigo_services', JSON.stringify(demoServices));
-      alert('✅ Services reset to demo data successfully!');
-      console.log('🔄 Reset to demo services');
-    }
-  };
-
   const columns: GridColDef[] = [
     {
       field: 'icon',
@@ -473,52 +464,28 @@ const ServicesPage: React.FC = () => {
               Manage your platform&rsquo;s service offerings with ease
             </Typography>
           </Box>
-          <Box sx={{ display: 'flex', gap: 2 }}>
-            {isDemoMode && (
-              <Button
-                variant="outlined"
-                onClick={handleResetToDemo}
-                sx={{
-                  borderRadius: 3,
-                  px: 3,
-                  py: 1.5,
-                  borderColor: '#667eea',
-                  color: '#667eea',
-                  textTransform: 'none',
-                  fontSize: '0.95rem',
-                  fontWeight: 600,
-                  '&:hover': {
-                    borderColor: '#764ba2',
-                    backgroundColor: 'rgba(102, 126, 234, 0.05)',
-                  },
-                }}
-              >
-                Reset to Demo
-              </Button>
-            )}
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={() => handleOpenDialog()}
-              sx={{
-                borderRadius: 3,
-                px: 4,
-                py: 1.5,
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                boxShadow: '0 8px 32px rgba(102, 126, 234, 0.4)',
-                textTransform: 'none',
-                fontSize: '1rem',
-                fontWeight: 600,
-                transition: 'all 0.3s ease',
-                '&:hover': {
-                  transform: 'translateY(-2px)',
-                  boxShadow: '0 12px 40px rgba(102, 126, 234, 0.5)',
-                },
-              }}
-            >
-              Add New Service
-            </Button>
-          </Box>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => handleOpenDialog()}
+            sx={{
+              borderRadius: 3,
+              px: 4,
+              py: 1.5,
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              boxShadow: '0 8px 32px rgba(102, 126, 234, 0.4)',
+              textTransform: 'none',
+              fontSize: '1rem',
+              fontWeight: 600,
+              transition: 'all 0.3s ease',
+              '&:hover': {
+                transform: 'translateY(-2px)',
+                boxShadow: '0 12px 40px rgba(102, 126, 234, 0.5)',
+              },
+            }}
+          >
+            Add New Service
+          </Button>
         </Box>
       </Paper>
 
