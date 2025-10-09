@@ -86,7 +86,7 @@ class AddressSelectionStep extends ConsumerWidget {
               Text(
                 error.toString(),
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 2,
@@ -109,7 +109,7 @@ class AddressSelectionStep extends ConsumerWidget {
             Icon(
               Icons.location_on_outlined,
               size: 64,
-              color: theme.colorScheme.onSurface.withOpacity(0.3),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -123,7 +123,7 @@ class AddressSelectionStep extends ConsumerWidget {
             Text(
               'Add an address to continue with your booking',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withOpacity(0.6),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
               ),
               textAlign: TextAlign.center,
             ),
@@ -154,7 +154,7 @@ class AddressSelectionStep extends ConsumerWidget {
         side: BorderSide(
           color: isSelected
               ? theme.colorScheme.primary
-              : theme.colorScheme.outline.withOpacity(0.2),
+              : theme.colorScheme.outline.withValues(alpha: 0.2),
           width: isSelected ? 2 : 1,
         ),
       ),
@@ -169,7 +169,12 @@ class AddressSelectionStep extends ConsumerWidget {
               Radio<String>(
                 value: address.id,
                 groupValue: selectedAddress?.id,
-                onChanged: (value) => onAddressSelected(address),
+                onChanged: (value) {
+                  if (value != null) {
+                    onAddressSelected(address);
+                  }
+                },
+                toggleable: true,
               ),
               const SizedBox(width: 12),
               // Address details
@@ -241,7 +246,7 @@ class AddressSelectionStep extends ConsumerWidget {
                     Text(
                       '${address.city}, ${address.state} ${address.postalCode}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withOpacity(0.7),
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

@@ -61,6 +61,7 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
             'isDefault': _addresses.isEmpty,
           });
         });
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Row(
@@ -98,6 +99,7 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
             };
           }
         });
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Row(
@@ -322,7 +324,7 @@ class _AddressCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _getLabelColor(address['label']).withOpacity(0.1),
+                      color: _getLabelColor(address['label']).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -642,7 +644,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               textCapitalization: TextCapitalization.words,
               maxLines: 2,
@@ -661,7 +663,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               textCapitalization: TextCapitalization.words,
             ),
@@ -678,7 +680,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               textCapitalization: TextCapitalization.words,
               validator: (value) => _validateRequired(value, 'City'),
@@ -695,7 +697,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               items: _states.map((state) {
                 return DropdownMenuItem(
@@ -724,7 +726,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               keyboardType: TextInputType.number,
               maxLength: 6,
