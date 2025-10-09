@@ -131,6 +131,7 @@ const ServicesPage: React.FC = () => {
     isActive: true,
   });
 
+  // Load services from localStorage on mount
   useEffect(() => {
     const fetchServices = async () => {
       try {
@@ -141,8 +142,24 @@ const ServicesPage: React.FC = () => {
         setIsDemoMode(demoCheck);
 
         if (demoCheck) {
-          // Use demo data
-          setServices(demoServices);
+          // Try to load from localStorage first
+          const storedServices = localStorage.getItem('homigo_services');
+          if (storedServices) {
+            const parsed = JSON.parse(storedServices);
+            // Convert date strings back to Date objects
+            const servicesWithDates = parsed.map((s: any) => ({
+              ...s,
+              createdAt: new Date(s.createdAt),
+              updatedAt: s.updatedAt ? new Date(s.updatedAt) : undefined,
+            }));
+            setServices(servicesWithDates);
+            console.log('✅ Loaded services from localStorage:', servicesWithDates.length, 'services');
+          } else {
+            // First time - use demo data and save to localStorage
+            setServices(demoServices);
+            localStorage.setItem('homigo_services', JSON.stringify(demoServices));
+            console.log('✅ Initialized with demo services');
+          }
         } else {
           // In production, this would fetch from Firestore
           // const servicesCollection = collection(db, 'services');
@@ -165,6 +182,14 @@ const ServicesPage: React.FC = () => {
 
     fetchServices();
   }, []);
+
+  // Save services to localStorage whenever they change
+  useEffect(() => {
+    if (isDemoMode && services.length > 0) {
+      localStorage.setItem('homigo_services', JSON.stringify(services));
+      console.log('💾 Saved services to localStorage');
+    }
+  }, [services, isDemoMode]);
 
   const handleOpenDialog = (service?: Service) => {
     if (service) {
@@ -264,6 +289,15 @@ const ServicesPage: React.FC = () => {
     } catch (error) {
       console.error('Error toggling service status:', error);
       alert('Error updating service status. Please try again.');
+    }
+  };
+
+  const handleResetToDemo = () => {
+    if (confirm('Are you sure you want to reset all services to demo data? This will delete all custom services you\'ve added.')) {
+      setServices(demoServices);
+      localStorage.setItem('homigo_services', JSON.stringify(demoServices));
+      alert('✅ Services reset to demo data successfully!');
+      console.log('🔄 Reset to demo services');
     }
   };
 
@@ -439,51 +473,75 @@ const ServicesPage: React.FC = () => {
               Manage your platform&rsquo;s service offerings with ease
             </Typography>
           </Box>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => handleOpenDialog()}
-            sx={{
-              borderRadius: 3,
-              px: 4,
-              py: 1.5,
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              boxShadow: '0 8px 32px rgba(102, 126, 234, 0.4)',
-              textTransform: 'none',
-              fontSize: '1rem',
-              fontWeight: 600,
-              transition: 'all 0.3s ease',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                boxShadow: '0 12px 40px rgba(102, 126, 234, 0.5)',
-              },
-            }}
-          >
-            Add New Service
-          </Button>
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            {isDemoMode && (
+              <Button
+                variant="outlined"
+                onClick={handleResetToDemo}
+                sx={{
+                  borderRadius: 3,
+                  px: 3,
+                  py: 1.5,
+                  borderColor: '#667eea',
+                  color: '#667eea',
+                  textTransform: 'none',
+                  fontSize: '0.95rem',
+                  fontWeight: 600,
+                  '&:hover': {
+                    borderColor: '#764ba2',
+                    backgroundColor: 'rgba(102, 126, 234, 0.05)',
+                  },
+                }}
+              >
+                Reset to Demo
+              </Button>
+            )}
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => handleOpenDialog()}
+              sx={{
+                borderRadius: 3,
+                px: 4,
+                py: 1.5,
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                boxShadow: '0 8px 32px rgba(102, 126, 234, 0.4)',
+                textTransform: 'none',
+                fontSize: '1rem',
+                fontWeight: 600,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: '0 12px 40px rgba(102, 126, 234, 0.5)',
+                },
+              }}
+            >
+              Add New Service
+            </Button>
+          </Box>
         </Box>
       </Paper>
 
       {/* Demo Mode Banner */}
       {isDemoMode && (
         <Alert 
-          severity="info" 
+          severity="success" 
           sx={{ 
             mb: 4,
             borderRadius: 3,
-            background: 'linear-gradient(135deg, rgba(33, 150, 243, 0.1), rgba(156, 39, 176, 0.1))',
-            border: '1px solid rgba(33, 150, 243, 0.3)',
+            background: 'linear-gradient(135deg, rgba(76, 175, 80, 0.1), rgba(102, 187, 106, 0.1))',
+            border: '1px solid rgba(76, 175, 80, 0.3)',
             backdropFilter: 'blur(10px)',
             '& .MuiAlert-icon': {
-              color: '#667eea'
+              color: '#4caf50'
             }
           }}
         >
           <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-            🛠️ Demo Mode: Service Management
+            � Demo Mode with Local Storage
           </Typography>
           <Typography variant="body2" sx={{ opacity: 0.9 }}>
-            This is a simulated service management interface. Changes are stored locally and won&rsquo;t persist after refresh.
+            Your services are saved locally in your browser and will persist across page reloads! Click "Reset to Demo" to restore the original 5 services.
           </Typography>
         </Alert>
       )}
