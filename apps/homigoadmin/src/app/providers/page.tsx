@@ -152,9 +152,7 @@ const ProvidersPage: React.FC = () => {
     if (!selectedProvider) return;
 
     try {
-      // TODO: Update ProviderService.approveProvider to accept notes parameter
-      await ProviderService.approveProvider(selectedProvider.id);
-      console.log('Approval notes:', notes); // Notes will be saved when backend is updated
+      await ProviderService.approveProvider(selectedProvider.id, notes);
       await loadProviders();
       setSnackbarMessage('Provider approved successfully');
       setSnackbarOpen(true);
@@ -170,9 +168,7 @@ const ProvidersPage: React.FC = () => {
     if (!selectedProvider) return;
 
     try {
-      // TODO: Update ProviderService.rejectProvider to accept reason and details parameters
-      await ProviderService.rejectProvider(selectedProvider.id);
-      console.log('Rejection reason:', reason, 'Details:', details); // Will be saved when backend is updated
+      await ProviderService.rejectProvider(selectedProvider.id, reason, details);
       await loadProviders();
       setSnackbarMessage('Provider rejected successfully');
       setSnackbarOpen(true);

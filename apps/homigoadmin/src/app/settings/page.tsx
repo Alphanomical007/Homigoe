@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useThemeMode } from '@/contexts/ThemeContext';
 import {
   Box,
   Card,
@@ -57,6 +58,7 @@ function TabPanel(props: TabPanelProps) {
 }
 
 export default function SettingsPage() {
+  const { mode, setMode } = useThemeMode();
   const [tabValue, setTabValue] = useState(0);
   const [saveSuccess, setSaveSuccess] = useState(false);
   
@@ -76,9 +78,17 @@ export default function SettingsPage() {
   const [twoFactorAuth, setTwoFactorAuth] = useState(false);
   const [sessionTimeout, setSessionTimeout] = useState('30');
   
-  // Appearance Settings
-  const [darkMode, setDarkMode] = useState(false);
+  // Appearance Settings - connected to theme context
   const [language, setLanguage] = useState('English');
+
+  // Sync dark mode state with theme context
+  useEffect(() => {
+    // This effect ensures the switch reflects the current theme mode
+  }, [mode]);
+
+  const handleDarkModeToggle = (checked: boolean) => {
+    setMode(checked ? 'dark' : 'light');
+  };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
@@ -399,8 +409,8 @@ export default function SettingsPage() {
                 <ListItemSecondaryAction>
                   <Switch
                     edge="end"
-                    checked={darkMode}
-                    onChange={(e) => setDarkMode(e.target.checked)}
+                    checked={mode === 'dark'}
+                    onChange={(e) => handleDarkModeToggle(e.target.checked)}
                   />
                 </ListItemSecondaryAction>
               </ListItem>

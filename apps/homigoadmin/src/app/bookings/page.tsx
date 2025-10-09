@@ -193,8 +193,7 @@ const BookingsPage: React.FC = () => {
 
   const handleAddAdminNote = async (bookingId: string, note: string) => {
     try {
-      // TODO: Implement BookingService.addAdminNote
-      console.log('Adding admin note:', note, 'to booking:', bookingId);
+      await BookingService.addAdminNote(bookingId, note);
       setSnackbarMessage('Admin note added successfully');
       setSnackbarOpen(true);
     } catch (err) {
@@ -206,8 +205,7 @@ const BookingsPage: React.FC = () => {
 
   const handleResolveDispute = async (bookingId: string, resolution: string) => {
     try {
-      // TODO: Implement BookingService.resolveDispute
-      console.log('Resolving dispute:', resolution, 'for booking:', bookingId);
+      await BookingService.resolveDispute(bookingId, resolution);
       setSnackbarMessage('Dispute resolved successfully');
       setSnackbarOpen(true);
     } catch (err) {

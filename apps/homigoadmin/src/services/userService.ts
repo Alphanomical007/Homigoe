@@ -3,6 +3,7 @@ import {
   getDocs,
   doc,
   updateDoc,
+  setDoc,
   query,
   orderBy,
   where,
@@ -474,22 +475,46 @@ export const ProviderService = {
     return data;
   },
 
-  async approveProvider(providerId: string): Promise<void> {
+  async approveProvider(providerId: string, notes?: string): Promise<void> {
     if (checkDemoMode()) {
       updateDemoProviderStatus(providerId, 'Active');
+      if (notes) {
+        console.log(`Provider ${providerId} approved with notes:`, notes);
+      }
       return;
     }
 
     await patchProviderStatus(providerId, 'Active');
+    
+    // TODO: Send notes to backend when API supports it
+    if (notes) {
+      console.log(`Provider ${providerId} approved with notes:`, notes);
+      // await fetchWithAuth(`${API_BASE}/providers/${providerId}/approval-notes`, {
+      //   method: 'POST',
+      //   body: JSON.stringify({ notes }),
+      // });
+    }
   },
 
-  async rejectProvider(providerId: string): Promise<void> {
+  async rejectProvider(providerId: string, reason?: string, details?: string): Promise<void> {
     if (checkDemoMode()) {
       updateDemoProviderStatus(providerId, 'Rejected');
+      if (reason || details) {
+        console.log(`Provider ${providerId} rejected. Reason:`, reason, 'Details:', details);
+      }
       return;
     }
 
     await patchProviderStatus(providerId, 'Rejected');
+    
+    // TODO: Send rejection reason to backend when API supports it
+    if (reason || details) {
+      console.log(`Provider ${providerId} rejected. Reason:`, reason, 'Details:', details);
+      // await fetchWithAuth(`${API_BASE}/providers/${providerId}/rejection`, {
+      //   method: 'POST',
+      //   body: JSON.stringify({ reason, details }),
+      // });
+    }
   },
 
   async suspendProvider(providerId: string): Promise<void> {
@@ -1041,6 +1066,53 @@ export const BookingService = {
       status,
       updatedAt: Timestamp.now(),
     });
+  },
+
+  async addAdminNote(bookingId: string, note: string): Promise<void> {
+    if (checkDemoMode()) {
+      console.log(`Admin note added to booking ${bookingId}:`, note);
+      // In demo mode, just log the note
+      return;
+    }
+
+    if (!db) {
+      throw new Error('Firestore not initialized');
+    }
+
+    // TODO: Create adminNotes subcollection when backend structure is ready
+    const noteRef = doc(collection(db, 'bookings', bookingId, 'adminNotes'));
+    await setDoc(noteRef, {
+      note,
+      adminId: 'current-admin-id', // TODO: Get from auth context
+      adminName: 'Admin', // TODO: Get from auth context
+      timestamp: Timestamp.now(),
+    });
+    
+    console.log(`Admin note added to booking ${bookingId}:`, note);
+  },
+
+  async resolveDispute(bookingId: string, resolution: string): Promise<void> {
+    if (checkDemoMode()) {
+      console.log(`Dispute resolved for booking ${bookingId}:`, resolution);
+      // In demo mode, just log the resolution
+      return;
+    }
+
+    if (!db) {
+      throw new Error('Firestore not initialized');
+    }
+
+    // TODO: Update dispute status when backend structure is ready
+    const bookingRef = doc(db, 'bookings', bookingId);
+    await updateDoc(bookingRef, {
+      'dispute.status': 'Resolved',
+      'dispute.resolution': resolution,
+      'dispute.resolvedAt': Timestamp.now(),
+      'dispute.resolvedBy': 'current-admin-id', // TODO: Get from auth context
+      updatedAt: Timestamp.now(),
+    });
+    
+    console.log(`Dispute resolved for booking ${bookingId}:`, resolution);
   },
 };
 
