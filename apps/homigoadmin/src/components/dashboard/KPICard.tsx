@@ -14,6 +14,8 @@ interface KPICardProps {
   };
   loading?: boolean;
   color?: string;
+  onClick?: () => void;
+  clickable?: boolean;
 }
 
 export default function KPICard({ 
@@ -22,18 +24,22 @@ export default function KPICard({
   icon, 
   trend, 
   loading = false,
-  color = '#2563eb' 
+  color = '#2563eb',
+  onClick,
+  clickable = false
 }: KPICardProps) {
   return (
     <Card
+      onClick={clickable && !loading ? onClick : undefined}
       sx={{
         height: '100%',
         position: 'relative',
         overflow: 'hidden',
+        cursor: clickable && !loading ? 'pointer' : 'default',
         '&:hover': {
-          transform: 'translateY(-4px)',
+          transform: clickable && !loading ? 'translateY(-4px)' : 'none',
           transition: 'transform 0.3s ease',
-          boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.12)',
+          boxShadow: clickable && !loading ? '0px 8px 24px rgba(0, 0, 0, 0.12)' : undefined,
         },
       }}
     >

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProviderVerificationModal from '@/components/providers/ProviderVerificationModal';
@@ -24,6 +25,8 @@ import {
   Snackbar,
   TextField,
   Typography,
+  ToggleButtonGroup,
+  ToggleButton,
 } from '@mui/material';
 import {
   DataGrid,
@@ -54,6 +57,9 @@ type ProviderStatus = Provider['status'];
 type ChipColor = 'default' | 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error';
 
 const ProvidersPage: React.FC = () => {
+  const searchParams = useSearchParams();
+  const statusParam = searchParams?.get('status');
+  
   const [providers, setProviders] = useState<Provider[]>([]);
   const [rowCount, setRowCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -76,6 +82,16 @@ const ProvidersPage: React.FC = () => {
   ]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+
+  // Set initial filter from URL parameter
+  useEffect(() => {
+    if (statusParam === 'pending') {
+      setStatusFilter('Pending Approval');
+    } else if (statusParam === 'active') {
+      setStatusFilter('Active');
+    }
+  }, [statusParam]);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -108,15 +124,21 @@ const ProvidersPage: React.FC = () => {
         sortOrder,
       });
 
-      setProviders(data);
-      setRowCount(total);
+      // Apply client-side status filtering
+      let filteredData = data;
+      if (statusFilter !== 'all') {
+        filteredData = data.filter(provider => provider.status === statusFilter);
+      }
+
+      setProviders(filteredData);
+      setRowCount(statusFilter !== 'all' ? filteredData.length : total);
     } catch (err) {
       console.error('Error loading providers:', err);
       setError('Failed to load providers. Please try again.');
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, debouncedSearch, sortField, sortOrder]);
+  }, [page, pageSize, debouncedSearch, sortField, sortOrder, statusFilter]);
 
   useEffect(() => {
     loadProviders();
@@ -423,6 +445,31 @@ const ProvidersPage: React.FC = () => {
           {/* Content */}
           <Card elevation={3}>
             <CardContent sx={{ p: 3 }}>
+              {/* Status Filter */}
+              <Box sx={{ mb: 3 }}>
+                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+                  Filter by Status
+                </Typography>
+                <ToggleButtonGroup
+                  value={statusFilter}
+                  exclusive
+                  onChange={(e, newValue) => {
+                    if (newValue !== null) {
+                      setStatusFilter(newValue);
+                      setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
+                    }
+                  }}
+                  size="small"
+                  sx={{ flexWrap: 'wrap' }}
+                >
+                  <ToggleButton value="all">All</ToggleButton>
+                  <ToggleButton value="Pending Approval">Pending Approval</ToggleButton>
+                  <ToggleButton value="Active">Active</ToggleButton>
+                  <ToggleButton value="Suspended">Suspended</ToggleButton>
+                  <ToggleButton value="Rejected">Rejected</ToggleButton>
+                </ToggleButtonGroup>
+              </Box>
+
               <Box
                 sx={{
                   display: 'flex',

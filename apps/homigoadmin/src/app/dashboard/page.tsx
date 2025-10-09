@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Box,
   Typography,
@@ -43,6 +44,7 @@ const COLORS = ['#2563eb', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444'];
 
 export default function DashboardPage() {
   const theme = useTheme();
+  const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [bookingsTrend, setBookingsTrend] = useState<BookingTrend[]>([]);
   const [serviceDistribution, setServiceDistribution] = useState<ServiceDistribution[]>([]);
@@ -69,6 +71,19 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Navigation handlers for KPI cards
+  const handleNavigateToBookings = () => {
+    router.push('/bookings?status=active');
+  };
+
+  const handleNavigateToProviders = () => {
+    router.push('/providers?status=active');
+  };
+
+  const handleNavigateToPendingApprovals = () => {
+    router.push('/providers?status=pending');
   };
 
   // Format chart data
@@ -117,6 +132,7 @@ export default function DashboardPage() {
             trend={{ value: 12.5, isPositive: true }}
             loading={loading}
             color="#10b981"
+            clickable={false}
           />
 
           <KPICard
@@ -126,6 +142,8 @@ export default function DashboardPage() {
             trend={{ value: 8.2, isPositive: true }}
             loading={loading}
             color="#2563eb"
+            clickable={true}
+            onClick={handleNavigateToBookings}
           />
 
           <KPICard
@@ -135,6 +153,8 @@ export default function DashboardPage() {
             trend={{ value: 3.1, isPositive: false }}
             loading={loading}
             color="#8b5cf6"
+            clickable={true}
+            onClick={handleNavigateToProviders}
           />
 
           <KPICard
@@ -143,6 +163,8 @@ export default function DashboardPage() {
             icon={<PendingIcon sx={{ fontSize: 28 }} />}
             loading={loading}
             color="#f59e0b"
+            clickable={true}
+            onClick={handleNavigateToPendingApprovals}
           />
         </Box>
 
