@@ -8,6 +8,7 @@ import {
   limit 
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { ProviderService } from './userService';
 
 export interface DashboardStats {
   totalRevenue: number;
@@ -32,12 +33,18 @@ export interface ServiceDistribution {
  */
 export async function getDashboardStats(): Promise<DashboardStats> {
   if (!db) {
-    // Demo mode - return mock data
+    // Demo mode - count actual pending approvals from demo data
+    const providers = await ProviderService.getProviders({ 
+      page: 0, 
+      pageSize: 1000 // Get all to count accurately
+    });
+    const pendingCount = providers.data.filter(p => p.status === 'Pending Approval').length;
+    
     return {
       totalRevenue: 45680,
       activeJobs: 23,
       onlineProviders: 47,
-      pendingApprovals: 12,
+      pendingApprovals: pendingCount,
     };
   }
 
@@ -75,10 +82,10 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     const onlineProvidersSnapshot = await getDocs(onlineProvidersQuery);
     const onlineProviders = onlineProvidersSnapshot.size;
 
-    // Query pending provider approvals
+    // Query pending provider approvals (status is 'Pending Approval' not verificationStatus)
     const pendingApprovalsQuery = query(
       collection(db, 'providers'),
-      where('verificationStatus', '==', 'pending')
+      where('status', '==', 'Pending Approval')
     );
     const pendingApprovalsSnapshot = await getDocs(pendingApprovalsQuery);
     const pendingApprovals = pendingApprovalsSnapshot.size;
