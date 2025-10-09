@@ -35,6 +35,8 @@ import {
   Logout as LogoutIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
+  Build as BuildIcon,
+  ReportProblem as ReportProblemIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -51,6 +53,8 @@ const menuItems = [
   { text: 'Users', icon: <PeopleIcon />, path: '/users' },
   { text: 'Providers', icon: <PersonIcon />, path: '/providers' },
   { text: 'Bookings', icon: <AssignmentIcon />, path: '/bookings' },
+  { text: 'Services', icon: <BuildIcon />, path: '/services' },
+  { text: 'Disputes', icon: <ReportProblemIcon />, path: '/disputes' },
   { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
 ];
 
