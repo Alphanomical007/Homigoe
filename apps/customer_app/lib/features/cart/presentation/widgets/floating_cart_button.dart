@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/cart_provider.dart';
-import '../../presentation/pages/cart_screen.dart';
+import '../../presentation/pages/cart_page.dart';
 
 /// Floating cart button that appears when items are in cart
 class FloatingCartButton extends ConsumerStatefulWidget {
@@ -138,7 +138,7 @@ class _FloatingCartButtonState extends ConsumerState<FloatingCartButton>
   void _openCart(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => const CartScreen(),
+        builder: (context) => const CartPage(),
       ),
     );
   }
@@ -157,7 +157,7 @@ class CompactCartButton extends ConsumerWidget {
       onPressed: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (context) => const CartScreen(),
+            builder: (context) => const CartPage(),
           ),
         );
       },

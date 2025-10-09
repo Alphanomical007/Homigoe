@@ -30,7 +30,7 @@ class CartBottomSheet extends ConsumerWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+              color: theme.colorScheme.onSurface.withOpacity(0.3),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -116,7 +116,7 @@ class CartBottomSheet extends ConsumerWidget {
             Icon(
               Icons.shopping_cart_outlined,
               size: 80,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+              color: theme.colorScheme.onSurface.withOpacity(0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -130,7 +130,7 @@ class CartBottomSheet extends ConsumerWidget {
             Text(
               'Add services to get started',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurface.withOpacity(0.6),
               ),
               textAlign: TextAlign.center,
             ),
@@ -181,7 +181,7 @@ class CartBottomSheet extends ConsumerWidget {
                     Text(
                       '₹${item.service.price.toStringAsFixed(0)} × ${item.quantity}',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: theme.colorScheme.onSurface.withOpacity(0.7),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -301,7 +301,7 @@ class CartBottomSheet extends ConsumerWidget {
                     fontWeight: FontWeight.bold,
                   )
                 : theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: theme.colorScheme.onSurface.withOpacity(0.7),
                   ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

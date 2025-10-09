@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../cart/application/cart_provider.dart';
 import '../../../cart/presentation/widgets/persistent_cart_bar.dart';
