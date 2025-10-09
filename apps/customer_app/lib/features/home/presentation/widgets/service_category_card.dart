@@ -154,7 +154,8 @@ class ServiceCategoryCard extends StatelessWidget {
                         child: Text(
                           category.description,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                            color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                            fontSize: 12,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
