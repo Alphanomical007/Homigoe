@@ -24,7 +24,7 @@ class ManageAddressesScreen extends ConsumerStatefulWidget {
 
 class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
   // Mock addresses for demo
-  List<Map<String, dynamic>> _addresses = [
+  final List<Map<String, dynamic>> _addresses = [
     {
       'id': '1',
       'label': 'Home',
@@ -687,7 +687,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
 
             // State Dropdown
             DropdownButtonFormField<String>(
-              value: _selectedState,
+              initialValue: _selectedState,
               decoration: InputDecoration(
                 labelText: 'State *',
                 prefixIcon: const Icon(Icons.map),

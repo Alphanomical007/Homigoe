@@ -23,7 +23,7 @@ class PaymentOptionsScreen extends ConsumerStatefulWidget {
 
 class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
   // Mock payment methods for demo
-  List<Map<String, dynamic>> _paymentMethods = [
+  final List<Map<String, dynamic>> _paymentMethods = [
     {
       'id': '1',
       'type': 'card',
@@ -973,7 +973,7 @@ class _NetBankingFormState extends State<_NetBankingForm> {
     return Column(
       children: [
         DropdownButtonFormField<String>(
-          value: _selectedBank,
+          initialValue: _selectedBank,
           decoration: InputDecoration(
             labelText: 'Select Bank',
             prefixIcon: const Icon(Icons.account_balance),
@@ -1046,7 +1046,7 @@ class _WalletFormState extends State<_WalletForm> {
     return Column(
       children: [
         DropdownButtonFormField<String>(
-          value: _selectedWallet,
+          initialValue: _selectedWallet,
           decoration: InputDecoration(
             labelText: 'Select Wallet',
             prefixIcon: const Icon(Icons.account_balance_wallet),

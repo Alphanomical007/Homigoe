@@ -19,7 +19,7 @@ const bool kDemoMode = true;
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Firebase should already be initialized by main()
-  // Background message received
+  debugPrint('📬 Background message received (${message.messageId})');
 }
 
 /// Main entry point - async to ensure Firebase initialization completes before running app
@@ -37,7 +37,7 @@ Future<void> main() async {
   // Step 3: Initialize Firebase and wait for completion before proceeding
   bool demoMode = false;
   try {
-    // Initializing Firebase...
+    debugPrint('🔥 Initializing Firebase...');
     
     const options = FirebaseOptions(
       apiKey: "your-api-key",
@@ -48,24 +48,31 @@ Future<void> main() async {
     
     // CRITICAL: Await Firebase initialization to complete before any Firebase operations
     await Firebase.initializeApp(options: options);
+    debugPrint('✅ Firebase initialized successfully');
     
     // Register background message handler after Firebase is initialized
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     
     // Initialize Stripe if configured
     if (PaymentConfig.isStripeConfigured) {
+      debugPrint('💳 Initializing Stripe...');
       Stripe.publishableKey = PaymentConfig.stripePublishableKey;
       Stripe.merchantIdentifier = PaymentConfig.merchantDisplayName;
       await Stripe.instance.applySettings();
+      debugPrint('✅ Stripe initialized successfully');
+    } else {
+      debugPrint('⚠️ Stripe publishable key not provided. Payment flow will stay disabled.');
     }
     
     // If placeholder options are in use, treat as demo mode and avoid network calls
     final usingPlaceholder = options.apiKey == 'your-api-key' || options.appId == 'your-app-id';
     if (usingPlaceholder) {
       demoMode = true;
+      debugPrint('📱 Running in DEMO MODE (placeholder Firebase credentials detected)');
     }
   } catch (e) {
     // Firebase initialization failed - continue with demo mode
+    debugPrint('❌ Firebase initialization failed: $e. Running in demo mode.');
     demoMode = true;
   }
 
@@ -73,12 +80,14 @@ Future<void> main() async {
   if (demoMode) {
     try {
       await FirebaseFirestore.instance.disableNetwork();
+      debugPrint('✅ Demo mode: Firestore network disabled (offline).');
     } catch (e) {
-      // Could not disable network
+      debugPrint('⚠️ Could not disable Firestore network: $e');
     }
   }
   
   // Step 5: Run the app ONLY after all initialization is complete
+  debugPrint('🚀 Starting app...');
   runApp(const ProviderScope(child: MyApp()));
 }
 

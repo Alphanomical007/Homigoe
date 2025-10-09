@@ -4,7 +4,6 @@ import '../../../activity/presentation/pages/activity_page.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
-import '../../../cart/presentation/pages/cart_page.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../../shared/widgets/demo_banner.dart';
 import '../../../../main.dart' show kDemoMode;
@@ -45,11 +44,6 @@ class _AppShellState extends State<AppShell> {
       icon: Icons.upcoming_outlined,
       selectedIcon: Icons.upcoming_rounded,
     ),
-    _Destination(
-      label: 'Cart',
-      icon: Icons.shopping_cart_outlined,
-      selectedIcon: Icons.shopping_cart,
-    ),
   ];
 
   final PageStorageBucket _pageStorageBucket = PageStorageBucket();
@@ -60,7 +54,6 @@ class _AppShellState extends State<AppShell> {
     HomePage(key: PageStorageKey<String>('home')),
     SearchScreen(key: PageStorageKey<String>('search')),
     ActivityPage(key: PageStorageKey<String>('activity')),
-    CartPage(key: PageStorageKey<String>('cart')),
   ];
 
   @override

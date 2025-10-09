@@ -14,7 +14,7 @@ class AppColors {
   static const Color primary = Color(0xFF2196F3);
   
   /// Secondary brand color - Complementary teal
-  static const Color secondary = Color(0xFF00BCD4);
+  static const Color secondary = Color.fromARGB(255, 3, 180, 203);
   
   /// Tertiary accent color - Green
   static const Color tertiary = Color(0xFF4CAF50);
