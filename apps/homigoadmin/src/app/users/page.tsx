@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
+import UserDetailDrawer from '@/components/users/UserDetailDrawer';
 import {
   Box,
   Typography,
@@ -31,6 +32,7 @@ import {
   Block as BlockIcon,
   CheckCircle as CheckCircleIcon,
   Search as SearchIcon,
+  Info as InfoIcon,
 } from '@mui/icons-material';
 import { UserService, User } from '@/services/userService';
 
@@ -41,6 +43,8 @@ const UsersPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 10 });
@@ -98,11 +102,65 @@ const UsersPage: React.FC = () => {
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, userId: string) => {
     setAnchorEl(event.currentTarget);
     setSelectedUserId(userId);
+    const user = users.find(u => u.id === userId);
+    setSelectedUser(user || null);
   };
 
   const handleMenuClose = () => {
     setAnchorEl(null);
     setSelectedUserId(null);
+  };
+
+  const handleOpenDrawer = () => {
+    setDrawerOpen(true);
+    handleMenuClose();
+  };
+
+  const handleCloseDrawer = () => {
+    setDrawerOpen(false);
+    setSelectedUser(null);
+  };
+
+  const handleUpdateStatus = async (userId: string, status: 'Active' | 'Inactive') => {
+    try {
+      if (status === 'Active') {
+        await UserService.activateUser(userId);
+      } else {
+        await UserService.deactivateUser(userId);
+      }
+      await loadUsers();
+      setSnackbarMessage(`User ${status === 'Active' ? 'activated' : 'deactivated'} successfully`);
+      setSnackbarOpen(true);
+    } catch (err) {
+      console.error('Error updating user status:', err);
+      setSnackbarMessage('Failed to update user status');
+      setSnackbarOpen(true);
+    }
+  };
+
+  const handleUpdateUser = async (userId: string, data: Partial<User>) => {
+    try {
+      await UserService.updateUser(userId, data);
+      await loadUsers();
+      setSnackbarMessage('User updated successfully');
+      setSnackbarOpen(true);
+    } catch (err) {
+      console.error('Error updating user:', err);
+      setSnackbarMessage('Failed to update user');
+      setSnackbarOpen(true);
+    }
+  };
+
+  const handleAddUserNote = async (userId: string, note: string) => {
+    try {
+      await UserService.addUserNote(userId, note);
+      setSnackbarMessage('Note added successfully');
+      setSnackbarOpen(true);
+    } catch (err) {
+      console.error('Error adding note:', err);
+      setSnackbarMessage('Failed to add note');
+      setSnackbarOpen(true);
+    }
   };
 
   const handleDeactivateUser = async () => {
@@ -323,6 +381,10 @@ const UsersPage: React.FC = () => {
             anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             transformOrigin={{ vertical: 'top', horizontal: 'right' }}
           >
+            <MenuItem onClick={handleOpenDrawer}>
+              <InfoIcon sx={{ mr: 1, color: 'primary.main' }} />
+              View Details
+            </MenuItem>
             {selectedUserId && users.find(u => u.id === selectedUserId)?.isActive ? (
               <MenuItem onClick={handleDeactivateUser}>
                 <BlockIcon sx={{ mr: 1, color: 'error.main' }} />
@@ -335,6 +397,23 @@ const UsersPage: React.FC = () => {
               </MenuItem>
             )}
           </Menu>
+
+          {/* User Detail Drawer */}
+          {selectedUser && (
+            <UserDetailDrawer
+              open={drawerOpen}
+              user={{
+                ...selectedUser,
+                status: selectedUser.isActive ? 'Active' : 'Inactive',
+                phone: selectedUser.phone || '',
+                address: selectedUser.address || '',
+              }}
+              onClose={handleCloseDrawer}
+              onUpdateStatus={handleUpdateStatus}
+              onUpdateUser={handleUpdateUser}
+              onAddNote={handleAddUserNote}
+            />
+          )}
 
           {/* Snackbar for notifications */}
           <Snackbar

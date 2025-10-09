@@ -295,6 +295,48 @@ export const UserService = {
       body: JSON.stringify({ isActive: true }),
     });
   },
+
+  async updateUser(userId: string, data: Partial<User>): Promise<void> {
+    if (checkDemoMode()) {
+      const user = demoUsers.find((item) => item.id === userId);
+      if (user) {
+        Object.assign(user, data);
+      }
+      console.log(`User ${userId} updated with:`, data);
+      return;
+    }
+
+    if (!db) {
+      throw new Error('Firestore not initialized');
+    }
+
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, {
+      ...data,
+      updatedAt: Timestamp.now(),
+    });
+  },
+
+  async addUserNote(userId: string, note: string): Promise<void> {
+    if (checkDemoMode()) {
+      console.log(`Admin note added to user ${userId}:`, note);
+      return;
+    }
+
+    if (!db) {
+      throw new Error('Firestore not initialized');
+    }
+
+    const noteRef = doc(collection(db, 'users', userId, 'adminNotes'));
+    await setDoc(noteRef, {
+      note,
+      adminId: 'current-admin-id', // TODO: Get from auth context
+      adminName: 'Admin', // TODO: Get from auth context
+      timestamp: Timestamp.now(),
+    });
+
+    console.log(`Admin note added to user ${userId}:`, note);
+  },
 };
 
 export interface Provider {
