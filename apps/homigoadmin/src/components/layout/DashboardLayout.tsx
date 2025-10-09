@@ -3,6 +3,8 @@
 // Updated: Sidebar redesign with professional styling - October 4, 2025
 
 import React, { useState } from 'react';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 import {
   AppBar,
   Box,
@@ -75,9 +77,24 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   };
 
-  const handleLogout = () => {
-    // TODO: Implement Firebase logout
-    router.push('/login');
+  const handleLogout = async () => {
+    try {
+      // Sign out from Firebase
+      if (auth) {
+        await signOut(auth);
+      }
+      // Clear any stored auth data
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('authToken');
+        sessionStorage.clear();
+      }
+      // Redirect to login
+      router.push('/login');
+    } catch (error) {
+      console.error('Error logging out:', error);
+      // Still redirect even if Firebase logout fails
+      router.push('/login');
+    }
   };
 
   const drawer = (
