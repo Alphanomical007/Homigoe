@@ -11,7 +11,6 @@ import {
   FormControlLabel,
   Button,
   Divider,
-  Grid,
   Alert,
   Tab,
   Tabs,
@@ -129,8 +128,8 @@ export default function SettingsPage() {
             <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
               Company Information
             </Typography>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+            <Stack spacing={3}>
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                 <TextField
                   fullWidth
                   label="Company Name"
@@ -138,8 +137,6 @@ export default function SettingsPage() {
                   onChange={(e) => setCompanyName(e.target.value)}
                   variant="outlined"
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
                   label="Email Address"
@@ -151,8 +148,8 @@ export default function SettingsPage() {
                     startAdornment: <EmailIcon sx={{ mr: 1, color: 'action.active' }} />,
                   }}
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
+              </Stack>
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                 <TextField
                   fullWidth
                   label="Phone Number"
@@ -163,35 +160,31 @@ export default function SettingsPage() {
                     startAdornment: <PhoneIcon sx={{ mr: 1, color: 'action.active' }} />,
                   }}
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
                   label="Business Hours"
                   defaultValue="9:00 AM - 9:00 PM"
                   variant="outlined"
                 />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  label="Address"
-                  value={companyAddress}
-                  onChange={(e) => setCompanyAddress(e.target.value)}
-                  variant="outlined"
-                  multiline
-                  rows={2}
-                />
-              </Grid>
-            </Grid>
+              </Stack>
+              <TextField
+                fullWidth
+                label="Address"
+                value={companyAddress}
+                onChange={(e) => setCompanyAddress(e.target.value)}
+                variant="outlined"
+                multiline
+                rows={2}
+              />
+            </Stack>
 
             <Divider sx={{ my: 4 }} />
 
             <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
               Platform Settings
             </Typography>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+            <Stack spacing={3}>
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                 <TextField
                   fullWidth
                   label="Service Commission (%)"
@@ -199,8 +192,6 @@ export default function SettingsPage() {
                   defaultValue="15"
                   variant="outlined"
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
                   label="Minimum Booking Amount (₹)"
@@ -208,8 +199,8 @@ export default function SettingsPage() {
                   defaultValue="100"
                   variant="outlined"
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
+              </Stack>
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                 <TextField
                   fullWidth
                   label="Cancellation Charge (%)"
@@ -217,8 +208,6 @@ export default function SettingsPage() {
                   defaultValue="10"
                   variant="outlined"
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
                   label="Maximum Service Radius (km)"
@@ -226,8 +215,8 @@ export default function SettingsPage() {
                   defaultValue="25"
                   variant="outlined"
                 />
-              </Grid>
-            </Grid>
+              </Stack>
+            </Stack>
           </CardContent>
         </TabPanel>
 
@@ -337,55 +326,49 @@ export default function SettingsPage() {
             <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
               Session Management
             </Typography>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
-                <TextField
-                  fullWidth
-                  label="Session Timeout (minutes)"
-                  type="number"
-                  value={sessionTimeout}
-                  onChange={(e) => setSessionTimeout(e.target.value)}
-                  variant="outlined"
-                />
-              </Grid>
-            </Grid>
+            <Stack spacing={3} sx={{ maxWidth: { md: '50%' } }}>
+              <TextField
+                fullWidth
+                label="Session Timeout (minutes)"
+                type="number"
+                value={sessionTimeout}
+                onChange={(e) => setSessionTimeout(e.target.value)}
+                variant="outlined"
+              />
+            </Stack>
 
             <Divider sx={{ my: 4 }} />
 
             <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
               Change Password
             </Typography>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+            <Stack spacing={3}>
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                 <TextField
                   fullWidth
                   label="Current Password"
                   type="password"
                   variant="outlined"
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
                   label="New Password"
                   type="password"
                   variant="outlined"
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
+              </Stack>
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                 <TextField
                   fullWidth
                   label="Confirm New Password"
                   type="password"
                   variant="outlined"
                 />
-              </Grid>
-              <Grid item xs={12} md={6}>
                 <Button variant="contained" color="primary" fullWidth sx={{ height: 56 }}>
                   Update Password
                 </Button>
-              </Grid>
-            </Grid>
+              </Stack>
+            </Stack>
 
             <Divider sx={{ my: 4 }} />
 
@@ -428,8 +411,8 @@ export default function SettingsPage() {
             <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
               Language & Region
             </Typography>
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+            <Stack spacing={3}>
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                 <TextField
                   fullWidth
                   select
@@ -447,8 +430,6 @@ export default function SettingsPage() {
                   <option value="Tamil">Tamil</option>
                   <option value="Telugu">Telugu</option>
                 </TextField>
-              </Grid>
-              <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
                   select
@@ -464,8 +445,8 @@ export default function SettingsPage() {
                   <option value="PST">PST (GMT-8)</option>
                   <option value="EST">EST (GMT-5)</option>
                 </TextField>
-              </Grid>
-              <Grid item xs={12} md={6}>
+              </Stack>
+              <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
                 <TextField
                   fullWidth
                   select
@@ -480,8 +461,6 @@ export default function SettingsPage() {
                   <option value="USD">$ USD (Dollar)</option>
                   <option value="EUR">€ EUR (Euro)</option>
                 </TextField>
-              </Grid>
-              <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
                   select
@@ -496,8 +475,8 @@ export default function SettingsPage() {
                   <option value="MM/DD/YYYY">MM/DD/YYYY</option>
                   <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                 </TextField>
-              </Grid>
-            </Grid>
+              </Stack>
+            </Stack>
           </CardContent>
         </TabPanel>
       </Card>
