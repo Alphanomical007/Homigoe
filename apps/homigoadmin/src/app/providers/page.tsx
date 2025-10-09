@@ -125,6 +125,11 @@ const ProvidersPage: React.FC = () => {
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, providerId: string) => {
     setAnchorEl(event.currentTarget);
     setSelectedProviderId(providerId);
+    // Set selectedProvider so the Menu can check the status
+    const provider = providers.find(p => p.id === providerId);
+    if (provider) {
+      setSelectedProvider(provider);
+    }
   };
 
   const handleMenuClose = () => {
