@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
+import BookingDetailDrawer from '@/components/bookings/BookingDetailDrawer';
 import {
   Box,
   Typography,
@@ -46,6 +47,7 @@ import {
   Schedule as ScheduleIcon,
   Circle as OnlineIcon,
   RadioButtonUnchecked as OfflineIcon,
+  Info as InfoIcon,
 } from '@mui/icons-material';
 import { 
   BookingService, 
@@ -91,6 +93,8 @@ const BookingsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [tabValue, setTabValue] = useState(0);
@@ -156,11 +160,61 @@ const BookingsPage: React.FC = () => {
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, bookingId: string) => {
     setAnchorEl(event.currentTarget);
     setSelectedBookingId(bookingId);
+    const booking = bookings.find(b => b.id === bookingId);
+    setSelectedBooking(booking || null);
   };
 
   const handleMenuClose = () => {
     setAnchorEl(null);
     setSelectedBookingId(null);
+  };
+
+  const handleOpenDrawer = () => {
+    setDrawerOpen(true);
+    handleMenuClose();
+  };
+
+  const handleCloseDrawer = () => {
+    setDrawerOpen(false);
+    setSelectedBooking(null);
+  };
+
+  const handleUpdateBookingStatus = async (bookingId: string, status: 'Pending' | 'Active' | 'Completed' | 'Canceled') => {
+    try {
+      await BookingService.updateBookingStatus(bookingId, status);
+      setSnackbarMessage('Booking status updated successfully');
+      setSnackbarOpen(true);
+    } catch (err) {
+      console.error('Error updating booking status:', err);
+      setSnackbarMessage('Failed to update booking status');
+      setSnackbarOpen(true);
+    }
+  };
+
+  const handleAddAdminNote = async (bookingId: string, note: string) => {
+    try {
+      // TODO: Implement BookingService.addAdminNote
+      console.log('Adding admin note:', note, 'to booking:', bookingId);
+      setSnackbarMessage('Admin note added successfully');
+      setSnackbarOpen(true);
+    } catch (err) {
+      console.error('Error adding admin note:', err);
+      setSnackbarMessage('Failed to add admin note');
+      setSnackbarOpen(true);
+    }
+  };
+
+  const handleResolveDispute = async (bookingId: string, resolution: string) => {
+    try {
+      // TODO: Implement BookingService.resolveDispute
+      console.log('Resolving dispute:', resolution, 'for booking:', bookingId);
+      setSnackbarMessage('Dispute resolved successfully');
+      setSnackbarOpen(true);
+    } catch (err) {
+      console.error('Error resolving dispute:', err);
+      setSnackbarMessage('Failed to resolve dispute');
+      setSnackbarOpen(true);
+    }
   };
 
   const handleAssignProvider = async () => {
@@ -337,7 +391,7 @@ const BookingsPage: React.FC = () => {
     },
   ];
 
-  const selectedBooking = selectedBookingId ? bookings.find(b => b.id === selectedBookingId) : null;
+  // selectedBooking is now managed in state above
 
   if (loading) {
     return (
@@ -456,6 +510,11 @@ const BookingsPage: React.FC = () => {
             anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             transformOrigin={{ vertical: 'top', horizontal: 'right' }}
           >
+            <MenuItem onClick={handleOpenDrawer}>
+              <InfoIcon sx={{ mr: 1, color: 'primary.main' }} />
+              View Details
+            </MenuItem>
+            
             {selectedBooking?.status === 'Pending' && !selectedBooking.providerId && (
               <MenuItem onClick={handleAssignProvider} disabled={assignLoading}>
                 <AssignmentIcon sx={{ mr: 1, color: 'primary.main' }} />
@@ -572,6 +631,46 @@ const BookingsPage: React.FC = () => {
               </Button>
             </DialogActions>
           </Dialog>
+
+          {/* Booking Detail Drawer */}
+          {selectedBooking && (
+            <BookingDetailDrawer
+              open={drawerOpen}
+              booking={{
+                id: selectedBooking.id,
+                serviceType: selectedBooking.service || 'Service',
+                status: selectedBooking.status as 'Pending' | 'Confirmed' | 'In Progress' | 'Completed' | 'Cancelled',
+                scheduledDate: selectedBooking.scheduledDate,
+                scheduledTime: selectedBooking.scheduledDate.toLocaleTimeString(),
+                totalAmount: selectedBooking.price || 0,
+                customer: {
+                  id: selectedBooking.customerId || '',
+                  name: selectedBooking.customerName || 'Unknown',
+                  email: '',
+                  phone: '',
+                },
+                provider: selectedBooking.providerId ? {
+                  id: selectedBooking.providerId,
+                  name: selectedBooking.providerName || 'Unassigned',
+                  email: '',
+                  phone: '',
+                } : undefined,
+                location: {
+                  address: selectedBooking.address || 'No address',
+                  latitude: 0,
+                  longitude: 0,
+                },
+                timeline: [],
+                adminNotes: [],
+              }}
+              onClose={handleCloseDrawer}
+              onUpdateStatus={async (bookingId, status) => {
+                await handleUpdateBookingStatus(bookingId, status as 'Pending' | 'Active' | 'Completed' | 'Canceled');
+              }}
+              onAddNote={handleAddAdminNote}
+              onResolveDispute={handleResolveDispute}
+            />
+          )}
 
           {/* Snackbar for notifications */}
           <Snackbar

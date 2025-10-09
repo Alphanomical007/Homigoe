@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
+import ProviderVerificationModal from '@/components/providers/ProviderVerificationModal';
 import {
   Alert,
   Box,
@@ -59,6 +60,8 @@ const ProvidersPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
+  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
+  const [verificationModalOpen, setVerificationModalOpen] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
     open: false,
     title: '',
@@ -127,6 +130,58 @@ const ProvidersPage: React.FC = () => {
   const handleMenuClose = () => {
     setAnchorEl(null);
     setSelectedProviderId(null);
+  };
+
+  const handleOpenVerificationModal = () => {
+    if (selectedProviderId) {
+      const provider = providers.find(p => p.id === selectedProviderId);
+      if (provider) {
+        setSelectedProvider(provider);
+        setVerificationModalOpen(true);
+        handleMenuClose();
+      }
+    }
+  };
+
+  const handleCloseVerificationModal = () => {
+    setVerificationModalOpen(false);
+    setSelectedProvider(null);
+  };
+
+  const handleApproveProviderWithNotes = async (notes: string) => {
+    if (!selectedProvider) return;
+
+    try {
+      // TODO: Update ProviderService.approveProvider to accept notes parameter
+      await ProviderService.approveProvider(selectedProvider.id);
+      console.log('Approval notes:', notes); // Notes will be saved when backend is updated
+      await loadProviders();
+      setSnackbarMessage('Provider approved successfully');
+      setSnackbarOpen(true);
+      handleCloseVerificationModal();
+    } catch (err) {
+      console.error('Error approving provider:', err);
+      setSnackbarMessage('Failed to approve provider');
+      setSnackbarOpen(true);
+    }
+  };
+
+  const handleRejectProviderWithReason = async (reason: string, details: string) => {
+    if (!selectedProvider) return;
+
+    try {
+      // TODO: Update ProviderService.rejectProvider to accept reason and details parameters
+      await ProviderService.rejectProvider(selectedProvider.id);
+      console.log('Rejection reason:', reason, 'Details:', details); // Will be saved when backend is updated
+      await loadProviders();
+      setSnackbarMessage('Provider rejected successfully');
+      setSnackbarOpen(true);
+      handleCloseVerificationModal();
+    } catch (err) {
+      console.error('Error rejecting provider:', err);
+      setSnackbarMessage('Failed to reject provider');
+      setSnackbarOpen(true);
+    }
   };
 
   const showConfirmDialog = (title: string, message: string, action: () => Promise<void>) => {
@@ -320,9 +375,7 @@ const ProvidersPage: React.FC = () => {
     },
   ];
 
-  const selectedProvider = selectedProviderId
-    ? providers.find((provider) => provider.id === selectedProviderId)
-    : null;
+  // selectedProvider is now managed in state above
 
   if (loading && providers.length === 0 && !error) {
     return (
@@ -438,6 +491,10 @@ const ProvidersPage: React.FC = () => {
           >
             {selectedProvider?.status === 'Pending Approval' && (
               <>
+                <MenuItem onClick={handleOpenVerificationModal}>
+                  <CheckCircleIcon sx={{ mr: 1, color: 'primary.main' }} />
+                  Review & Verify
+                </MenuItem>
                 <MenuItem
                   onClick={() => {
                     handleMenuClose();
@@ -449,7 +506,7 @@ const ProvidersPage: React.FC = () => {
                   }}
                 >
                   <CheckCircleIcon sx={{ mr: 1, color: 'success.main' }} />
-                  Approve
+                  Quick Approve
                 </MenuItem>
                 <MenuItem
                   onClick={() => {
@@ -462,7 +519,7 @@ const ProvidersPage: React.FC = () => {
                   }}
                 >
                   <CancelIcon sx={{ mr: 1, color: 'error.main' }} />
-                  Reject
+                  Quick Reject
                 </MenuItem>
               </>
             )}
@@ -513,6 +570,24 @@ const ProvidersPage: React.FC = () => {
             onClose={() => setSnackbarOpen(false)}
             message={snackbarMessage}
           />
+
+          {/* Provider Verification Modal */}
+          {selectedProvider && (
+            <ProviderVerificationModal
+              open={verificationModalOpen}
+              provider={{
+                ...selectedProvider,
+                phone: selectedProvider.phone || '',
+                status: selectedProvider.status as 'Pending' | 'Active' | 'Rejected' | 'Suspended',
+                createdAt: selectedProvider.joinDate || new Date(),
+                documents: [],
+                verificationHistory: [],
+              }}
+              onClose={handleCloseVerificationModal}
+              onApprove={handleApproveProviderWithNotes}
+              onReject={handleRejectProviderWithReason}
+            />
+          )}
         </Box>
       </DashboardLayout>
     </ProtectedRoute>
