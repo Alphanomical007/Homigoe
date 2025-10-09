@@ -505,10 +505,10 @@ const ServicesPage: React.FC = () => {
           }}
         >
           <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-            � Demo Mode with Local Storage
+            💾 Demo Mode with Local Storage
           </Typography>
           <Typography variant="body2" sx={{ opacity: 0.9 }}>
-            Your services are saved locally in your browser and will persist across page reloads! Click "Reset to Demo" to restore the original 5 services.
+            Your services are saved locally in your browser and will persist across page reloads!
           </Typography>
         </Alert>
       )}

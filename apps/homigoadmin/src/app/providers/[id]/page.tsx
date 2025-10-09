@@ -1,7 +1,7 @@
 'use client';
 
 import ProtectedRoute from '@/components/ProtectedRoute';
-import DashboardLayout from '@/components/DashboardLayout';
+import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProviderDetailsPage from '@/components/ProviderDetailsPage';
 
 export default function ProviderDetails({ params }: { params: { id: string } }) {
