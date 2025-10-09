@@ -4,15 +4,11 @@ import {
   Box,
   Typography,
   IconButton,
-  Divider,
   Avatar,
   Chip,
   Stack,
   Card,
   CardContent,
-  List,
-  ListItem,
-  ListItemText,
   Button,
   TextField,
   Dialog,
@@ -21,6 +17,8 @@ import {
   DialogActions,
   Tab,
   Tabs,
+} from '@mui/material';
+import {
   Timeline,
   TimelineItem,
   TimelineSeparator,
@@ -28,7 +26,7 @@ import {
   TimelineContent,
   TimelineDot,
   TimelineOppositeContent,
-} from '@mui/material';
+} from '@mui/lab';
 import {
   Close as CloseIcon,
   Email as EmailIcon,
