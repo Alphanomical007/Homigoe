@@ -763,7 +763,7 @@ class BookingDetailScreen extends ConsumerWidget {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('${booking.providerName ?? "Provider"}'),
+              Text(booking.providerName ?? "Provider"),
               const SizedBox(height: 8),
               SelectableText(
                 booking.providerPhone!,

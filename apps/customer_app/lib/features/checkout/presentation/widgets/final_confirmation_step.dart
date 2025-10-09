@@ -111,7 +111,7 @@ class _FinalConfirmationStepState
                 Text(
                   '${widget.selectedAddress!.city}, ${widget.selectedAddress!.state} ${widget.selectedAddress!.postalCode}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -314,7 +314,7 @@ class _FinalConfirmationStepState
                     fontWeight: FontWeight.bold,
                   )
                 : theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.7),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

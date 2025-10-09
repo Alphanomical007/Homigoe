@@ -24,7 +24,7 @@ class ManageAddressesScreen extends ConsumerStatefulWidget {
 
 class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
   // Mock addresses for demo
-  List<Map<String, dynamic>> _addresses = [
+  final List<Map<String, dynamic>> _addresses = [
     {
       'id': '1',
       'label': 'Home',
@@ -47,75 +47,75 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
     },
   ];
 
-  void _addAddress() {
-    Navigator.of(context).push<Map<String, dynamic>>(
+  void _addAddress() async {
+    final newAddress = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (context) => const AddEditAddressScreen(),
       ),
-    ).then((newAddress) {
-      if (newAddress != null) {
-        setState(() {
-          _addresses.add({
-            ...newAddress,
-            'id': DateTime.now().millisecondsSinceEpoch.toString(),
-            'isDefault': _addresses.isEmpty,
-          });
+    );
+    if (!mounted) return;
+    if (newAddress != null) {
+      setState(() {
+        _addresses.add({
+          ...newAddress,
+          'id': DateTime.now().millisecondsSinceEpoch.toString(),
+          'isDefault': _addresses.isEmpty,
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Address added successfully'),
-              ],
-            ),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.white),
+              SizedBox(width: 12),
+              Text('Address added successfully'),
+            ],
           ),
-        );
-      }
-    });
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+    }
   }
 
-  void _editAddress(Map<String, dynamic> address) {
-    Navigator.of(context).push<Map<String, dynamic>>(
+  void _editAddress(Map<String, dynamic> address) async {
+    final updatedAddress = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (context) => AddEditAddressScreen(address: address),
       ),
-    ).then((updatedAddress) {
-      if (updatedAddress != null) {
-        setState(() {
-          final index = _addresses.indexWhere((a) => a['id'] == address['id']);
-          if (index != -1) {
-            _addresses[index] = {
-              ...updatedAddress,
-              'id': address['id'],
-              'isDefault': address['isDefault'],
-            };
-          }
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Address updated successfully'),
-              ],
-            ),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+    );
+    if (!mounted) return;
+    if (updatedAddress != null) {
+      setState(() {
+        final index = _addresses.indexWhere((a) => a['id'] == address['id']);
+        if (index != -1) {
+          _addresses[index] = {
+            ...updatedAddress,
+            'id': address['id'],
+            'isDefault': address['isDefault'],
+          };
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.white),
+              SizedBox(width: 12),
+              Text('Address updated successfully'),
+            ],
           ),
-        );
-      }
-    });
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+    }
   }
 
   void _deleteAddress(Map<String, dynamic> address) {
@@ -322,7 +322,7 @@ class _AddressCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _getLabelColor(address['label']).withOpacity(0.1),
+                      color: _getLabelColor(address['label']).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -642,7 +642,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               textCapitalization: TextCapitalization.words,
               maxLines: 2,
@@ -661,7 +661,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               textCapitalization: TextCapitalization.words,
             ),
@@ -678,7 +678,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               textCapitalization: TextCapitalization.words,
               validator: (value) => _validateRequired(value, 'City'),
@@ -687,7 +687,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
 
             // State Dropdown
             DropdownButtonFormField<String>(
-              value: _selectedState,
+              initialValue: _selectedState,
               decoration: InputDecoration(
                 labelText: 'State *',
                 prefixIcon: const Icon(Icons.map),
@@ -695,7 +695,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               items: _states.map((state) {
                 return DropdownMenuItem(
@@ -724,7 +724,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               ),
               keyboardType: TextInputType.number,
               maxLength: 6,

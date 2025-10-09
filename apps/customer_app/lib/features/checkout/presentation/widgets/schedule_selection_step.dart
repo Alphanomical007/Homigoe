@@ -79,7 +79,7 @@ class ScheduleSelectionStep extends StatelessWidget {
                       child: Text(
                         '${day.day}',
                         style: TextStyle(
-                          color: theme.colorScheme.onSurface.withOpacity(0.3),
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
                         ),
                       ),
                     );
@@ -104,7 +104,7 @@ class ScheduleSelectionStep extends StatelessWidget {
               child: Text(
                 'Please select a date first',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -140,12 +140,12 @@ class ScheduleSelectionStep extends StatelessWidget {
               : null,
           backgroundColor: slot.isAvailable
               ? null
-              : theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
+              : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           selectedColor: theme.colorScheme.primaryContainer,
           checkmarkColor: theme.colorScheme.onPrimaryContainer,
           labelStyle: TextStyle(
             color: !slot.isAvailable
-                ? theme.colorScheme.onSurface.withOpacity(0.38)
+                ? theme.colorScheme.onSurface.withValues(alpha: 0.38)
                 : isSelected
                     ? theme.colorScheme.onPrimaryContainer
                     : theme.colorScheme.onSurface,

@@ -23,7 +23,7 @@ class PaymentOptionsScreen extends ConsumerStatefulWidget {
 
 class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
   // Mock payment methods for demo
-  List<Map<String, dynamic>> _paymentMethods = [
+  final List<Map<String, dynamic>> _paymentMethods = [
     {
       'id': '1',
       'type': 'card',
@@ -65,7 +65,8 @@ class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
             'isDefault': _paymentMethods.isEmpty,
           });
         });
-        ScaffoldMessenger.of(context).showSnackBar(
+      // ignore: use_build_context_synchronously
+      ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: const Row(
               children: [
@@ -184,10 +185,10 @@ class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer.withOpacity(0.3),
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: colorScheme.primary.withOpacity(0.3),
+                      color: colorScheme.primary.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Row(
@@ -313,7 +314,7 @@ class _PaymentMethodCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: _getTypeColor(type).withOpacity(0.1),
+                    color: _getTypeColor(type).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
@@ -439,7 +440,7 @@ class _PaymentMethodCard extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.1),
+                  color: Colors.green.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -561,7 +562,7 @@ class _AddPaymentMethodSheetState extends State<_AddPaymentMethodSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -753,7 +754,7 @@ class _CardFormState extends State<_CardForm> {
                 borderRadius: BorderRadius.circular(12),
               ),
               filled: true,
-              fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+              fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             ),
             keyboardType: TextInputType.number,
             maxLength: 19,
@@ -775,7 +776,7 @@ class _CardFormState extends State<_CardForm> {
                 borderRadius: BorderRadius.circular(12),
               ),
               filled: true,
-              fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+              fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             ),
             textCapitalization: TextCapitalization.characters,
             validator: (value) {
@@ -799,7 +800,7 @@ class _CardFormState extends State<_CardForm> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                    fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                   ),
                   keyboardType: TextInputType.number,
                   maxLength: 5,
@@ -823,7 +824,7 @@ class _CardFormState extends State<_CardForm> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     filled: true,
-                    fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                    fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                   ),
                   keyboardType: TextInputType.number,
                   maxLength: 3,
@@ -902,7 +903,7 @@ class _UPIFormState extends State<_UPIForm> {
                 borderRadius: BorderRadius.circular(12),
               ),
               filled: true,
-              fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+              fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             ),
             keyboardType: TextInputType.emailAddress,
             validator: (value) {
@@ -973,7 +974,7 @@ class _NetBankingFormState extends State<_NetBankingForm> {
     return Column(
       children: [
         DropdownButtonFormField<String>(
-          value: _selectedBank,
+          initialValue: _selectedBank,
           decoration: InputDecoration(
             labelText: 'Select Bank',
             prefixIcon: const Icon(Icons.account_balance),
@@ -981,7 +982,7 @@ class _NetBankingFormState extends State<_NetBankingForm> {
               borderRadius: BorderRadius.circular(12),
             ),
             filled: true,
-            fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+            fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           ),
           items: _banks.map((bank) {
             return DropdownMenuItem(value: bank, child: Text(bank));
@@ -1046,7 +1047,7 @@ class _WalletFormState extends State<_WalletForm> {
     return Column(
       children: [
         DropdownButtonFormField<String>(
-          value: _selectedWallet,
+          initialValue: _selectedWallet,
           decoration: InputDecoration(
             labelText: 'Select Wallet',
             prefixIcon: const Icon(Icons.account_balance_wallet),
@@ -1054,7 +1055,7 @@ class _WalletFormState extends State<_WalletForm> {
               borderRadius: BorderRadius.circular(12),
             ),
             filled: true,
-            fillColor: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+            fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           ),
           items: _wallets.map((wallet) {
             return DropdownMenuItem(value: wallet, child: Text(wallet));
