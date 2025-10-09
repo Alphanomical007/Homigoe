@@ -537,40 +537,40 @@ const ProvidersPage: React.FC = () => {
             anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             transformOrigin={{ vertical: 'top', horizontal: 'right' }}
           >
-            {selectedProvider?.status === 'Pending Approval' && (
-              <>
-                <MenuItem onClick={handleOpenVerificationModal}>
-                  <CheckCircleIcon sx={{ mr: 1, color: 'primary.main' }} />
-                  Review & Verify
-                </MenuItem>
-                <MenuItem
-                  onClick={() => {
-                    handleMenuClose();
-                    showConfirmDialog(
-                      'Approve Provider',
-                      `Are you sure you want to approve "${selectedProvider.name}"? This will allow them to start offering services on the platform.`,
-                      handleApproveProvider,
-                    );
-                  }}
-                >
-                  <CheckCircleIcon sx={{ mr: 1, color: 'success.main' }} />
-                  Quick Approve
-                </MenuItem>
-                <MenuItem
-                  onClick={() => {
-                    handleMenuClose();
-                    showConfirmDialog(
-                      'Reject Provider',
-                      `Are you sure you want to reject "${selectedProvider.name}"? This action cannot be easily undone.`,
-                      handleRejectProvider,
-                    );
-                  }}
-                >
-                  <CancelIcon sx={{ mr: 1, color: 'error.main' }} />
-                  Quick Reject
-                </MenuItem>
-              </>
-            )}
+            {selectedProvider?.status === 'Pending Approval' && [
+              <MenuItem key="review" onClick={handleOpenVerificationModal}>
+                <CheckCircleIcon sx={{ mr: 1, color: 'primary.main' }} />
+                Review & Verify
+              </MenuItem>,
+              <MenuItem
+                key="approve"
+                onClick={() => {
+                  handleMenuClose();
+                  showConfirmDialog(
+                    'Approve Provider',
+                    `Are you sure you want to approve "${selectedProvider.name}"? This will allow them to start offering services on the platform.`,
+                    handleApproveProvider,
+                  );
+                }}
+              >
+                <CheckCircleIcon sx={{ mr: 1, color: 'success.main' }} />
+                Quick Approve
+              </MenuItem>,
+              <MenuItem
+                key="reject"
+                onClick={() => {
+                  handleMenuClose();
+                  showConfirmDialog(
+                    'Reject Provider',
+                    `Are you sure you want to reject "${selectedProvider.name}"? This action cannot be easily undone.`,
+                    handleRejectProvider,
+                  );
+                }}
+              >
+                <CancelIcon sx={{ mr: 1, color: 'error.main' }} />
+                Quick Reject
+              </MenuItem>
+            ]}
             {selectedProvider?.status === 'Active' && (
               <MenuItem
                 onClick={() => {
