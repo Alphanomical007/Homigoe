@@ -1617,6 +1617,966 @@ extension ServiceCategoryExtension on ServiceCategory {
 
 ---
 
+## 🔧 ADMIN PANEL INTEGRATION (For Future Service Management)
+
+### Overview:
+The architecture is designed to easily connect with your admin panel for dynamic service management. When ready, you can add/edit/delete services from the admin panel without touching the app code.
+
+### Data Flow:
+```
+Admin Panel (Next.js)
+    ↓ (Create/Update/Delete)
+Firebase Firestore
+    ↓ (Real-time sync)
+Customer App (Flutter)
+    ↓ (Display)
+User's Device
+```
+
+---
+
+### 1. Firestore Collection Structure
+
+#### Collection: `main_categories`
+```javascript
+{
+  id: "home_services",
+  name: "Home Services",
+  description: "Essential home maintenance & repair services",
+  imageUrl: "https://storage.googleapis.com/homigo-assets/categories/home_services.jpg",
+  iconName: "home_repair_service",
+  gradientStart: "#667eea",
+  gradientEnd: "#764ba2",
+  displayOrder: 1,
+  isActive: true,
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
+  createdBy: "admin_user_id"
+}
+```
+
+#### Collection: `sub_categories`
+```javascript
+{
+  id: "plumber",
+  parentCategoryId: "home_services",
+  name: "Plumber on Demand",
+  description: "Quick and reliable plumbing solutions",
+  imageUrl: "https://storage.googleapis.com/homigo-assets/subcategories/plumber.jpg",
+  displayOrder: 3,
+  isActive: true,
+  serviceCount: 8, // Auto-calculated
+  createdAt: Timestamp,
+  updatedAt: Timestamp
+}
+```
+
+#### Collection: `services`
+```javascript
+{
+  id: "tap_repair",
+  subCategoryId: "plumber",
+  name: "Tap/Mixer Repair",
+  description: "Fix dripping taps and mixer issues",
+  imageUrl: "https://storage.googleapis.com/homigo-assets/services/tap_repair.jpg",
+  basePrice: 349,
+  priceModel: "fixed", // 'fixed', 'hourly', 'quote_based'
+  durationMinutes: 45,
+  rating: 4.5,
+  reviewCount: 680,
+  isPopular: true,
+  isActive: true,
+  includes: [
+    "Inspection",
+    "Leak detection",
+    "Repair or replacement",
+    "Testing"
+  ],
+  variants: [
+    {
+      id: "standard",
+      name: "Standard Repair",
+      description: "Basic tap repair",
+      price: 349,
+      isDefault: true
+    },
+    {
+      id: "premium",
+      name: "Premium Repair",
+      description: "With premium parts",
+      price: 499,
+      isDefault: false
+    }
+  ],
+  location: {
+    type: "geopoint",
+    latitude: 22.5726,
+    longitude: 88.3639
+  },
+  availableCities: ["kolkata", "delhi", "mumbai"],
+  createdAt: Timestamp,
+  updatedAt: Timestamp
+}
+```
+
+---
+
+### 2. Repository Interface (Ready for Firestore)
+
+Create this file to make switching from mock to Firestore easy:
+
+#### File: `lib/features/categories/data/category_repository_interface.dart`
+```dart
+import '../domain/models/main_category.dart';
+import '../domain/models/sub_category.dart';
+import '../domain/models/service.dart';
+
+/// Repository interface for category data
+/// Allows easy switching between mock data and Firestore
+abstract class CategoryRepository {
+  // Main Categories
+  Future<List<MainCategory>> getMainCategories();
+  Future<MainCategory?> getCategoryById(String id);
+  Future<void> createMainCategory(MainCategory category);
+  Future<void> updateMainCategory(MainCategory category);
+  Future<void> deleteMainCategory(String id);
+  
+  // Sub Categories
+  Future<List<SubCategory>> getSubCategories(String mainCategoryId);
+  Future<SubCategory?> getSubCategoryById(String id);
+  Future<void> createSubCategory(SubCategory subCategory);
+  Future<void> updateSubCategory(SubCategory subCategory);
+  Future<void> deleteSubCategory(String id);
+  
+  // Services
+  Future<List<Service>> getServices(String subCategoryId);
+  Future<Service?> getServiceById(String id);
+  Future<List<Service>> searchServices(String query);
+  Future<List<Service>> getPopularServices({int limit = 10});
+  Future<void> createService(Service service);
+  Future<void> updateService(Service service);
+  Future<void> deleteService(String id);
+  
+  // Batch operations
+  Future<void> syncCategoriesFromFirestore();
+  Future<void> clearLocalCache();
+}
+```
+
+---
+
+### 3. Firestore Repository Implementation
+
+#### File: `lib/features/categories/data/firestore_category_repository.dart`
+```dart
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../domain/models/main_category.dart';
+import '../domain/models/sub_category.dart';
+import '../domain/models/service.dart';
+import 'category_repository_interface.dart';
+
+class FirestoreCategoryRepository implements CategoryRepository {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  
+  // Collection references
+  CollectionReference get _mainCategoriesRef => 
+      _firestore.collection('main_categories');
+  CollectionReference get _subCategoriesRef => 
+      _firestore.collection('sub_categories');
+  CollectionReference get _servicesRef => 
+      _firestore.collection('services');
+  
+  @override
+  Future<List<MainCategory>> getMainCategories() async {
+    try {
+      final snapshot = await _mainCategoriesRef
+          .where('isActive', isEqualTo: true)
+          .orderBy('displayOrder')
+          .get();
+      
+      return snapshot.docs.map((doc) {
+        return MainCategory.fromFirestore(
+          doc.data() as Map<String, dynamic>,
+          doc.id,
+        );
+      }).toList();
+    } catch (e) {
+      print('Error fetching main categories: $e');
+      return [];
+    }
+  }
+  
+  @override
+  Future<MainCategory?> getCategoryById(String id) async {
+    try {
+      final doc = await _mainCategoriesRef.doc(id).get();
+      if (!doc.exists) return null;
+      
+      return MainCategory.fromFirestore(
+        doc.data() as Map<String, dynamic>,
+        doc.id,
+      );
+    } catch (e) {
+      print('Error fetching category: $e');
+      return null;
+    }
+  }
+  
+  @override
+  Future<List<SubCategory>> getSubCategories(String mainCategoryId) async {
+    try {
+      final snapshot = await _subCategoriesRef
+          .where('parentCategoryId', isEqualTo: mainCategoryId)
+          .where('isActive', isEqualTo: true)
+          .orderBy('displayOrder')
+          .get();
+      
+      return snapshot.docs.map((doc) {
+        return SubCategory.fromFirestore(
+          doc.data() as Map<String, dynamic>,
+          doc.id,
+        );
+      }).toList();
+    } catch (e) {
+      print('Error fetching sub categories: $e');
+      return [];
+    }
+  }
+  
+  @override
+  Future<List<Service>> getServices(String subCategoryId) async {
+    try {
+      final snapshot = await _servicesRef
+          .where('subCategoryId', isEqualTo: subCategoryId)
+          .where('isActive', isEqualTo: true)
+          .get();
+      
+      return snapshot.docs.map((doc) {
+        return Service.fromFirestore(
+          doc.data() as Map<String, dynamic>,
+          doc.id,
+        );
+      }).toList();
+    } catch (e) {
+      print('Error fetching services: $e');
+      return [];
+    }
+  }
+  
+  @override
+  Future<List<Service>> searchServices(String query) async {
+    try {
+      // Use searchTokens field for efficient prefix search
+      final snapshot = await _servicesRef
+          .where('searchTokens', arrayContains: query.toLowerCase())
+          .where('isActive', isEqualTo: true)
+          .limit(20)
+          .get();
+      
+      return snapshot.docs.map((doc) {
+        return Service.fromFirestore(
+          doc.data() as Map<String, dynamic>,
+          doc.id,
+        );
+      }).toList();
+    } catch (e) {
+      print('Error searching services: $e');
+      return [];
+    }
+  }
+  
+  @override
+  Future<List<Service>> getPopularServices({int limit = 10}) async {
+    try {
+      final snapshot = await _servicesRef
+          .where('isPopular', isEqualTo: true)
+          .where('isActive', isEqualTo: true)
+          .orderBy('reviewCount', descending: true)
+          .limit(limit)
+          .get();
+      
+      return snapshot.docs.map((doc) {
+        return Service.fromFirestore(
+          doc.data() as Map<String, dynamic>,
+          doc.id,
+        );
+      }).toList();
+    } catch (e) {
+      print('Error fetching popular services: $e');
+      return [];
+    }
+  }
+  
+  // Admin operations (called from admin panel via Cloud Functions)
+  @override
+  Future<void> createService(Service service) async {
+    await _servicesRef.doc(service.id).set(service.toFirestore());
+  }
+  
+  @override
+  Future<void> updateService(Service service) async {
+    await _servicesRef.doc(service.id).update(service.toFirestore());
+  }
+  
+  @override
+  Future<void> deleteService(String id) async {
+    // Soft delete - just set isActive to false
+    await _servicesRef.doc(id).update({'isActive': false});
+  }
+  
+  @override
+  Future<void> syncCategoriesFromFirestore() async {
+    // Implement local caching logic if needed
+    // For now, data is fetched fresh every time
+  }
+  
+  @override
+  Future<void> clearLocalCache() async {
+    // Clear any local cache if implemented
+  }
+  
+  // Implement remaining interface methods...
+  @override
+  Future<void> createMainCategory(MainCategory category) async {
+    await _mainCategoriesRef.doc(category.id).set(category.toFirestore());
+  }
+  
+  @override
+  Future<void> updateMainCategory(MainCategory category) async {
+    await _mainCategoriesRef.doc(category.id).update(category.toFirestore());
+  }
+  
+  @override
+  Future<void> deleteMainCategory(String id) async {
+    await _mainCategoriesRef.doc(id).update({'isActive': false});
+  }
+  
+  @override
+  Future<SubCategory?> getSubCategoryById(String id) async {
+    try {
+      final doc = await _subCategoriesRef.doc(id).get();
+      if (!doc.exists) return null;
+      return SubCategory.fromFirestore(
+        doc.data() as Map<String, dynamic>,
+        doc.id,
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+  
+  @override
+  Future<void> createSubCategory(SubCategory subCategory) async {
+    await _subCategoriesRef.doc(subCategory.id).set(subCategory.toFirestore());
+  }
+  
+  @override
+  Future<void> updateSubCategory(SubCategory subCategory) async {
+    await _subCategoriesRef.doc(subCategory.id).update(subCategory.toFirestore());
+  }
+  
+  @override
+  Future<void> deleteSubCategory(String id) async {
+    await _subCategoriesRef.doc(id).update({'isActive': false});
+  }
+  
+  @override
+  Future<Service?> getServiceById(String id) async {
+    try {
+      final doc = await _servicesRef.doc(id).get();
+      if (!doc.exists) return null;
+      return Service.fromFirestore(
+        doc.data() as Map<String, dynamic>,
+        doc.id,
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+}
+```
+
+---
+
+### 4. Update Models with Firestore Methods
+
+Add to each model:
+
+```dart
+// In main_category.dart
+factory MainCategory.fromFirestore(Map<String, dynamic> data, String id) {
+  return MainCategory(
+    id: id,
+    name: data['name'] ?? '',
+    description: data['description'] ?? '',
+    imageUrl: data['imageUrl'] ?? '',
+    icon: _iconFromString(data['iconName']),
+    gradient: _gradientFromColors(data['gradientStart'], data['gradientEnd']),
+    displayOrder: data['displayOrder'] ?? 0,
+    isActive: data['isActive'] ?? true,
+    subCategories: [], // Loaded separately
+  );
+}
+
+Map<String, dynamic> toFirestore() {
+  return {
+    'name': name,
+    'description': description,
+    'imageUrl': imageUrl,
+    'iconName': _iconToString(icon),
+    'gradientStart': _colorToHex(gradient.colors[0]),
+    'gradientEnd': _colorToHex(gradient.colors[1]),
+    'displayOrder': displayOrder,
+    'isActive': isActive,
+    'updatedAt': FieldValue.serverTimestamp(),
+  };
+}
+```
+
+---
+
+### 5. Provider Setup (Riverpod)
+
+#### File: `lib/features/categories/presentation/providers/category_provider.dart`
+```dart
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/category_repository_interface.dart';
+import '../../data/mock_category_repository.dart';
+import '../../data/firestore_category_repository.dart';
+import '../../domain/models/main_category.dart';
+import '../../domain/models/sub_category.dart';
+import '../../domain/models/service.dart';
+
+// Toggle between mock and Firestore
+const bool USE_MOCK_DATA = true; // Set to false when Firestore is ready
+
+// Repository provider
+final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  if (USE_MOCK_DATA) {
+    return MockCategoryRepository();
+  } else {
+    return FirestoreCategoryRepository();
+  }
+});
+
+// Main categories provider
+final mainCategoriesProvider = FutureProvider<List<MainCategory>>((ref) async {
+  final repository = ref.read(categoryRepositoryProvider);
+  return await repository.getMainCategories();
+});
+
+// Sub categories provider (by main category ID)
+final subCategoriesProvider = FutureProvider.family<List<SubCategory>, String>(
+  (ref, mainCategoryId) async {
+    final repository = ref.read(categoryRepositoryProvider);
+    return await repository.getSubCategories(mainCategoryId);
+  },
+);
+
+// Services provider (by sub category ID)
+final servicesProvider = FutureProvider.family<List<Service>, String>(
+  (ref, subCategoryId) async {
+    final repository = ref.read(categoryRepositoryProvider);
+    return await repository.getServices(subCategoryId);
+  },
+);
+
+// Popular services provider
+final popularServicesProvider = FutureProvider<List<Service>>((ref) async {
+  final repository = ref.read(categoryRepositoryProvider);
+  return await repository.getPopularServices(limit: 10);
+});
+
+// Search provider
+final serviceSearchProvider = FutureProvider.family<List<Service>, String>(
+  (ref, query) async {
+    final repository = ref.read(categoryRepositoryProvider);
+    return await repository.searchServices(query);
+  },
+);
+```
+
+---
+
+### 6. Admin Panel API Routes (Next.js)
+
+#### File: `apps/homigoadmin/src/app/api/categories/route.ts`
+```typescript
+import { NextRequest, NextResponse } from 'next/server';
+import admin from 'firebase-admin';
+
+// Initialize Firebase Admin (if not already initialized)
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.applicationDefault(),
+  });
+}
+
+const db = admin.firestore();
+
+// GET - Fetch all main categories
+export async function GET(request: NextRequest) {
+  try {
+    const snapshot = await db
+      .collection('main_categories')
+      .orderBy('displayOrder')
+      .get();
+    
+    const categories = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+    
+    return NextResponse.json({ success: true, data: categories });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: 'Failed to fetch categories' },
+      { status: 500 }
+    );
+  }
+}
+
+// POST - Create new main category
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { name, description, imageUrl, iconName, gradientStart, gradientEnd, displayOrder } = body;
+    
+    // Validation
+    if (!name || !description) {
+      return NextResponse.json(
+        { success: false, error: 'Name and description are required' },
+        { status: 400 }
+      );
+    }
+    
+    const categoryData = {
+      name,
+      description,
+      imageUrl: imageUrl || '',
+      iconName: iconName || 'home_repair_service',
+      gradientStart: gradientStart || '#667eea',
+      gradientEnd: gradientEnd || '#764ba2',
+      displayOrder: displayOrder || 0,
+      isActive: true,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+    
+    const docRef = await db.collection('main_categories').add(categoryData);
+    
+    return NextResponse.json({
+      success: true,
+      data: { id: docRef.id, ...categoryData },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: 'Failed to create category' },
+      { status: 500 }
+    );
+  }
+}
+
+// PUT - Update main category
+export async function PUT(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { id, ...updateData } = body;
+    
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: 'Category ID is required' },
+        { status: 400 }
+      );
+    }
+    
+    await db.collection('main_categories').doc(id).update({
+      ...updateData,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: 'Failed to update category' },
+      { status: 500 }
+    );
+  }
+}
+
+// DELETE - Soft delete main category
+export async function DELETE(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get('id');
+    
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: 'Category ID is required' },
+        { status: 400 }
+      );
+    }
+    
+    await db.collection('main_categories').doc(id).update({
+      isActive: false,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json(
+      { success: false, error: 'Failed to delete category' },
+      { status: 500 }
+    );
+  }
+}
+```
+
+#### Similar API routes for:
+- `apps/homigoadmin/src/app/api/subcategories/route.ts`
+- `apps/homigoadmin/src/app/api/services/route.ts`
+
+---
+
+### 7. Admin Panel Services Management Page
+
+#### File: `apps/homigoadmin/src/app/services-management/page.tsx`
+```typescript
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  Select,
+  MenuItem,
+  IconButton,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Chip,
+  Stack,
+} from '@mui/material';
+import {
+  Add as AddIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  Upload as UploadIcon,
+} from '@mui/icons-material';
+
+interface Service {
+  id: string;
+  name: string;
+  subCategoryId: string;
+  basePrice: number;
+  durationMinutes: number;
+  isPopular: boolean;
+  isActive: boolean;
+}
+
+export default function ServicesManagementPage() {
+  const [services, setServices] = useState<Service[]>([]);
+  const [openDialog, setOpenDialog] = useState(false);
+  const [editingService, setEditingService] = useState<Service | null>(null);
+  
+  // Form state
+  const [formData, setFormData] = useState({
+    name: '',
+    subCategoryId: '',
+    description: '',
+    basePrice: 0,
+    durationMinutes: 60,
+    imageUrl: '',
+    includes: [''],
+    isPopular: false,
+  });
+  
+  useEffect(() => {
+    fetchServices();
+  }, []);
+  
+  const fetchServices = async () => {
+    const response = await fetch('/api/services');
+    const data = await response.json();
+    if (data.success) {
+      setServices(data.data);
+    }
+  };
+  
+  const handleSave = async () => {
+    const endpoint = editingService
+      ? '/api/services' // PUT
+      : '/api/services'; // POST
+    
+    const method = editingService ? 'PUT' : 'POST';
+    
+    const response = await fetch(endpoint, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(
+        editingService
+          ? { id: editingService.id, ...formData }
+          : formData
+      ),
+    });
+    
+    if (response.ok) {
+      setOpenDialog(false);
+      fetchServices();
+      resetForm();
+    }
+  };
+  
+  const handleDelete = async (id: string) => {
+    if (confirm('Are you sure you want to delete this service?')) {
+      await fetch(`/api/services?id=${id}`, { method: 'DELETE' });
+      fetchServices();
+    }
+  };
+  
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      subCategoryId: '',
+      description: '',
+      basePrice: 0,
+      durationMinutes: 60,
+      imageUrl: '',
+      includes: [''],
+      isPopular: false,
+    });
+    setEditingService(null);
+  };
+  
+  return (
+    <Box sx={{ p: 3 }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+        <Typography variant="h4">Services Management</Typography>
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
+          onClick={() => setOpenDialog(true)}
+        >
+          Add New Service
+        </Button>
+      </Stack>
+      
+      <Card>
+        <CardContent>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>Name</TableCell>
+                <TableCell>Category</TableCell>
+                <TableCell>Price</TableCell>
+                <TableCell>Duration</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {services.map((service) => (
+                <TableRow key={service.id}>
+                  <TableCell>{service.name}</TableCell>
+                  <TableCell>{service.subCategoryId}</TableCell>
+                  <TableCell>₹{service.basePrice}</TableCell>
+                  <TableCell>{service.durationMinutes} min</TableCell>
+                  <TableCell>
+                    <Chip
+                      label={service.isActive ? 'Active' : 'Inactive'}
+                      color={service.isActive ? 'success' : 'default'}
+                      size="small"
+                    />
+                    {service.isPopular && (
+                      <Chip label="Popular" color="primary" size="small" sx={{ ml: 1 }} />
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <IconButton
+                      onClick={() => {
+                        setEditingService(service);
+                        setOpenDialog(true);
+                      }}
+                    >
+                      <EditIcon />
+                    </IconButton>
+                    <IconButton onClick={() => handleDelete(service.id)}>
+                      <DeleteIcon />
+                    </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+      
+      {/* Add/Edit Dialog */}
+      <Dialog open={openDialog} onClose={() => setOpenDialog(false)} maxWidth="md" fullWidth>
+        <DialogTitle>
+          {editingService ? 'Edit Service' : 'Add New Service'}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 2 }}>
+            <TextField
+              label="Service Name"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              fullWidth
+            />
+            <TextField
+              label="Description"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              multiline
+              rows={3}
+              fullWidth
+            />
+            <TextField
+              label="Base Price (₹)"
+              type="number"
+              value={formData.basePrice}
+              onChange={(e) => setFormData({ ...formData, basePrice: Number(e.target.value) })}
+              fullWidth
+            />
+            <TextField
+              label="Duration (minutes)"
+              type="number"
+              value={formData.durationMinutes}
+              onChange={(e) => setFormData({ ...formData, durationMinutes: Number(e.target.value) })}
+              fullWidth
+            />
+            <TextField
+              label="Image URL"
+              value={formData.imageUrl}
+              onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+              fullWidth
+              helperText="Or upload image below"
+            />
+            <Button
+              variant="outlined"
+              startIcon={<UploadIcon />}
+              component="label"
+            >
+              Upload Image
+              <input type="file" hidden accept="image/*" />
+            </Button>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenDialog(false)}>Cancel</Button>
+          <Button onClick={handleSave} variant="contained">
+            {editingService ? 'Update' : 'Create'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  );
+}
+```
+
+---
+
+### 8. Migration Strategy
+
+When ready to switch from mock data to Firestore:
+
+**Step 1:** Run data migration script
+```bash
+cd apps/customer_app
+dart run scripts/migrate_mock_to_firestore.dart
+```
+
+**Step 2:** Update provider flag
+```dart
+// In category_provider.dart
+const bool USE_MOCK_DATA = false; // Switch to Firestore
+```
+
+**Step 3:** Test thoroughly
+- All categories load
+- Navigation works
+- Search works
+- Add to cart works
+
+**Step 4:** Deploy admin panel with service management
+
+---
+
+### 9. Image Upload to Firebase Storage
+
+#### File: `apps/homigoadmin/src/lib/uploadImage.ts`
+```typescript
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+
+export async function uploadServiceImage(
+  file: File,
+  serviceId: string
+): Promise<string> {
+  const storage = getStorage();
+  const storageRef = ref(storage, `services/${serviceId}/${file.name}`);
+  
+  await uploadBytes(storageRef, file);
+  const downloadURL = await getDownloadURL(storageRef);
+  
+  return downloadURL;
+}
+```
+
+---
+
+### 10. Real-time Updates (Optional)
+
+For real-time service updates in the app:
+
+```dart
+// In firestore_category_repository.dart
+Stream<List<Service>> watchServices(String subCategoryId) {
+  return _servicesRef
+      .where('subCategoryId', isEqualTo: subCategoryId)
+      .where('isActive', isEqualTo: true)
+      .snapshots()
+      .map((snapshot) {
+    return snapshot.docs.map((doc) {
+      return Service.fromFirestore(
+        doc.data() as Map<String, dynamic>,
+        doc.id,
+      );
+    }).toList();
+  });
+}
+```
+
+---
+
+### Summary: Admin Panel Features
+
+Once connected, you can:
+1. ✅ **Add new main categories** (Car Wash, Pet Care, etc.)
+2. ✅ **Add sub-categories** under any main category
+3. ✅ **Add services** with full details, images, pricing
+4. ✅ **Edit existing services** - change price, duration, description
+5. ✅ **Toggle service availability** - enable/disable without deleting
+6. ✅ **Upload images** directly to Firebase Storage
+7. ✅ **Manage variants** - add pricing tiers (1BHK, 2BHK, etc.)
+8. ✅ **Set service locations** - which cities have which services
+9. ✅ **Mark popular services** - featured on home page
+10. ✅ **Real-time sync** - changes appear in app instantly
+
+**The customer app will automatically update when you add/edit services from the admin panel!**
+
+---
+
 ## 📞 SUPPORT & TROUBLESHOOTING
 
 ### Common Issues:
