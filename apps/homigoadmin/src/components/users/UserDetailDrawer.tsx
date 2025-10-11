@@ -491,11 +491,11 @@ export default function UserDetailDrawer({
               <Timeline position="right">
                 {activityEvents.map((event, index) => (
                   <TimelineItem key={event.id}>
-                    <TimelineOppositeContent color="text.secondary" sx={{ flex: 0.3 }}>
-                      <Typography variant="caption">
+                    <TimelineOppositeContent sx={{ flex: 0.3 }}>
+                      <Typography variant="caption" color="text.secondary">
                         {format(event.timestamp, 'MMM dd')}
                       </Typography>
-                      <Typography variant="caption" display="block">
+                      <Typography variant="caption" color="text.secondary" display="block">
                         {format(event.timestamp, 'HH:mm')}
                       </Typography>
                     </TimelineOppositeContent>

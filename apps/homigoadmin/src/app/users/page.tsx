@@ -291,7 +291,7 @@ const UsersPage: React.FC = () => {
             sx={{
               p: 3,
               mb: 4,
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              background: 'linear-gradient(135deg, #1e293b 0%, #0c1220ff 100%)',
               color: 'white',
               borderRadius: 2,
             }}
