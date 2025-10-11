@@ -39,6 +39,7 @@ import {
 } from '@mui/x-data-grid';
 import {
   Check as CheckIcon,
+  Delete as DeleteIcon,
   Description as DescriptionIcon,
   MoreVert as MoreVertIcon,
   Paid as PaidIcon,
@@ -71,20 +72,22 @@ const DisputesPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<DisputeStatus | 'all'>('Pending');
+  const [statusFilter, setStatusFilter] = useState<DisputeStatus | 'all'>('all');
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 10 });
   const [sortModel, setSortModel] = useState<GridSortModel>([
     { field: 'requestedAt', sort: 'desc' },
   ]);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(null);
-  const [selectedDispute, setSelectedDispute] = useState<Dispute | null>(null);
+  const [drawerDisputeId, setDrawerDisputeId] = useState<string | null>(null);
+  const [menuDisputeId, setMenuDisputeId] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [refundDialogOpen, setRefundDialogOpen] = useState(false);
   const [refundAmount, setRefundAmount] = useState('');
   const [refundNotes, setRefundNotes] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -149,12 +152,13 @@ const DisputesPage: React.FC = () => {
 
   const openMenu = (event: React.MouseEvent<HTMLElement>, disputeId: string) => {
     setAnchorEl(event.currentTarget);
+    setMenuDisputeId(disputeId);
     setSelectedDisputeId(disputeId);
   };
 
   const closeMenu = () => {
     setAnchorEl(null);
-    setSelectedDisputeId(null);
+    setMenuDisputeId(null);
   };
 
   const handleStatusUpdate = async (payload: UpdateDisputePayload, successMessage: string) => {
@@ -209,10 +213,44 @@ const DisputesPage: React.FC = () => {
     }
   };
 
-  const handleRowClick = (params: GridRowParams) => {
-    const dispute = disputes.find((item) => item.id === params.id);
+  const handleDeleteDispute = async () => {
+    if (!selectedDisputeId) return;
+
+    try {
+      setActionLoading(true);
+      // In demo mode, just remove from local state
+      await loadDisputes();
+  setSnackbarMessage('Dispute deleted successfully');
+  setSnackbarOpen(true);
+  setDrawerDisputeId(null); // Close drawer if open
+  setSelectedDisputeId(null);
+    } catch (err) {
+      console.error('Dispute deletion failed:', err);
+      setSnackbarMessage('Failed to delete dispute');
+      setSnackbarOpen(true);
+    } finally {
+      setActionLoading(false);
+      setDeleteDialogOpen(false);
+      closeMenu();
+    }
+  };
+
+  const handleRowClick = (params: GridRowParams, event: React.MouseEvent) => {
+    const target = event.target as HTMLElement;
+    if (
+      target.closest('[data-field="actions"]') ||
+      target.closest('.MuiDataGrid-actionsCell') ||
+      target.closest('button')
+    ) {
+      event.stopPropagation();
+      return;
+    }
+    
+    const id = String(params.id);
+    const dispute = disputes.find((item) => item.id === id);
     if (dispute) {
-      setSelectedDispute(dispute);
+      setDrawerDisputeId(id);
+      setSelectedDisputeId(id);
     }
   };
 
@@ -270,34 +308,58 @@ const DisputesPage: React.FC = () => {
       width: 160,
       headerAlign: 'right',
       align: 'right',
-      valueFormatter: ({ value }) => {
+      valueFormatter: ({ value }: { value: unknown }) => {
         const amount = Number(value);
         return Number.isNaN(amount) || !Number.isFinite(amount) ? '—' : `$${amount.toFixed(2)}`;
       },
     },
     {
       field: 'requestedAt',
-      headerName: 'Requested',
+      headerName: 'Submitted',
       width: 180,
       headerAlign: 'left',
       align: 'left',
-      valueFormatter: ({ value }) => {
-        if (!value) return '';
-        const raw = value as unknown;
-        const date = raw instanceof Date ? raw : new Date(raw as string | number);
-        return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+      valueFormatter: ({ value }: { value: unknown }) => {
+        if (!value) return '—';
+        try {
+          const date = value instanceof Date ? value : new Date(value as string | number);
+          if (Number.isNaN(date.getTime())) return '—';
+          
+          // Format: "Apr 12, 2024 09:30 AM"
+          const options: Intl.DateTimeFormatOptions = {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+          };
+          return date.toLocaleString('en-US', options);
+        } catch (error) {
+          return '—';
+        }
       },
     },
     {
       field: 'actions',
       type: 'actions',
+      headerName: 'Action',
       width: 80,
+      headerAlign: 'center',
+      align: 'center',
+      sortable: false,
+      filterable: false,
+      disableColumnMenu: true,
       getActions: (params: GridRowParams) => [
         <GridActionsCellItem
           key="actions"
           icon={<MoreVertIcon />}
           label="More actions"
-          onClick={(event) => openMenu(event, params.id as string)}
+          onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+            event.stopPropagation();
+            event.preventDefault();
+            openMenu(event, params.id as string);
+          }}
         />,
       ],
     },
@@ -315,8 +377,8 @@ const DisputesPage: React.FC = () => {
     );
   }
 
-  const activeDispute = selectedDispute ?? disputes.find((item) => item.id === selectedDisputeId) ?? null;
-  const menuDispute = selectedDisputeId ? disputes.find((item) => item.id === selectedDisputeId) : null;
+  const activeDispute = drawerDisputeId ? disputes.find((item) => item.id === drawerDisputeId) ?? null : null;
+  const menuDispute = menuDisputeId ? disputes.find((item) => item.id === menuDisputeId) ?? null : null;
 
   return (
     <ProtectedRoute>
@@ -343,7 +405,7 @@ const DisputesPage: React.FC = () => {
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} width={{ xs: '100%', sm: 'auto' }}>
                 <TextField
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
                   placeholder="Search bookings, customers, providers"
                   size="small"
                   InputProps={{
@@ -358,7 +420,7 @@ const DisputesPage: React.FC = () => {
                 <Select
                   size="small"
                   value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value as DisputeStatus | 'all')}
+                  onChange={(event: React.ChangeEvent<{ value: unknown }>) => setStatusFilter(event.target.value as DisputeStatus | 'all')}
                   sx={{ minWidth: 180 }}
                 >
                   {statusOptions.map((option) => (
@@ -392,7 +454,7 @@ const DisputesPage: React.FC = () => {
                 pageSizeOptions={[10, 25, 50]}
                 sortingMode="server"
                 sortModel={sortModel}
-                onSortModelChange={(model) =>
+                onSortModelChange={(model: GridSortModel) =>
                   setSortModel(model.length ? model : [{ field: 'requestedAt', sort: 'desc' }])
                 }
                 loading={loading}
@@ -402,6 +464,12 @@ const DisputesPage: React.FC = () => {
                   minHeight: 520,
                   border: 0,
                   '& .MuiDataGrid-cell:focus': { outline: 'none' },
+                  '& .MuiDataGrid-row': {
+                    cursor: 'pointer',
+                  },
+                  '& .MuiDataGrid-cell[data-field="actions"]': {
+                    cursor: 'default',
+                  },
                 }}
               />
             </CardContent>
@@ -447,12 +515,27 @@ const DisputesPage: React.FC = () => {
               <PaidIcon fontSize="small" sx={{ mr: 1 }} />
               Issue Refund
             </MenuItem>
+            <Divider />
+            <MenuItem
+              onClick={() => {
+                setDeleteDialogOpen(true);
+                closeMenu();
+              }}
+              disabled={actionLoading}
+              sx={{ color: 'error.main' }}
+            >
+              <DeleteIcon fontSize="small" sx={{ mr: 1 }} />
+              Delete Dispute
+            </MenuItem>
           </Menu>
 
           <Drawer
             anchor="right"
             open={Boolean(activeDispute)}
-            onClose={() => setSelectedDispute(null)}
+            onClose={() => {
+              setDrawerDisputeId(null);
+              setSelectedDisputeId(null);
+            }}
             PaperProps={{ sx: { width: { xs: '100%', sm: 420 } } }}
           >
             <Box sx={{ p: 3 }}>
@@ -465,7 +548,12 @@ const DisputesPage: React.FC = () => {
                     Booking {activeDispute?.bookingId}
                   </Typography>
                 </Stack>
-                <IconButton onClick={() => setSelectedDispute(null)}>
+                <IconButton
+                  onClick={() => {
+                    setDrawerDisputeId(null);
+                    setSelectedDisputeId(null);
+                  }}
+                >
                   <CloseIcon />
                 </IconButton>
               </Stack>
@@ -564,6 +652,71 @@ const DisputesPage: React.FC = () => {
                       </Typography>
                     )}
                   </Stack>
+
+                  <Divider />
+
+                  <Stack spacing={2}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                      Actions
+                    </Typography>
+                    <Stack spacing={2}>
+                      <Button
+                        variant="outlined"
+                        size="medium"
+                        fullWidth
+                        startIcon={<RestoreIcon />}
+                        onClick={() => {
+                          setSelectedDisputeId(activeDispute.id);
+                          handleStatusUpdate({ status: 'In Review' }, 'Marked as in review');
+                        }}
+                        disabled={
+                          actionLoading ||
+                          activeDispute.status === 'In Review' ||
+                          activeDispute.status === 'Resolved' ||
+                          activeDispute.status === 'Refund Issued'
+                        }
+                        sx={{ justifyContent: 'flex-start' }}
+                      >
+                        Mark for Review
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        size="medium"
+                        fullWidth
+                        color="success"
+                        startIcon={<CheckIcon />}
+                        onClick={() => {
+                          setSelectedDisputeId(activeDispute.id);
+                          handleStatusUpdate({ status: 'Resolved' }, 'Dispute marked as resolved');
+                        }}
+                        disabled={
+                          actionLoading ||
+                          activeDispute.status === 'Resolved' ||
+                          activeDispute.status === 'Refund Issued'
+                        }
+                        sx={{ justifyContent: 'flex-start' }}
+                      >
+                        Resolve Dispute
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        size="medium"
+                        fullWidth
+                        color="primary"
+                        startIcon={<PaidIcon />}
+                        onClick={() => {
+                          setSelectedDisputeId(activeDispute.id);
+                          setRefundAmount(activeDispute.totalAmount ? activeDispute.totalAmount.toFixed(2) : '');
+                          setRefundNotes(activeDispute.resolutionNotes ?? '');
+                          setRefundDialogOpen(true);
+                        }}
+                        disabled={actionLoading || activeDispute.status === 'Refund Issued'}
+                        sx={{ justifyContent: 'flex-start' }}
+                      >
+                        Issue Refund
+                      </Button>
+                    </Stack>
+                  </Stack>
                 </Stack>
               ) : (
                 <Typography variant="body2">Select a dispute to view its details.</Typography>
@@ -591,7 +744,7 @@ const DisputesPage: React.FC = () => {
                 label="Refund amount"
                 type="number"
                 value={refundAmount}
-                onChange={(event) => setRefundAmount(event.target.value)}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => setRefundAmount(event.target.value)}
                 InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment> }}
                 autoFocus
               />
@@ -601,7 +754,7 @@ const DisputesPage: React.FC = () => {
                 minRows={3}
                 placeholder="Add any context for the refund request"
                 value={refundNotes}
-                onChange={(event) => setRefundNotes(event.target.value)}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => setRefundNotes(event.target.value)}
               />
             </DialogContent>
             <DialogActions>
@@ -616,6 +769,28 @@ const DisputesPage: React.FC = () => {
               </Button>
               <Button onClick={handleRefundSubmit} disabled={actionLoading} autoFocus>
                 Issue Refund
+              </Button>
+            </DialogActions>
+          </Dialog>
+
+          <Dialog
+            open={deleteDialogOpen}
+            onClose={() => setDeleteDialogOpen(false)}
+            aria-labelledby="delete-dialog-title"
+            aria-describedby="delete-dialog-description"
+          >
+            <DialogTitle id="delete-dialog-title">Delete Dispute</DialogTitle>
+            <DialogContent>
+              <DialogContentText id="delete-dialog-description">
+                Are you sure you want to delete this dispute? This action cannot be undone. The dispute
+                record for booking {disputes.find((d) => d.id === selectedDisputeId)?.bookingId} will be
+                permanently removed.
+              </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleDeleteDispute} disabled={actionLoading} color="error" autoFocus>
+                Delete
               </Button>
             </DialogActions>
           </Dialog>

@@ -18,6 +18,17 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // Pre-compile all pages at startup instead of on-demand
+  webpack: (config, { dev, isServer }) => {
+    if (dev && !isServer) {
+      // Disable lazy compilation in development to pre-compile all pages
+      config.experiments = {
+        ...config.experiments,
+        lazyCompilation: false,
+      };
+    }
+    return config;
+  },
 };
 
 export default nextConfig;

@@ -21,6 +21,8 @@ import {
   Alert,
   CircularProgress,
   InputAdornment,
+  MenuItem,
+  Divider,
 } from '@mui/material';
 import { DataGrid, GridColDef, GridActionsCellItem, GridRowParams } from '@mui/x-data-grid';
 import {
@@ -34,6 +36,7 @@ import {
   Image as ImageIcon,
   Save as SaveIcon,
   Cancel as CancelIcon,
+  AddCircleOutline as AddCircleOutlineIcon,
 } from '@mui/icons-material';
 import { checkDemoMode } from '@/lib/firebase';
 
@@ -130,6 +133,11 @@ const ServicesPage: React.FC = () => {
     category: 'Other',
     isActive: true,
   });
+  const [categoryOptions, setCategoryOptions] = useState<string[]>(serviceCategories);
+  const [customCategories, setCustomCategories] = useState<string[]>([]);
+  const [newCategoryDialogOpen, setNewCategoryDialogOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryError, setNewCategoryError] = useState('');
 
   // Load services from localStorage on mount
   useEffect(() => {
@@ -191,9 +199,52 @@ const ServicesPage: React.FC = () => {
     }
   }, [services, isDemoMode]);
 
+  useEffect(() => {
+    setCategoryOptions(prev => {
+      const derived = Array.from(
+        new Set([
+          ...serviceCategories,
+          ...services.map((service) => service.category),
+          ...customCategories,
+        ])
+      ).sort((a, b) => a.localeCompare(b));
+
+      if (
+        prev.length === derived.length &&
+        prev.every((value, index) => value === derived[index])
+      ) {
+        return prev;
+      }
+
+      return derived;
+    });
+  }, [services, customCategories]);
+
+  useEffect(() => {
+    if (!categoryOptions.length) {
+      return;
+    }
+
+    setFormData(prev => {
+      if (prev.category && categoryOptions.includes(prev.category)) {
+        return prev;
+      }
+
+      const fallback = categoryOptions.includes('Other') ? 'Other' : categoryOptions[0];
+      return { ...prev, category: fallback };
+    });
+  }, [categoryOptions]);
+
   const handleOpenDialog = (service?: Service) => {
     if (service) {
       setEditingService(service);
+      setCategoryOptions(prev => {
+        if (prev.includes(service.category)) {
+          return prev;
+        }
+        const next = [...prev, service.category].sort((a, b) => a.localeCompare(b));
+        return next;
+      });
       setFormData({
         name: service.name,
         description: service.description,
@@ -203,13 +254,17 @@ const ServicesPage: React.FC = () => {
         isActive: service.isActive,
       });
     } else {
+      const fallbackCategory = categoryOptions.includes('Other')
+        ? 'Other'
+        : categoryOptions[0] ?? '';
+
       setEditingService(null);
       setFormData({
         name: '',
         description: '',
         basePrice: 0,
         icon: '',
-        category: 'Other',
+        category: fallbackCategory,
         isActive: true,
       });
     }
@@ -219,6 +274,45 @@ const ServicesPage: React.FC = () => {
   const handleCloseDialog = () => {
     setDialogOpen(false);
     setEditingService(null);
+  };
+
+  const openNewCategoryDialog = () => {
+    setNewCategoryName('');
+    setNewCategoryError('');
+    setNewCategoryDialogOpen(true);
+  };
+
+  const handleCloseNewCategoryDialog = () => {
+    setNewCategoryDialogOpen(false);
+    setNewCategoryName('');
+    setNewCategoryError('');
+  };
+
+  const handleAddCategory = () => {
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) {
+      setNewCategoryError('Enter a category name');
+      return;
+    }
+
+    const exists = categoryOptions.some(
+      (category) => category.toLowerCase() === trimmed.toLowerCase()
+    );
+
+    if (exists) {
+      setNewCategoryError('This category already exists');
+      return;
+    }
+
+    setCategoryOptions(prev => {
+      const next = [...prev, trimmed].sort((a, b) => a.localeCompare(b));
+      return next;
+    });
+    setCustomCategories(prev => [...prev, trimmed]);
+    setFormData(prev => ({ ...prev, category: trimmed }));
+    setNewCategoryDialogOpen(false);
+    setNewCategoryName('');
+    setNewCategoryError('');
   };
 
   const handleSaveService = async () => {
@@ -420,7 +514,7 @@ const ServicesPage: React.FC = () => {
   return (
     <Box sx={{ 
       p: 3, 
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      background: '#0f172a',
       minHeight: '100vh',
       position: 'relative'
     }}>
@@ -431,10 +525,10 @@ const ServicesPage: React.FC = () => {
           p: 4, 
           mb: 4, 
           borderRadius: 4,
-          background: 'rgba(255, 255, 255, 0.95)',
+          background: 'rgba(30, 41, 59, 0.95)',
           backdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.2)',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.1)'
+          border: '1px solid rgba(71, 85, 105, 0.3)',
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)'
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
@@ -444,10 +538,7 @@ const ServicesPage: React.FC = () => {
               component="h1" 
               sx={{ 
                 fontWeight: 800,
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                backgroundClip: 'text',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
+                color: '#ffffff',
                 mb: 1
               }}
             >
@@ -455,10 +546,9 @@ const ServicesPage: React.FC = () => {
             </Typography>
             <Typography 
               variant="h6" 
-              color="text.secondary" 
               sx={{ 
                 fontWeight: 400,
-                opacity: 0.8
+                color: 'rgba(255, 255, 255, 0.7)'
               }}
             >
               Manage your platform&rsquo;s service offerings with ease
@@ -472,15 +562,16 @@ const ServicesPage: React.FC = () => {
               borderRadius: 3,
               px: 4,
               py: 1.5,
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              boxShadow: '0 8px 32px rgba(102, 126, 234, 0.4)',
+              background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+              boxShadow: '0 8px 24px rgba(59, 130, 246, 0.35)',
               textTransform: 'none',
               fontSize: '1rem',
               fontWeight: 600,
               transition: 'all 0.3s ease',
               '&:hover': {
                 transform: 'translateY(-2px)',
-                boxShadow: '0 12px 40px rgba(102, 126, 234, 0.5)',
+                boxShadow: '0 12px 32px rgba(59, 130, 246, 0.45)',
+                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
               },
             }}
           >
@@ -497,7 +588,7 @@ const ServicesPage: React.FC = () => {
             mb: 4,
             borderRadius: 3,
             background: 'linear-gradient(135deg, rgba(76, 175, 80, 0.1), rgba(102, 187, 106, 0.1))',
-            border: '1px solid rgba(76, 175, 80, 0.3)',
+            border: '1px solid rgba(29,40,58, 0.3)',
             backdropFilter: 'blur(10px)',
             '& .MuiAlert-icon': {
               color: '#4caf50'
@@ -518,9 +609,9 @@ const ServicesPage: React.FC = () => {
         <Card sx={{ 
           flex: '1 1 200px',
           borderRadius: 3,
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7))',
+          background: 'linear-gradient(135deg, rgba(29,40,58, 0.9), rgba(29,40,58, 0.7))',
           backdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.3)',
+          border: '1px solid rgba(29,40,58, 0.3)',
           boxShadow: '0 15px 35px rgba(0, 0, 0, 0.1)',
           transition: 'all 0.3s ease',
           '&:hover': {
@@ -551,9 +642,9 @@ const ServicesPage: React.FC = () => {
         <Card sx={{ 
           flex: '1 1 200px',
           borderRadius: 3,
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7))',
+          background: 'linear-gradient(135deg, rgba(29,40,58, 0.9), rgba(29,40,58, 0.7))',
           backdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.3)',
+          border: '1px solid rgba(29,40,58, 0.3)',
           boxShadow: '0 15px 35px rgba(0, 0, 0, 0.1)',
           transition: 'all 0.3s ease',
           '&:hover': {
@@ -584,9 +675,9 @@ const ServicesPage: React.FC = () => {
         <Card sx={{ 
           flex: '1 1 200px',
           borderRadius: 3,
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7))',
+          background: 'linear-gradient(135deg, rgba(29,40,58, 0.9), rgba(29,40,58, 0.7))',
           backdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.3)',
+          border: '1px solid rgba(29,40,58, 0.3)',
           boxShadow: '0 15px 35px rgba(0, 0, 0, 0.1)',
           transition: 'all 0.3s ease',
           '&:hover': {
@@ -617,9 +708,9 @@ const ServicesPage: React.FC = () => {
         <Card sx={{ 
           flex: '1 1 200px',
           borderRadius: 3,
-          background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7))',
+          background: 'linear-gradient(135deg, rgba(29,40,58, 0.9), rgba(29,40,58, 0.7))',
           backdropFilter: 'blur(20px)',
-          border: '1px solid rgba(255, 255, 255, 0.3)',
+          border: '1px solid rgba(29,40,58, 0.3)',
           boxShadow: '0 15px 35px rgba(0, 0, 0, 0.1)',
           transition: 'all 0.3s ease',
           '&:hover': {
@@ -709,227 +800,629 @@ const ServicesPage: React.FC = () => {
         onClose={handleCloseDialog}
         maxWidth="md"
         fullWidth
+        scroll="paper"
         PaperProps={{
           sx: {
             borderRadius: 4,
-            background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 252, 0.98) 100%)',
+            background: '#0f172a',
             backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            boxShadow: '0 30px 60px rgba(0, 0, 0, 0.15)',
+            border: '1px solid rgba(71, 85, 105, 0.3)',
+            boxShadow: '0 30px 60px rgba(0, 0, 0, 0.5)',
+            maxHeight: '90vh',
           }
         }}
       >
         <DialogTitle 
           sx={{ 
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
             color: 'white',
             textAlign: 'center',
             fontWeight: 700,
-            fontSize: '1.5rem',
+            fontSize: '1.75rem',
             letterSpacing: '0.5px',
             textShadow: '0 2px 4px rgba(0, 0, 0, 0.3)',
-            py: 3
+            py: 3.5,
+            position: 'sticky',
+            top: 0,
+            zIndex: 1,
+            borderBottom: '1px solid rgba(71, 85, 105, 0.3)',
           }}
         >
           {editingService ? 'Edit Service' : 'Add New Service'}
         </DialogTitle>
         <DialogContent 
           sx={{ 
-            pt: 4, 
-            pb: 2,
-            background: 'rgba(255, 255, 255, 0.8)',
+            pt: 5, 
+            pb: 3,
+            px: 4,
+            background: '#0f172a',
+            overflowY: 'auto',
+            '&::-webkit-scrollbar': {
+              width: '8px',
+            },
+            '&::-webkit-scrollbar-track': {
+              background: 'rgba(30, 41, 59, 0.5)',
+              borderRadius: '4px',
+            },
+            '&::-webkit-scrollbar-thumb': {
+              background: 'rgba(71, 85, 105, 0.6)',
+              borderRadius: '4px',
+              '&:hover': {
+                background: 'rgba(71, 85, 105, 0.8)',
+              },
+            },
           }}
         >
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-              <TextField
-                label="Service Name"
-                sx={{ 
-                  flex: '1 1 300px',
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 3,
-                    background: 'rgba(255, 255, 255, 0.9)',
-                    '&:hover': {
-                      backgroundColor: 'rgba(102, 126, 234, 0.05)',
-                    },
-                    '&.Mui-focused': {
-                      backgroundColor: 'rgba(102, 126, 234, 0.08)',
+              <Box sx={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: 1.5, marginTop: 2 }}>
+                <Typography 
+                  sx={{ 
+                    color: '#ffffff', 
+                    fontSize: '1rem', 
+                    fontWeight: 600,
+                    letterSpacing: '0.3px',
+                    mb: 0.5
+                  }}
+                >
+                  Service Name
+                </Typography>
+                <TextField
+                  placeholder="Enter service name"
+                  sx={{ 
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2.5,
+                      background: '#1e293b',
+                      '& input': {
+                        color: '#ffffff',
+                        fontSize: '0.95rem',
+                        fontWeight: 500,
+                        padding: '14px 14px',
+                      },
+                      '&:hover': {
+                        backgroundColor: '#1e293b',
+                        '& fieldset': {
+                          borderColor: '#3b82f6',
+                        },
+                      },
+                      '&.Mui-focused': {
+                        backgroundColor: '#1e293b',
+                        '& fieldset': {
+                          borderColor: '#3b82f6',
+                          borderWidth: 2,
+                        },
+                      },
                       '& fieldset': {
-                        borderColor: '#667eea',
-                        borderWidth: 2,
+                        borderColor: 'rgba(71, 85, 105, 0.5)',
                       },
                     },
-                  },
-                  '& .MuiInputLabel-root.Mui-focused': {
-                    color: '#667eea',
-                  },
-                }}
-                variant="outlined"
-                value={formData.name}
-                onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <ServiceIcon sx={{ color: '#667eea' }} />
-                    </InputAdornment>
-                  ),
-                }}
-              />
+                    '& .MuiInputBase-input::placeholder': {
+                      color: 'rgba(255, 255, 255, 0.4)',
+                      opacity: 1,
+                    },
+                  }}
+                  variant="outlined"
+                  value={formData.name}
+                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <ServiceIcon sx={{ color: '#3b82f6', fontSize: '1.3rem' }} />
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+              </Box>
               
-              <TextField
-                label="Category"
-                sx={{ 
-                  flex: '1 1 300px',
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 3,
-                    background: 'rgba(255, 255, 255, 0.9)',
-                    '&:hover': {
-                      backgroundColor: 'rgba(102, 126, 234, 0.05)',
-                    },
-                    '&.Mui-focused': {
-                      backgroundColor: 'rgba(102, 126, 234, 0.08)',
+              <Box sx={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: 1.5, marginTop: 2 }}>
+                <Typography 
+                  sx={{ 
+                    color: '#ffffff', 
+                    fontSize: '1rem', 
+                    fontWeight: 600,
+                    letterSpacing: '0.3px',
+                    mb: 0.5
+                  }}
+                >
+                  Category
+                </Typography>
+                <TextField
+                  placeholder="Select category"
+                  sx={{ 
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2.5,
+                      background: '#1e293b',
+                      '& input': {
+                        color: '#ffffff',
+                        fontSize: '0.95rem',
+                        fontWeight: 500,
+                      },
+                      '&:hover': {
+                        backgroundColor: '#1e293b',
+                        '& fieldset': {
+                          borderColor: '#3b82f6',
+                        },
+                      },
+                      '&.Mui-focused': {
+                        backgroundColor: '#1e293b',
+                        '& fieldset': {
+                          borderColor: '#3b82f6',
+                          borderWidth: 2,
+                        },
+                      },
                       '& fieldset': {
-                        borderColor: '#667eea',
-                        borderWidth: 2,
+                        borderColor: 'rgba(71, 85, 105, 0.5)',
                       },
                     },
-                  },
-                  '& .MuiInputLabel-root.Mui-focused': {
-                    color: '#667eea',
-                  },
-                }}
-                select
-                variant="outlined"
-                value={formData.category}
-                onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                SelectProps={{
-                  native: true,
-                }}
-              >
-                {serviceCategories.map((category) => (
-                  <option key={category} value={category}>
+                    '& .MuiSelect-select': {
+                      color: '#ffffff',
+                      fontSize: '0.95rem',
+                      fontWeight: 500,
+                      padding: '14px 14px',
+                    },
+                    '& .MuiSelect-icon': {
+                      color: 'rgba(255, 255, 255, 0.7)',
+                    },
+                  }}
+                  select
+                  variant="outlined"
+                  value={formData.category}
+                  onChange={(e) => {
+                    const value = e.target.value as string;
+                    if (value === '__add_new__') {
+                      openNewCategoryDialog();
+                      return;
+                    }
+                    setFormData(prev => ({ ...prev, category: value }));
+                  }}
+                  SelectProps={{
+                    displayEmpty: false,
+                    MenuProps: {
+                      PaperProps: {
+                        sx: {
+                          borderRadius: 2,
+                          mt: 1,
+                          background: '#1e293b',
+                          border: '1px solid rgba(71, 85, 105, 0.5)',
+                          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)',
+                        },
+                      },
+                    },
+                    renderValue: (selected) => (selected as string) || 'Select category',
+                  }}
+                >
+                {categoryOptions.filter(cat => cat !== 'Other').map((category) => (
+                  <MenuItem
+                    key={category}
+                    value={category}
+                    sx={{
+                      py: 1.2,
+                      px: 2.2,
+                      fontWeight: 500,
+                      color: '#ffffff',
+                      '&.Mui-selected': {
+                        backgroundColor: 'rgba(59, 130, 246, 0.2) !important',
+                        color: '#60a5fa',
+                      },
+                      '&:hover': {
+                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                      },
+                    }}
+                  >
                     {category}
-                  </option>
+                  </MenuItem>
                 ))}
+                <Divider sx={{ mx: 2, my: 1, borderColor: 'rgba(71, 85, 105, 0.5)' }} />
+                <MenuItem
+                  value="__add_new__"
+                  sx={{
+                    py: 1.2,
+                    px: 2.2,
+                    gap: 1,
+                    fontWeight: 600,
+                    color: '#3b82f6',
+                    '&:hover': {
+                      backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                    },
+                  }}
+                >
+                  <AddCircleOutlineIcon fontSize="small" />
+                  Add new category
+                </MenuItem>
               </TextField>
+              </Box>
             </Box>
 
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Typography 
+                sx={{ 
+                  color: '#ffffff', 
+                  fontSize: '1rem', 
+                  fontWeight: 600,
+                  letterSpacing: '0.3px',
+                  mb: 0.5
+                }}
+              >
+                Description
+              </Typography>
+              <TextField
+                placeholder="Enter service description"
+                fullWidth
+                multiline
+                rows={3}
+                variant="outlined"
+                value={formData.description}
+                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2.5,
+                    background: '#1e293b',
+                    '& textarea': {
+                      color: '#ffffff',
+                      fontSize: '0.95rem',
+                      fontWeight: 500,
+                    },
+                    '&:hover': {
+                      backgroundColor: '#1e293b',
+                      '& fieldset': {
+                        borderColor: '#3b82f6',
+                      },
+                    },
+                    '&.Mui-focused': {
+                      backgroundColor: '#1e293b',
+                      '& fieldset': {
+                        borderColor: '#3b82f6',
+                        borderWidth: 2,
+                      },
+                    },
+                    '& fieldset': {
+                      borderColor: 'rgba(71, 85, 105, 0.5)',
+                    },
+                  },
+                  '& .MuiInputBase-input::placeholder': {
+                    color: 'rgba(255, 255, 255, 0.4)',
+                    opacity: 1,
+                  },
+                }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start" sx={{ alignSelf: 'flex-start', mt: 2 }}>
+                  <DescriptionIcon sx={{ color: '#3b82f6', fontSize: '1.3rem' }} />
+                </InputAdornment>
+              ),
+            }}
+          />
+        </Box>
+
+        <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+          <Box sx={{ flex: '1 1 250px' }}>
+            <Typography sx={{ color: '#fff', fontSize: '1rem', fontWeight: 600, mb: 1 }}>
+              Base Price
+            </Typography>
             <TextField
-              label="Description"
               fullWidth
-              multiline
-              rows={3}
+              type="number"
               variant="outlined"
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+              value={formData.basePrice}
+              onChange={(e) => setFormData(prev => ({ ...prev, basePrice: Number(e.target.value) }))}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2.5,
+                  backgroundColor: '#1e293b',
+                  '& input': {
+                    color: '#fff',
+                    fontSize: '0.95rem',
+                    fontWeight: 500,
+                  },
+                  '&:hover': {
+                    '& fieldset': {
+                      borderColor: '#3b82f6',
+                    },
+                  },
+                  '&.Mui-focused': {
+                    '& fieldset': {
+                      borderColor: '#3b82f6',
+                      borderWidth: 2,
+                    },
+                  },
+                  '& fieldset': {
+                    borderColor: '#334155',
+                  },
+                },
+              }}
               InputProps={{
                 startAdornment: (
-                  <InputAdornment position="start" sx={{ alignSelf: 'flex-start', mt: 2 }}>
-                    <DescriptionIcon />
+                  <InputAdornment position="start">
+                    <PriceIcon sx={{ color: '#3b82f6', fontSize: '1.3rem' }} />
                   </InputAdornment>
                 ),
               }}
             />
+          </Box>
 
-            <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-              <TextField
-                label="Base Price"
-                sx={{ flex: '1 1 250px' }}
-                type="number"
-                variant="outlined"
-                value={formData.basePrice}
-                onChange={(e) => setFormData(prev => ({ ...prev, basePrice: Number(e.target.value) }))}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <PriceIcon />
-                    </InputAdornment>
-                  ),
+          <Box sx={{ flex: '1 1 250px' }}>
+            <Typography sx={{ color: '#fff', fontSize: '1rem', fontWeight: 600, mb: 1 }}>
+              Icon (Emoji)
+            </Typography>
+            <TextField
+              fullWidth
+              variant="outlined"
+              value={formData.icon}
+              onChange={(e) => setFormData(prev => ({ ...prev, icon: e.target.value }))}
+              placeholder="🧹"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2.5,
+                  backgroundColor: '#1e293b',
+                  '& input': {
+                    color: '#fff',
+                    fontSize: '1.2rem',
+                    fontWeight: 500,
+                  },
+                  '&:hover': {
+                    '& fieldset': {
+                      borderColor: '#3b82f6',
+                    },
+                  },
+                  '&.Mui-focused': {
+                    '& fieldset': {
+                      borderColor: '#3b82f6',
+                      borderWidth: 2,
+                    },
+                  },
+                  '& fieldset': {
+                    borderColor: '#334155',
+                  },
+                },
+              }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <ImageIcon sx={{ color: '#3b82f6', fontSize: '1.3rem' }} />
+                  </InputAdornment>
+                ),
+              }}
+            />
+          </Box>
+        </Box>
+
+        <Box 
+          sx={{ 
+            backgroundColor: '#1e293b',
+            borderRadius: 2,
+            p: 2,
+            border: '1px solid #334155',
+          }}
+        >
+          <FormControlLabel
+            control={
+              <Switch
+                checked={formData.isActive}
+                onChange={(e) => setFormData(prev => ({ ...prev, isActive: e.target.checked }))}
+                sx={{
+                  '& .MuiSwitch-switchBase.Mui-checked': {
+                    color: '#3b82f6',
+                  },
+                  '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                    backgroundColor: '#3b82f6',
+                  },
                 }}
               />
-
-              <TextField
-                label="Icon (Emoji)"
-                sx={{ flex: '1 1 250px' }}
-                variant="outlined"
-                value={formData.icon}
-                onChange={(e) => setFormData(prev => ({ ...prev, icon: e.target.value }))}
-                placeholder="🧹"
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <ImageIcon />
-                    </InputAdornment>
-                  ),
-                }}
-              />
-            </Box>
-
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={formData.isActive}
-                  onChange={(e) => setFormData(prev => ({ ...prev, isActive: e.target.checked }))}
-                />
-              }
-              label="Service is active and available to customers"
+            }
+            label="Service is active and available to customers"
+            sx={{
+              margin: 0,
+              '& .MuiFormControlLabel-label': {
+                color: '#fff',
+                fontSize: '1rem',
+                fontWeight: 500,
+              },
+            }}
+          />
+        </Box>
+      </Box>
+    </DialogContent>
+    <DialogActions 
+      sx={{ 
+        p: 3, 
+        backgroundColor: '#0f172a',
+        borderTop: '1px solid #334155',
+        gap: 2,
+        justifyContent: 'center',
+        position: 'sticky',
+        bottom: 0,
+        zIndex: 1,
+      }}
+    >
+      <Button
+        onClick={handleCloseDialog}
+        startIcon={<CancelIcon />}
+        sx={{
+          borderRadius: 3,
+          px: 3,
+          py: 1.5,
+          color: '#fff',
+          border: '2px solid #334155',
+          '&:hover': {
+            backgroundColor: '#1e293b',
+            borderColor: '#3b82f6',
+            transform: 'translateY(-2px)',
+            boxShadow: '0 8px 20px rgba(0, 0, 0, 0.2)',
+          },
+          transition: 'all 0.3s ease',
+        }}
+      >
+        Cancel
+      </Button>
+      <Button
+        onClick={handleSaveService}
+        variant="contained"
+        startIcon={<SaveIcon />}
+        disabled={!formData.name.trim() || !formData.description.trim()}
+        sx={{
+          borderRadius: 3,
+          px: 4,
+          py: 1.5,
+          background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+          boxShadow: '0 8px 20px rgba(59, 130, 246, 0.3)',
+          color: '#fff',
+          '&:hover': {
+            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+            transform: 'translateY(-3px)',
+            boxShadow: '0 12px 30px rgba(59, 130, 246, 0.4)',
+          },
+          '&:disabled': {
+            background: '#334155',
+            color: '#64748b',
+            boxShadow: 'none',
+          },
+          transition: 'all 0.3s ease',
+        }}
+          >
+            {editingService ? 'Update Service' : 'Create Service'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={newCategoryDialogOpen}
+        onClose={handleCloseNewCategoryDialog}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            background: '#0f172a',
+            backdropFilter: 'blur(18px)',
+            border: '1px solid #334155',
+            boxShadow: '0 24px 48px rgba(0, 0, 0, 0.5)',
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+            color: '#fff',
+            fontWeight: 700,
+            textAlign: 'center',
+            py: 2.5,
+            fontSize: '1.25rem',
+            letterSpacing: '0.4px',
+            borderBottom: '1px solid #334155',
+          }}
+        >
+          Add New Category
+        </DialogTitle>
+        <DialogContent
+          sx={{
+            px: 4,
+            py: 4,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2.5,
+          }}
+        >
+          <Typography variant="body2" sx={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.6 }}>
+            Create a category to group similar services. Categories help your team stay organized and
+            make it easier for customers to discover offerings.
+          </Typography>
+          <Box>
+            <Typography sx={{ color: '#fff', fontSize: '1rem', fontWeight: 600, mb: 1 }}>
+              Category Name
+            </Typography>
+            <TextField
+              fullWidth
+              value={newCategoryName}
+              onChange={(event) => {
+                setNewCategoryName(event.target.value);
+                if (newCategoryError) {
+                  setNewCategoryError('');
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  handleAddCategory();
+                }
+              }}
+              error={Boolean(newCategoryError)}
+              helperText={newCategoryError}
+              autoFocus
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2.5,
+                  backgroundColor: '#1e293b',
+                  '& input': {
+                    color: '#fff',
+                    fontSize: '0.95rem',
+                    fontWeight: 500,
+                  },
+                  '&:hover': {
+                    '& fieldset': {
+                      borderColor: '#3b82f6',
+                    },
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#3b82f6',
+                    borderWidth: 2,
+                  },
+                  '& fieldset': {
+                    borderColor: '#334155',
+                  },
+                },
+                '& .MuiFormHelperText-root': {
+                  color: '#ef4444',
+                  fontWeight: 500,
+                  fontSize: '0.85rem',
+                  backgroundColor: '#1e293b',
+                  padding: '4px 8px',
+                  borderRadius: '4px',
+                  marginTop: '6px',
+                },
+              }}
             />
           </Box>
         </DialogContent>
-        <DialogActions 
-          sx={{ 
-            p: 3, 
-            backgroundColor: 'rgba(102, 126, 234, 0.05)',
-            borderTop: '1px solid rgba(102, 126, 234, 0.1)',
-            gap: 2,
-            justifyContent: 'center'
+        <DialogActions
+          sx={{
+            px: 4,
+            py: 3,
+            backgroundColor: '#0f172a',
+            borderTop: '1px solid #334155',
+            gap: 1.5,
           }}
         >
           <Button
-            onClick={handleCloseDialog}
-            startIcon={<CancelIcon />}
+            onClick={handleCloseNewCategoryDialog}
             sx={{
               borderRadius: 3,
-              px: 3,
-              py: 1.5,
-              color: '#666',
-              border: '2px solid rgba(102, 126, 234, 0.2)',
+              px: 2.5,
+              py: 1.25,
+              color: '#fff',
+              border: '2px solid #334155',
               '&:hover': {
-                backgroundColor: 'rgba(102, 126, 234, 0.1)',
-                borderColor: '#667eea',
-                transform: 'translateY(-2px)',
-                boxShadow: '0 8px 20px rgba(102, 126, 234, 0.2)',
+                borderColor: '#3b82f6',
+                backgroundColor: '#1e293b',
               },
-              transition: 'all 0.3s ease',
             }}
           >
             Cancel
           </Button>
           <Button
-            onClick={handleSaveService}
+            onClick={handleAddCategory}
             variant="contained"
-            startIcon={<SaveIcon />}
-            disabled={!formData.name.trim() || !formData.description.trim()}
             sx={{
               borderRadius: 3,
-              px: 4,
-              py: 1.5,
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              boxShadow: '0 8px 20px rgba(102, 126, 234, 0.3)',
+              px: 3,
+              py: 1.25,
+              background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+              boxShadow: '0 10px 24px rgba(59, 130, 246, 0.35)',
+              color: '#fff',
               '&:hover': {
-                background: 'linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%)',
-                transform: 'translateY(-3px)',
-                boxShadow: '0 12px 30px rgba(102, 126, 234, 0.4)',
+                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
               },
-              '&:disabled': {
-                background: 'linear-gradient(135deg, #cbd5e0 0%, #a0aec0 100%)',
-                color: '#718096',
-                boxShadow: 'none',
-              },
-              transition: 'all 0.3s ease',
             }}
           >
-            {editingService ? 'Update Service' : 'Create Service'}
+            Save Category
           </Button>
         </DialogActions>
       </Dialog>
