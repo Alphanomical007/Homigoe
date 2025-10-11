@@ -420,7 +420,7 @@ const DisputesPage: React.FC = () => {
                 <Select
                   size="small"
                   value={statusFilter}
-                  onChange={(event: React.ChangeEvent<{ value: unknown }>) => setStatusFilter(event.target.value as DisputeStatus | 'all')}
+                  onChange={(event) => setStatusFilter(event.target.value as DisputeStatus | 'all')}
                   sx={{ minWidth: 180 }}
                 >
                   {statusOptions.map((option) => (
