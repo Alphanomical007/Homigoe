@@ -6,6 +6,9 @@ import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../services/presentation/pages/service_detail_page_v2.dart';
+import '../../../categories/presentation/pages/sub_categories_page.dart';
+import '../../../categories/domain/models/main_category.dart';
+import '../../../categories/data/mock_category_repository.dart';
 import '../widgets/location_header.dart';
 import '../widgets/service_category_card.dart';
 import '../widgets/promotional_banner_card.dart';
@@ -280,13 +283,49 @@ class _HomePageState extends ConsumerState<HomePage> {
     await HomigoHaptics.selectionChanged();
     if (!mounted) return;
     
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => ServiceDetailPageV2(
-          category: category,
+    // Map old category to new main category ID
+    final mainCategoryId = _mapServiceCategoryToMainCategory(category.id);
+    
+    // Get the new main category
+    final mainCategory = MockCategoryRepository().getMainCategoryById(mainCategoryId);
+    
+    if (mainCategory != null) {
+      // Navigate to new sub-categories page
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => SubCategoriesPage(
+            mainCategory: mainCategory,
+          ),
         ),
-      ),
-    );
+      );
+    } else {
+      // Fallback to old navigation if category not found
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => ServiceDetailPageV2(
+            category: category,
+          ),
+        ),
+      );
+    }
+  }
+  
+  /// Maps old ServiceCategory IDs to new MainCategory IDs
+  String _mapServiceCategoryToMainCategory(String oldCategoryId) {
+    switch (oldCategoryId) {
+      case 'cleaning':
+      case 'ac':
+      case 'plumbing':
+      case 'electrical':
+      case 'painting':
+      case 'carpentry':
+      case 'furniture':
+        return 'home_services';
+      case 'laundry':
+        return 'delivery';
+      default:
+        return 'home_services'; // Default fallback
+    }
   }
 
   void _handleBannerTap(PromotionalBanner banner, List<ServiceCategory> categories) async {
