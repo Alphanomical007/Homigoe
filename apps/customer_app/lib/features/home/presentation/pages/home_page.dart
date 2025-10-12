@@ -12,6 +12,7 @@ import '../../../categories/presentation/pages/sub_categories_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
+import 'popular_services_page.dart';
 import '../widgets/location_header.dart';
 import '../widgets/main_category_card.dart';
 import '../widgets/promotional_banner_card.dart';
@@ -308,7 +309,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => _openCategory(orderedCategories.first),
+                        onPressed: () => _openPopularServices(context),
                         child: const Text('View all'),
                       ),
                     ],
@@ -383,6 +384,15 @@ class _HomePageState extends ConsumerState<HomePage> {
       MaterialPageRoute(
         builder: (_) => SubCategoriesPage(mainCategory: category),
       ),
+    );
+  }
+
+  Future<void> _openPopularServices(BuildContext context) async {
+    await HomigoHaptics.selectionChanged();
+    if (!mounted) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const PopularServicesPage()),
     );
   }
 

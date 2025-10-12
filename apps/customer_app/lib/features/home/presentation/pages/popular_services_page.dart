@@ -7,6 +7,7 @@ import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
 import '../../../categories/presentation/pages/service_overview_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
+import '../../../categories/presentation/widgets/breadcrumb_navigation.dart';
 
 class PopularServicesPage extends ConsumerWidget {
   const PopularServicesPage({super.key});
@@ -36,43 +37,74 @@ class PopularServicesPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Popular right now'),
       ),
-      body: resolved.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.celebration_outlined, size: 56, color: colorScheme.primary),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Fresh services coming soon',
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'We are curating popular services. Check back shortly!',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, AppSpacing.md),
+              child: BreadcrumbNavigation(
+                items: [
+                  BreadcrumbItem(
+                    label: 'Home',
+                    onTap: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                  ),
+                  const BreadcrumbItem(label: 'Popular right now'),
+                ],
+              ),
+            ),
+          ),
+          if (resolved.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.celebration_outlined, size: 56, color: colorScheme.primary),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Fresh services coming soon',
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Text(
+                        'We are curating popular services. Check back shortly!',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             )
-          : ListView.separated(
-              padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, AppSpacing.xxl),
-              itemCount: resolved.length,
-              separatorBuilder: (_, __) => SizedBox(height: AppSpacing.md),
-              itemBuilder: (context, index) {
-                final item = resolved[index];
-                return _PopularServiceListTile(
-                  entry: item,
-                  onTap: () => _openService(context, item),
-                );
-              },
+          else
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final item = resolved[index];
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: index == resolved.length - 1 ? 0 : AppSpacing.md,
+                      ),
+                      child: _PopularServiceListTile(
+                        entry: item,
+                        onTap: () => _openService(context, item),
+                      ),
+                    );
+                  },
+                  childCount: resolved.length,
+                ),
+              ),
             ),
+        ],
+      ),
     );
   }
 
