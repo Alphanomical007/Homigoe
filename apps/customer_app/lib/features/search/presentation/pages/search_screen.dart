@@ -52,7 +52,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _textController.text = widget.initialQuery!;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(serviceSearchControllerProvider.notifier)
+        ref
+            .read(serviceSearchControllerProvider.notifier)
             .updateText(widget.initialQuery!);
       });
     }
@@ -201,8 +202,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _buildFilters(BuildContext context) {
-  final interactionState = ref.watch(searchInteractionTrackerProvider);
-  final hasRecent = interactionState.recentEntries.isNotEmpty;
+    final interactionState = ref.watch(searchInteractionTrackerProvider);
+    final hasRecent = interactionState.recentEntries.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -239,13 +240,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           children: [
             Text(
               'Price range',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const Spacer(),
-            Switch(
-              value: _priceFilterEnabled,
-              onChanged: _togglePriceFilter,
-            ),
+            Switch(value: _priceFilterEnabled, onChanged: _togglePriceFilter),
           ],
         ),
         Text(
@@ -277,7 +277,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       children: [
         Text(
           'Minimum rating',
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -286,7 +288,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ChoiceChip(
               label: const Text('Any'),
               selected: _selectedRatingBand == null,
-              onSelected: (value) => _toggleRating(value ? null : _selectedRatingBand),
+              onSelected: (value) =>
+                  _toggleRating(value ? null : _selectedRatingBand),
             ),
             for (final option in _ratingOptions)
               ChoiceChip(
@@ -309,10 +312,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           children: [
             Text(
               'Search radius',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(width: 8),
-            Text('${_radiusKm.toStringAsFixed(0)} km', style: theme.textTheme.bodySmall),
+            Text(
+              '${_radiusKm.toStringAsFixed(0)} km',
+              style: theme.textTheme.bodySmall,
+            ),
           ],
         ),
         Slider(
@@ -352,11 +360,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           result: result,
           icon: _iconFromString(result.legacyService.icon),
           priceLabel: result.domainService != null
-              ? result.domainService!.priceLabelFor(result.domainService!.defaultVariant)
+              ? result.domainService!.priceLabelFor(
+                  result.domainService!.defaultVariant,
+                )
               : _legacyPriceLabel(result.legacyService),
           onTap: () => _openServiceDetail(context, result),
-          onMainCategoryTap:
-              mainCategory != null ? () => _openMainCategory(mainCategory) : null,
+          onMainCategoryTap: mainCategory != null
+              ? () => _openMainCategory(mainCategory)
+              : null,
           onSubCategoryTap: subCategory != null && mainCategory != null
               ? () => _openSubCategory(mainCategory, subCategory)
               : null,
@@ -374,7 +385,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.search_off, size: 56, color: theme.colorScheme.secondary),
+            Icon(
+              Icons.search_off,
+              size: 56,
+              color: theme.colorScheme.secondary,
+            ),
             const SizedBox(height: 12),
             Text('No matching services', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -382,7 +397,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               'Try adjusting the filters or search for a different service category.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+                color: theme.textTheme.bodyMedium?.color?.withValues(
+                  alpha: 0.7,
+                ),
               ),
             ),
           ],
@@ -407,7 +424,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               'Please check your connection and try again.\n$error',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+                color: theme.textTheme.bodyMedium?.color?.withValues(
+                  alpha: 0.7,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -447,18 +466,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   List<_ResolvedSearchResult> _resolveResults(List<ServiceModel> services) {
     final repository = ref.read(categoryRepositoryProvider);
-    return services.map((legacy) {
-      final hierarchy = repository.getServiceHierarchy(legacy.id);
-      if (hierarchy == null) {
-        return _ResolvedSearchResult(legacyService: legacy);
-      }
-      return _ResolvedSearchResult(
-        legacyService: legacy,
-        domainService: hierarchy.service,
-        subCategory: hierarchy.subCategory,
-        mainCategory: hierarchy.mainCategory,
-      );
-    }).toList(growable: false);
+    return services
+        .map((legacy) {
+          final hierarchy = repository.getServiceHierarchy(legacy.id);
+          if (hierarchy == null) {
+            return _ResolvedSearchResult(legacyService: legacy);
+          }
+          return _ResolvedSearchResult(
+            legacyService: legacy,
+            domainService: hierarchy.service,
+            subCategory: hierarchy.subCategory,
+            mainCategory: hierarchy.mainCategory,
+          );
+        })
+        .toList(growable: false);
   }
 
   void _openServiceDetail(BuildContext context, _ResolvedSearchResult result) {
@@ -479,8 +500,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return;
     }
 
-  final legacyService = result.legacyService;
-  // Fallback for services not yet migrated to the new domain model.
+    final legacyService = result.legacyService;
+    // Fallback for services not yet migrated to the new domain model.
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ServiceDetailPage(
@@ -502,10 +523,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _openMainCategory(MainCategory category) async {
     await HomigoHaptics.selectionChanged();
-  ref
-    .read(searchInteractionTrackerProvider.notifier)
-    .recordMainCategoryTap(id: category.id, label: category.name);
-    ref.read(serviceSearchControllerProvider.notifier).updateText(category.name);
+    ref
+        .read(searchInteractionTrackerProvider.notifier)
+        .recordMainCategoryTap(id: category.id, label: category.name);
+    ref
+        .read(serviceSearchControllerProvider.notifier)
+        .updateText(category.name);
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -514,16 +537,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Future<void> _openSubCategory(MainCategory mainCategory, SubCategory subCategory) async {
+  Future<void> _openSubCategory(
+    MainCategory mainCategory,
+    SubCategory subCategory,
+  ) async {
     await HomigoHaptics.selectionChanged();
-  ref
-    .read(searchInteractionTrackerProvider.notifier)
-    .recordSubCategoryTap(id: subCategory.id, label: subCategory.name);
-    ref.read(serviceSearchControllerProvider.notifier).updateText(subCategory.name);
+    ref
+        .read(searchInteractionTrackerProvider.notifier)
+        .recordSubCategoryTap(id: subCategory.id, label: subCategory.name);
+    ref
+        .read(serviceSearchControllerProvider.notifier)
+        .updateText(subCategory.name);
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingPage(mainCategory: mainCategory, subCategory: subCategory),
+        builder: (_) => ServicesListingPage(
+          mainCategory: mainCategory,
+          subCategory: subCategory,
+        ),
       ),
     );
   }
@@ -571,6 +602,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
   }
 }
+
 class _ServiceResultCard extends StatelessWidget {
   const _ServiceResultCard({
     required this.result,
@@ -597,7 +629,7 @@ class _ServiceResultCard extends StatelessWidget {
     final reviewCount = domain?.reviewCount ?? legacy.totalBookings;
     final hasReviews = reviewCount > 0 && ratingValue > 0;
     final ratingLabel = hasReviews ? ratingValue.toStringAsFixed(1) : 'New';
-  final bookingsLabel = hasReviews ? '$reviewCount+ bookings' : 'New service';
+    final bookingsLabel = hasReviews ? '$reviewCount+ bookings' : 'New service';
     final distanceKm = legacy.distanceKm;
     final distanceLabel = distanceKm != null
         ? '${distanceKm >= 10 ? distanceKm.round() : distanceKm.toStringAsFixed(1)} km away'
@@ -624,10 +656,7 @@ class _ServiceResultCard extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: theme.colorScheme.primary.withValues(alpha: 0.12),
                 ),
-                child: Icon(
-                  icon,
-                  color: theme.colorScheme.primary,
-                ),
+                child: Icon(icon, color: theme.colorScheme.primary),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -636,9 +665,12 @@ class _ServiceResultCard extends StatelessWidget {
                   children: [
                     Text(
                       serviceName,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    if (subCategoryName != null || mainCategoryName != null) ...[ 
+                    if (subCategoryName != null ||
+                        mainCategoryName != null) ...[
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
@@ -665,37 +697,61 @@ class _ServiceResultCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.75),
+                        color: theme.textTheme.bodyMedium?.color?.withValues(
+                          alpha: 0.75,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           priceLabel,
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                        const SizedBox(width: 12),
-                        Icon(Icons.star_rounded, color: Colors.amber.shade600, size: 18),
-                        const SizedBox(width: 4),
-                        Text(ratingLabel, style: theme.textTheme.bodyMedium),
-                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.star_rounded,
+                              color: Colors.amber.shade600,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              ratingLabel,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
                         Text(
                           bookingsLabel,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+                            color: theme.textTheme.bodySmall?.color?.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
                         ),
-                        const Spacer(),
                         if (distanceLabel != null)
                           Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.place_outlined, size: 18, color: theme.colorScheme.primary),
+                              Icon(
+                                Icons.place_outlined,
+                                size: 18,
+                                color: theme.colorScheme.primary,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 distanceLabel,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+                                  color: theme.textTheme.bodySmall?.color
+                                      ?.withValues(alpha: 0.7),
                                 ),
                               ),
                             ],
@@ -706,7 +762,10 @@ class _ServiceResultCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, color: theme.colorScheme.outline),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: theme.colorScheme.outline,
+              ),
             ],
           ),
         ),
