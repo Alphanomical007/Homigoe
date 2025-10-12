@@ -43,17 +43,19 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-    
+
     // Get demo data (in production, this would come from Firestore)
     final categories = ref.watch(mainCategoriesProvider);
-    final List<MainCategory> orderedCategories = List<MainCategory>.from(categories)
-      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    final List<MainCategory> orderedCategories = List<MainCategory>.from(
+      categories,
+    )..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
     final repository = ref.read(categoryRepositoryProvider);
     final popularServices = ref.watch(popularServicesProvider);
-    final promotionalBanners = PromotionalBannerData.demoBanners
-        .where((banner) => banner.isCurrentlyActive)
-        .toList()
-      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    final promotionalBanners =
+        PromotionalBannerData.demoBanners
+            .where((banner) => banner.isCurrentlyActive)
+            .toList()
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -61,7 +63,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         top: false,
         child: CustomScrollView(
           controller: _scrollController,
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
           slivers: <Widget>[
             // LOCATION HEADER APP BAR
             SliverAppBar(
@@ -83,17 +87,29 @@ class _HomePageState extends ConsumerState<HomePage> {
                     tooltip: 'Profile',
                     icon: CircleAvatar(
                       radius: AppDimensions.avatarRadiusSm,
-                      backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-                      child: Icon(Icons.person_outline, color: colorScheme.primary),
+                      backgroundColor: colorScheme.primary.withValues(
+                        alpha: 0.12,
+                      ),
+                      child: Icon(
+                        Icons.person_outline,
+                        color: colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),
               ],
               // TAPPABLE SEARCH BAR
               bottom: PreferredSize(
-                preferredSize: Size.fromHeight(AppDimensions.searchBarHeight + AppSpacing.xl),
+                preferredSize: Size.fromHeight(
+                  AppDimensions.searchBarHeight + AppSpacing.xl,
+                ),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                  ),
                   child: Hero(
                     tag: 'home-tab-search-bar',
                     child: GestureDetector(
@@ -121,14 +137,18 @@ class _HomePageState extends ConsumerState<HomePage> {
                             Icon(
                               Icons.search_rounded,
                               size: AppDimensions.iconMd,
-                              color: colorScheme.onSurface.withValues(alpha: 0.6),
+                              color: colorScheme.onSurface.withValues(
+                                alpha: 0.6,
+                              ),
                             ),
                             SizedBox(width: AppSpacing.sm + AppSpacing.xs),
                             Text(
                               'Search for services...',
                               style: TextStyle(
                                 fontSize: 16,
-                                color: colorScheme.onSurface.withValues(alpha: 0.6),
+                                color: colorScheme.onSurface.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                             ),
                           ],
@@ -157,17 +177,20 @@ class _HomePageState extends ConsumerState<HomePage> {
                     itemBuilder: (context, index) {
                       final banner = promotionalBanners[index];
                       return Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
                         child: PromotionalBannerCard(
                           banner: banner,
-                          onTap: () => _handleBannerTap(banner, orderedCategories),
+                          onTap: () =>
+                              _handleBannerTap(banner, orderedCategories),
                         ),
                       );
                     },
                   ),
                 ),
               ),
-              
+
               // Banner indicators
               SliverToBoxAdapter(
                 child: Padding(
@@ -177,7 +200,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                     children: List.generate(
                       promotionalBanners.length,
                       (index) => Container(
-                        margin: EdgeInsets.symmetric(horizontal: AppSpacing.xs / 2),
+                        margin: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs / 2,
+                        ),
                         width: _currentBannerIndex == index ? 24 : 8,
                         height: 8,
                         decoration: BoxDecoration(
@@ -256,29 +281,33 @@ class _HomePageState extends ConsumerState<HomePage> {
                     crossAxisSpacing: 16,
                     childAspectRatio: 0.85,
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final category = orderedCategories[index];
-                      return MainCategoryCard(
-                        category: category,
-                        onTap: () => _openCategory(category),
-                      );
-                    },
-                    childCount: orderedCategories.length,
-                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final category = orderedCategories[index];
+                    return MainCategoryCard(
+                      category: category,
+                      onTap: () => _openCategory(category),
+                    );
+                  }, childCount: orderedCategories.length),
                 ),
               ),
 
             if (popularServices.isNotEmpty && orderedCategories.isNotEmpty) ...[
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xl, AppSpacing.md, AppSpacing.md),
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
                 sliver: SliverToBoxAdapter(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         'Popular right now',
-                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       TextButton(
                         onPressed: _openPopularServices,
@@ -290,13 +319,19 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 240,
+                  height: 280,
                   child: ListView.separated(
-                    padding: EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.md, bottom: AppSpacing.md),
+                    padding: EdgeInsets.only(
+                      left: AppSpacing.md,
+                      right: AppSpacing.md,
+                      bottom: AppSpacing.md,
+                    ),
                     scrollDirection: Axis.horizontal,
                     itemBuilder: (context, index) {
                       final service = popularServices[index];
-                      final hierarchy = repository.getServiceHierarchy(service.id);
+                      final hierarchy = repository.getServiceHierarchy(
+                        service.id,
+                      );
                       if (hierarchy == null) return const SizedBox();
                       return PopularServicePreviewCard(
                         service: hierarchy.service,
@@ -329,7 +364,8 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _openSearch(BuildContext context) {
     Navigator.of(context).push(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => const SearchScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const SearchScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
@@ -356,7 +392,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Future<void> _handleBannerTap(PromotionalBanner banner, List<MainCategory> categories) async {
+  Future<void> _handleBannerTap(
+    PromotionalBanner banner,
+    List<MainCategory> categories,
+  ) async {
     await HomigoHaptics.selectionChanged();
     if (!mounted) return;
 
@@ -385,7 +424,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         return;
       }
 
-  final serviceMatch = repository.getServiceHierarchy(targetId);
+      final serviceMatch = repository.getServiceHierarchy(targetId);
       if (serviceMatch != null) {
         await _openService(
           serviceMatch.mainCategory,
@@ -406,9 +445,9 @@ class _HomePageState extends ConsumerState<HomePage> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Opening: ${banner.title}')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Opening: ${banner.title}')));
   }
 
   MainCategory? _findMainCategory(List<MainCategory> categories, String id) {
@@ -418,7 +457,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     return null;
   }
 
-  (MainCategory, SubCategory)? _findSubCategory(List<MainCategory> categories, String id) {
+  (MainCategory, SubCategory)? _findSubCategory(
+    List<MainCategory> categories,
+    String id,
+  ) {
     for (final category in categories) {
       for (final subCategory in category.subCategories) {
         if (subCategory.id == id) {
@@ -429,7 +471,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     return null;
   }
 
-  Future<void> _openSubCategory(MainCategory mainCategory, SubCategory subCategory) async {
+  Future<void> _openSubCategory(
+    MainCategory mainCategory,
+    SubCategory subCategory,
+  ) async {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -441,7 +486,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Future<void> _openService(MainCategory mainCategory, SubCategory subCategory, Service service) async {
+  Future<void> _openService(
+    MainCategory mainCategory,
+    SubCategory subCategory,
+    Service service,
+  ) async {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -458,8 +507,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     await HomigoHaptics.selectionChanged();
     if (!mounted) return;
 
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PopularServicesPage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const PopularServicesPage()));
   }
 }
