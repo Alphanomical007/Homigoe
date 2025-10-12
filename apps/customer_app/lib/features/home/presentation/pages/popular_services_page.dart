@@ -174,7 +174,9 @@ class _PopularServiceListTile extends StatelessWidget {
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     SizedBox(height: AppSpacing.xs),
-                    Row(
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
                       children: [
                         Container(
                           decoration: BoxDecoration(
@@ -187,7 +189,6 @@ class _PopularServiceListTile extends StatelessWidget {
                             style: theme.textTheme.labelSmall?.copyWith(color: colorScheme.primary),
                           ),
                         ),
-                        SizedBox(width: AppSpacing.sm),
                         Container(
                           decoration: BoxDecoration(
                             color: colorScheme.secondary.withValues(alpha: 0.08),
@@ -195,6 +196,7 @@ class _PopularServiceListTile extends StatelessWidget {
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.star_rounded, size: 14, color: Colors.amber[600]),
                               const SizedBox(width: 4),
@@ -223,15 +225,22 @@ class _PopularServiceListTile extends StatelessWidget {
                     SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
-                        Text(
-                          service.formattedBasePrice,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.w700,
+                        Expanded(
+                          child: Text(
+                            service.formattedBasePrice,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        const Spacer(),
-                        Icon(Icons.arrow_forward_ios_rounded, size: 16, color: colorScheme.onSurface.withValues(alpha: 0.5)),
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 16,
+                          color: colorScheme.onSurface.withValues(alpha: 0.5),
+                        ),
                       ],
                     ),
                   ],

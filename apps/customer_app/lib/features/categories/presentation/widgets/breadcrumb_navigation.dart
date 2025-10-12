@@ -79,10 +79,13 @@ class _BreadcrumbChip extends StatelessWidget {
       return child;
     }
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(6),
-      onTap: item.onTap,
-      child: child,
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: item.onTap,
+        child: child,
+      ),
     );
   }
 }
