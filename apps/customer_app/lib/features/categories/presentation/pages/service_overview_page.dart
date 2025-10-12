@@ -10,6 +10,8 @@ import '../../domain/models/service.dart';
 import '../../domain/models/service_variant.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
+import 'services_listing_page.dart';
+import 'sub_categories_page.dart';
 
 class ServiceOverviewPage extends ConsumerStatefulWidget {
   final MainCategory mainCategory;
@@ -135,11 +137,11 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
                           ),
                           BreadcrumbItem(
                             label: widget.mainCategory.name,
-                            onTap: () => _popLevels(2),
+                            onTap: _openMainCategory,
                           ),
                           BreadcrumbItem(
                             label: widget.subCategory.name,
-                            onTap: () => _popLevels(1),
+                            onTap: _openSubCategory,
                           ),
                           BreadcrumbItem(label: widget.service.name),
                         ],
@@ -288,13 +290,32 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
       );
   }
 
-  void _popLevels(int levels) {
+  void _openMainCategory() {
     final navigator = Navigator.of(context);
-    var popped = 0;
-    while (navigator.canPop() && popped < levels) {
-      navigator.pop();
-      popped++;
-    }
+    navigator.popUntil((route) => route.isFirst);
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => SubCategoriesPage(mainCategory: widget.mainCategory),
+      ),
+    );
+  }
+
+  void _openSubCategory() {
+    final navigator = Navigator.of(context);
+    navigator.popUntil((route) => route.isFirst);
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => SubCategoriesPage(mainCategory: widget.mainCategory),
+      ),
+    );
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => ServicesListingPage(
+          mainCategory: widget.mainCategory,
+          subCategory: widget.subCategory,
+        ),
+      ),
+    );
   }
 }
 
