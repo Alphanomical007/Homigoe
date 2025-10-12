@@ -7,7 +7,6 @@ import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../services/presentation/pages/service_detail_page_v2.dart';
 import '../../../categories/presentation/pages/sub_categories_page.dart';
-import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/data/mock_category_repository.dart';
 import '../widgets/location_header.dart';
 import '../widgets/service_category_card.dart';
