@@ -110,7 +110,7 @@ class PromotionalBannerData {
       title: 'Summer Cool Deal',
       subtitle: 'AC Servicing starting at ₹499',
       imageUrl: 'https://images.unsplash.com/photo-1508394522741-82ac9c15ba69?w=1200&q=80',
-      actionUrl: 'ac',
+      actionUrl: 'ac_services',
       actionType: 'service',
       displayOrder: 3,
       isActive: true,

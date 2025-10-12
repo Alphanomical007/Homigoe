@@ -1,19 +1,20 @@
-// INTEGRATION EXAMPLE: How to use the new Prompt 5 components in your existing pages
+/*
+INTEGRATION EXAMPLE: How to use the new Prompt 5 components in your existing pages
 
-// ============================================
-// 1. PROVIDER VERIFICATION MODAL INTEGRATION
-// ============================================
+============================================
+1. PROVIDER VERIFICATION MODAL INTEGRATION
+============================================
 
-// File: apps/homigoadmin/src/app/providers/page.tsx
+File: apps/homigoadmin/src/app/providers/page.tsx
 
-// Add these imports at the top:
+Add these imports at the top:
 import ProviderVerificationModal from '@/components/providers/ProviderVerificationModal';
 
-// Add these state variables:
+Add these state variables:
 const [verificationModalOpen, setVerificationModalOpen] = useState(false);
 const [selectedProviderForVerification, setSelectedProviderForVerification] = useState<Provider | null>(null);
 
-// Replace your existing handleApproveProvider and handleRejectProvider with:
+Replace your existing handleApproveProvider and handleRejectProvider with:
 
 const handleOpenVerificationModal = (provider: Provider) => {
   setSelectedProviderForVerification(provider);
@@ -64,9 +65,9 @@ const handleRejectProviderWithReason = async (reason: string, details: string) =
   }
 };
 
-// In your JSX, replace the action buttons with:
+In your JSX, replace the action buttons with:
 
-// For the action menu or button group:
+For the action menu or button group:
 <Button
   size="small"
   variant="contained"
@@ -77,7 +78,7 @@ const handleRejectProviderWithReason = async (reason: string, details: string) =
   Review & Verify
 </Button>
 
-// Add this component before the closing </Box> of your page:
+Add this component before the closing </Box> of your page:
 <ProviderVerificationModal
   open={verificationModalOpen}
   onClose={() => setVerificationModalOpen(false)}
@@ -86,20 +87,20 @@ const handleRejectProviderWithReason = async (reason: string, details: string) =
   onReject={handleRejectProviderWithReason}
 />
 
-// ============================================
-// 2. BOOKING DETAIL DRAWER INTEGRATION
-// ============================================
+============================================
+2. BOOKING DETAIL DRAWER INTEGRATION
+============================================
 
-// File: apps/homigoadmin/src/app/bookings/page.tsx
+File: apps/homigoadmin/src/app/bookings/page.tsx
 
-// Add these imports at the top:
+Add these imports at the top:
 import BookingDetailDrawer from '@/components/bookings/BookingDetailDrawer';
 
-// Add these state variables:
+Add these state variables:
 const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
 const [selectedBookingForDetails, setSelectedBookingForDetails] = useState<Booking | null>(null);
 
-// Add these handler functions:
+Add these handler functions:
 
 const handleOpenBookingDetails = async (booking: Booking) => {
   // Optionally fetch full booking details with timeline, notes, etc.
@@ -182,7 +183,7 @@ const handleResolveDispute = async (bookingId: string, resolution: string) => {
   }
 };
 
-// In your DataGrid columns definition, add or modify the actions column:
+In your DataGrid columns definition, add or modify the actions column:
 
 const columns: GridColDef[] = [
   // ... your existing columns ...
@@ -203,7 +204,7 @@ const columns: GridColDef[] = [
   },
 ];
 
-// Or add a row click handler:
+Or add a row click handler:
 <DataGrid
   rows={bookings}
   columns={columns}
@@ -216,7 +217,7 @@ const columns: GridColDef[] = [
   }}
 />
 
-// Add this component before the closing </Box> of your page:
+Add this component before the closing </Box> of your page:
 <BookingDetailDrawer
   open={detailDrawerOpen}
   onClose={() => setDetailDrawerOpen(false)}
@@ -226,13 +227,13 @@ const columns: GridColDef[] = [
   onResolveDispute={handleResolveDispute}
 />
 
-// ============================================
-// 3. FIREBASE SERVICE UPDATES REQUIRED
-// ============================================
+============================================
+3. FIREBASE SERVICE UPDATES REQUIRED
+============================================
 
-// File: apps/homigoadmin/src/services/providerService.ts
+File: apps/homigoadmin/src/services/providerService.ts
 
-// Update approveProvider method:
+Update approveProvider method:
 export const approveProvider = async (
   providerId: string,
   notes?: string
@@ -256,7 +257,7 @@ export const approveProvider = async (
   });
 };
 
-// Update rejectProvider method:
+Update rejectProvider method:
 export const rejectProvider = async (
   providerId: string,
   reason: string,
@@ -283,9 +284,9 @@ export const rejectProvider = async (
   });
 };
 
-// File: apps/homigoadmin/src/services/bookingService.ts
+File: apps/homigoadmin/src/services/bookingService.ts
 
-// Add new methods:
+Add new methods:
 export const getBookingDetails = async (bookingId: string): Promise<Booking> => {
   const db = getFirestore();
   const bookingRef = doc(db, 'bookings', bookingId);
@@ -337,21 +338,21 @@ export const resolveDispute = async (
   });
 };
 
-// ============================================
-// 4. ENVIRONMENT VARIABLES CHECK
-// ============================================
+============================================
+4. ENVIRONMENT VARIABLES CHECK
+============================================
 
-// Ensure your .env.local file has:
-// NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+Ensure your .env.local file has:
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 
-// Get it from: https://console.cloud.google.com/google/maps-apis
-// Enable: Maps JavaScript API and Geocoding API
+Get it from: https://console.cloud.google.com/google/maps-apis
+Enable: Maps JavaScript API and Geocoding API
 
-// ============================================
-// 5. TYPE DEFINITIONS (if needed)
-// ============================================
+============================================
+5. TYPE DEFINITIONS (if needed)
+============================================
 
-// Create: apps/homigoadmin/src/types/provider.ts
+Create: apps/homigoadmin/src/types/provider.ts
 export interface Provider {
   id: string;
   name: string;
@@ -381,7 +382,7 @@ export interface Provider {
   createdAt: Date;
 }
 
-// Create: apps/homigoadmin/src/types/booking.ts
+Create: apps/homigoadmin/src/types/booking.ts
 export interface Booking {
   id: string;
   serviceType: string;
@@ -433,3 +434,6 @@ export interface Booking {
     filedAt: Date;
   };
 }
+*/
+
+export {};

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { QueryDocumentSnapshot } from 'firebase-admin/firestore';
-import { Timestamp } from 'firebase-admin/firestore';
 import { firebaseAdminDb, isFirebaseAdminReady } from '@/lib/firebaseAdmin';
 import { AdminAuthError, requireAdminAuth } from '@/lib/adminAuth';
 
