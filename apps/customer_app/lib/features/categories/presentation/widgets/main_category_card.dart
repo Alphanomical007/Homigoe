@@ -38,7 +38,7 @@ class MainCategoryCard extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [
                   Colors.transparent,
-                  Colors.black.withOpacity(0.7),
+                  Colors.black.withValues(alpha: 0.7),
                 ],
               ),
             ),
@@ -72,7 +72,7 @@ class MainCategoryCard extends StatelessWidget {
                 Text(
                   category.description,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
