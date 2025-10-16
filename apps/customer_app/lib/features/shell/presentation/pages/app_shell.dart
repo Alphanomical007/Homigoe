@@ -5,6 +5,8 @@ import '../../../home/presentation/pages/home_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../cart/presentation/pages/cart_page.dart';
+import '../../../chat/presentation/pages/chat_list_page.dart';
+import '../../../chat/presentation/pages/chat_detail_page.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../../shared/widgets/demo_banner.dart';
 import '../../../../main.dart' show kDemoMode;
@@ -41,6 +43,11 @@ class _AppShellState extends State<AppShell> {
       selectedIcon: Icons.search_rounded,
     ),
     _Destination(
+      label: 'Chat',
+      icon: Icons.chat_bubble_outline,
+      selectedIcon: Icons.chat_bubble_rounded,
+    ),
+    _Destination(
       label: 'Activity',
       icon: Icons.upcoming_outlined,
       selectedIcon: Icons.upcoming_rounded,
@@ -59,6 +66,7 @@ class _AppShellState extends State<AppShell> {
   List<Widget> get _pages => const <Widget>[
     HomePage(key: PageStorageKey<String>('home')),
     SearchScreen(key: PageStorageKey<String>('search')),
+    ChatListPage(key: PageStorageKey<String>('chat')),
     ActivityPage(key: PageStorageKey<String>('activity')),
     CartPage(key: PageStorageKey<String>('cart')),
   ];
