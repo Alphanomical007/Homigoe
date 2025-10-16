@@ -1,5 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+import 'package:customer_app/features/location/presentation/pages/location_picker_page.dart';
 
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 
@@ -10,12 +13,14 @@ class BookingRequest {
     required this.date,
     required this.timeOfDay,
     required this.address,
+    this.coordinate,
   });
 
   final String serviceName;
   final DateTime date;
   final Duration timeOfDay;
   final String address;
+  final LatLng? coordinate;
 
   String get formattedDate => _formatDate(date);
 
@@ -56,6 +61,7 @@ class _BookingSheetState extends State<BookingSheet> {
   DateTime? _selectedDate;
   Duration? _selectedTime;
   late final TextEditingController _addressController;
+  LatLng? _selectedCoordinate;
 
   @override
   void initState() {
@@ -154,9 +160,31 @@ class _BookingSheetState extends State<BookingSheet> {
                                       color: CupertinoColors.systemGrey6,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    onChanged: (_) => setState(() {}),
+                                    onChanged: (_) => setState(() {
+                                      _selectedCoordinate = null;
+                                    }),
                                   ),
                                 ),
+                                CupertinoFormRow(
+                                  prefix: const Text('Map'),
+                                  padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 12),
+                                  child: CupertinoButton.filled(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                    onPressed: _handlePickOnMap,
+                                    child: const Text('Drop a pin'),
+                                  ),
+                                ),
+                                if (_selectedCoordinate != null)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                                    child: Text(
+                                      'Lat: ${_selectedCoordinate!.latitude.toStringAsFixed(5)}, Lng: ${_selectedCoordinate!.longitude.toStringAsFixed(5)}',
+                                      style: textTheme.textStyle.copyWith(
+                                        fontSize: 14,
+                                        color: CupertinoColors.secondaryLabel,
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                             CupertinoFormSection.insetGrouped(
@@ -265,8 +293,31 @@ class _BookingSheetState extends State<BookingSheet> {
       date: _selectedDate!,
       timeOfDay: _selectedTime!,
       address: _addressController.text.trim(),
+      coordinate: _selectedCoordinate,
     );
     Navigator.of(context).pop(request);
+  }
+
+  Future<void> _handlePickOnMap() async {
+    HomigoHaptics.selectionChanged();
+    final String? currentAddress = _addressController.text.trim().isEmpty
+        ? null
+        : _addressController.text.trim();
+
+    final result = await LocationPickerPage.push(
+      context,
+      initialPosition: _selectedCoordinate,
+      initialAddress: currentAddress,
+    );
+
+    if (!mounted || result == null) return;
+
+    setState(() {
+      _selectedCoordinate = result.coordinate;
+      _addressController
+        ..text = result.address
+        ..selection = TextSelection.collapsed(offset: result.address.length);
+    });
   }
 }
 

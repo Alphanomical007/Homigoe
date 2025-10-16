@@ -377,10 +377,11 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Future<void> _openCategory(MainCategory category) async {
+    final navigator = Navigator.of(context);
     await HomigoHaptics.selectionChanged();
     if (!mounted) return;
 
-    Navigator.of(context).push(
+    navigator.push(
       MaterialPageRoute(
         builder: (_) => SubCategoriesPage(mainCategory: category),
       ),
@@ -388,10 +389,11 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   Future<void> _openPopularServices(BuildContext context) async {
+    final navigator = Navigator.of(context);
     await HomigoHaptics.selectionChanged();
     if (!mounted) return;
 
-    Navigator.of(context).push(
+    navigator.push(
       MaterialPageRoute(builder: (_) => const PopularServicesPage()),
     );
   }
@@ -400,11 +402,12 @@ class _HomePageState extends ConsumerState<HomePage> {
     PromotionalBanner banner,
     List<MainCategory> categories,
   ) async {
+    final messenger = ScaffoldMessenger.of(context);
     await HomigoHaptics.selectionChanged();
     if (!mounted) return;
 
     if (categories.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('No categories available right now.')),
       );
       return;
@@ -438,15 +441,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
 
     if (banner.actionType == 'screen' && targetId == 'referral') {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('Referral program coming soon!')),
       );
       return;
     }
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Opening: ${banner.title}')));
+    messenger.showSnackBar(
+      SnackBar(content: Text('Opening: ${banner.title}')),
+    );
   }
 
   MainCategory? _findMainCategory(List<MainCategory> categories, String id) {

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-
 import '../../../categories/domain/models/service.dart';
 
 class PopularServicePreviewCard extends StatelessWidget {
   final Service service;
   final VoidCallback onTap;
+  final VoidCallback? onAddToCart;
 
   const PopularServicePreviewCard({
     super.key,
     required this.service,
     required this.onTap,
+    this.onAddToCart,
   });
 
   @override
@@ -21,7 +22,7 @@ class PopularServicePreviewCard extends StatelessWidget {
       width: 220,
       height: 280,
       child: Card(
-        elevation: 2,
+        elevation: 3,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: InkWell(
@@ -46,13 +47,21 @@ class PopularServicePreviewCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    // Duration badge
                     Positioned(
                       top: 12,
                       left: 12,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(alpha: 0.12),
+                          color: colorScheme.primary.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(999),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.15),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -62,20 +71,81 @@ class PopularServicePreviewCard extends StatelessWidget {
                           child: Text(
                             service.formattedDuration,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.primary,
+                              color: colorScheme.onPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                       ),
                     ),
+                    // Badges (New/Popular/Trending)
+                    if (service.isNew || service.isPopular)
+                      Positioned(
+                        top: 12,
+                        right: 12,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (service.isNew)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withValues(alpha: 0.9),
+                                  borderRadius: BorderRadius.circular(4),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.15),
+                                      blurRadius: 3,
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  'New',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            if (service.isPopular && service.isNew)
+                              const SizedBox(height: 6),
+                            if (service.isPopular)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.orange.withValues(alpha: 0.9),
+                                  borderRadius: BorderRadius.circular(4),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.15),
+                                      blurRadius: 3,
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  '⭐ Popular',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
               Expanded(
                 flex: 5,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -106,22 +176,31 @@ class PopularServicePreviewCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
+                      // Rating and Price Row
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Icon(Icons.star, size: 16, color: Colors.amber[600]),
-                          const SizedBox(width: 4),
-                          Text(
-                            service.formattedRating,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.star,
+                                size: 14,
+                                color: Colors.amber[600],
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                service.formattedRating,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
-                          const Spacer(),
                           Text(
                             service.formattedBasePrice,
-                            style: theme.textTheme.titleMedium?.copyWith(
+                            style: theme.textTheme.titleSmall?.copyWith(
                               color: colorScheme.primary,
                               fontWeight: FontWeight.w700,
                             ),

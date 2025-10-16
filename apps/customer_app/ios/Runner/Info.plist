@@ -45,6 +45,8 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>GOOGLE_MAPS_API_KEY</key>
+	<string></string>
 	
 	<!-- Location permissions for geolocator package -->
 	<key>NSLocationWhenInUseUsageDescription</key>
