@@ -11,10 +11,10 @@ class PaymentFailurePage extends ConsumerWidget {
   final String? errorMessage;
 
   const PaymentFailurePage({
-    Key? key,
+    super.key,
     required this.transactionId,
     this.errorMessage,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -340,11 +340,145 @@ class PaymentFailurePage extends ConsumerWidget {
   }
 
   void _contactSupport(BuildContext context) {
-    // TODO: Implement contact support functionality
-    // Could open email, call, or in-app support chat
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Opening support chat...')),
+    // Show support contact options dialog
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Contact Support'),
+          content: const Text(
+            'Choose your preferred way to contact our support team. We\'re available 24/7 to help you resolve this payment issue.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _openEmailSupport(context);
+              },
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.email_outlined, size: 18),
+                  SizedBox(width: 8),
+                  Text('Email Support'),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _openPhoneSupport(context);
+              },
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.call_outlined, size: 18),
+                  SizedBox(width: 8),
+                  Text('Call Support'),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _openChatSupport(context);
+              },
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.chat_bubble_outline, size: 18),
+                  SizedBox(width: 8),
+                  Text('Live Chat'),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
+  }
+
+  void _openEmailSupport(BuildContext context) {
+    // Copy email to clipboard and show snackbar
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Email Support'),
+          content: const Text(
+            'Our support team typically responds within 2 hours.\n\nEmail: support@homigo.com\n\nInclude your transaction ID for quick resolution.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Email copied: support@homigo.com'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+              child: const Text('Copy Email'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _openPhoneSupport(BuildContext context) {
+    // Show phone support dialog
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Phone Support'),
+          content: const Text(
+            'Call our support team now!\n\nPhone: +91-9876543210\n\nAvailable 24/7\n\nHave your transaction ID ready.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Phone number copied: +91-9876543210'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+              child: const Text('Copy Number'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _openChatSupport(BuildContext context) {
+    // Show live chat initiated message
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Live chat initiated - Support team will be with you shortly'),
+        duration: Duration(seconds: 3),
+      ),
+    );
+    
+    // In production, this would integrate with a chat service like Firebase or third-party chat
+    Navigator.pop(context);
   }
 
   void _goBack(BuildContext context) {

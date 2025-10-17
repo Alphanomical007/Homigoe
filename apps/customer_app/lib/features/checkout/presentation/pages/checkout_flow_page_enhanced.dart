@@ -389,6 +389,7 @@ class _AddressStep extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
+                    // ignore: deprecated_member_use
                     Radio<String>(
                       value: address['id']!,
                       groupValue: selectedAddress,
@@ -685,6 +686,7 @@ class _PaymentStep extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
+                    // ignore: deprecated_member_use
                     Radio<String>(
                       value: method['id']!,
                       groupValue: selectedMethod,

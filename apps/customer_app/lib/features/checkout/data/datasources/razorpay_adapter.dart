@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import '../../domain/models/transaction.dart';
 import '../../domain/models/payment_request.dart';
@@ -30,7 +31,7 @@ class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
         'keyId': _razorpayKeyId,
       });
     } catch (e) {
-      print('Failed to initialize Razorpay: $e');
+      debugPrint('Failed to initialize Razorpay: $e');
       rethrow;
     }
   }
@@ -136,7 +137,7 @@ class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
         rawResponse: Map<String, dynamic>.from(paymentResult),
       );
     } catch (e) {
-      print('Razorpay payment error: $e');
+      debugPrint('Razorpay payment error: $e');
       rethrow;
     }
   }
@@ -156,7 +157,7 @@ class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
       // Trust client-provided signature for now
       return signature.isNotEmpty;
     } catch (e) {
-      print('Razorpay verification error: $e');
+      debugPrint('Razorpay verification error: $e');
       return false;
     }
   }
@@ -174,7 +175,7 @@ class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
 
       return result['success'] as bool;
     } catch (e) {
-      print('Razorpay refund error: $e');
+      debugPrint('Razorpay refund error: $e');
       return false;
     }
   }
@@ -199,7 +200,7 @@ class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
         orElse: () => TransactionStatus.pending,
       );
     } catch (e) {
-      print('Error getting Razorpay payment status: $e');
+      debugPrint('Error getting Razorpay payment status: $e');
       return TransactionStatus.pending;
     }
   }

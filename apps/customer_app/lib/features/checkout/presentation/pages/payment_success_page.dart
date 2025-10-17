@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:customer_app/features/checkout/presentation/providers/payment_providers.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
+import 'package:customer_app/features/checkout/presentation/services/receipt_service.dart';
 
 /// Payment success page shown after successful payment
 /// Displays receipt, transaction details, and options to continue
@@ -333,17 +334,34 @@ class PaymentSuccessPage extends ConsumerWidget {
   }
 
   void _shareReceipt(BuildContext context, transaction) {
-    // TODO: Implement share functionality
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Receipt shared successfully')),
-    );
+    try {
+      ReceiptService.shareReceiptViaWhatsApp(transaction);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Receipt shared successfully')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to share: ${e.toString()}')),
+      );
+    }
   }
 
   void _downloadReceipt(BuildContext context, transaction) {
-    // TODO: Implement PDF download functionality
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Receipt downloading...')),
-    );
+    try {
+      ReceiptService.downloadReceipt(transaction).then((path) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Receipt saved to: $path')),
+        );
+      }).catchError((error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Download failed: $error')),
+        );
+      });
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to download: ${e.toString()}')),
+      );
+    }
   }
 
   void _continueShopping(BuildContext context) {

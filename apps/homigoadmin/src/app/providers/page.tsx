@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -642,4 +642,10 @@ const ProvidersPage: React.FC = () => {
   );
 };
 
-export default ProvidersPage;
+const ProvidersPageWithSuspense = () => (
+  <Suspense fallback={<div>Loading providers...</div>}>
+    <ProvidersPage />
+  </Suspense>
+);
+
+export default ProvidersPageWithSuspense;

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import '../../domain/models/transaction.dart';
 import '../../domain/models/payment_request.dart';
@@ -29,7 +30,7 @@ class StripePaymentAdapter implements IPaymentGatewayAdapter {
         'publishableKey': _stripePublishableKey,
       });
     } catch (e) {
-      print('Failed to initialize Stripe: $e');
+      debugPrint('Failed to initialize Stripe: $e');
       rethrow;
     }
   }
@@ -129,7 +130,7 @@ class StripePaymentAdapter implements IPaymentGatewayAdapter {
         rawResponse: Map<String, dynamic>.from(paymentResult),
       );
     } catch (e) {
-      print('Stripe payment error: $e');
+      debugPrint('Stripe payment error: $e');
       rethrow;
     }
   }
@@ -151,7 +152,7 @@ class StripePaymentAdapter implements IPaymentGatewayAdapter {
       final status = doc.docs.first['status'] as String;
       return status == 'completed';
     } catch (e) {
-      print('Stripe verification error: $e');
+      debugPrint('Stripe verification error: $e');
       return false;
     }
   }
@@ -168,7 +169,7 @@ class StripePaymentAdapter implements IPaymentGatewayAdapter {
 
       return result['success'] as bool;
     } catch (e) {
-      print('Stripe refund error: $e');
+      debugPrint('Stripe refund error: $e');
       return false;
     }
   }
@@ -193,7 +194,7 @@ class StripePaymentAdapter implements IPaymentGatewayAdapter {
         orElse: () => TransactionStatus.pending,
       );
     } catch (e) {
-      print('Error getting Stripe payment status: $e');
+      debugPrint('Error getting Stripe payment status: $e');
       return TransactionStatus.pending;
     }
   }

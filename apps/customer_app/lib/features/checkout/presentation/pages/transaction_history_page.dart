@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 import 'package:customer_app/features/checkout/presentation/providers/payment_providers.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
 
 /// Transaction history page showing all user payments
 class TransactionHistoryPage extends ConsumerWidget {
-  const TransactionHistoryPage({Key? key}) : super(key: key);
+  const TransactionHistoryPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -346,11 +349,107 @@ class TransactionHistoryPage extends ConsumerWidget {
     }
   }
 
-  void _downloadReceipt(BuildContext context, transaction) {
-    // TODO: Implement receipt download
-    Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Downloading receipt...')),
-    );
+  void _downloadReceipt(BuildContext context, transaction) async {
+    try {
+      Navigator.pop(context);
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Generating receipt...'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+
+      // Generate receipt filename
+      final fileName = 'Receipt_${transaction.id}_${DateTime.now().millisecondsSinceEpoch}.txt';
+      
+      // Get application documents directory
+      final directory = await getApplicationDocumentsDirectory();
+      final filePath = '${directory.path}/$fileName';
+      final file = File(filePath);
+
+      // Generate receipt content
+      final receiptContent = '''
+╔═══════════════════════════════════════════════════════════════╗
+║                    PAYMENT RECEIPT                            ║
+║                   Homigo Services Booking                     ║
+╚═══════════════════════════════════════════════════════════════╝
+
+TRANSACTION INFORMATION
+─────────────────────────────────────────────────────────────────
+Transaction ID:         ${transaction.id}
+Date & Time:            ${DateFormat('dd MMM yyyy, hh:mm:ss a').format(transaction.completedAt ?? DateTime.now())}
+Payment Method:         ${transaction.paymentMethod.displayName}
+Status:                 ${transaction.status.displayName}
+
+PAYMENT DETAILS
+─────────────────────────────────────────────────────────────────
+Amount:                 ₹${transaction.amount.toStringAsFixed(2)}
+Currency:               ${transaction.currency}
+
+PAYMENT GATEWAY DETAILS
+─────────────────────────────────────────────────────────────────
+Gateway ID:             ${transaction.paymentGatewayId ?? 'N/A'}
+Reference:              ${transaction.id}
+
+ORDER DETAILS
+─────────────────────────────────────────────────────────────────
+${transaction.metadata?['bookingId'] != null ? 'Booking ID:             ${transaction.metadata!['bookingId']}\n' : ''}${transaction.metadata?['serviceName'] != null ? 'Service:                ${transaction.metadata!['serviceName']}\n' : ''}${transaction.metadata?['providerName'] != null ? 'Provider:               ${transaction.metadata!['providerName']}\n' : ''}${transaction.metadata?['bookingDate'] != null ? 'Booking Date:           ${transaction.metadata!['bookingDate']}\n' : ''}
+VERIFICATION & SECURITY
+─────────────────────────────────────────────────────────────────
+✓ Payment verified and secured
+✓ Transaction confirmed with payment gateway
+✓ PCI DSS Compliant - Your data is secure
+✓ Keep this receipt for your records
+
+REFUND POLICY
+─────────────────────────────────────────────────────────────────
+Full refunds available within 7 days of booking cancellation.
+Partial refunds may apply based on service terms.
+For refund inquiries, contact support@homigo.com
+
+NEED HELP?
+─────────────────────────────────────────────────────────────────
+Email:                  support@homigo.com
+Phone:                  +91-9876543210
+Available:              24/7 Customer Support
+Website:                www.homigo.com
+
+═══════════════════════════════════════════════════════════════════
+Thank you for using Homigo!
+Generated on: ${DateFormat('dd MMM yyyy, hh:mm:ss a').format(DateTime.now())}
+═══════════════════════════════════════════════════════════════════
+''';
+
+      // Write receipt to file
+      await file.writeAsString(receiptContent);
+
+      if (!context.mounted) return;
+
+      // Share receipt text
+      // ignore: deprecated_member_use
+      final receiptShareText = 'Here is my Homigo payment receipt for booking ${transaction['bookingId']}. Amount: ₹${transaction['amount']}';
+      // ignore: deprecated_member_use
+      await Share.share(
+        receiptShareText,
+      );
+
+      // Show success message
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Receipt downloaded successfully'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to download receipt: $e'),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
   }
 }

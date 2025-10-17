@@ -11,8 +11,8 @@ class BookingTrackingPage extends ConsumerStatefulWidget {
 
   const BookingTrackingPage({
     required this.bookingId,
-    Key? key,
-  }) : super(key: key);
+    super.key,
+  });
 
   @override
   ConsumerState<BookingTrackingPage> createState() => _BookingTrackingPageState();
@@ -124,7 +124,7 @@ class _StatusCard extends StatelessWidget {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -245,7 +245,7 @@ class _TimelineSection extends StatelessWidget {
               isLast: isLast,
               isFirst: index == 0,
             );
-          }).toList(),
+          }),
         ],
       ),
     );
@@ -284,7 +284,7 @@ class _TimelineEventWidget extends StatelessWidget {
                 border: Border.all(color: Colors.white, width: 3),
                 boxShadow: [
                   BoxShadow(
-                    color: statusColor.withOpacity(0.5),
+                    color: statusColor.withValues(alpha: 0.5),
                     blurRadius: 8,
                   ),
                 ],
@@ -393,7 +393,7 @@ class _NotificationsSection extends ConsumerWidget {
                     );
                   },
                 );
-              }).toList(),
+              }),
             ],
           ),
         );

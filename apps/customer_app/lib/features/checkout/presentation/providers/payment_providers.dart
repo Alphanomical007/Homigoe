@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:customer_app/features/checkout/domain/models/transaction.dart';
@@ -91,7 +92,6 @@ final paymentErrorProvider = StateProvider<String?>((ref) {
 
 /// Stream of user's transaction history
 final transactionHistoryProvider = StreamProvider.family<List<Transaction>, String>((ref, userId) async* {
-  final repository = ref.watch(paymentRepositoryProvider);
   
   // Listen to transactions from Firestore
   final firestore = ref.watch(firestoreProvider);
@@ -114,13 +114,13 @@ final transactionHistoryProvider = StreamProvider.family<List<Transaction>, Stri
 
 /// Initiate payment
 final initiatePaymentProvider = FutureProvider.family<PaymentResponse, PaymentRequest>((ref, request) async {
-  final repository = ref.watch(paymentRepositoryProvider);
+  final paymentRepository = ref.watch(paymentRepositoryProvider);
   
   try {
-    final response = await repository.initiatePayment(request);
+    final response = await paymentRepository.initiatePayment(request);
     return response;
   } catch (e) {
-    print('Payment error: $e');
+    debugPrint('Payment error: $e');
     rethrow;
   }
 });

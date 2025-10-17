@@ -2,7 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:customer_app/features/checkout/domain/models/transaction.dart';
 import 'package:customer_app/features/checkout/domain/models/payment_request.dart';
 import 'package:customer_app/features/checkout/domain/repositories/payment_repository.dart';
-import 'package:customer_app/features/checkout/data/datasources/razorpay_adapter.dart';
+import 'package:flutter/foundation.dart';
+import '../datasources/razorpay_adapter.dart';
 import 'package:customer_app/features/checkout/data/datasources/stripe_adapter.dart';
 
 /// Concrete implementation of PaymentRepository
@@ -31,7 +32,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
           return await _stripeAdapter.processPayment(request);
       }
     } catch (e) {
-      print('Error initiating payment: $e');
+      debugPrint('Error initiating payment: $e');
       rethrow;
     }
   }
@@ -47,7 +48,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
       }
       return result;
     } catch (e) {
-      print('Error verifying payment: $e');
+      debugPrint('Error verifying payment: $e');
       return false;
     }
   }
@@ -66,7 +67,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
           .map((doc) => Transaction.fromFirestore(doc.data()))
           .toList();
     } catch (e) {
-      print('Error fetching transaction history: $e');
+      debugPrint('Error fetching transaction history: $e');
       return [];
     }
   }
@@ -85,7 +86,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
 
       return Transaction.fromFirestore(doc.data() as Map<String, dynamic>);
     } catch (e) {
-      print('Error fetching transaction: $e');
+      debugPrint('Error fetching transaction: $e');
       return null;
     }
   }
@@ -138,7 +139,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
 
       return true;
     } catch (e) {
-      print('Error cancelling transaction: $e');
+      debugPrint('Error cancelling transaction: $e');
       return false;
     }
   }
@@ -157,7 +158,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
           return true;
       }
     } catch (e) {
-      print('Error checking payment gateway availability: $e');
+      debugPrint('Error checking payment gateway availability: $e');
       return false;
     }
   }
@@ -184,7 +185,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
           };
       }
     } catch (e) {
-      print('Error getting payment config: $e');
+      debugPrint('Error getting payment config: $e');
       return {};
     }
   }
