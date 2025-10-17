@@ -12,7 +12,7 @@ class EnhancedPromotionalBanner extends StatelessWidget {
   final Widget? actionButton;
 
   const EnhancedPromotionalBanner({
-    Key? key,
+    super.key,
     required this.title,
     required this.subtitle,
     this.imageUrl,
@@ -20,7 +20,7 @@ class EnhancedPromotionalBanner extends StatelessWidget {
     required this.secondaryColor,
     this.onTap,
     this.actionButton,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -114,14 +114,14 @@ class EnhancedCategoryCard extends StatelessWidget {
   final bool isSelected;
 
   const EnhancedCategoryCard({
-    Key? key,
+    super.key,
     required this.label,
     required this.icon,
     required this.backgroundColor,
     required this.iconColor,
     this.onTap,
     this.isSelected = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -179,10 +179,10 @@ class ShimmerLoading extends StatefulWidget {
   final Duration duration;
 
   const ShimmerLoading({
-    Key? key,
+    super.key,
     required this.child,
     this.duration = const Duration(milliseconds: 1500),
-  }) : super(key: key);
+  });
 
   @override
   State<ShimmerLoading> createState() => _ShimmerLoadingState();
@@ -242,13 +242,13 @@ class EnhancedQuickAction extends StatelessWidget {
   final Color textColor;
 
   const EnhancedQuickAction({
-    Key? key,
+    super.key,
     required this.label,
     required this.icon,
     required this.onTap,
     required this.backgroundColor,
     required this.textColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -292,12 +292,12 @@ class EnhancedRatingBar extends StatelessWidget {
   final VoidCallback? onTap;
 
   const EnhancedRatingBar({
-    Key? key,
+    super.key,
     required this.rating,
     required this.reviewCount,
     this.size = 16,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -376,14 +376,14 @@ class EnhancedMessageOverlay extends StatelessWidget {
   final VoidCallback? onDismiss;
 
   const EnhancedMessageOverlay({
-    Key? key,
+    super.key,
     required this.message,
     required this.icon,
     required this.backgroundColor,
     required this.textColor,
     this.duration = const Duration(seconds: 3),
     this.onDismiss,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

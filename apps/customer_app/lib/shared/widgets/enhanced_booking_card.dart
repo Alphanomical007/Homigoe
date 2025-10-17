@@ -16,7 +16,7 @@ class EnhancedBookingCard extends StatelessWidget {
   final VoidCallback? onCancel;
 
   const EnhancedBookingCard({
-    Key? key,
+    super.key,
     required this.bookingId,
     required this.serviceName,
     required this.providerName,
@@ -27,7 +27,7 @@ class EnhancedBookingCard extends StatelessWidget {
     this.onTap,
     this.onReschedule,
     this.onCancel,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -276,7 +276,7 @@ class EnhancedServiceCard extends StatelessWidget {
   final bool isFavorite;
 
   const EnhancedServiceCard({
-    Key? key,
+    super.key,
     required this.serviceName,
     required this.providerName,
     required this.rating,
@@ -287,7 +287,7 @@ class EnhancedServiceCard extends StatelessWidget {
     this.onTap,
     this.onFavorite,
     this.isFavorite = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -479,7 +479,7 @@ class EnhancedTransactionCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   const EnhancedTransactionCard({
-    Key? key,
+    super.key,
     required this.transactionId,
     required this.type,
     required this.amount,
@@ -487,7 +487,7 @@ class EnhancedTransactionCard extends StatelessWidget {
     required this.status,
     this.description,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

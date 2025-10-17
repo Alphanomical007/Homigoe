@@ -11,9 +11,9 @@ class PaymentSuccessPage extends ConsumerWidget {
   final String transactionId;
 
   const PaymentSuccessPage({
-    Key? key,
+    super.key,
     required this.transactionId,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

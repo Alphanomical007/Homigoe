@@ -19,7 +19,7 @@ class EnhancedProviderJobCard extends StatelessWidget {
   final bool isHighPriority;
 
   const EnhancedProviderJobCard({
-    Key? key,
+    super.key,
     required this.jobId,
     required this.serviceName,
     required this.customerName,
@@ -34,7 +34,7 @@ class EnhancedProviderJobCard extends StatelessWidget {
     this.onAccept,
     this.onReject,
     this.isHighPriority = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -394,14 +394,14 @@ class EnhancedEarningsSummaryCard extends StatelessWidget {
   final Color primaryColor;
 
   const EnhancedEarningsSummaryCard({
-    Key? key,
+    super.key,
     required this.totalEarnings,
     required this.monthlyEarnings,
     required this.weeklyEarnings,
     required this.completedJobs,
     required this.acceptanceRate,
     required this.primaryColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
