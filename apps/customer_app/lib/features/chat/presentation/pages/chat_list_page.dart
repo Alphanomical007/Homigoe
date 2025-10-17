@@ -6,8 +6,9 @@ import 'package:customer_app/features/chat/presentation/pages/chat_detail_page.d
 import 'package:intl/intl.dart';
 
 /// Chat list page showing all conversations
+// ignore: use_super_parameters
 class ChatListPage extends ConsumerWidget {
-  const ChatListPage({Key? key}) : super(key: key);
+  const ChatListPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

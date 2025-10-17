@@ -4,17 +4,18 @@ import 'package:customer_app/features/chat/domain/models/message.dart';
 import 'package:customer_app/core/constants/app_colors.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
 
+// ignore: use_super_parameters
 class MessageBubble extends StatelessWidget {
   final Message message;
   final bool isCurrentUser;
   final VoidCallback? onLongPress;
 
   const MessageBubble({
-    Key? key,
+    super.key,
     required this.message,
     required this.isCurrentUser,
     this.onLongPress,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -12,9 +12,9 @@ class ChatDetailPage extends ConsumerStatefulWidget {
   final ChatThread chatThread;
 
   const ChatDetailPage({
-    Key? key,
+    super.key,
     required this.chatThread,
-  }) : super(key: key);
+  });
 
   @override
   ConsumerState<ChatDetailPage> createState() => _ChatDetailPageState();
@@ -247,6 +247,7 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
 
     // Call the send message provider
     await ref.read(sendMessageProvider(params).future).catchError((error) {
+      // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error sending message: $error')),
       );

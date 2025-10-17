@@ -7,6 +7,7 @@ import 'package:customer_app/core/constants/app_spacing.dart';
 
 /// Checkout page for processing payments
 /// Allows user to select payment method and complete payment
+// ignore: use_super_parameters
 class CheckoutPage extends ConsumerStatefulWidget {
   final String bookingId;
   final double amount;
@@ -16,14 +17,14 @@ class CheckoutPage extends ConsumerStatefulWidget {
   final Map<String, dynamic>? bookingDetails;
 
   const CheckoutPage({
-    Key? key,
+    super.key,
     required this.bookingId,
     required this.amount,
     required this.serviceName,
     this.description,
     this.providerName,
     this.bookingDetails,
-  }) : super(key: key);
+  });
 
   @override
   ConsumerState<CheckoutPage> createState() => _CheckoutPageState();

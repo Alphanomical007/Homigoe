@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
 
 /// Widget showing typing indicator animation
+// ignore: use_super_parameters
 class TypingIndicator extends StatefulWidget {
   final String providerName;
 
   const TypingIndicator({
-    Key? key,
+    super.key,
     required this.providerName,
-  }) : super(key: key);
+  });
 
   @override
   State<TypingIndicator> createState() => _TypingIndicatorState();

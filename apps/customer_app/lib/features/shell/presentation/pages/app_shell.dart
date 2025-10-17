@@ -6,7 +6,6 @@ import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../cart/presentation/pages/cart_page.dart';
 import '../../../chat/presentation/pages/chat_list_page.dart';
-import '../../../chat/presentation/pages/chat_detail_page.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../../shared/widgets/demo_banner.dart';
 import '../../../../main.dart' show kDemoMode;
@@ -284,3 +283,4 @@ class _DrawerTile extends StatelessWidget {
     );
   }
 }
+

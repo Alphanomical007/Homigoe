@@ -7,6 +7,7 @@ import 'package:customer_app/core/constants/app_spacing.dart';
 /// Displays individual chat messages for job-scoped chat system (legacy).
 /// This widget is used by the old [ChatRoomPage] for job-specific conversations.
 /// For the new Phase 2 chat system, use [MessageBubble] instead.
+// ignore: use_super_parameters
 class ChatMessageBubble extends StatelessWidget {
   final ChatMessage message;
   final bool isMe;
@@ -15,13 +16,13 @@ class ChatMessageBubble extends StatelessWidget {
   final VoidCallback? onImageTap;
 
   const ChatMessageBubble({
-    Key? key,
+    super.key,
     required this.message,
     required this.isMe,
     required this.showTimestamp,
     required this.readReceiptUserId,
     this.onImageTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

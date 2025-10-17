@@ -392,7 +392,9 @@ class _AddressStep extends StatelessWidget {
                     // ignore: deprecated_member_use
                     Radio<String>(
                       value: address['id']!,
+                      // ignore: deprecated_member_use
                       groupValue: selectedAddress,
+                      // ignore: deprecated_member_use
                       onChanged: (value) {
                         if (value != null) onAddressSelected(value);
                       },
@@ -689,7 +691,9 @@ class _PaymentStep extends StatelessWidget {
                     // ignore: deprecated_member_use
                     Radio<String>(
                       value: method['id']!,
+                      // ignore: deprecated_member_use
                       groupValue: selectedMethod,
+                      // ignore: deprecated_member_use
                       onChanged: (value) {
                         if (value != null) onMethodSelected(value);
                       },

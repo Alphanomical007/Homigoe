@@ -53,6 +53,7 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
                     onPressed: () async {
                       await ref.read(notificationStateProvider.notifier).markAllAsRead();
                       if (mounted) {
+                        // ignore: use_build_context_synchronously
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text('All notifications marked as read'),
