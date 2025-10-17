@@ -76,36 +76,43 @@ class ProviderNavigationShell extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: _buildPageTransition(currentIndex),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 8,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          type: BottomNavigationBarType.fixed,
-          currentIndex: currentIndex,
-          backgroundColor: colorScheme.surface,
-          elevation: 0,
-          items: navItems
-              .map((item) => BottomNavigationBarItem(
-                    icon: Semantics(
-                      label: item.semanticsLabel,
-                      enabled: true,
-                      child: Icon(item.icon),
-                    ),
-                    label: item.label,
-                  ))
-              .toList(),
-          onTap: (index) {
-            ref.read(currentNavIndexProvider.notifier).state = index;
-            onNavItemSelected?.call(index);
-          },
+      body: Semantics(
+        label: 'Provider app main content - ${navItems[currentIndex].semanticsLabel}',
+        child: _buildPageTransition(currentIndex),
+      ),
+      bottomNavigationBar: Semantics(
+        label: 'Navigation bar - Page ${currentIndex + 1} of ${navItems.length}',
+        button: false,
+        child: Container(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 8,
+                offset: const Offset(0, -2),
+              ),
+            ],
+          ),
+          child: BottomNavigationBar(
+            type: BottomNavigationBarType.fixed,
+            currentIndex: currentIndex,
+            backgroundColor: colorScheme.surface,
+            elevation: 0,
+            items: navItems
+                .map((item) => BottomNavigationBarItem(
+                      icon: Semantics(
+                        label: item.semanticsLabel,
+                        enabled: true,
+                        child: Icon(item.icon),
+                      ),
+                      label: item.label,
+                    ))
+                .toList(),
+            onTap: (index) {
+              ref.read(currentNavIndexProvider.notifier).state = index;
+              onNavItemSelected?.call(index);
+            },
+          ),
         ),
       ),
     );

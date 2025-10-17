@@ -16,37 +16,69 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _buildPage(_currentIndex),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: _currentIndex,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.business),
-            label: 'Services',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: 'Schedule',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.attach_money),
-            label: 'Earnings',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
+      body: Semantics(
+        label: 'Provider application main content',
+        child: _buildPage(_currentIndex),
+      ),
+      bottomNavigationBar: Semantics(
+        label: 'Main navigation with ${_currentIndex + 1} of 5 sections',
+        button: false,
+        child: BottomNavigationBar(
+          type: BottomNavigationBarType.fixed,
+          currentIndex: _currentIndex,
+          items: [
+            BottomNavigationBarItem(
+              icon: Semantics(
+                button: true,
+                enabled: true,
+                label: 'Home',
+                child: const Icon(Icons.home),
+              ),
+              label: 'Home',
+            ),
+            BottomNavigationBarItem(
+              icon: Semantics(
+                button: true,
+                enabled: true,
+                label: 'Services - Manage your offered services',
+                child: const Icon(Icons.business),
+              ),
+              label: 'Services',
+            ),
+            BottomNavigationBarItem(
+              icon: Semantics(
+                button: true,
+                enabled: true,
+                label: 'Schedule - View your bookings',
+                child: const Icon(Icons.calendar_today),
+              ),
+              label: 'Schedule',
+            ),
+            BottomNavigationBarItem(
+              icon: Semantics(
+                button: true,
+                enabled: true,
+                label: 'Earnings - Check your income',
+                child: const Icon(Icons.attach_money),
+              ),
+              label: 'Earnings',
+            ),
+            BottomNavigationBarItem(
+              icon: Semantics(
+                button: true,
+                enabled: true,
+                label: 'Profile - Your account settings',
+                child: const Icon(Icons.person),
+              ),
+              label: 'Profile',
+            ),
+          ],
+          onTap: (index) {
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+        ),
       ),
     );
   }
