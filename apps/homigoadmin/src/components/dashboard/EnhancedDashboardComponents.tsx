@@ -1,7 +1,16 @@
 import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { TrendingUp, Users, DollarSign, Calendar } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  Box,
+  Chip,
+  Typography,
+  Paper,
+  Stack,
+  Grid,
+} from '@mui/material';
+import { TrendingUp, TrendingDown, Users, DollarSign, Calendar } from 'react-feather';
 
 interface DashboardMetricProps {
   title: string;
@@ -24,41 +33,70 @@ export const EnhancedMetricCard: React.FC<DashboardMetricProps> = ({
   icon,
   trend,
   trendValue,
-  backgroundColor = 'bg-blue-50',
+  backgroundColor = '#dbeafe',
 }) => {
   const getTrendColor = () => {
     switch (trend) {
       case 'up':
-        return 'text-green-600';
+        return '#16a34a';
       case 'down':
-        return 'text-red-600';
+        return '#dc2626';
       default:
-        return 'text-gray-600';
+        return '#4b5563';
     }
   };
 
   const getTrendIcon = () => {
-    if (trend === 'up') return <TrendingUp className="w-4 h-4" />;
-    if (trend === 'down') return <TrendingUp className="w-4 h-4 rotate-180" />;
+    if (trend === 'up') return <TrendingUp size={16} />;
+    if (trend === 'down') return <TrendingDown size={16} />;
     return null;
   };
 
   return (
-    <Card className="hover:shadow-lg transition-shadow">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        {icon && <div className={`${backgroundColor} p-2 rounded-lg`}>{icon}</div>}
-      </CardHeader>
+    <Card
+      sx={{
+        '&:hover': {
+          boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+        },
+        transition: 'box-shadow 0.3s ease',
+      }}
+    >
+      <CardHeader
+        title={title}
+        subheader={description}
+        avatar={icon}
+        sx={{
+          display: 'flex',
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingBottom: 1,
+        }}
+      />
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <Typography variant="h4" component="div" sx={{ fontWeight: 'bold' }}>
+          {value}
+        </Typography>
         {description && (
-          <p className="text-xs text-gray-500 mt-1">{description}</p>
+          <Typography variant="caption" color="textSecondary" sx={{ marginTop: 1, display: 'block' }}>
+            {description}
+          </Typography>
         )}
         {trend && trendValue && (
-          <div className={`flex items-center gap-1 mt-2 ${getTrendColor()}`}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              marginTop: 2,
+              color: getTrendColor(),
+            }}
+          >
             {getTrendIcon()}
-            <span className="text-xs font-semibold">{trendValue}</span>
-          </div>
+            <Typography variant="caption" sx={{ fontWeight: 'semibold' }}>
+              {trendValue}
+            </Typography>
+          </Box>
         )}
       </CardContent>
     </Card>
@@ -77,33 +115,43 @@ export const ServiceStatusOverview: React.FC<{ statuses: ServiceStatusProps[] }>
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active':
-        return 'bg-green-100 text-green-800';
+        return { backgroundColor: '#dffcf0', color: '#065f46' };
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800';
+        return { backgroundColor: '#fef3c7', color: '#92400e' };
       case 'inactive':
-        return 'bg-gray-100 text-gray-800';
+        return { backgroundColor: '#f3f4f6', color: '#374151' };
       default:
-        return 'bg-gray-100 text-gray-800';
+        return { backgroundColor: '#f3f4f6', color: '#374151' };
     }
   };
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Service Status</CardTitle>
-        <CardDescription>Overview of services by status</CardDescription>
-      </CardHeader>
+      <CardHeader
+        title="Service Status"
+        subheader="Overview of services by status"
+      />
       <CardContent>
-        <div className="space-y-3">
+        <Stack spacing={2}>
           {statuses.map((status) => (
-            <div key={status.status} className="flex items-center justify-between">
-              <Badge className={getStatusColor(status.status)}>
-                {status.status.charAt(0).toUpperCase() + status.status.slice(1)}
-              </Badge>
-              <span className="text-lg font-semibold">{status.count}</span>
-            </div>
+            <Box
+              key={status.status}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Chip
+                label={status.status.charAt(0).toUpperCase() + status.status.slice(1)}
+                sx={getStatusColor(status.status)}
+              />
+              <Typography variant="h6" sx={{ fontWeight: 'semibold' }}>
+                {status.count}
+              </Typography>
+            </Box>
           ))}
-        </div>
+        </Stack>
       </CardContent>
     </Card>
   );
@@ -123,36 +171,48 @@ export const ActivityTimeline: React.FC<{ activities: RecentActivityProps[] }> =
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'success':
-        return 'border-green-300 bg-green-50';
+        return { borderLeft: '4px solid #16a34a', backgroundColor: '#f0fdf4' };
       case 'warning':
-        return 'border-yellow-300 bg-yellow-50';
+        return { borderLeft: '4px solid #eab308', backgroundColor: '#fefce8' };
       case 'error':
-        return 'border-red-300 bg-red-50';
+        return { borderLeft: '4px solid #ef4444', backgroundColor: '#fef2f2' };
       default:
-        return 'border-gray-300 bg-gray-50';
+        return { borderLeft: '4px solid #d1d5db', backgroundColor: '#f9fafb' };
     }
   };
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Recent Activity</CardTitle>
-        <CardDescription>Latest updates and actions</CardDescription>
-      </CardHeader>
+      <CardHeader
+        title="Recent Activity"
+        subheader="Latest updates and actions"
+      />
       <CardContent>
-        <div className="space-y-4">
+        <Stack spacing={2}>
           {activities.map((activity, idx) => (
-            <div key={idx} className={`p-3 border-l-4 rounded ${getStatusColor(activity.status)}`}>
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-sm">{activity.action}</span>
-                <span className="text-xs text-gray-500">
+            <Paper
+              key={idx}
+              sx={{
+                padding: 2,
+                borderRadius: 1,
+                ...getStatusColor(activity.status),
+              }}
+              elevation={0}
+            >
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                  {activity.action}
+                </Typography>
+                <Typography variant="caption" color="textSecondary">
                   {activity.timestamp.toLocaleTimeString()}
-                </span>
-              </div>
-              <span className="text-xs text-gray-600 mt-1 block">{activity.user}</span>
-            </div>
+                </Typography>
+              </Box>
+              <Typography variant="caption" color="textSecondary" sx={{ marginTop: 1, display: 'block' }}>
+                {activity.user}
+              </Typography>
+            </Paper>
           ))}
-        </div>
+        </Stack>
       </CardContent>
     </Card>
   );
@@ -173,37 +233,63 @@ interface ProviderRankingProps {
 export const TopProvidersCard: React.FC<{ providers: ProviderRankingProps[] }> = ({ providers }) => {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Top Performers</CardTitle>
-        <CardDescription>Best rated and most active providers</CardDescription>
-      </CardHeader>
+      <CardHeader
+        title="Top Performers"
+        subheader="Best rated and most active providers"
+      />
       <CardContent>
-        <div className="space-y-3">
+        <Stack spacing={2}>
           {providers.map((provider, idx) => (
-            <div key={provider.providerId} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded transition">
-              <div className="flex items-center gap-3 flex-1">
-                <Badge variant="outline" className="font-bold w-8 h-8 flex items-center justify-center">
-                  #{idx + 1}
-                </Badge>
-                <div className="flex-1">
-                  <p className="font-medium text-sm">{provider.name}</p>
-                  <p className="text-xs text-gray-500">{provider.completedJobs} jobs</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="flex items-center gap-1 justify-end">
-                  <span className="font-semibold text-sm">⭐ {provider.rating.toFixed(1)}</span>
+            <Paper
+              key={provider.providerId}
+              sx={{
+                padding: 1.5,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                '&:hover': { backgroundColor: '#f9fafb' },
+                transition: 'background-color 0.2s ease',
+              }}
+              elevation={0}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
+                <Chip
+                  label={`#${idx + 1}`}
+                  variant="outlined"
+                  sx={{ fontWeight: 'bold', width: 32, height: 32 }}
+                />
+                <Box>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    {provider.name}
+                  </Typography>
+                  <Typography variant="caption" color="textSecondary">
+                    {provider.completedJobs} jobs
+                  </Typography>
+                </Box>
+              </Box>
+              <Box sx={{ textAlign: 'right' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    ⭐ {provider.rating.toFixed(1)}
+                  </Typography>
                   {provider.trend && (
-                    <span className={provider.trend === 'up' ? 'text-green-600' : 'text-red-600'}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: provider.trend === 'up' ? '#16a34a' : '#dc2626',
+                      }}
+                    >
                       {provider.trend === 'up' ? '↑' : '↓'}
-                    </span>
+                    </Typography>
                   )}
-                </div>
-                <p className="text-xs text-gray-500">₹{provider.earnings.toLocaleString()}</p>
-              </div>
-            </div>
+                </Box>
+                <Typography variant="caption" color="textSecondary">
+                  ₹{provider.earnings.toLocaleString()}
+                </Typography>
+              </Box>
+            </Paper>
           ))}
-        </div>
+        </Stack>
       </CardContent>
     </Card>
   );
@@ -222,28 +308,43 @@ interface BookingStatsProps {
  */
 export const BookingStatsCard: React.FC<{ stats: BookingStatsProps }> = ({ stats }) => {
   const statusItems = [
-    { label: 'Total', value: stats.total, color: 'bg-blue-100 text-blue-800' },
-    { label: 'Pending', value: stats.pending, color: 'bg-yellow-100 text-yellow-800' },
-    { label: 'Confirmed', value: stats.confirmed, color: 'bg-purple-100 text-purple-800' },
-    { label: 'Completed', value: stats.completed, color: 'bg-green-100 text-green-800' },
-    { label: 'Cancelled', value: stats.cancelled, color: 'bg-red-100 text-red-800' },
+    { label: 'Total', value: stats.total, color: '#dbeafe', textColor: '#1e40af' },
+    { label: 'Pending', value: stats.pending, color: '#fef3c7', textColor: '#92400e' },
+    { label: 'Confirmed', value: stats.confirmed, color: '#e9d5ff', textColor: '#5b21b6' },
+    { label: 'Completed', value: stats.completed, color: '#dffcf0', textColor: '#065f46' },
+    { label: 'Cancelled', value: stats.cancelled, color: '#fee2e2', textColor: '#991b1b' },
   ];
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Booking Statistics</CardTitle>
-        <CardDescription>Overview of all bookings</CardDescription>
-      </CardHeader>
+      <CardHeader
+        title="Booking Statistics"
+        subheader="Overview of all bookings"
+      />
       <CardContent>
-        <div className="grid grid-cols-2 gap-3">
+        <Grid container spacing={2}>
           {statusItems.map((item) => (
-            <div key={item.label} className={`p-3 rounded text-center ${item.color}`}>
-              <p className="text-xs opacity-75 mb-1">{item.label}</p>
-              <p className="text-xl font-bold">{item.value}</p>
-            </div>
+            <Grid key={item.label} sx={{ width: { xs: '50%', sm: '33.33%' }, mb: 2 }}>
+              <Paper
+                sx={{
+                  padding: 2,
+                  textAlign: 'center',
+                  backgroundColor: item.color,
+                  color: item.textColor,
+                  borderRadius: 1,
+                }}
+                elevation={0}
+              >
+                <Typography variant="caption" sx={{ opacity: 0.75, display: 'block', marginBottom: 1 }}>
+                  {item.label}
+                </Typography>
+                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+                  {item.value}
+                </Typography>
+              </Paper>
+            </Grid>
           ))}
-        </div>
+        </Grid>
       </CardContent>
     </Card>
   );
@@ -260,31 +361,70 @@ export const RevenueSummaryCard: React.FC<{
 }> = ({ totalRevenue, platformFee, providerPayouts, netRevenue }) => {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <DollarSign className="w-5 h-5" />
-          Revenue Summary
-        </CardTitle>
-      </CardHeader>
+      <CardHeader
+        title={
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DollarSign size={20} />
+            Revenue Summary
+          </Box>
+        }
+      />
       <CardContent>
-        <div className="space-y-3">
-          <div className="flex justify-between items-center pb-2 border-b">
-            <span className="text-sm text-gray-600">Total Revenue</span>
-            <span className="font-bold">₹{totalRevenue.toLocaleString()}</span>
-          </div>
-          <div className="flex justify-between items-center pb-2">
-            <span className="text-sm text-gray-600">Platform Fee</span>
-            <span className="font-bold text-green-600">+₹{platformFee.toLocaleString()}</span>
-          </div>
-          <div className="flex justify-between items-center pb-2">
-            <span className="text-sm text-gray-600">Provider Payouts</span>
-            <span className="font-bold text-red-600">-₹{providerPayouts.toLocaleString()}</span>
-          </div>
-          <div className="flex justify-between items-center pt-2 border-t border-b bg-blue-50 p-2 rounded">
-            <span className="text-sm font-semibold">Net Revenue</span>
-            <span className="font-bold text-lg text-blue-600">₹{netRevenue.toLocaleString()}</span>
-          </div>
-        </div>
+        <Stack spacing={2}>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              paddingBottom: 1,
+              borderBottom: '1px solid #e5e7eb',
+            }}
+          >
+            <Typography variant="body2" color="textSecondary">
+              Total Revenue
+            </Typography>
+            <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+              ₹{totalRevenue.toLocaleString()}
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography variant="body2" color="textSecondary">
+              Platform Fee
+            </Typography>
+            <Typography variant="body2" sx={{ fontWeight: 'bold', color: '#16a34a' }}>
+              +₹{platformFee.toLocaleString()}
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography variant="body2" color="textSecondary">
+              Provider Payouts
+            </Typography>
+            <Typography variant="body2" sx={{ fontWeight: 'bold', color: '#dc2626' }}>
+              -₹{providerPayouts.toLocaleString()}
+            </Typography>
+          </Box>
+          <Paper
+            sx={{
+              padding: 2,
+              marginTop: 1,
+              backgroundColor: '#dbeafe',
+              color: '#1e40af',
+              borderTop: '1px solid #93c5fd',
+              borderBottom: '1px solid #93c5fd',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+            elevation={0}
+          >
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              Net Revenue
+            </Typography>
+            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+              ₹{netRevenue.toLocaleString()}
+            </Typography>
+          </Paper>
+        </Stack>
       </CardContent>
     </Card>
   );
