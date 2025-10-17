@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/widgets/floating_search_button.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
@@ -352,6 +353,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ],
         ),
+      ),
+      floatingActionButton: FloatingSearchButton(
+        onSearchPressed: () => _openSearch(context),
+        onSearchChanged: (query) {
+          // Handle search query changes
+        },
       ),
     );
   }
