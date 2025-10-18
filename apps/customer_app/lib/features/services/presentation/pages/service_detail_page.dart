@@ -1,10 +1,9 @@
 ﻿import 'package:flutter/material.dart';
-import '../../../home/domain/models/service_category.dart';
-import 'service_detail_page_v2.dart';
+import '../../../categories/domain/models/service.dart';
+import 'service_detail_page_v3.dart';
 
-/// Legacy service detail page - redirects to V2 with converted data
-/// This maintains backward compatibility with existing code that uses
-/// the old ServiceDetailPage constructor
+/// Router/Adapter that maintains backward compatibility
+/// Converts legacy ServiceCategory-based calls to V3
 class ServiceDetailPage extends StatelessWidget {
   final String serviceName;
   final String serviceDescription;
@@ -21,17 +20,21 @@ class ServiceDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Convert legacy parameters to ServiceCategory for V2
-    final category = ServiceCategory(
+    // Convert legacy parameters to Service model for V3
+    final service = Service(
       id: serviceName.toLowerCase().replaceAll(' ', '-'),
+      subCategoryId: '',
       name: serviceName,
       description: serviceDescription,
-      imageUrl: '', // Will fall back to gradient in V2
-      icon: serviceIcon,
-      gradient: serviceGradient,
+      imageUrl: '', // Will use icon/gradient as fallback
+      basePrice: 0,
+      durationMinutes: 0,
+      includes: [],
+      badges: [],
+      variants: const [],
     );
 
-    // Redirect to V2 implementation
-    return ServiceDetailPageV2(category: category);
+    // Redirect to V3 implementation
+    return ServiceDetailPageV3(service: service);
   }
 }

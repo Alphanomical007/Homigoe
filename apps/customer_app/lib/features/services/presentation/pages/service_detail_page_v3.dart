@@ -5,22 +5,22 @@ import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/service_variant.dart';
 
 /// Enhanced service detail page with rich information display and booking flow
-class ServiceDetailPageEnhanced extends StatefulWidget {
+class ServiceDetailPageV3 extends StatefulWidget {
   final Service service;
   final VoidCallback? onAddToCart;
 
-  const ServiceDetailPageEnhanced({
+  const ServiceDetailPageV3({
     super.key,
     required this.service,
     this.onAddToCart,
   });
 
   @override
-  State<ServiceDetailPageEnhanced> createState() =>
-      _ServiceDetailPageEnhancedState();
+  State<ServiceDetailPageV3> createState() =>
+      _ServiceDetailPageV3State();
 }
 
-class _ServiceDetailPageEnhancedState extends State<ServiceDetailPageEnhanced> {
+class _ServiceDetailPageV3State extends State<ServiceDetailPageV3> {
   late PageController _imageCarouselController;
   int _currentImageIndex = 0;
   DateTime _selectedDate = DateTime.now();
