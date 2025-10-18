@@ -42,7 +42,7 @@ apps/customer_app/lib/
 │   │   │   └── service_category.dart (Main categories only - 8 services)
 │   │   └── presentation/
 │   │       ├── pages/
-│   │       │   └── home_page_v2.dart (Current home with category grid)
+│   │       │   └── home_page.dart (Current home with category grid)
 │   │       └── widgets/
 │   │           └── service_category_card.dart
 │   ├── services/
@@ -1350,7 +1350,7 @@ class BreadcrumbNavigation extends StatelessWidget {
 
 ### 1. Update Home Page Navigation
 
-**File:** `lib/features/home/presentation/pages/home_page_v2.dart`
+**File:** `lib/features/home/presentation/pages/home_page.dart`
 
 **Change:** Update the category card tap handler to navigate to sub-categories page
 
