@@ -1,20 +1,21 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
+import '@testing-library/jest-dom';
 import { EnhancedMetricCard } from '@/components/dashboard';
 
 describe('EnhancedMetricCard', () => {
   it('renders metric card with title and value', () => {
-    render(
+    const { getByText } = render(
       <EnhancedMetricCard
         title="Total Revenue"
         value="₹45,200"
         trend="up"
-        trendValue={12.5}
+        trendValue="12.5%"
       />
     );
 
-    expect(screen.getByText('Total Revenue')).toBeInTheDocument();
-    expect(screen.getByText('₹45,200')).toBeInTheDocument();
+    expect(getByText('Total Revenue')).toBeInTheDocument();
+    expect(getByText('₹45,200')).toBeInTheDocument();
   });
 
   it('displays trend indicator', () => {
@@ -23,7 +24,7 @@ describe('EnhancedMetricCard', () => {
         title="Revenue"
         value="₹100"
         trend="up"
-        trendValue={15}
+        trendValue="15%"
       />
     );
 
@@ -36,7 +37,7 @@ describe('EnhancedMetricCard', () => {
         title="Revenue"
         value="₹100"
         trend="down"
-        trendValue={-5}
+        trendValue="-5%"
       />
     );
 

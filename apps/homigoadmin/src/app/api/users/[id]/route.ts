@@ -7,7 +7,8 @@ interface UpdatePayload {
   isActive?: boolean;
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: userId } = await params;
   try {
     await requireAdminAuth(request);
 
@@ -15,7 +16,6 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       throw new AdminAuthError('Firestore is not available', 503);
     }
 
-    const { id } = params;
     const body = (await request.json()) as UpdatePayload;
 
     if (typeof body.isActive !== 'boolean') {
@@ -24,7 +24,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     await firebaseAdminDb
       .collection('users')
-      .doc(id)
+      .doc(userId)
       .update({
         isActive: body.isActive,
         updatedAt: Timestamp.now(),

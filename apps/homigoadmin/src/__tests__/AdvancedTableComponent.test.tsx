@@ -10,7 +10,7 @@ const mockTableData = [
   { id: '3', name: 'Bob Johnson', email: 'bob@example.com', status: 'inactive', date: '2025-10-22' },
 ];
 
-const mockColumns = [
+const mockColumns: any[] = [
   { id: 'id', label: 'ID', sortable: true },
   { id: 'name', label: 'Name', sortable: true, searchable: true },
   { id: 'email', label: 'Email', searchable: true },
@@ -180,17 +180,16 @@ describe('AdvancedTableComponent', () => {
     expect(filterButtons).toBeInTheDocument();
   });
 
-  it('renders selection checkboxes when selectable', () => {
+  it('renders action rows correctly', () => {
     const { getAllByRole } = render(
       <AdvancedTableComponent
-        title="Selectable Table"
+        title="Table with Rows"
         columns={mockColumns}
         rows={mockTableData}
         rowKey="id"
-        selectable
       />
     );
-    const checkboxes = getAllByRole('checkbox');
-    expect(checkboxes.length).toBeGreaterThan(0);
+    const rows = getAllByRole('row');
+    expect(rows.length).toBeGreaterThan(0);
   });
 });

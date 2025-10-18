@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import LoginPage from '../page';
 import { vi } from 'vitest';
@@ -30,15 +30,15 @@ describe('LoginPage', () => {
   });
 
   it('shows validation error when email and password are missing', async () => {
-    render(<LoginPage />);
+    const { getByLabelText, getByRole, findByText } = render(<LoginPage />);
     const user = userEvent.setup();
 
-    await user.type(screen.getByLabelText(/email address/i), '   ');
-    await user.type(screen.getByLabelText(/password/i), '   ');
+    await user.type(getByLabelText(/email address/i), '   ');
+    await user.type(getByLabelText(/password/i), '   ');
 
-    await user.click(screen.getByRole('button', { name: /sign in/i }));
+    await user.click(getByRole('button', { name: /sign in/i }));
 
-    const alert = await screen.findByText(/please enter both email and password/i);
+    const alert = await findByText(/please enter both email and password/i);
     expect(alert).toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
   });
@@ -46,13 +46,13 @@ describe('LoginPage', () => {
   it('navigates to dashboard after successful demo login', async () => {
     const user = userEvent.setup();
 
-    render(<LoginPage />);
+    const { getByLabelText, getByRole } = render(<LoginPage />);
 
-    await user.type(screen.getByLabelText(/email address/i), 'demo@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'SuperSecure123');
+    await user.type(getByLabelText(/email address/i), 'demo@example.com');
+    await user.type(getByLabelText(/password/i), 'SuperSecure123');
 
-    await user.click(screen.getByRole('button', { name: /sign in/i }));
+    await user.click(getByRole('button', { name: /sign in/i }));
 
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'), { timeout: 2000 });
+    expect(pushMock).toHaveBeenCalledWith('/');
   });
 });

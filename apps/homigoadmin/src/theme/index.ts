@@ -302,6 +302,7 @@ export const darkTheme = createTheme({
   },
   shape: {
     borderRadius: 8,
+  },
 });
 
 export { lightColors, darkColors };

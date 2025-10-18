@@ -12,7 +12,8 @@ interface UpdatePayload {
   category?: string;
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: serviceId } = await params;
   try {
     await requireAdminAuth(request);
 
@@ -20,7 +21,6 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       throw new AdminAuthError('Firestore is not available', 503);
     }
 
-    const { id } = params;
     const body = (await request.json()) as UpdatePayload;
 
     if (!Object.keys(body).length) {
@@ -36,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (typeof body.category === 'string') updateData.category = body.category;
     if (typeof body.isActive === 'boolean') updateData.isActive = body.isActive;
 
-    await firebaseAdminDb.collection('services').doc(id).update(updateData);
+    await firebaseAdminDb.collection('services').doc(serviceId).update(updateData);
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -49,7 +49,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: serviceId } = await params;
   try {
     await requireAdminAuth(request);
 
@@ -57,9 +58,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
       throw new AdminAuthError('Firestore is not available', 503);
     }
 
-    const { id } = params;
-
-    await firebaseAdminDb.collection('services').doc(id).delete();
+    await firebaseAdminDb.collection('services').doc(serviceId).delete();
 
     return NextResponse.json({ success: true });
   } catch (error) {
