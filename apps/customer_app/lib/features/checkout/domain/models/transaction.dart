@@ -9,7 +9,7 @@ class Transaction {
   final PaymentMethod paymentMethod;
   final DateTime createdAt;
   final DateTime? completedAt;
-  final String? paymentGatewayId; // Razorpay order ID or Stripe payment intent ID
+  final String? paymentGatewayId; // Razorpay order ID
   final String? paymentGatewayResponse; // Full gateway response for debugging
   final String? failureReason;
   final String? receiptUrl;
@@ -171,7 +171,6 @@ enum TransactionStatus {
 /// Payment method enum for supported payment processors
 enum PaymentMethod {
   razorpay,  // Razorpay payment gateway (for India + international)
-  stripe,    // Stripe payment gateway (for international)
 }
 
 /// Payment currency enum for supported currencies

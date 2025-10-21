@@ -42,12 +42,11 @@ void main() {
 
       final updated = original.copyWith(
         amount: 2000.0,
-        paymentMethod: PaymentMethod.stripe,
       );
 
       expect(updated.bookingId, original.bookingId);
       expect(updated.amount, 2000.0);
-      expect(updated.paymentMethod, PaymentMethod.stripe);
+      expect(updated.paymentMethod, PaymentMethod.razorpay);
       expect(updated.description, original.description);
     });
 
@@ -156,17 +155,6 @@ void main() {
       expect(verification.paymentGatewayId, 'order_123');
       expect(verification.signature, 'sig_123abc');
       expect(verification.additionalData?['orderId'], 'order_123');
-    });
-
-    test('Stripe verification object', () {
-      final verification = PaymentVerification(
-        paymentGatewayId: 'pi_123',
-        signature: '',
-        additionalData: {'type': 'charge.succeeded'},
-      );
-
-      expect(verification.paymentGatewayId, 'pi_123');
-      expect(verification.additionalData?['type'], 'charge.succeeded');
     });
 
     test('Optional additionalData', () {

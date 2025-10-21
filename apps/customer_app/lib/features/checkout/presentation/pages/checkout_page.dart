@@ -169,7 +169,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 ),
                 SizedBox(width: AppSpacing.sm),
                 Text(
-                  'Secure payment powered by Razorpay & Stripe',
+                  'Secure payment powered by Razorpay',
                   style: textTheme.labelSmall?.copyWith(
                     color: colorScheme.outline,
                   ),
@@ -264,28 +264,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   }
 
   Widget _buildPaymentMethodSelector(PaymentMethod selectedMethod, ColorScheme colorScheme) {
-    return Column(
-      children: [
-        _paymentMethodCard(
-          method: PaymentMethod.razorpay,
-          label: 'Razorpay',
-          description: 'UPI, Cards, Wallets & NetBanking\nAvailable in India & International',
-          icon: Icons.payment,
-          isSelected: selectedMethod == PaymentMethod.razorpay,
-          onTap: () => ref.read(selectedPaymentMethodProvider.notifier).state = PaymentMethod.razorpay,
-          colorScheme: colorScheme,
-        ),
-        SizedBox(height: AppSpacing.md),
-        _paymentMethodCard(
-          method: PaymentMethod.stripe,
-          label: 'Stripe',
-          description: 'Credit & Debit Cards\nInternational payments',
-          icon: Icons.credit_card,
-          isSelected: selectedMethod == PaymentMethod.stripe,
-          onTap: () => ref.read(selectedPaymentMethodProvider.notifier).state = PaymentMethod.stripe,
-          colorScheme: colorScheme,
-        ),
-      ],
+    return _paymentMethodCard(
+      method: PaymentMethod.razorpay,
+      label: 'Razorpay',
+      description: 'UPI, Cards, Wallets & NetBanking\nAvailable in India & International',
+      icon: Icons.payment,
+      isSelected: selectedMethod == PaymentMethod.razorpay,
+      onTap: () => ref.read(selectedPaymentMethodProvider.notifier).state = PaymentMethod.razorpay,
+      colorScheme: colorScheme,
     );
   }
 

@@ -106,5 +106,4 @@ class PaymentVerification {
   });
 
   /// For Razorpay: paymentGatewayId = orderId, signature = razorpay_signature
-  /// For Stripe: paymentGatewayId = paymentIntentId, signature = not applicable (webhook validates)
 }

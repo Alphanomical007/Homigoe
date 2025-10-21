@@ -17,7 +17,6 @@ void main() {
   group('PaymentMethod', () {
     test('All payment methods exist', () {
       expect(PaymentMethod.razorpay, isNotNull);
-      expect(PaymentMethod.stripe, isNotNull);
     });
   });
 
