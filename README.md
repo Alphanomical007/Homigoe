@@ -173,9 +173,71 @@ Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy Bypass
 
 ## Documentation
 
+- **Admin Panel Guide:** `ADMIN_PANEL_GUIDE.md` - Complete setup, deployment, and troubleshooting
+- **Quick Start:** `QUICK_START.txt` - Quick reference for admin panel commands
 - Canonical technical notes: `project_summary/TECHNICAL_CHANGES.md`
 - Security: `SECURITY.md`
 - License: `LICENSE`
+
+---
+
+## 🚀 Admin Panel - Quick Start
+
+The admin panel is **production ready** and can be accessed through Firebase emulators.
+
+### Start Admin Panel
+
+**Automated (Recommended):**
+```powershell
+.\start-admin.ps1
+```
+
+**Manual:**
+```powershell
+# Terminal 1: Next.js
+cd apps\homigoadmin
+npm install
+npm run build
+npm run start
+
+# Terminal 2: Firebase Emulators
+cd firebase
+firebase emulators:start
+```
+
+**Access Points:**
+- **Admin Panel (Emulator):** http://127.0.0.1:5000
+- **Direct Next.js:** http://localhost:3000
+- **Emulator UI:** http://localhost:4000
+
+### Admin Panel Features
+- ✅ User & Provider Management
+- ✅ Service Category Configuration
+- ✅ Booking & Dispute Resolution
+- ✅ Analytics Dashboard
+- ✅ Real-time Data Updates
+- ✅ Demo Mode (no auth required)
+
+### Troubleshooting Admin Panel
+
+**Blank page through emulator?**
+1. Use production mode: `npm run start` (NOT `npm run dev`)
+2. Ensure `.env.local` has: `NEXT_PUBLIC_DEMO_MODE=true`
+3. Rebuild: `cd apps\homigoadmin && npm run build`
+4. Hard refresh: `Ctrl+Shift+R`
+
+**See `ADMIN_PANEL_GUIDE.md` for complete documentation**
+
+---
+
+## 📦 Package Versions
+
+- **Node.js:** v22+ (required for Firebase Functions)
+- **Next.js:** 15.5.4
+- **React:** 19.1.0
+- **Firebase:** 12.3.0
+- **Flutter:** 3.x
+- **TypeScript:** 5.x
 
 ## Contributing
 

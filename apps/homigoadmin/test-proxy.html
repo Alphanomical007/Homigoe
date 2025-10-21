@@ -1,0 +1,17 @@
+﻿<!DOCTYPE html>
+<html>
+<head><title>Test</title></head>
+<body>
+<h1>Testing Emulator Proxy</h1>
+<div id='result'></div>
+<script>
+fetch('http://127.0.0.1:5000/dashboard')
+  .then(r => { console.log('Status:', r.status, 'Type:', r.headers.get('content-type')); return r.text(); })
+  .then(html => { 
+    document.getElementById('result').innerHTML = html.substring(0, 500) + '...';
+    console.log('Got HTML, length:', html.length);
+  })
+  .catch(e => console.error('Error:', e));
+</script>
+</body>
+</html>

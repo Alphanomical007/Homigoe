@@ -1,0 +1,31 @@
+{
+  "mcp.servers": {
+    "firebase-homigo": {
+      "enabled": true,
+      "autoStart": true
+    },
+    "workspace-manager": {
+      "enabled": true,
+      "autoStart": true
+    }
+  },
+  "mcp.security": {
+    "allowedDirectories": [
+      "${workspaceFolder}/apps",
+      "${workspaceFolder}/firebase",
+      "${workspaceFolder}/cloud_functions",
+      "${workspaceFolder}/scripts"
+    ],
+    "restrictedPaths": [
+      "${workspaceFolder}/.env",
+      "${workspaceFolder}/.env.local",
+      "${workspaceFolder}/firebase/serviceAccountKey.json"
+    ]
+  },
+  "files.exclude": {
+    "**/.mcp/logs": true
+  },
+  "search.exclude": {
+    "**/.mcp/logs": true
+  }
+}

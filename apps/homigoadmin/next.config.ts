@@ -1,15 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Configure Turbopack (updated to new config format)
-  turbopack: {
-    root: __dirname,
-  },
   // Enable strict mode
   reactStrictMode: true,
   // Optimize images
   images: {
-    domains: ['localhost'],
+    domains: ['localhost', '127.0.0.1'],
   },
   // Disable ESLint and TypeScript errors during builds for demo purposes
   eslint: {
@@ -28,6 +24,11 @@ const nextConfig: NextConfig = {
       };
     }
     return config;
+  },
+  // Experimental features for better dev performance
+  experimental: {
+    // Speed up compilation by optimizing dependencies
+    optimizePackageImports: ['@mui/material', '@mui/icons-material'],
   },
 };
 

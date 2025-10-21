@@ -1,0 +1,64 @@
+{
+  "mcpServers": {
+    "firebase-homigo": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/firebase/functions/lib/mcp-server.js"
+      ],
+      "env": {
+        "FIREBASE_PROJECT_ID": "homigo-local",
+        "FIREBASE_EMULATOR_HUB": "http://127.0.0.1:4400",
+        "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
+        "FIREBASE_AUTH_EMULATOR_HOST": "127.0.0.1:9099",
+        "FIREBASE_STORAGE_EMULATOR_HOST": "127.0.0.1:9199",
+        "FUNCTIONS_EMULATOR_HOST": "127.0.0.1:5001",
+        "NODE_ENV": "development"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}/apps/customer_app",
+        "${workspaceFolder}/apps/provider_app",
+        "${workspaceFolder}/apps/homigoadmin",
+        "${workspaceFolder}/firebase",
+        "${workspaceFolder}/cloud_functions"
+      ],
+      "permissions": {
+        "firestore": ["read", "write", "delete"],
+        "auth": ["read", "write"],
+        "storage": ["read", "write", "delete"],
+        "functions": ["invoke", "logs"],
+        "hosting": ["deploy", "logs"]
+      }
+    },
+    "workspace-manager": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/workspace-server.js"
+      ],
+      "allowedDirectories": [
+        "${workspaceFolder}"
+      ],
+      "permissions": {
+        "read": true,
+        "write": true,
+        "execute": false
+      }
+    }
+  },
+  "security": {
+    "requireAuthentication": true,
+    "allowedOrigins": [
+      "http://127.0.0.1:3000",
+      "http://127.0.0.1:5000",
+      "http://localhost:3000",
+      "http://localhost:5000"
+    ],
+    "dataEncryption": true,
+    "auditLogging": true
+  },
+  "logging": {
+    "level": "info",
+    "file": "${workspaceFolder}/.mcp/logs/mcp-server.log",
+    "maxSize": "10MB",
+    "maxFiles": 5
+  }
+}

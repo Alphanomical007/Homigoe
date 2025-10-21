@@ -1,0 +1,9 @@
+{
+    "projects": {
+        "default": "homigo-admin",
+        "development": "homigo-dev",
+        "production": "homigo-prod"
+    },
+    "targets": {},
+    "etags": {}
+}
