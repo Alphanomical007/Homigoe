@@ -158,94 +158,8 @@ const mapUserRecord = (record: ApiUserRecord): User => ({
   address: record.address,
 });
 
-const demoUsers: User[] = [
-  {
-    id: 'user-1',
-    name: 'John Doe',
-    email: 'john.doe@example.com',
-    signupDate: new Date('2024-01-15'),
-    isActive: true,
-    phone: '+1-555-0123',
-  },
-  {
-    id: 'user-2',
-    name: 'Jane Smith',
-    email: 'jane.smith@example.com',
-    signupDate: new Date('2024-02-20'),
-    isActive: true,
-    phone: '+1-555-0124',
-  },
-  {
-    id: 'user-3',
-    name: 'Bob Johnson',
-    email: 'bob.johnson@example.com',
-    signupDate: new Date('2024-03-10'),
-    isActive: false,
-    phone: '+1-555-0125',
-  },
-  {
-    id: 'user-4',
-    name: 'Alice Williams',
-    email: 'alice.williams@example.com',
-    signupDate: new Date('2024-03-25'),
-    isActive: true,
-    phone: '+1-555-0126',
-  },
-];
-
-const applyUserListOptions = (items: User[], options: PaginationOptions = {}): PaginatedResult<User> => {
-  const page = options.page ?? 0;
-  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
-  const searchTerm = normaliseString(options.search);
-  const sortField = options.sortField ?? 'signupDate';
-  const sortOrder = options.sortOrder ?? 'desc';
-
-  let filtered = [...items];
-
-  if (searchTerm) {
-    filtered = filtered.filter((user) =>
-      [user.name, user.email, user.phone, user.address]
-        .filter(Boolean)
-        .some((value) => normaliseString(value).includes(searchTerm)),
-    );
-  }
-
-  const multiplier = sortOrder === 'asc' ? 1 : -1;
-
-  filtered.sort((a, b) => {
-    switch (sortField) {
-      case 'name':
-        return normaliseString(a.name).localeCompare(normaliseString(b.name)) * multiplier;
-      case 'email':
-        return normaliseString(a.email).localeCompare(normaliseString(b.email)) * multiplier;
-      case 'signupDate':
-        return (a.signupDate.getTime() - b.signupDate.getTime()) * multiplier;
-      case 'isActive':
-        return (Number(a.isActive) - Number(b.isActive)) * multiplier;
-      default:
-        return a.id.localeCompare(b.id) * multiplier;
-    }
-  });
-
-  if (options.fetchAll) {
-    return { data: filtered, total: filtered.length };
-  }
-
-  const start = page * pageSize;
-  const paginated = filtered.slice(start, start + pageSize);
-
-  return {
-    data: paginated,
-    total: filtered.length,
-  };
-};
-
 export const UserService = {
   async getUsers(options: PaginationOptions = {}): Promise<PaginatedResult<User>> {
-    if (checkDemoMode()) {
-      return applyUserListOptions(demoUsers, options);
-    }
-
     try {
       const response = await fetchWithAuth<{ data: ApiUserRecord[]; total: number }>(
         `${API_BASE}/users${buildQueryString(options)}`,
@@ -257,24 +171,15 @@ export const UserService = {
       };
     } catch (error) {
       console.error('Error fetching users:', error);
-      return applyUserListOptions(demoUsers, options);
+      throw error;
     }
   },
-
   async getAllUsers(): Promise<User[]> {
     const { data } = await this.getUsers({ fetchAll: true, page: 0, pageSize: 1000 });
     return data;
   },
 
   async deactivateUser(userId: string): Promise<void> {
-    if (checkDemoMode()) {
-      const user = demoUsers.find((item) => item.id === userId);
-      if (user) {
-        user.isActive = false;
-      }
-      return;
-    }
-
     await fetchWithAuth(`${API_BASE}/users/${userId}`, {
       method: 'PATCH',
       body: JSON.stringify({ isActive: false }),
@@ -282,14 +187,6 @@ export const UserService = {
   },
 
   async activateUser(userId: string): Promise<void> {
-    if (checkDemoMode()) {
-      const user = demoUsers.find((item) => item.id === userId);
-      if (user) {
-        user.isActive = true;
-      }
-      return;
-    }
-
     await fetchWithAuth(`${API_BASE}/users/${userId}`, {
       method: 'PATCH',
       body: JSON.stringify({ isActive: true }),
@@ -297,45 +194,17 @@ export const UserService = {
   },
 
   async updateUser(userId: string, data: Partial<User>): Promise<void> {
-    if (checkDemoMode()) {
-      const user = demoUsers.find((item) => item.id === userId);
-      if (user) {
-        Object.assign(user, data);
-      }
-      console.log(`User ${userId} updated with:`, data);
-      return;
-    }
-
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
-
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      ...data,
-      updatedAt: Timestamp.now(),
+    await fetchWithAuth(`${API_BASE}/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ ...data }),
     });
   },
 
   async addUserNote(userId: string, note: string): Promise<void> {
-    if (checkDemoMode()) {
-      console.log(`Admin note added to user ${userId}:`, note);
-      return;
-    }
-
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
-
-    const noteRef = doc(collection(db, 'users', userId, 'adminNotes'));
-    await setDoc(noteRef, {
-      note,
-      adminId: 'current-admin-id', // TODO: Get from auth context
-      adminName: 'Admin', // TODO: Get from auth context
-      timestamp: Timestamp.now(),
+    await fetchWithAuth(`${API_BASE}/users/${userId}/notes`, {
+      method: 'POST',
+      body: JSON.stringify({ note }),
     });
-
-    console.log(`Admin note added to user ${userId}:`, note);
   },
 };
 
@@ -349,6 +218,42 @@ export interface Provider {
   phone?: string;
   description?: string;
   joinDate: Date;
+}
+
+export type ProviderStatus = Provider['status'];
+
+export interface ProviderDocumentRecord {
+  id: string;
+  type: 'id' | 'certificate' | 'license' | 'other';
+  name: string;
+  url: string;
+  uploadedAt: string;
+}
+
+export interface ProviderVerificationHistoryRecord {
+  id: string;
+  action: 'approved' | 'rejected' | 'requested_changes';
+  adminName: string;
+  notes?: string;
+  reason?: string;
+  timestamp: string;
+}
+
+export interface ProviderDetail {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  photoURL?: string;
+  serviceType?: string;
+  experience?: string;
+  bio?: string;
+  rating?: number;
+  status: ProviderStatus | 'Pending';
+  createdAt: string;
+  serviceCategory?: string;
+  documents: ProviderDocumentRecord[];
+  verificationHistory: ProviderVerificationHistoryRecord[];
 }
 
 interface ApiProviderRecord {
@@ -482,16 +387,97 @@ const updateDemoProviderStatus = (providerId: string, status: Provider['status']
     provider.status = status;
     provider.joinDate = provider.joinDate ?? new Date();
   }
+
+  const detail = demoProviderDetails[providerId];
+  if (detail) {
+    detail.status = status === 'Pending Approval' ? 'Pending' : status;
+  }
 };
 
-const patchProviderStatus = async (providerId: string, status: Provider['status']): Promise<void> => {
-  await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ status }),
-  });
+const demoProviderDetails: Record<string, ProviderDetail> = {
+  'provider-1': {
+    id: 'provider-1',
+    name: 'CleanPro Services',
+    email: 'info@cleanpro.com',
+    phone: '+1-555-0200',
+    serviceType: 'Cleaning',
+    status: 'Active',
+    createdAt: new Date('2024-01-10').toISOString(),
+    documents: [
+      {
+        id: 'doc-1',
+        type: 'license',
+        name: 'Business License.pdf',
+        url: 'https://example.com/license.pdf',
+        uploadedAt: new Date('2024-01-05').toISOString(),
+      },
+    ],
+    verificationHistory: [
+      {
+        id: 'hist-1',
+        action: 'approved',
+        adminName: 'Demo Admin',
+        notes: 'Verified documents and references',
+        timestamp: new Date('2024-01-08T10:00:00Z').toISOString(),
+      },
+    ],
+  },
+  'provider-2': {
+    id: 'provider-2',
+    name: 'HandyFix Solutions',
+    email: 'contact@handyfix.com',
+    phone: '+1-555-0201',
+    serviceType: 'Repair & Maintenance',
+    status: 'Pending',
+    createdAt: new Date('2024-03-15').toISOString(),
+    documents: [],
+    verificationHistory: [],
+  },
+  'provider-3': {
+    id: 'provider-3',
+    name: 'GreenThumb Landscaping',
+    email: 'hello@greenthumb.com',
+    phone: '+1-555-0202',
+    serviceType: 'Gardening',
+    status: 'Active',
+    createdAt: new Date('2024-02-05').toISOString(),
+    documents: [],
+    verificationHistory: [],
+  },
+  'provider-4': {
+    id: 'provider-4',
+    name: 'QuickMove Logistics',
+    email: 'services@quickmove.com',
+    phone: '+1-555-0203',
+    serviceType: 'Moving',
+    status: 'Pending',
+    createdAt: new Date('2024-03-28').toISOString(),
+    documents: [],
+    verificationHistory: [],
+  },
 };
 
 export const ProviderService = {
+  async getProviderDetails(providerId: string): Promise<ProviderDetail> {
+    if (checkDemoMode()) {
+      const detail = demoProviderDetails[providerId];
+      if (!detail) {
+        throw new Error('Provider not found');
+      }
+
+      const provider = demoProviders.find((item) => item.id === providerId);
+
+      return {
+        ...detail,
+        serviceCategory: provider?.serviceCategory,
+        rating: provider?.averageRating,
+      } satisfies ProviderDetail;
+    }
+
+    const response = await fetchWithAuth<ProviderDetail>(`${API_BASE}/providers/${providerId}`);
+    return response;
+  },
+
   async getProviders(options: PaginationOptions = {}): Promise<PaginatedResult<Provider>> {
     if (checkDemoMode()) {
       return applyProviderListOptions(demoProviders, options);
@@ -517,55 +503,69 @@ export const ProviderService = {
     return data;
   },
 
-  async approveProvider(providerId: string, notes?: string): Promise<void> {
+  async approveProvider(
+    providerId: string,
+    options: { notes?: string; adminName?: string } = {},
+  ): Promise<void> {
+    const adminName = options.adminName ?? 'Administrator';
+
     if (checkDemoMode()) {
       updateDemoProviderStatus(providerId, 'Active');
-      if (notes) {
-        console.log(`Provider ${providerId} approved with notes:`, notes);
-      }
+      console.log(`Provider ${providerId} approved by ${adminName} with notes:`, options.notes ?? '—');
       return;
     }
 
-    await patchProviderStatus(providerId, 'Active');
-    
-    // TODO: Send notes to backend when API supports it
-    if (notes) {
-      console.log(`Provider ${providerId} approved with notes:`, notes);
-      // await fetchWithAuth(`${API_BASE}/providers/${providerId}/approval-notes`, {
-      //   method: 'POST',
-      //   body: JSON.stringify({ notes }),
-      // });
-    }
+    await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        action: 'approve',
+        notes: options.notes ?? '',
+        adminName,
+      }),
+    });
   },
 
-  async rejectProvider(providerId: string, reason?: string, details?: string): Promise<void> {
+  async rejectProvider(
+    providerId: string,
+    reason: string,
+    details: string,
+    options: { adminName?: string } = {},
+  ): Promise<void> {
+    const adminName = options.adminName ?? 'Administrator';
+
     if (checkDemoMode()) {
       updateDemoProviderStatus(providerId, 'Rejected');
-      if (reason || details) {
-        console.log(`Provider ${providerId} rejected. Reason:`, reason, 'Details:', details);
-      }
+      console.log(`Provider ${providerId} rejected by ${adminName}. Reason:`, reason, 'Details:', details);
       return;
     }
 
-    await patchProviderStatus(providerId, 'Rejected');
-    
-    // TODO: Send rejection reason to backend when API supports it
-    if (reason || details) {
-      console.log(`Provider ${providerId} rejected. Reason:`, reason, 'Details:', details);
-      // await fetchWithAuth(`${API_BASE}/providers/${providerId}/rejection`, {
-      //   method: 'POST',
-      //   body: JSON.stringify({ reason, details }),
-      // });
-    }
+    await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        action: 'reject',
+        reason,
+        details,
+        adminName,
+      }),
+    });
   },
 
-  async suspendProvider(providerId: string): Promise<void> {
+  async suspendProvider(providerId: string, options: { adminName?: string } = {}): Promise<void> {
+    const adminName = options.adminName ?? 'Administrator';
+
     if (checkDemoMode()) {
       updateDemoProviderStatus(providerId, 'Suspended');
+      console.log(`Provider ${providerId} suspended by ${adminName}`);
       return;
     }
 
-    await patchProviderStatus(providerId, 'Suspended');
+    await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        action: 'suspend',
+        adminName,
+      }),
+    });
   },
 };
 

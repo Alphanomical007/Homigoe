@@ -36,11 +36,6 @@ interface Service {
   updatedAt?: Date;
 }
 
-type PersistedService = Omit<Service, 'createdAt' | 'updatedAt'> & {
-  createdAt: string;
-  updatedAt?: string | null;
-};
-
 // Demo services data
 const demoServices: Service[] = [
   {
@@ -127,13 +122,13 @@ const ServicesPage: React.FC = () => {
           // Try to load from localStorage first
           const storedServices = localStorage.getItem('homigo_services');
           if (storedServices) {
-              const parsed = JSON.parse(storedServices) as PersistedService[];
-              // Convert date strings back to Date objects
-              const servicesWithDates: Service[] = parsed.map((service) => ({
-                ...service,
-                createdAt: new Date(service.createdAt),
-                updatedAt: service.updatedAt ? new Date(service.updatedAt) : undefined,
-              }));
+            const parsed = JSON.parse(storedServices);
+            // Convert date strings back to Date objects
+            const servicesWithDates = parsed.map((s: any) => ({
+              ...s,
+              createdAt: new Date(s.createdAt),
+              updatedAt: s.updatedAt ? new Date(s.updatedAt) : undefined,
+            }));
             setServices(servicesWithDates);
             console.log('✅ Loaded services from localStorage:', servicesWithDates.length, 'services');
           } else {

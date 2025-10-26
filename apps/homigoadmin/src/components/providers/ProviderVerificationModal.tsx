@@ -25,6 +25,7 @@ import {
   ListItem,
   ListItemText,
   Paper,
+  LinearProgress,
 } from '@mui/material';
 import {
   Close as CloseIcon,
@@ -55,7 +56,7 @@ interface Provider {
   status: 'Pending' | 'Active' | 'Rejected' | 'Suspended';
   documents?: {
     id: string;
-    type: 'id' | 'certificate' | 'license';
+    type: 'id' | 'certificate' | 'license' | 'other';
     name: string;
     url: string;
     uploadedAt: Date;
@@ -75,6 +76,7 @@ interface ProviderVerificationModalProps {
   open: boolean;
   onClose: () => void;
   provider: Provider | null;
+  isLoadingDetails?: boolean;
   onApprove: (notes: string) => Promise<void>;
   onReject: (reason: string, details: string) => Promise<void>;
 }
@@ -93,6 +95,7 @@ export default function ProviderVerificationModal({
   open,
   onClose,
   provider,
+  isLoadingDetails = false,
   onApprove,
   onReject,
 }: ProviderVerificationModalProps) {
@@ -205,6 +208,12 @@ export default function ProviderVerificationModal({
       </Tabs>
 
       <DialogContent sx={{ p: 3 }}>
+        {isLoadingDetails && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
+            <LinearProgress sx={{ width: '100%' }} />
+          </Box>
+        )}
+
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
             {error}
@@ -490,7 +499,7 @@ export default function ProviderVerificationModal({
       </DialogContent>
 
       <DialogActions sx={{ borderTop: 1, borderColor: 'divider', p: 2, gap: 1 }}>
-        <Button onClick={onClose} disabled={loading}>
+        <Button onClick={onClose} disabled={loading || isLoadingDetails}>
           Cancel
         </Button>
         {provider.status === 'Pending' && (
@@ -500,7 +509,7 @@ export default function ProviderVerificationModal({
               color="error"
               startIcon={<RejectIcon />}
               onClick={handleReject}
-              disabled={loading || !rejectionReason}
+              disabled={loading || isLoadingDetails || !rejectionReason}
             >
               {loading ? <CircularProgress size={20} /> : 'Reject'}
             </Button>
@@ -509,7 +518,7 @@ export default function ProviderVerificationModal({
               color="success"
               startIcon={<ApproveIcon />}
               onClick={handleApprove}
-              disabled={loading}
+              disabled={loading || isLoadingDetails}
             >
               {loading ? <CircularProgress size={20} /> : 'Approve'}
             </Button>
