@@ -4,33 +4,24 @@ import 'package:customer_app/features/checkout/domain/models/payment_request.dar
 import 'package:customer_app/features/checkout/domain/repositories/payment_repository.dart';
 import 'package:flutter/foundation.dart';
 import '../datasources/razorpay_adapter.dart';
-import 'package:customer_app/features/checkout/data/datasources/stripe_adapter.dart';
 
 /// Concrete implementation of PaymentRepository
-/// Supports both Razorpay and Stripe payment gateways
+/// Supports Razorpay payment gateway
 class PaymentRepositoryImpl implements PaymentRepository {
   final FirebaseFirestore _firestore;
   final RazorpayPaymentAdapter _razorpayAdapter;
-  final StripePaymentAdapter _stripeAdapter;
 
   PaymentRepositoryImpl({
     required FirebaseFirestore firestore,
     required RazorpayPaymentAdapter razorpayAdapter,
-    required StripePaymentAdapter stripeAdapter,
   })  : _firestore = firestore,
-        _razorpayAdapter = razorpayAdapter,
-        _stripeAdapter = stripeAdapter;
+        _razorpayAdapter = razorpayAdapter;
 
   @override
   Future<PaymentResponse> initiatePayment(PaymentRequest request) async {
     try {
-      // Delegate to appropriate adapter based on payment method
-      switch (request.paymentMethod) {
-        case PaymentMethod.razorpay:
-          return await _razorpayAdapter.processPayment(request);
-        case PaymentMethod.stripe:
-          return await _stripeAdapter.processPayment(request);
-      }
+      // Delegate to Razorpay adapter
+      return await _razorpayAdapter.processPayment(request);
     } catch (e) {
       debugPrint('Error initiating payment: $e');
       rethrow;
@@ -40,13 +31,8 @@ class PaymentRepositoryImpl implements PaymentRepository {
   @override
   Future<bool> verifyPayment(PaymentVerification verification) async {
     try {
-      // Try Razorpay verification first, then Stripe
-      // In production, this should check the transaction record for the gateway type
-      bool result = await _razorpayAdapter.verifyPayment(verification);
-      if (!result) {
-        result = await _stripeAdapter.verifyPayment(verification);
-      }
-      return result;
+      // Verify with Razorpay
+      return await _razorpayAdapter.verifyPayment(verification);
     } catch (e) {
       debugPrint('Error verifying payment: $e');
       return false;
@@ -112,12 +98,6 @@ class PaymentRepositoryImpl implements PaymentRepository {
                 transaction.amount,
               );
               break;
-            case PaymentMethod.stripe:
-              refundSuccess = await _stripeAdapter.refundPayment(
-                transaction.paymentGatewayId!,
-                transaction.amount,
-              );
-              break;
           }
           
           if (refundSuccess) {
@@ -148,13 +128,9 @@ class PaymentRepositoryImpl implements PaymentRepository {
   Future<bool> isPaymentGatewayAvailable(PaymentMethod method) async {
     try {
       // Check if payment gateway credentials are configured
-      // In production, make an actual health check call to the gateway
       switch (method) {
         case PaymentMethod.razorpay:
-          // Assume Razorpay is always available if app is running
-          return true;
-        case PaymentMethod.stripe:
-          // Assume Stripe is always available if app is running
+          // Razorpay is always available if app is running
           return true;
       }
     } catch (e) {
@@ -174,14 +150,6 @@ class PaymentRepositoryImpl implements PaymentRepository {
             'description': 'Pay using Razorpay - India & International',
             'iconUrl': 'assets/images/razorpay_logo.png',
             'supportedCurrencies': ['INR', 'USD'],
-          };
-        case PaymentMethod.stripe:
-          return {
-            'name': 'Stripe',
-            'available': true,
-            'description': 'Pay using Stripe - International',
-            'iconUrl': 'assets/images/stripe_logo.png',
-            'supportedCurrencies': ['USD', 'EUR', 'GBP', 'AUD'],
           };
       }
     } catch (e) {
