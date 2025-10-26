@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState, Suspense } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -56,7 +56,7 @@ type ProviderStatus = Provider['status'];
 
 type ChipColor = 'default' | 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error';
 
-const ProvidersPage: React.FC = () => {
+const ProvidersPageContent: React.FC = () => {
   const searchParams = useSearchParams();
   const statusParam = searchParams?.get('status');
   
@@ -642,10 +642,10 @@ const ProvidersPage: React.FC = () => {
   );
 };
 
-const ProvidersPageWithSuspense = () => (
-  <Suspense fallback={<div>Loading providers...</div>}>
-    <ProvidersPage />
+const ProvidersPage: React.FC = () => (
+  <Suspense fallback={<div />}> 
+    <ProvidersPageContent />
   </Suspense>
 );
 
-export default ProvidersPageWithSuspense;
+export default ProvidersPage;

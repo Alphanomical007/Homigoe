@@ -335,7 +335,7 @@ const DisputesPage: React.FC = () => {
             hour12: true,
           };
           return date.toLocaleString('en-US', options);
-        } catch {
+        } catch (error) {
           return '—';
         }
       },

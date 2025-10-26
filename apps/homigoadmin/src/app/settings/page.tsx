@@ -9,6 +9,7 @@ import {
   Typography,
   TextField,
   Switch,
+  FormControlLabel,
   Button,
   Divider,
   Alert,
@@ -18,6 +19,8 @@ import {
   ListItem,
   ListItemText,
   ListItemSecondaryAction,
+  IconButton,
+  Avatar,
   Stack,
   Chip,
 } from '@mui/material';
@@ -29,6 +32,8 @@ import {
   Palette as PaletteIcon,
   Email as EmailIcon,
   Phone as PhoneIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
 } from '@mui/icons-material';
 
 interface TabPanelProps {
