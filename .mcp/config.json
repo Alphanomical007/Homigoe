@@ -61,6 +61,63 @@
         "pulls": ["read", "write", "create", "merge"],
         "repository": ["read", "write"]
       }
+    },
+    "atlas": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@sooperset/mcp-atlas@latest"
+      ],
+      "env": {
+        "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
+        "FIREBASE_PROJECT_ID": "homigo-local"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}"
+      ],
+      "permissions": {
+        "database": ["read", "write", "query"],
+        "analytics": ["read"],
+        "visualization": ["read", "create"]
+      }
+    },
+    "flutter-dart": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@flutter/mcp-server@latest"
+      ],
+      "env": {
+        "FLUTTER_ROOT": "${FLUTTER_ROOT}",
+        "DART_SDK": "${DART_SDK}"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}/apps/customer_app",
+        "${workspaceFolder}/apps/provider_app"
+      ],
+      "permissions": {
+        "flutter": ["analyze", "build", "test", "run"],
+        "dart": ["analyze", "format", "fix"],
+        "packages": ["pub get", "pub upgrade"]
+      }
+    },
+    "ui-components": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@storybook/mcp-server@latest"
+      ],
+      "env": {
+        "COMPONENT_LIBRARY": "material-ui"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}/apps"
+      ],
+      "permissions": {
+        "components": ["read", "create"],
+        "styles": ["read", "write"],
+        "preview": ["read"]
+      }
     }
   },
   "security": {
