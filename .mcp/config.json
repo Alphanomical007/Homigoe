@@ -42,6 +42,63 @@
         "write": true,
         "execute": false
       }
+    },
+    "github": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@github/mcp-server@latest"
+      ],
+      "env": {
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}",
+        "GITHUB_REPOSITORY": "Alphanomical007/Homigo"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}"
+      ],
+      "permissions": {
+        "issues": ["read", "write", "create"],
+        "pulls": ["read", "write", "create", "merge"],
+        "repository": ["read", "write"]
+      }
+    },
+    "sentry": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@sentry/mcp-server@latest"
+      ],
+      "env": {
+        "SENTRY_AUTH_TOKEN": "${SENTRY_AUTH_TOKEN}",
+        "SENTRY_ORG": "homigo",
+        "SENTRY_PROJECT": "homigo"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}/apps"
+      ],
+      "permissions": {
+        "events": ["read"],
+        "issues": ["read"],
+        "releases": ["read", "create"]
+      }
+    },
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@figma/mcp-server@latest"
+      ],
+      "env": {
+        "FIGMA_TOKEN": "${FIGMA_TOKEN}",
+        "FIGMA_FILE_KEY": "${FIGMA_FILE_KEY}"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}"
+      ],
+      "permissions": {
+        "files": ["read"],
+        "comments": ["read", "write"]
+      }
     }
   },
   "security": {
@@ -50,7 +107,11 @@
       "http://127.0.0.1:3000",
       "http://127.0.0.1:5000",
       "http://localhost:3000",
-      "http://localhost:5000"
+      "http://localhost:5000",
+      "https://github.com",
+      "https://sentry.io",
+      "https://figma.com",
+      "https://www.figma.com"
     ],
     "dataEncryption": true,
     "auditLogging": true
