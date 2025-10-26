@@ -92,34 +92,18 @@ export async function GET(request: NextRequest) {
     const documents = snapshot.docs as FirestoreDocSnapshot[];
 
     let providers: ProviderRecord[] = documents.map((doc) => {
-      const data = doc.data() as Record<string, any>;
-
-      // Map fields from seed data format to API format
-      const name = data.businessName || data.name || '';
-      const contactInfo = data.contactInfo || {};
-      const email = contactInfo.email || data.email || '';
-      const phone = contactInfo.phone || data.phone;
-      const description = data.description || '';
-      const rating = data.rating || data.averageRating || 0;
-      
-      // Handle serviceCategories array -> single serviceCategory string
-      let serviceCategory = '';
-      if (Array.isArray(data.serviceCategories) && data.serviceCategories.length > 0) {
-        serviceCategory = data.serviceCategories[0];
-      } else if (typeof data.serviceCategory === 'string') {
-        serviceCategory = data.serviceCategory;
-      }
+      const data = doc.data();
 
       return {
         id: doc.id,
-        name: typeof name === 'string' ? name : '',
-        serviceCategory,
-        averageRating: typeof rating === 'number' ? rating : 0,
+        name: typeof data.name === 'string' ? data.name : '',
+        serviceCategory: typeof data.serviceCategory === 'string' ? data.serviceCategory : '',
+        averageRating: typeof data.averageRating === 'number' ? data.averageRating : 0,
         status: (data.status as ProviderStatus) ?? 'Pending Approval',
-        email: typeof email === 'string' ? email : '',
-        phone: typeof phone === 'string' ? phone : undefined,
-        description: typeof description === 'string' ? description : undefined,
-        joinDate: toIsoString(data.createdAt || data.joinDate || data.verificationDate),
+        email: typeof data.email === 'string' ? data.email : '',
+        phone: typeof data.phone === 'string' ? data.phone : undefined,
+        description: typeof data.description === 'string' ? data.description : undefined,
+        joinDate: toIsoString(data.joinDate),
       } satisfies ProviderRecord;
     });
 

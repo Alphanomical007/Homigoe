@@ -108,7 +108,7 @@ export default function DashboardPage() {
             Dashboard Overview
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Welcome back! Here's what's happening with your business today.
+            Welcome back! Here&apos;s what&apos;s happening with your business today.
           </Typography>
         </Box>
 

@@ -27,8 +27,8 @@ const callRefundFunction = async (payload: { disputeId: string; amount: number; 
   }
 };
 
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
-  const disputeId = params.id;
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: disputeId } = await params;
 
   if (!disputeId) {
     return NextResponse.json({ message: 'Missing dispute identifier' }, { status: 400 });

@@ -51,10 +51,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const initializeAuth = async () => {
       try {
-        console.log('[AuthContext] Initializing auth...');
-        console.log('[AuthContext] Demo mode check:', checkDemoMode());
-        console.log('[AuthContext] Firebase configured:', isFirebaseConfigured());
-        
         if (checkDemoMode() || !isFirebaseConfigured()) {
           // Demo mode - no Firebase configured
           console.log('🚀 Running in demo mode');
@@ -69,7 +65,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setIsAdmin(true);
           setLoading(false);
           setError(null);
-          console.log('[AuthContext] ✅ Demo mode initialized, loading set to FALSE');
           return;
         }
 

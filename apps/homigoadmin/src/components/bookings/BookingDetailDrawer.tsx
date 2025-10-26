@@ -25,10 +25,10 @@ import {
   StepLabel,
   StepContent,
   Paper,
+  type ChipProps,
 } from '@mui/material';
 import {
   Close as CloseIcon,
-  Person as PersonIcon,
   Phone as PhoneIcon,
   Email as EmailIcon,
   LocationOn as LocationIcon,
@@ -180,7 +180,7 @@ export default function BookingDetailDrawer({
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: Booking['status']): ChipProps['color'] => {
     switch (status) {
       case 'Completed':
         return 'success';
@@ -227,12 +227,12 @@ export default function BookingDetailDrawer({
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Chip
-            label={booking.status}
-            color={getStatusColor(booking.status) as any}
-            size="small"
-            sx={{ bgcolor: 'white', fontWeight: 600 }}
-          />
+            <Chip
+              label={booking.status}
+              color={getStatusColor(booking.status)}
+              size="small"
+              sx={{ bgcolor: 'white', fontWeight: 600 }}
+            />
           <IconButton onClick={onClose} sx={{ color: 'white' }}>
             <CloseIcon />
           </IconButton>

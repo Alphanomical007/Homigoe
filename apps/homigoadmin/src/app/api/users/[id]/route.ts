@@ -5,13 +5,10 @@ import { AdminAuthError, requireAdminAuth } from '@/lib/adminAuth';
 
 interface UpdatePayload {
   isActive?: boolean;
-  name?: string;
-  phone?: string;
-  address?: string;
-  email?: string;
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: userId } = await params;
   try {
     await requireAdminAuth(request);
 
@@ -19,36 +16,19 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       throw new AdminAuthError('Firestore is not available', 503);
     }
 
-    const { id } = params;
     const body = (await request.json()) as UpdatePayload;
 
-    if (!Object.keys(body).length) {
-      return NextResponse.json({ message: 'No fields provided for update' }, { status: 400 });
+    if (typeof body.isActive !== 'boolean') {
+      return NextResponse.json({ message: 'isActive flag is required' }, { status: 400 });
     }
 
-    const updateData: Record<string, unknown> = { updatedAt: Timestamp.now() };
-
-    if (typeof body.isActive === 'boolean') {
-      updateData.isActive = body.isActive;
-    }
-
-    if (typeof body.name === 'string') {
-      updateData.name = body.name.trim();
-    }
-
-    if (typeof body.phone === 'string') {
-      updateData.phone = body.phone.trim();
-    }
-
-    if (typeof body.address === 'string') {
-      updateData.address = body.address.trim();
-    }
-
-    if (typeof body.email === 'string') {
-      updateData.email = body.email.trim().toLowerCase();
-    }
-
-    await firebaseAdminDb.collection('users').doc(id).update(updateData);
+    await firebaseAdminDb
+      .collection('users')
+      .doc(userId)
+      .update({
+        isActive: body.isActive,
+        updatedAt: Timestamp.now(),
+      });
 
     return NextResponse.json({ success: true });
   } catch (error) {

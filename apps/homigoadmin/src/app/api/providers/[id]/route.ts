@@ -12,7 +12,8 @@ interface UpdatePayload {
 const isValidStatus = (status: unknown): status is ProviderStatus =>
   status === 'Pending Approval' || status === 'Active' || status === 'Rejected' || status === 'Suspended';
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id: providerId } = await params;
   try {
     await requireAdminAuth(request);
 
@@ -20,26 +21,19 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       throw new AdminAuthError('Firestore is not available', 503);
     }
 
-    const { id } = params;
     const body = (await request.json()) as UpdatePayload;
 
-    // Validate status if provided
-    if (body.status && !isValidStatus(body.status)) {
+    if (!isValidStatus(body.status)) {
       return NextResponse.json({ message: 'Invalid provider status' }, { status: 400 });
     }
 
-    // Update provider with any provided fields
-    const updateData: any = {
-      ...body,
-      updatedAt: Timestamp.now(),
-    };
-
     await firebaseAdminDb
       .collection('providers')
-      .doc(id)
-      .update(updateData);
-
-    console.log(`✅ Updated provider ${id}:`, updateData);
+      .doc(providerId)
+      .update({
+        status: body.status,
+        updatedAt: Timestamp.now(),
+      });
 
     return NextResponse.json({ success: true });
   } catch (error) {

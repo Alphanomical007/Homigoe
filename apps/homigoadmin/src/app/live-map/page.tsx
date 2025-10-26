@@ -13,7 +13,6 @@ import {
   Alert,
 } from '@mui/material';
 import {
-  LocationOn as LocationIcon,
   Person as PersonIcon,
   Work as WorkIcon,
   Star as StarIcon,
@@ -29,6 +28,7 @@ import {
   getDocs,
   QuerySnapshot,
   DocumentData,
+  Timestamp,
 } from 'firebase/firestore';
 
 // Map container style
@@ -67,7 +67,7 @@ interface Job {
     latitude: number;
     longitude: number;
   };
-  scheduledDate?: any;
+  scheduledDate?: Timestamp | Date | string | null;
 }
 
 export default function LiveMapPage() {
@@ -80,73 +80,72 @@ export default function LiveMapPage() {
   const [mapCenter, setMapCenter] = useState(defaultCenter);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch online providers and active jobs
-  useEffect(() => {
-    loadMapData();
+  const generateDemoData = useCallback(() => {
+    // Generate demo providers around the default center
+    const demoProviders: Provider[] = [
+      {
+        id: '1',
+        name: 'John Smith',
+        rating: 4.8,
+        serviceName: 'Plumbing',
+        location: { latitude: 40.7128, longitude: -74.0060 },
+        status: 'online',
+      },
+      {
+        id: '2',
+        name: 'Sarah Johnson',
+        rating: 4.9,
+        serviceName: 'Cleaning',
+        location: { latitude: 40.7580, longitude: -73.9855 },
+        status: 'online',
+      },
+      {
+        id: '3',
+        name: 'Mike Davis',
+        rating: 4.7,
+        serviceName: 'Electrical',
+        location: { latitude: 40.7489, longitude: -73.9680 },
+        status: 'online',
+      },
+      {
+        id: '4',
+        name: 'Emily Brown',
+        rating: 4.9,
+        serviceName: 'Carpentry',
+        location: { latitude: 40.7306, longitude: -73.9352 },
+        status: 'online',
+      },
+    ];
 
-    // Set up real-time listeners
-    let providersUnsubscribe: (() => void) | undefined;
-    let jobsUnsubscribe: (() => void) | undefined;
+    const demoJobs: Job[] = [
+      {
+        id: '1',
+        serviceName: 'Plumbing Repair',
+        customerName: 'Alice Wilson',
+        status: 'in_progress',
+        location: { latitude: 40.7282, longitude: -74.0776 },
+      },
+      {
+        id: '2',
+        serviceName: 'House Cleaning',
+        customerName: 'Bob Anderson',
+        status: 'confirmed',
+        location: { latitude: 40.7614, longitude: -73.9776 },
+      },
+      {
+        id: '3',
+        serviceName: 'Electrical Work',
+        customerName: 'Carol Martinez',
+        status: 'pending',
+        location: { latitude: 40.7589, longitude: -73.9851 },
+      },
+    ];
 
-    if (db) {
-      // Real-time listener for providers
-      const providersQuery = query(
-        collection(db, 'providers'),
-        where('status', '==', 'online')
-      );
-      
-      providersUnsubscribe = onSnapshot(providersQuery, (snapshot: QuerySnapshot<DocumentData>) => {
-        const providersData: Provider[] = [];
-        snapshot.forEach((doc) => {
-          const data = doc.data();
-          if (data.location?.latitude && data.location?.longitude) {
-            providersData.push({
-              id: doc.id,
-              name: data.name || 'Unknown Provider',
-              photoURL: data.photoURL,
-              rating: data.rating,
-              serviceName: data.serviceName,
-              location: data.location,
-              status: data.status,
-            });
-          }
-        });
-        setProviders(providersData);
-      });
-
-      // Real-time listener for active jobs
-      const jobsQuery = query(
-        collection(db, 'bookings'),
-        where('status', 'in', ['pending', 'confirmed', 'in_progress'])
-      );
-      
-      jobsUnsubscribe = onSnapshot(jobsQuery, (snapshot: QuerySnapshot<DocumentData>) => {
-        const jobsData: Job[] = [];
-        snapshot.forEach((doc) => {
-          const data = doc.data();
-          if (data.location?.latitude && data.location?.longitude) {
-            jobsData.push({
-              id: doc.id,
-              serviceName: data.serviceName || 'Service',
-              customerName: data.customerName,
-              providerName: data.providerName,
-              status: data.status,
-              location: data.location,
-              scheduledDate: data.scheduledDate,
-            });
-          }
-        });
-        setJobs(jobsData);
-      });
-    }
-
-    return () => {
-      if (providersUnsubscribe) providersUnsubscribe();
-      if (jobsUnsubscribe) jobsUnsubscribe();
-    };
+    setProviders(demoProviders);
+    setJobs(demoJobs);
   }, []);
 
-  const loadMapData = async () => {
+  const loadMapData = useCallback(async () => {
     setLoading(true);
     setError(null);
 
@@ -227,72 +226,73 @@ export default function LiveMapPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [generateDemoData]);
 
-  const generateDemoData = () => {
-    // Generate demo providers around the default center
-    const demoProviders: Provider[] = [
-      {
-        id: '1',
-        name: 'John Smith',
-        rating: 4.8,
-        serviceName: 'Plumbing',
-        location: { latitude: 40.7128, longitude: -74.0060 },
-        status: 'online',
-      },
-      {
-        id: '2',
-        name: 'Sarah Johnson',
-        rating: 4.9,
-        serviceName: 'Cleaning',
-        location: { latitude: 40.7580, longitude: -73.9855 },
-        status: 'online',
-      },
-      {
-        id: '3',
-        name: 'Mike Davis',
-        rating: 4.7,
-        serviceName: 'Electrical',
-        location: { latitude: 40.7489, longitude: -73.9680 },
-        status: 'online',
-      },
-      {
-        id: '4',
-        name: 'Emily Brown',
-        rating: 4.9,
-        serviceName: 'Carpentry',
-        location: { latitude: 40.7306, longitude: -73.9352 },
-        status: 'online',
-      },
-    ];
+  // Fetch online providers and active jobs
+  useEffect(() => {
+    loadMapData();
 
-    const demoJobs: Job[] = [
-      {
-        id: '1',
-        serviceName: 'Plumbing Repair',
-        customerName: 'Alice Wilson',
-        status: 'in_progress',
-        location: { latitude: 40.7282, longitude: -74.0776 },
-      },
-      {
-        id: '2',
-        serviceName: 'House Cleaning',
-        customerName: 'Bob Anderson',
-        status: 'confirmed',
-        location: { latitude: 40.7614, longitude: -73.9776 },
-      },
-      {
-        id: '3',
-        serviceName: 'Electrical Work',
-        customerName: 'Carol Martinez',
-        status: 'pending',
-        location: { latitude: 40.7589, longitude: -73.9851 },
-      },
-    ];
+    // Set up real-time listeners
+    let providersUnsubscribe: (() => void) | undefined;
+    let jobsUnsubscribe: (() => void) | undefined;
 
-    setProviders(demoProviders);
-    setJobs(demoJobs);
-  };
+    if (db) {
+      // Real-time listener for providers
+      const providersQuery = query(
+        collection(db, 'providers'),
+        where('status', '==', 'online')
+      );
+      
+      providersUnsubscribe = onSnapshot(providersQuery, (snapshot: QuerySnapshot<DocumentData>) => {
+        const providersData: Provider[] = [];
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          if (data.location?.latitude && data.location?.longitude) {
+            providersData.push({
+              id: doc.id,
+              name: data.name || 'Unknown Provider',
+              photoURL: data.photoURL,
+              rating: data.rating,
+              serviceName: data.serviceName,
+              location: data.location,
+              status: data.status,
+            });
+          }
+        });
+        setProviders(providersData);
+      });
+
+      // Real-time listener for active jobs
+      const jobsQuery = query(
+        collection(db, 'bookings'),
+        where('status', 'in', ['pending', 'confirmed', 'in_progress'])
+      );
+      
+      jobsUnsubscribe = onSnapshot(jobsQuery, (snapshot: QuerySnapshot<DocumentData>) => {
+        const jobsData: Job[] = [];
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          if (data.location?.latitude && data.location?.longitude) {
+            jobsData.push({
+              id: doc.id,
+              serviceName: data.serviceName || 'Service',
+              customerName: data.customerName,
+              providerName: data.providerName,
+              status: data.status,
+              location: data.location,
+              scheduledDate: data.scheduledDate,
+            });
+          }
+        });
+        setJobs(jobsData);
+      });
+    }
+
+    return () => {
+      if (providersUnsubscribe) providersUnsubscribe();
+      if (jobsUnsubscribe) jobsUnsubscribe();
+    };
+  }, [loadMapData, generateDemoData]);
 
   const getJobStatusColor = (status: string) => {
     switch (status) {
