@@ -1,0 +1,23 @@
+{
+    "name": "homigo-firebase",
+    "version": "1.0.0",
+    "description": "Firebase configuration and seed data for Homigo platform",
+    "private": true,
+    "scripts": {
+        "import-data": "node import-seed-data.js",
+        "upload-storage": "node upload-storage-samples.js",
+        "setup-all": "node import-seed-data.js && node upload-storage-samples.js",
+        "emulators": "firebase emulators:start --project demo-homigo",
+        "restart": "powershell -ExecutionPolicy Bypass -File ./restart-system.ps1",
+        "deploy": "firebase deploy",
+        "deploy:rules": "firebase deploy --only firestore:rules,storage",
+        "deploy:indexes": "firebase deploy --only firestore:indexes",
+        "deploy:functions": "firebase deploy --only functions"
+    },
+    "dependencies": {
+        "firebase-admin": "^12.6.0"
+    },
+    "engines": {
+        "node": ">=18"
+    }
+}

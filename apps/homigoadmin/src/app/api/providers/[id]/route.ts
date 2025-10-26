@@ -23,17 +23,23 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const { id } = params;
     const body = (await request.json()) as UpdatePayload;
 
-    if (!isValidStatus(body.status)) {
+    // Validate status if provided
+    if (body.status && !isValidStatus(body.status)) {
       return NextResponse.json({ message: 'Invalid provider status' }, { status: 400 });
     }
+
+    // Update provider with any provided fields
+    const updateData: any = {
+      ...body,
+      updatedAt: Timestamp.now(),
+    };
 
     await firebaseAdminDb
       .collection('providers')
       .doc(id)
-      .update({
-        status: body.status,
-        updatedAt: Timestamp.now(),
-      });
+      .update(updateData);
+
+    console.log(`✅ Updated provider ${id}:`, updateData);
 
     return NextResponse.json({ success: true });
   } catch (error) {

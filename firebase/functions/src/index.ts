@@ -6,6 +6,19 @@ import { generateInvoice } from './documents/invoiceGenerator';
 import { updateProviderStats } from './analytics/providerStats';
 import type { HttpsFunction } from 'firebase-functions';
 
+// Import new API functions
+import {
+	createOrder,
+	getMyOrders,
+	updateOrderStatus,
+	cancelOrder,
+	getServices,
+	searchServices,
+	getProviders,
+	getProviderProfile,
+	updateProviderAvailability,
+} from './api/index';
+
 // Use require here because VS Code sometimes fails to resolve the sibling TypeScript file while the
 // Firebase compiler handles it correctly. Casting keeps the exported symbol typed for consumers.
 const { adminProxy } = require('./adminProxy') as { adminProxy: HttpsFunction };
@@ -15,10 +28,31 @@ admin.initializeApp();
 
 // Export Cloud Functions
 export {
+	// Stripe/Payment functions
 	stripeWebhook,
 	createPaymentIntent,
+	
+	// Notification functions
 	sendBookingNotification,
+	
+	// Document functions
 	generateInvoice,
+	
+	// Analytics functions
 	updateProviderStats,
+	
+	// Admin functions
 	adminProxy,
+	
+	// API Gateway functions
+	createOrder,
+	getMyOrders,
+	updateOrderStatus,
+	cancelOrder,
+	getServices,
+	searchServices,
+	getProviders,
+	getProviderProfile,
+	updateProviderAvailability,
 };
+

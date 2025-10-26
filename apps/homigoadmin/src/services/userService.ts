@@ -158,94 +158,8 @@ const mapUserRecord = (record: ApiUserRecord): User => ({
   address: record.address,
 });
 
-const demoUsers: User[] = [
-  {
-    id: 'user-1',
-    name: 'John Doe',
-    email: 'john.doe@example.com',
-    signupDate: new Date('2024-01-15'),
-    isActive: true,
-    phone: '+1-555-0123',
-  },
-  {
-    id: 'user-2',
-    name: 'Jane Smith',
-    email: 'jane.smith@example.com',
-    signupDate: new Date('2024-02-20'),
-    isActive: true,
-    phone: '+1-555-0124',
-  },
-  {
-    id: 'user-3',
-    name: 'Bob Johnson',
-    email: 'bob.johnson@example.com',
-    signupDate: new Date('2024-03-10'),
-    isActive: false,
-    phone: '+1-555-0125',
-  },
-  {
-    id: 'user-4',
-    name: 'Alice Williams',
-    email: 'alice.williams@example.com',
-    signupDate: new Date('2024-03-25'),
-    isActive: true,
-    phone: '+1-555-0126',
-  },
-];
-
-const applyUserListOptions = (items: User[], options: PaginationOptions = {}): PaginatedResult<User> => {
-  const page = options.page ?? 0;
-  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
-  const searchTerm = normaliseString(options.search);
-  const sortField = options.sortField ?? 'signupDate';
-  const sortOrder = options.sortOrder ?? 'desc';
-
-  let filtered = [...items];
-
-  if (searchTerm) {
-    filtered = filtered.filter((user) =>
-      [user.name, user.email, user.phone, user.address]
-        .filter(Boolean)
-        .some((value) => normaliseString(value).includes(searchTerm)),
-    );
-  }
-
-  const multiplier = sortOrder === 'asc' ? 1 : -1;
-
-  filtered.sort((a, b) => {
-    switch (sortField) {
-      case 'name':
-        return normaliseString(a.name).localeCompare(normaliseString(b.name)) * multiplier;
-      case 'email':
-        return normaliseString(a.email).localeCompare(normaliseString(b.email)) * multiplier;
-      case 'signupDate':
-        return (a.signupDate.getTime() - b.signupDate.getTime()) * multiplier;
-      case 'isActive':
-        return (Number(a.isActive) - Number(b.isActive)) * multiplier;
-      default:
-        return a.id.localeCompare(b.id) * multiplier;
-    }
-  });
-
-  if (options.fetchAll) {
-    return { data: filtered, total: filtered.length };
-  }
-
-  const start = page * pageSize;
-  const paginated = filtered.slice(start, start + pageSize);
-
-  return {
-    data: paginated,
-    total: filtered.length,
-  };
-};
-
 export const UserService = {
   async getUsers(options: PaginationOptions = {}): Promise<PaginatedResult<User>> {
-    if (checkDemoMode()) {
-      return applyUserListOptions(demoUsers, options);
-    }
-
     try {
       const response = await fetchWithAuth<{ data: ApiUserRecord[]; total: number }>(
         `${API_BASE}/users${buildQueryString(options)}`,
@@ -257,24 +171,15 @@ export const UserService = {
       };
     } catch (error) {
       console.error('Error fetching users:', error);
-      return applyUserListOptions(demoUsers, options);
+      throw error;
     }
   },
-
   async getAllUsers(): Promise<User[]> {
     const { data } = await this.getUsers({ fetchAll: true, page: 0, pageSize: 1000 });
     return data;
   },
 
   async deactivateUser(userId: string): Promise<void> {
-    if (checkDemoMode()) {
-      const user = demoUsers.find((item) => item.id === userId);
-      if (user) {
-        user.isActive = false;
-      }
-      return;
-    }
-
     await fetchWithAuth(`${API_BASE}/users/${userId}`, {
       method: 'PATCH',
       body: JSON.stringify({ isActive: false }),
@@ -282,14 +187,6 @@ export const UserService = {
   },
 
   async activateUser(userId: string): Promise<void> {
-    if (checkDemoMode()) {
-      const user = demoUsers.find((item) => item.id === userId);
-      if (user) {
-        user.isActive = true;
-      }
-      return;
-    }
-
     await fetchWithAuth(`${API_BASE}/users/${userId}`, {
       method: 'PATCH',
       body: JSON.stringify({ isActive: true }),
@@ -297,45 +194,17 @@ export const UserService = {
   },
 
   async updateUser(userId: string, data: Partial<User>): Promise<void> {
-    if (checkDemoMode()) {
-      const user = demoUsers.find((item) => item.id === userId);
-      if (user) {
-        Object.assign(user, data);
-      }
-      console.log(`User ${userId} updated with:`, data);
-      return;
-    }
-
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
-
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      ...data,
-      updatedAt: Timestamp.now(),
+    await fetchWithAuth(`${API_BASE}/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ ...data }),
     });
   },
 
   async addUserNote(userId: string, note: string): Promise<void> {
-    if (checkDemoMode()) {
-      console.log(`Admin note added to user ${userId}:`, note);
-      return;
-    }
-
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
-
-    const noteRef = doc(collection(db, 'users', userId, 'adminNotes'));
-    await setDoc(noteRef, {
-      note,
-      adminId: 'current-admin-id', // TODO: Get from auth context
-      adminName: 'Admin', // TODO: Get from auth context
-      timestamp: Timestamp.now(),
+    await fetchWithAuth(`${API_BASE}/users/${userId}/notes`, {
+      method: 'POST',
+      body: JSON.stringify({ note }),
     });
-
-    console.log(`Admin note added to user ${userId}:`, note);
   },
 };
 
