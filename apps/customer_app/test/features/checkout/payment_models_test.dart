@@ -158,7 +158,7 @@ void main() {
       expect(verification.additionalData?['orderId'], 'order_123');
     });
 
-    test('Stripe verification object', () {
+    test('Payment gateway verification object', () {
       final verification = PaymentVerification(
         paymentGatewayId: 'pi_123',
         signature: '',

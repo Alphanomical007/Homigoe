@@ -169,7 +169,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 ),
                 SizedBox(width: AppSpacing.sm),
                 Text(
-                  'Secure payment powered by Razorpay & Stripe',
+                  'Secure payment powered by Razorpay',
                   style: textTheme.labelSmall?.copyWith(
                     color: colorScheme.outline,
                   ),

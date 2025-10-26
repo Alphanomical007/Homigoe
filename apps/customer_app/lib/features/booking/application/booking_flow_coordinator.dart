@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../bookings/data/booking_repository.dart';
 import '../presentation/pages/booking_flow_page.dart';
-import '../presentation/widgets/booking_payment_sheet.dart';
 
 final bookingFlowCoordinatorProvider = Provider<BookingFlowCoordinator>((ref) {
   return BookingFlowCoordinator(ref);
@@ -72,16 +71,10 @@ class BookingFlowCoordinator {
 
     if (!context.mounted) return;
 
-    final paymentSucceeded = await BookingPaymentSheet.show(
-      context,
-      repository: repository,
-      amount: result.amount,
-      currency: result.currency,
-      clientSecret: result.clientSecret,
-      bookingId: result.bookingId,
-      customerEmail: user?.email,
-      customerName: user?.displayName,
-    );
+    // TODO: Integrate Razorpay payment flow
+    // Use PaymentRepository.initiatePayment() with Razorpay adapter
+    // Navigate to payment screen or show payment bottom sheet
+    final paymentSucceeded = true; // Temporary: replace with actual Razorpay payment flow
 
     if (!context.mounted) return;
 
