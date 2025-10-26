@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../auth/presentation/auth_providers.dart';
 import '../../bookings/data/booking_repository.dart';
 import '../presentation/pages/booking_flow_page.dart';
 
@@ -24,8 +23,8 @@ class BookingFlowCoordinator {
     String? serviceDescription,
   }) async {
     final repository = _ref.read(bookingRepositoryProvider);
-    final auth = _ref.read(firebaseAuthProvider);
-    final user = auth.currentUser;
+    // final auth = _ref.read(firebaseAuthProvider);
+    // final user = auth.currentUser; // TODO: Will be needed for Razorpay payment
 
     final scheduledAt = DateTime(
       request.date.year,
@@ -35,9 +34,9 @@ class BookingFlowCoordinator {
 
     final timeSlot = _formatTimeSlot(request.timeOfDay);
 
-    late BookingCreationResult result;
+    // late BookingCreationResult result; // TODO: Will be needed for Razorpay payment
     try {
-      result = await _runWithLoading<BookingCreationResult>(
+      await _runWithLoading<BookingCreationResult>(
         context,
         () => repository.createBooking(
           BookingSubmission(
