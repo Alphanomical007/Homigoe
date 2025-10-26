@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Card,
@@ -44,7 +44,6 @@ import {
   CalendarToday as CalendarTodayIcon,
 } from '@mui/icons-material';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
 import { ProviderService, type Provider } from '@/services/userService';
 
 interface ProviderDetailsPageProps {
@@ -65,18 +64,12 @@ interface DetailedProvider extends Provider {
 
 const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId }) => {
   const router = useRouter();
-  const { user } = useAuth();
   const [provider, setProvider] = useState<DetailedProvider | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [isDemoMode, setIsDemoMode] = useState(false);
-
-  const adminName = useMemo(
-    () => (user?.displayName && user.displayName.trim() ? user.displayName : user?.email) || 'Admin User',
-    [user],
-  );
 
   useEffect(() => {
     const fetchProvider = async () => {
@@ -122,7 +115,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
     
     try {
       setActionLoading(true);
-  await ProviderService.approveProvider(provider.id, { adminName });
+      await ProviderService.approveProvider(provider.id);
       
       // Update local state
       setProvider(prev => prev ? { ...prev, status: 'Active' } : null);
@@ -142,9 +135,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
     
     try {
       setActionLoading(true);
-      await ProviderService.rejectProvider(provider.id, rejectionReason.trim(), 'Rejected from provider details view', {
-        adminName,
-      });
+      await ProviderService.rejectProvider(provider.id);
       
       // Update local state
       setProvider(prev => prev ? { 
@@ -171,7 +162,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
     
     try {
       setActionLoading(true);
-  await ProviderService.suspendProvider(provider.id, { adminName });
+      await ProviderService.suspendProvider(provider.id);
       
       // Update local state
       setProvider(prev => prev ? { ...prev, status: 'Suspended' } : null);
