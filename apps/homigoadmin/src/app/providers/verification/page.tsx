@@ -18,9 +18,11 @@ import {
   Typography,
 } from '@mui/material';
 import { Refresh as RefreshIcon, Search as SearchIcon } from '@mui/icons-material';
+import { useAuth } from '@/contexts/AuthContext';
 import { Provider, ProviderService } from '@/services/userService';
 
 const ProvidersVerificationPage: React.FC = () => {
+  const { user } = useAuth();
   const [pendingProviders, setPendingProviders] = useState<Provider[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +31,11 @@ const ProvidersVerificationPage: React.FC = () => {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [actioningProviderId, setActioningProviderId] = useState<string | null>(null);
+
+  const adminName = useMemo(
+    () => (user?.displayName && user.displayName.trim() ? user.displayName : user?.email) || 'Admin User',
+    [user],
+  );
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -87,7 +94,8 @@ const ProvidersVerificationPage: React.FC = () => {
     (providerId: string) =>
       handleActionWrapper(
         providerId,
-        () => ProviderService.approveProvider(providerId),
+        () =>
+          ProviderService.approveProvider(providerId, 'Approved from verification list view'),
         'Provider approved successfully',
       ),
     [handleActionWrapper],
@@ -97,7 +105,12 @@ const ProvidersVerificationPage: React.FC = () => {
     (providerId: string) =>
       handleActionWrapper(
         providerId,
-        () => ProviderService.rejectProvider(providerId),
+        () =>
+          ProviderService.rejectProvider(
+            providerId,
+            'Verification Failed',
+            'Rejected from verification list view',
+          ),
         'Provider rejected successfully',
       ),
     [handleActionWrapper],

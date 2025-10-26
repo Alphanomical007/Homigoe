@@ -6,7 +6,6 @@ import 'package:customer_app/features/checkout/domain/models/transaction.dart';
 import 'package:customer_app/features/checkout/domain/models/payment_request.dart';
 import 'package:customer_app/features/checkout/domain/repositories/payment_repository.dart';
 import 'package:customer_app/features/checkout/data/datasources/razorpay_adapter.dart';
-import 'package:customer_app/features/checkout/data/datasources/stripe_adapter.dart';
 import 'package:customer_app/features/checkout/data/repositories/payment_repository_impl.dart';
 
 // ============================================================================
@@ -39,26 +38,14 @@ final razorpayAdapterProvider = Provider<RazorpayPaymentAdapter>((ref) {
   );
 });
 
-/// Provides Stripe adapter
-final stripeAdapterProvider = Provider<StripePaymentAdapter>((ref) {
-  final firestore = ref.watch(firestoreProvider);
-  return StripePaymentAdapter(
-    firestore: firestore,
-    stripePublishableKey: 'YOUR_STRIPE_PUBLISHABLE_KEY', // Load from config
-    stripeSecretKey: 'YOUR_STRIPE_SECRET_KEY', // Load from config
-  );
-});
-
 /// Provides payment repository
 final paymentRepositoryProvider = Provider<PaymentRepository>((ref) {
   final firestore = ref.watch(firestoreProvider);
   final razorpay = ref.watch(razorpayAdapterProvider);
-  final stripe = ref.watch(stripeAdapterProvider);
 
   return PaymentRepositoryImpl(
     firestore: firestore,
     razorpayAdapter: razorpay,
-    stripeAdapter: stripe,
   );
 });
 
@@ -192,8 +179,6 @@ extension PaymentMethodExt on PaymentMethod {
     switch (this) {
       case PaymentMethod.razorpay:
         return 'Razorpay';
-      case PaymentMethod.stripe:
-        return 'Stripe';
     }
   }
 }

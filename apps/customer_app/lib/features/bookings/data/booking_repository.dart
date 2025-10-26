@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config/payment_config.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../models/booking.dart';
 
@@ -62,18 +61,12 @@ class BookingRepository {
   final FirebaseAuth _auth;
   final FirebaseFunctions _functions;
 
-  /// Persists a booking document in Firestore and prepares a Stripe payment
-  /// intent via Cloud Functions. Returns the client secret so the app can
-  /// confirm the payment on-device.
+  /// Persists a booking document in Firestore for payment processing.
+  /// Returns the booking details with transaction information.
   Future<BookingCreationResult> createBooking(BookingSubmission submission) async {
     final user = _auth.currentUser;
     if (user == null) {
       throw StateError('Please sign in to place a booking.');
-    }
-    if (!PaymentConfig.isStripeConfigured) {
-      throw StateError(
-        'Stripe publishable key missing. Provide a STRIPE_PUBLISHABLE_KEY via --dart-define to enable payments.',
-      );
     }
 
     final bookingsCollection = _firestore.collection('jobs');

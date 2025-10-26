@@ -4,14 +4,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_stripe/flutter_stripe.dart';
 import 'core/theme/app_theme.dart';
 import 'shared/theme/homigo_scroll_behavior.dart';
 import 'core/services/app_initialization_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'features/shell/presentation/pages/app_shell.dart';
 import 'features/location/presentation/pages/location_loading_screen.dart';
-import 'config/payment_config.dart';
 
 // Demo mode configuration - set to true to skip login
 const bool kDemoMode = true;
@@ -51,13 +49,6 @@ Future<void> main() async {
     
     // Register background message handler after Firebase is initialized
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    
-    // Initialize Stripe if configured
-    if (PaymentConfig.isStripeConfigured) {
-      Stripe.publishableKey = PaymentConfig.stripePublishableKey;
-      Stripe.merchantIdentifier = PaymentConfig.merchantDisplayName;
-      await Stripe.instance.applySettings();
-    }
     
     // If placeholder options are in use, treat as demo mode and avoid network calls
     final usingPlaceholder = options.apiKey == 'your-api-key' || options.appId == 'your-app-id';
