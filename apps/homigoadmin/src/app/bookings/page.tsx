@@ -49,11 +49,7 @@ import {
   RadioButtonUnchecked as OfflineIcon,
   Info as InfoIcon,
 } from '@mui/icons-material';
-import { 
-  BookingService, 
-  Booking, 
-  AvailableProvider 
-} from '@/services/userService';
+import { BookingService, Booking, AvailableProvider } from '@/services/userService';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -182,6 +178,16 @@ const BookingsPage: React.FC = () => {
   const handleUpdateBookingStatus = async (bookingId: string, status: 'Pending' | 'Active' | 'Completed' | 'Canceled') => {
     try {
       await BookingService.updateBookingStatus(bookingId, status);
+      setBookings((previous) =>
+        previous.map((booking) =>
+          booking.id === bookingId
+            ? { ...booking, status, updatedAt: new Date() }
+            : booking,
+        ),
+      );
+      setSelectedBooking((current) =>
+        current && current.id === bookingId ? { ...current, status, updatedAt: new Date() } : current,
+      );
       setSnackbarMessage('Booking status updated successfully');
       setSnackbarOpen(true);
     } catch (err) {
@@ -194,6 +200,16 @@ const BookingsPage: React.FC = () => {
   const handleAddAdminNote = async (bookingId: string, note: string) => {
     try {
       await BookingService.addAdminNote(bookingId, note);
+      setBookings((previous) =>
+        previous.map((booking) =>
+          booking.id === bookingId
+            ? {
+                ...booking,
+                updatedAt: new Date(),
+              }
+            : booking,
+        ),
+      );
       setSnackbarMessage('Admin note added successfully');
       setSnackbarOpen(true);
     } catch (err) {
@@ -206,6 +222,16 @@ const BookingsPage: React.FC = () => {
   const handleResolveDispute = async (bookingId: string, resolution: string) => {
     try {
       await BookingService.resolveDispute(bookingId, resolution);
+      setBookings((previous) =>
+        previous.map((booking) =>
+          booking.id === bookingId
+            ? {
+                ...booking,
+                updatedAt: new Date(),
+              }
+            : booking,
+        ),
+      );
       setSnackbarMessage('Dispute resolved successfully');
       setSnackbarOpen(true);
     } catch (err) {
@@ -248,6 +274,30 @@ const BookingsPage: React.FC = () => {
         selectedProvider.id, 
         selectedProvider.name
       );
+      setBookings((previous) =>
+        previous.map((booking) =>
+          booking.id === selectedBookingId
+            ? {
+                ...booking,
+                providerId: selectedProvider.id,
+                providerName: selectedProvider.name,
+                status: 'Active',
+                updatedAt: new Date(),
+              }
+            : booking,
+        ),
+      );
+      setSelectedBooking((current) =>
+        current && current.id === selectedBookingId
+          ? {
+              ...current,
+              providerId: selectedProvider.id,
+              providerName: selectedProvider.name,
+              status: 'Active',
+              updatedAt: new Date(),
+            }
+          : current,
+      );
       setSnackbarMessage('Provider assigned successfully!');
       setSnackbarOpen(true);
     } catch (err) {
@@ -266,6 +316,16 @@ const BookingsPage: React.FC = () => {
 
     try {
       await BookingService.updateBookingStatus(selectedBookingId, status);
+      setBookings((previous) =>
+        previous.map((booking) =>
+          booking.id === selectedBookingId
+            ? { ...booking, status, updatedAt: new Date() }
+            : booking,
+        ),
+      );
+      setSelectedBooking((current) =>
+        current && current.id === selectedBookingId ? { ...current, status, updatedAt: new Date() } : current,
+      );
       setSnackbarMessage(`Booking ${status.toLowerCase()} successfully`);
       setSnackbarOpen(true);
     } catch (err) {

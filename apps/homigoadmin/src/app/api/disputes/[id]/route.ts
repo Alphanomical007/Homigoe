@@ -9,8 +9,10 @@ interface PatchPayload {
   resolutionNotes?: string;
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
-  const disputeId = params.id;
+type RouteContext = { params: Promise<{ id: string }> };
+
+export async function PATCH(request: NextRequest, context: RouteContext) {
+  const { id: disputeId } = await context.params;
 
   if (!disputeId) {
     return NextResponse.json({ message: 'Missing dispute identifier' }, { status: 400 });

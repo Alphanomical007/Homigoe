@@ -1,0 +1,350 @@
+[{
+        "id": "SVC01",
+        "providerId": "P1",
+        "providerName": "CleanPro Services",
+        "name": "Standard House Cleaning",
+        "category": "cleaning",
+        "description": "Complete house cleaning service including dusting, vacuuming, mopping, kitchen and bathroom cleaning.",
+        "detailedDescription": "Our standard house cleaning covers all rooms, including thorough dusting, vacuuming of carpets and floors, mopping hard surfaces, kitchen countertops and appliances, and bathroom sanitization. We bring all supplies and equipment.",
+        "images": [
+            "https://picsum.photos/800/600?random=10",
+            "https://picsum.photos/800/600?random=11",
+            "https://picsum.photos/800/600?random=12"
+        ],
+        "pricing": {
+            "model": "flat-rate",
+            "basePrice": 120,
+            "currency": "USD",
+            "priceBreakdown": {
+                "1bedroom": 120,
+                "2bedroom": 150,
+                "3bedroom": 180,
+                "4bedroom": 210
+            },
+            "addOns": [{
+                    "name": "Inside refrigerator",
+                    "price": 25
+                },
+                {
+                    "name": "Inside oven",
+                    "price": 30
+                },
+                {
+                    "name": "Laundry (per load)",
+                    "price": 15
+                },
+                {
+                    "name": "Window cleaning",
+                    "price": 40
+                }
+            ]
+        },
+        "duration": {
+            "min": 120,
+            "max": 240,
+            "unit": "minutes"
+        },
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday"
+            ],
+            "timeSlots": [
+                "09:00-12:00",
+                "13:00-16:00",
+                "16:00-19:00"
+            ]
+        },
+        "requirements": [
+            "Access to water and electricity",
+            "Parking space if available"
+        ],
+        "tags": [
+            "cleaning",
+            "house-cleaning",
+            "residential",
+            "eco-friendly"
+        ],
+        "rating": 4.8,
+        "reviewCount": 142,
+        "completedBookings": 0,
+        "pendingBookings": 0,
+        "totalBookings": 0,
+        "isActive": true,
+        "cancellationPolicy": "Free cancellation up to 24 hours before scheduled time",
+        "createdAt": "2023-09-10T00:00:00Z",
+        "updatedAt": "2025-10-20T00:00:00Z"
+    },
+    {
+        "id": "SVC02",
+        "providerId": "P2",
+        "providerName": "Plumbing Plus",
+        "name": "Emergency Plumbing Repair",
+        "category": "plumbing",
+        "description": "Professional plumbing services including leak repairs, drain cleaning, and fixture installation.",
+        "detailedDescription": "Licensed plumber for all your plumbing needs. We handle leak repairs, clogged drains, faucet installation, toilet repairs, garbage disposal installation, and more. Emergency service available.",
+        "images": [
+            "https://picsum.photos/800/600?random=13",
+            "https://picsum.photos/800/600?random=14"
+        ],
+        "pricing": {
+            "model": "hourly",
+            "basePrice": 95,
+            "currency": "USD",
+            "unit": "hour",
+            "addOns": [{
+                    "name": "Emergency service (same day)",
+                    "price": 50
+                },
+                {
+                    "name": "After hours",
+                    "price": 40
+                }
+            ]
+        },
+        "duration": {
+            "min": 60,
+            "max": 240,
+            "unit": "minutes"
+        },
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday"
+            ],
+            "timeSlots": [
+                "08:00-12:00",
+                "13:00-17:00"
+            ]
+        },
+        "requirements": [
+            "Access to plumbing area",
+            "Water shut-off location"
+        ],
+        "tags": [
+            "plumbing",
+            "repair",
+            "licensed",
+            "emergency"
+        ],
+        "rating": 4.7,
+        "reviewCount": 54,
+        "completedBookings": 0,
+        "pendingBookings": 0,
+        "totalBookings": 0,
+        "isActive": true,
+        "cancellationPolicy": "Free cancellation up to 12 hours before scheduled time. Emergency bookings non-refundable.",
+        "createdAt": "2024-02-20T00:00:00Z",
+        "updatedAt": "2025-10-21T00:00:00Z"
+    },
+    {
+        "id": "SVC03",
+        "providerId": "P3",
+        "providerName": "Electrical Experts",
+        "name": "Electrical Maintenance",
+        "category": "electrical",
+        "description": "Licensed electrician for outlet installation, lighting, circuit repairs, and electrical troubleshooting.",
+        "detailedDescription": "Certified electrician for all electrical work. We install outlets and switches, repair circuits, upgrade lighting, install ceiling fans, and troubleshoot electrical issues. All work code-compliant.",
+        "images": [
+            "https://picsum.photos/800/600?random=15",
+            "https://picsum.photos/800/600?random=16"
+        ],
+        "pricing": {
+            "model": "hourly",
+            "basePrice": 110,
+            "currency": "USD",
+            "unit": "hour",
+            "addOns": [{
+                    "name": "Permit fees",
+                    "price": 75
+                },
+                {
+                    "name": "Emergency service",
+                    "price": 60
+                }
+            ]
+        },
+        "duration": {
+            "min": 60,
+            "max": 360,
+            "unit": "minutes"
+        },
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday"
+            ],
+            "timeSlots": [
+                "08:00-12:00",
+                "13:00-17:00"
+            ]
+        },
+        "requirements": [
+            "Access to electrical panel",
+            "Clear work area"
+        ],
+        "tags": [
+            "electrical",
+            "licensed",
+            "certified",
+            "repairs"
+        ],
+        "rating": 4.8,
+        "reviewCount": 41,
+        "completedBookings": 0,
+        "pendingBookings": 0,
+        "totalBookings": 0,
+        "isActive": true,
+        "cancellationPolicy": "Free cancellation up to 12 hours before scheduled time",
+        "createdAt": "2024-02-20T00:00:00Z",
+        "updatedAt": "2025-10-20T00:00:00Z"
+    },
+    {
+        "id": "SVC04",
+        "providerId": "P4",
+        "providerName": "Painting Professionals",
+        "name": "Interior Painting",
+        "category": "painting",
+        "description": "Professional interior painting with quality finishes and attention to detail.",
+        "detailedDescription": "Expert painters for interior painting projects. We handle surface preparation, primer application, and high-quality paint finishes. Professional grade materials used for lasting results.",
+        "images": [
+            "https://picsum.photos/800/600?random=17",
+            "https://picsum.photos/800/600?random=18"
+        ],
+        "pricing": {
+            "model": "hourly",
+            "basePrice": 85,
+            "currency": "USD",
+            "unit": "hour",
+            "addOns": [{
+                    "name": "Premium paint",
+                    "price": 30
+                },
+                {
+                    "name": "Furniture moving",
+                    "price": 50
+                }
+            ]
+        },
+        "duration": {
+            "min": 180,
+            "max": 480,
+            "unit": "minutes"
+        },
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday"
+            ],
+            "timeSlots": [
+                "08:00-12:00",
+                "13:00-17:00",
+                "14:00-18:00"
+            ]
+        },
+        "requirements": [
+            "Clear work area",
+            "Ventilation available"
+        ],
+        "tags": [
+            "painting",
+            "interior",
+            "professional",
+            "quality"
+        ],
+        "rating": 4.6,
+        "reviewCount": 38,
+        "completedBookings": 0,
+        "pendingBookings": 0,
+        "totalBookings": 0,
+        "isActive": true,
+        "cancellationPolicy": "Free cancellation up to 24 hours before scheduled time",
+        "createdAt": "2024-04-15T00:00:00Z",
+        "updatedAt": "2025-10-20T00:00:00Z"
+    },
+    {
+        "id": "SVC05",
+        "providerId": "P5",
+        "providerName": "HVAC Specialists",
+        "name": "General Maintenance",
+        "category": "maintenance",
+        "description": "General maintenance and repair services for HVAC systems, filters, and seasonal preparation.",
+        "detailedDescription": "Expert HVAC maintenance including filter replacements, system inspections, seasonal preparation, and minor repairs. Keep your system running efficiently year-round.",
+        "images": [
+            "https://picsum.photos/800/600?random=19",
+            "https://picsum.photos/800/600?random=20"
+        ],
+        "pricing": {
+            "model": "flat-rate",
+            "basePrice": 150,
+            "currency": "USD",
+            "priceBreakdown": {
+                "basic": 150,
+                "standard": 250,
+                "comprehensive": 400
+            },
+            "addOns": [{
+                    "name": "Extended warranty",
+                    "price": 75
+                },
+                {
+                    "name": "24/7 emergency support",
+                    "price": 100
+                }
+            ]
+        },
+        "duration": {
+            "min": 60,
+            "max": 240,
+            "unit": "minutes"
+        },
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday"
+            ],
+            "timeSlots": [
+                "08:00-12:00",
+                "13:00-17:00"
+            ]
+        },
+        "requirements": [
+            "Access to HVAC unit",
+            "Power supply"
+        ],
+        "tags": [
+            "maintenance",
+            "hvac",
+            "seasonal",
+            "preventive"
+        ],
+        "rating": 4.5,
+        "reviewCount": 32,
+        "completedBookings": 0,
+        "pendingBookings": 0,
+        "totalBookings": 0,
+        "isActive": true,
+        "cancellationPolicy": "Free cancellation up to 24 hours before scheduled time",
+        "createdAt": "2024-05-10T00:00:00Z",
+        "updatedAt": "2025-10-20T00:00:00Z"
+    }
+]

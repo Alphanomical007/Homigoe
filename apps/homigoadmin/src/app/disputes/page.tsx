@@ -110,13 +110,13 @@ const DisputesPage: React.FC = () => {
   const statusColor = useCallback((status: DisputeStatus) => {
     switch (status) {
       case 'Pending':
-        return 'warning';
+        return 'default'; // Gray for unresolved
       case 'In Review':
-        return 'info';
+        return 'default'; // Gray for unresolved
       case 'Resolved':
-        return 'success';
+        return 'success'; // Green for resolved
       case 'Refund Issued':
-        return 'primary';
+        return 'success'; // Green for resolved
       default:
         return 'default';
     }

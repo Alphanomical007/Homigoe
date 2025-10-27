@@ -19,6 +19,12 @@ import {
 	updateProviderAvailability,
 } from './api/index';
 
+// Import dashboard stats triggers
+import {
+	updateDashboardStatsOnBookingChange,
+	recalculateDashboardStatsDaily,
+} from './triggers/dashboardStats';
+
 // Use require here because VS Code sometimes fails to resolve the sibling TypeScript file while the
 // Firebase compiler handles it correctly. Casting keeps the exported symbol typed for consumers.
 const { adminProxy } = require('./adminProxy') as { adminProxy: HttpsFunction };
@@ -54,5 +60,9 @@ export {
 	getProviders,
 	getProviderProfile,
 	updateProviderAvailability,
+	
+	// Dashboard triggers
+	updateDashboardStatsOnBookingChange,
+	recalculateDashboardStatsDaily,
 };
 

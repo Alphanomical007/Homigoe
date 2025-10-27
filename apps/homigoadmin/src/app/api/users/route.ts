@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { QueryDocumentSnapshot } from 'firebase-admin/firestore';
-import { Timestamp } from 'firebase-admin/firestore';
 import { firebaseAdminDb, isFirebaseAdminReady } from '@/lib/firebaseAdmin';
 import { AdminAuthError, requireAdminAuth } from '@/lib/adminAuth';
+import { isValidSortField } from '@/lib/firestoreQueries';
 
 interface UserRecord {
   id: string;
@@ -44,81 +44,199 @@ const toIsoString = (value: unknown): string => {
 
 const normaliseString = (value?: string): string => (value ?? '').toLowerCase();
 
-const sortUsers = (
-  users: UserRecord[],
-  field: string,
-  order: 'asc' | 'desc',
-): UserRecord[] => {
-  const multiplier = order === 'asc' ? 1 : -1;
+const toTrimmedString = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-  const comparatorMap: Record<string, (a: UserRecord, b: UserRecord) => number> = {
-    name: (a, b) => normaliseString(a.name).localeCompare(normaliseString(b.name)),
-    email: (a, b) => normaliseString(a.email).localeCompare(normaliseString(b.email)),
-    signupDate: (a, b) => new Date(a.signupDate).getTime() - new Date(b.signupDate).getTime(),
-    isActive: (a, b) => Number(a.isActive) - Number(b.isActive),
-  };
+const resolveName = (data: Record<string, unknown>): string => {
+  const directName = toTrimmedString(data.name);
+  if (directName) {
+    return directName;
+  }
 
-  const comparator = comparatorMap[field] ?? ((a, b) => a.id.localeCompare(b.id));
+  const displayName = toTrimmedString(data.displayName);
+  if (displayName) {
+    return displayName;
+  }
 
-  return users.slice().sort((a, b) => comparator(a, b) * multiplier);
+  const profile = data.profile as Record<string, unknown> | undefined;
+  if (profile && typeof profile === 'object' && profile !== null) {
+    const firstName = toTrimmedString((profile as Record<string, unknown>).firstName);
+    const lastName = toTrimmedString((profile as Record<string, unknown>).lastName);
+    const combined = [firstName, lastName].filter(Boolean).join(' ').trim();
+    if (combined) {
+      return combined;
+    }
+  }
+
+  return '';
+};
+
+const resolveEmail = (data: Record<string, unknown>): string => {
+  const directEmail = toTrimmedString(data.email);
+  if (directEmail) {
+    return directEmail;
+  }
+
+  const profile = data.profile as Record<string, unknown> | undefined;
+  if (profile && typeof profile === 'object' && profile !== null) {
+    const profileEmail = toTrimmedString((profile as Record<string, unknown>).email);
+    if (profileEmail) {
+      return profileEmail;
+    }
+  }
+
+  return '';
+};
+
+const resolvePhone = (data: Record<string, unknown>): string | undefined => {
+  const candidates = [data.phone, data.phoneNumber];
+  const profile = data.profile as Record<string, unknown> | undefined;
+
+  if (profile && typeof profile === 'object' && profile !== null) {
+    candidates.push((profile as Record<string, unknown>).phone);
+    candidates.push((profile as Record<string, unknown>).phoneNumber);
+  }
+
+  for (const candidate of candidates) {
+    const phone = toTrimmedString(candidate);
+    if (phone) {
+      return phone;
+    }
+  }
+
+  return undefined;
+};
+
+const resolveAddress = (data: Record<string, unknown>): string | undefined => {
+  const topLevelAddress = data.address;
+  if (typeof topLevelAddress === 'string' && topLevelAddress.trim()) {
+    return topLevelAddress.trim();
+  }
+
+  const profile = data.profile as Record<string, unknown> | undefined;
+  const profileAddress =
+    profile && typeof profile === 'object' && profile !== null ? (profile as Record<string, unknown>).address : undefined;
+
+  const addressSource =
+    typeof topLevelAddress === 'object' && topLevelAddress !== null
+      ? (topLevelAddress as Record<string, unknown>)
+      : (profileAddress as Record<string, unknown> | undefined);
+
+  if (!addressSource || typeof addressSource !== 'object') {
+    return undefined;
+  }
+
+  const parts = ['street', 'city', 'state', 'zipCode', 'country']
+    .map((key) => toTrimmedString(addressSource[key]))
+    .filter(Boolean);
+
+  return parts.length ? parts.join(', ') : undefined;
+};
+
+const resolveSignupDate = (data: Record<string, unknown>, doc: QueryDocumentSnapshot): string => {
+  const source = data.signupDate ?? data.createdAt ?? doc.createTime ?? doc.updateTime ?? new Date();
+  return toIsoString(source);
 };
 
 export async function GET(request: NextRequest) {
   try {
     await requireAdminAuth(request);
 
-    if (!isFirebaseAdminReady || !firebaseAdminDb) {
-      throw new AdminAuthError('Firestore is not available', 503);
+    const { searchParams } = new URL(request.url);
+    const page = parseInt(searchParams.get('page') ?? '0', 10);
+    const pageSize = parseInt(searchParams.get('pageSize') ?? `${DEFAULT_PAGE_SIZE}`, 10);
+    const sortField = searchParams.get('sort') ?? DEFAULT_SORT_FIELD;
+    const sortOrder = (searchParams.get('order') as 'asc' | 'desc') ?? DEFAULT_SORT_ORDER;
+    const search = normaliseString(searchParams.get('search') ?? '');
+
+    if (!isFirebaseAdminReady) {
+      return NextResponse.json({ message: 'Firebase not initialized' }, { status: 503 });
     }
 
-    const { searchParams } = request.nextUrl;
-    const page = Number.parseInt(searchParams.get('page') ?? '0', 10);
-    const pageSize = Number.parseInt(searchParams.get('pageSize') ?? `${DEFAULT_PAGE_SIZE}`, 10);
-    const fetchAll = searchParams.get('all') === 'true';
-    const searchTerm = normaliseString(searchParams.get('search') ?? '');
-    const sortField = searchParams.get('sortField') ?? DEFAULT_SORT_FIELD;
-    const sortOrder = (searchParams.get('sortOrder') ?? DEFAULT_SORT_ORDER) === 'asc' ? 'asc' : 'desc';
+    if (!firebaseAdminDb) {
+      return NextResponse.json({ message: 'Firestore not available' }, { status: 503 });
+    }
 
-    const snapshot = await firebaseAdminDb.collection('users').get();
+    if (!isValidSortField('users', sortField)) {
+      return NextResponse.json({ message: `Invalid sort field: ${sortField}` }, { status: 400 });
+    }
 
-    let users: UserRecord[] = snapshot.docs.map((doc: QueryDocumentSnapshot) => {
+    // Fetch only customers from the unified users collection
+    const snapshot = await firebaseAdminDb
+      .collection('users')
+      .where('role', '==', 'customer')
+      .get();
+    
+    // Map documents to UserRecord format
+    let users: UserRecord[] = snapshot.docs.map((doc) => {
       const data = doc.data();
-
       return {
         id: doc.id,
-        name: data.name ?? '',
-        email: data.email ?? '',
-        signupDate: toIsoString(data.signupDate),
-        isActive: data.isActive ?? false,
-        phone: data.phone ?? undefined,
-        address: data.address ?? undefined,
-      } satisfies UserRecord;
+        name: resolveName(data),
+        email: resolveEmail(data),
+        signupDate: resolveSignupDate(data, doc),
+        isActive: Boolean(data.isActive !== false),
+        phone: resolvePhone(data),
+        address: resolveAddress(data),
+      };
     });
 
-    if (searchTerm) {
+    // Apply search filter
+    if (search) {
       users = users.filter((user) =>
         [user.name, user.email, user.phone, user.address]
-          .some((value) => normaliseString(value).includes(searchTerm)),
+          .filter(Boolean)
+          .some((value) => normaliseString(String(value)).includes(search)),
       );
     }
 
-    users = sortUsers(users, sortField, sortOrder);
+    // Sort in memory
+    users.sort((a, b) => {
+      let comparison = 0;
+      
+      switch (sortField) {
+        case 'name':
+          comparison = normaliseString(a.name).localeCompare(normaliseString(b.name));
+          break;
+        case 'email':
+          comparison = normaliseString(a.email).localeCompare(normaliseString(b.email));
+          break;
+        case 'signupDate':
+          comparison = new Date(a.signupDate).getTime() - new Date(b.signupDate).getTime();
+          break;
+        case 'isActive':
+          comparison = Number(a.isActive) - Number(b.isActive);
+          break;
+        default:
+          comparison = 0;
+      }
+      
+      return sortOrder === 'asc' ? comparison : -comparison;
+    });
 
+    // Calculate total and get page
     const total = users.length;
+    const startIndex = page * pageSize;
+    const paginatedUsers = users.slice(startIndex, startIndex + pageSize);
 
-    if (!fetchAll) {
-      const startIndex = page * pageSize;
-      const endIndex = startIndex + pageSize;
-      users = users.slice(startIndex, endIndex);
-    }
-
-    return NextResponse.json({ data: users, total });
+    return NextResponse.json({
+      data: paginatedUsers,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.ceil(total / pageSize),
+      _metadata: {
+        totalRead: snapshot.docs.length,
+        filteredCount: total,
+        roleFilter: 'customer',
+      }
+    });
   } catch (error) {
     if (error instanceof AdminAuthError) {
       return NextResponse.json({ message: error.message }, { status: error.status });
     }
 
     console.error('[users][GET]', error);
-    return NextResponse.json({ message: 'Failed to load users' }, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return NextResponse.json({ message: `Failed to load users: ${errorMessage}` }, { status: 500 });
   }
 }

@@ -9,8 +9,9 @@ type RawBodyRequest = Request & { rawBody: Buffer };
 
 admin.initializeApp();
 
-const stripeSecret = functions.config().stripe?.secret as string | undefined;
-const webhookSecret = functions.config().stripe?.webhook as string | undefined;
+const stripeConfig = functions.config().stripe;
+const stripeSecret = (stripeConfig && stripeConfig.secret) as string | undefined;
+const webhookSecret = (stripeConfig && stripeConfig.webhook) as string | undefined;
 
 if (!stripeSecret) {
   functions.logger.warn(
@@ -32,11 +33,11 @@ export const createPaymentIntentForJob = functions
       );
     }
 
-  const payload = (data as Record<string, unknown> | null) ?? {};
+  const payload = (data && typeof data === 'object' && data !== null) ? (data as Record<string, unknown>) : {};
   const jobId = payload['jobId'] as string | undefined;
   const amount = payload['amount'] as number | undefined;
   const currencyValue = payload['currency'] as string | undefined;
-  const currency = currencyValue?.toLowerCase();
+  const currency = (currencyValue && typeof currencyValue === 'string') ? currencyValue.toLowerCase() : undefined;
 
     if (!jobId || !amount || !currency) {
       throw new functions.https.HttpsError('invalid-argument', 'Job ID, amount and currency are required.');
@@ -50,8 +51,8 @@ export const createPaymentIntentForJob = functions
 
     const metadata: Stripe.MetadataParam = {
       jobId,
-      customerId: jobSnap.get('customerId') ?? '',
-      serviceName: jobSnap.get('serviceName') ?? '',
+      customerId: (jobSnap.get('customerId') && typeof jobSnap.get('customerId') === 'string') ? jobSnap.get('customerId') : '',
+      serviceName: (jobSnap.get('serviceName') && typeof jobSnap.get('serviceName') === 'string') ? jobSnap.get('serviceName') : '',
     };
 
     const paymentIntent = await stripe.paymentIntents.create({
@@ -133,7 +134,7 @@ export const onJobAssigned = functions
       return;
     }
 
-    const previousProviderId = typeof beforeData?.providerId === 'string' && beforeData.providerId.trim().length > 0
+    const previousProviderId = (beforeData && typeof beforeData.providerId === 'string' && beforeData.providerId.trim().length > 0)
       ? beforeData.providerId
       : null;
     const currentProviderId = typeof afterData.providerId === 'string' && afterData.providerId.trim().length > 0
@@ -171,7 +172,7 @@ export const onJobCompleted = functions
       return;
     }
 
-    const previousStatus = typeof beforeData?.status === 'string' ? beforeData.status : null;
+    const previousStatus = (beforeData && typeof beforeData.status === 'string') ? beforeData.status : null;
     const currentStatus = typeof afterData.status === 'string' ? afterData.status : null;
 
     if (currentStatus !== 'completed' || previousStatus === 'completed') {
@@ -195,7 +196,7 @@ async function handleIntentUpdate(
   status: string,
   paymentStatus: string,
 ) {
-  const jobId = intent.metadata?.jobId;
+  const jobId = (intent.metadata && intent.metadata.jobId && typeof intent.metadata.jobId === 'string') ? intent.metadata.jobId : undefined;
   if (!jobId) {
     functions.logger.warn('Payment intent missing jobId metadata', intent.id);
     return;
@@ -227,7 +228,8 @@ async function notifyProviderOfAssignment(
     return;
   }
 
-  const providerData = providerSnap.data() ?? {};
+  const providerDataResult = providerSnap.data();
+  const providerData = (providerDataResult && typeof providerDataResult === 'object') ? providerDataResult : {};
   const tokens = sanitizeTokens(providerData.fcmTokens);
 
   if (tokens.length === 0) {
@@ -312,7 +314,8 @@ async function createCustomerCompletionNotification(
     return;
   }
 
-  const userData = userSnap.data() ?? {};
+  const userDataResult = userSnap.data();
+  const userData = (userDataResult && typeof userDataResult === 'object') ? userDataResult : {};
   const tokens = sanitizeTokens(userData.fcmTokens);
 
   if (tokens.length === 0) {
@@ -323,7 +326,7 @@ async function createCustomerCompletionNotification(
   const serviceName = typeof jobData.serviceName === 'string' && jobData.serviceName.trim().length > 0
     ? jobData.serviceName
     : undefined;
-  const completedAt = formatTimestamp(jobData.completedAt ?? jobData.updatedAt);
+  const completedAt = formatTimestamp((jobData.completedAt && typeof jobData.completedAt === 'object') ? jobData.completedAt : jobData.updatedAt);
 
   const dataPayload: Record<string, string> = {
     type: 'job_completed',

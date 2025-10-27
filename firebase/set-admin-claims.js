@@ -11,7 +11,7 @@ process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 
 admin.initializeApp({
-    projectId: 'demo-homigo',
+    projectId: 'homigo-admin',
 });
 
 const auth = getAuth();
@@ -19,19 +19,25 @@ const auth = getAuth();
 async function setAdminClaims() {
     console.log('🔧 Setting admin claims for Firebase Auth users...\n');
 
-    const adminEmails = [
-        'mallyajit@homigoe.com',
-        'superadmin@homigo.com',
-        'john.admin@homigo.com'
-    ];
+    // Read admin users from seed data
+    const fs = require('fs');
+    const path = require('path');
+
+    const usersData = JSON.parse(
+        fs.readFileSync(path.join(__dirname, 'seed-data', 'users.json'), 'utf8')
+    );
+
+    // Filter admin users
+    const adminUsers = usersData.filter(user => user.role === 'admin');
+    console.log(`Found ${adminUsers.length} admin users in seed data\n`);
 
     let successCount = 0;
     let errorCount = 0;
 
-    for (const email of adminEmails) {
+    for (const userData of adminUsers) {
         try {
-            // Get user by email
-            const user = await auth.getUserByEmail(email);
+            // Get user by UID
+            const user = await auth.getUser(userData.uid);
 
             // Set custom claims
             await auth.setCustomUserClaims(user.uid, {
@@ -40,13 +46,13 @@ async function setAdminClaims() {
                 permissions: ['read', 'write', 'delete', 'manage_users', 'manage_providers', 'manage_services', 'manage_orders']
             });
 
-            console.log(`✅ Set admin claims for: ${email} (UID: ${user.uid})`);
+            console.log(`✅ Set admin claims for: ${userData.email} (UID: ${user.uid})`);
             successCount++;
         } catch (error) {
             if (error.code === 'auth/user-not-found') {
-                console.log(`⚠️  User not found: ${email} - They need to sign in first`);
+                console.log(`⚠️  User not found: ${userData.email} - Run create-auth-users.js first`);
             } else {
-                console.error(`❌ Error setting claims for ${email}:`, error.message);
+                console.error(`❌ Error setting claims for ${userData.email}:`, error.message);
             }
             errorCount++;
         }
@@ -55,15 +61,15 @@ async function setAdminClaims() {
     console.log('\n' + '='.repeat(60));
     console.log(`✅ Successfully set admin claims for ${successCount} users`);
     if (errorCount > 0) {
-        console.log(`⚠️  ${errorCount} users need to sign in first`);
+        console.log(`⚠️  ${errorCount} users not found - run create-auth-users.js first`);
     }
     console.log('='.repeat(60));
 
     console.log('\n📋 Next Steps:');
     console.log('1. Make sure the Firebase emulator is running');
-    console.log('2. Sign in to the admin panel with: admin@homigo.com / admin123');
+    console.log('2. Sign in to the admin panel with: admin@homigo.com / password123');
     console.log('3. The user will now have full admin access');
-    console.log('4. If you get auth errors, run this script again after signing in');
+    console.log('4. View users in Auth emulator: http://localhost:4000/auth');
 }
 
 // Run the script

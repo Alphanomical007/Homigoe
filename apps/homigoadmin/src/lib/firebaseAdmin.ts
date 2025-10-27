@@ -28,7 +28,7 @@ if (useEmulator) {
   
   if (!getApps().length) {
     adminApp = initializeApp({
-      projectId: projectId || 'demo-homigo',
+      projectId: projectId || 'homigo-admin',
     });
   } else {
     adminApp = getApps()[0];

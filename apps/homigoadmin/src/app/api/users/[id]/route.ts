@@ -11,7 +11,9 @@ interface UpdatePayload {
   email?: string;
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+type RouteContext = { params: Promise<{ id: string }> };
+
+export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     await requireAdminAuth(request);
 
@@ -19,7 +21,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       throw new AdminAuthError('Firestore is not available', 503);
     }
 
-    const { id } = params;
+  const { id } = await context.params;
     const body = (await request.json()) as UpdatePayload;
 
     if (!Object.keys(body).length) {

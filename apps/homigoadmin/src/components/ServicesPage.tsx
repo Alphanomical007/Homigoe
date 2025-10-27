@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   Box,
   Card,
@@ -9,215 +10,203 @@ import {
   Typography,
   Button,
   Paper,
-  Tooltip,
-  Avatar,
   Chip,
-  Alert,
   CircularProgress,
+  Drawer,
+  IconButton,
+  Divider,
+  Grid,
+  Stack,
 } from '@mui/material';
 import { DataGrid, GridColDef, GridActionsCellItem, GridRowParams } from '@mui/x-data-grid';
 import {
   Add as AddIcon,
-  Visibility as VisibilityIcon,
-  VisibilityOff as VisibilityOffIcon,
+  Close as CloseIcon,
+  Block as BlockIcon,
+  CheckCircle as CheckCircleIcon,
+  Info as InfoIcon,
 } from '@mui/icons-material';
-import { checkDemoMode } from '@/lib/firebase';
 
-// Service interface
+// Service interface matching Firestore structure
 interface Service {
   id: string;
   name: string;
   description: string;
-  basePrice: number;
-  icon?: string;
-  isActive: boolean;
+  detailedDescription?: string;
   category: string;
-  createdAt: Date;
-  updatedAt?: Date;
+  providerId?: string;
+  providerName?: string;
+  pricing?: {
+    model?: string;
+    basePrice: number;
+    currency?: string;
+    priceBreakdown?: Record<string, number>;
+    addOns?: Array<{ name: string; price: number }>;
+  };
+  availability?: {
+    daysOfWeek?: string[];
+    timeSlots?: string[];
+  };
+  rating?: number;
+  reviewCount?: number;
+  bookingCount?: number;
+  completedBookings?: number;
+  pendingBookings?: number;
+  isActive: boolean;
+  tags?: string[];
+  requirements?: string[];
+  duration?: {
+    min: number;
+    max: number;
+    unit: string;
+  };
+  images?: string[];
+  cancellationPolicy?: string;
+  createdAt: string;
+  updatedAt?: string;
+  basePrice?: number; // For backward compatibility
 }
-
-// Demo services data
-const demoServices: Service[] = [
-  {
-    id: 'service-1',
-    name: 'House Cleaning',
-    description: 'Professional residential cleaning services',
-    basePrice: 120,
-    icon: '🧹',
-    isActive: true,
-    category: 'Cleaning',
-    createdAt: new Date('2024-01-15'),
-  },
-  {
-    id: 'service-2',
-    name: 'Plumbing Repair',
-    description: 'Expert plumbing repair and maintenance',
-    basePrice: 85,
-    icon: '🔧',
-    isActive: true,
-    category: 'Repair & Maintenance',
-    createdAt: new Date('2024-01-20'),
-  },
-  {
-    id: 'service-3',
-    name: 'Garden Maintenance',
-    description: 'Lawn mowing and garden care services',
-    basePrice: 60,
-    icon: '🌱',
-    isActive: true,
-    category: 'Gardening',
-    createdAt: new Date('2024-02-01'),
-  },
-  {
-    id: 'service-4',
-    name: 'Moving Services',
-    description: 'Professional home and office moving',
-    basePrice: 250,
-    icon: '📦',
-    isActive: false,
-    category: 'Moving',
-    createdAt: new Date('2024-02-10'),
-  },
-  {
-    id: 'service-5',
-    name: 'AC Repair',
-    description: 'Air conditioning repair and maintenance',
-    basePrice: 150,
-    icon: '❄️',
-    isActive: true,
-    category: 'Repair & Maintenance',
-    createdAt: new Date('2024-02-15'),
-  },
-];
-
-// Service categories
-const serviceCategories = [
-  'Cleaning',
-  'Repair & Maintenance',
-  'Gardening',
-  'Moving',
-  'Electrical',
-  'Painting',
-  'Carpentry',
-  'Other',
-];
 
 const ServicesPage: React.FC = () => {
   const router = useRouter();
+  const { token, refreshToken } = useAuth();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [updatingServiceId, setUpdatingServiceId] = useState<string | null>(null);
 
-  // Load services from localStorage on mount
+  // Fetch services from API
   useEffect(() => {
-    const fetchServices = async () => {
-      try {
-        setLoading(true);
-        
-        // Check if we're in demo mode
-        const demoCheck = checkDemoMode();
-        setIsDemoMode(demoCheck);
-
-        if (demoCheck) {
-          // Try to load from localStorage first
-          const storedServices = localStorage.getItem('homigo_services');
-          if (storedServices) {
-            const parsed = JSON.parse(storedServices);
-            // Convert date strings back to Date objects
-            const servicesWithDates = parsed.map((s: any) => ({
-              ...s,
-              createdAt: new Date(s.createdAt),
-              updatedAt: s.updatedAt ? new Date(s.updatedAt) : undefined,
-            }));
-            setServices(servicesWithDates);
-            console.log('✅ Loaded services from localStorage:', servicesWithDates.length, 'services');
-          } else {
-            // First time - use demo data and save to localStorage
-            setServices(demoServices);
-            localStorage.setItem('homigo_services', JSON.stringify(demoServices));
-            console.log('✅ Initialized with demo services');
-          }
-        } else {
-          // In production, this would fetch from Firestore
-          // const servicesCollection = collection(db, 'services');
-          // const querySnapshot = await getDocs(servicesCollection);
-          // const fetchedServices = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-          // setServices(fetchedServices);
-          
-          // For now, fallback to demo data
-          setServices(demoServices);
-          setIsDemoMode(true);
-        }
-      } catch (error) {
-        console.error('Error fetching services:', error);
-        setServices(demoServices);
-        setIsDemoMode(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchServices();
-  }, []);
+  }, [token]);
 
-  // Save services to localStorage whenever they change
-  useEffect(() => {
-    if (isDemoMode && services.length > 0) {
-      localStorage.setItem('homigo_services', JSON.stringify(services));
-      console.log('💾 Saved services to localStorage');
+  const fetchServices = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Get fresh token if needed
+      const authToken = token || await refreshToken();
+      
+      if (!authToken) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch('/api/services', {
+        headers: {
+          'Authorization': `Bearer ${authToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `Failed to fetch services: ${response.status}`);
+      }
+
+      const result = await response.json();
+      
+      // The API returns services with statistics calculated from bookings
+      // Use the completedBookings and pendingBookings fields from Firestore
+      const servicesData = result.data.map((service: any) => ({
+        ...service,
+        // Use actual booking counts from Firestore (calculated during import)
+        completedBookings: service.completedBookings || 0,
+        pendingBookings: service.pendingBookings || 0,
+        // Ensure pricing object exists
+        pricing: service.pricing || { basePrice: service.basePrice || 0 },
+      }));
+      
+      setServices(servicesData);
+      console.log('✅ Loaded services from Firestore:', servicesData.length);
+    } catch (err) {
+      console.error('Error fetching services:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load services');
+    } finally {
+      setLoading(false);
     }
-  }, [services, isDemoMode]);
+  };
 
   const handleAddService = () => {
     router.push('/services/add');
   };
 
-  const handleToggleActive = async (serviceId: string) => {
+  const handleDeactivateService = async (serviceId: string) => {
     try {
-      if (isDemoMode) {
-        setServices(prev => prev.map(service => 
-          service.id === serviceId 
-            ? { ...service, isActive: !service.isActive, updatedAt: new Date() }
-            : service
-        ));
-        console.log('🚀 Demo mode: Service status toggled');
-      } else {
-        // In production, update in Firestore
-        // const service = services.find(s => s.id === serviceId);
-        // await updateDoc(doc(db, 'services', serviceId), { 
-        //   isActive: !service?.isActive,
-        //   updatedAt: serverTimestamp()
-        // });
+      setUpdatingServiceId(serviceId);
+      
+      const service = services.find(s => s.id === serviceId);
+      if (!service) return;
+
+      const newStatus = !service.isActive;
+
+      // Get fresh token if needed
+      const authToken = token || await refreshToken();
+      
+      if (!authToken) {
+        throw new Error('Authentication required');
       }
-    } catch (error) {
-      console.error('Error toggling service status:', error);
-      alert('Error updating service status. Please try again.');
+
+      const response = await fetch(`/api/services/${serviceId}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${authToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          isActive: newStatus,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update service status');
+      }
+
+      // Update local state
+      setServices(prev => prev.map(s => 
+        s.id === serviceId 
+          ? { ...s, isActive: newStatus }
+          : s
+      ));
+
+      // Update drawer if open
+      if (selectedService?.id === serviceId) {
+        setSelectedService({ ...selectedService, isActive: newStatus });
+      }
+
+      console.log(`✅ Service ${serviceId} ${newStatus ? 'activated' : 'deactivated'}`);
+    } catch (err) {
+      console.error('Error updating service:', err);
+      alert('Failed to update service status. Please try again.');
+    } finally {
+      setUpdatingServiceId(null);
     }
+  };
+
+  const handleRowClick = (service: Service) => {
+    setSelectedService(service);
+    setDrawerOpen(true);
+  };
+
+  const handleCloseDrawer = () => {
+    setDrawerOpen(false);
+    setTimeout(() => setSelectedService(null), 300);
   };
 
   const columns: GridColDef[] = [
     {
-      field: 'icon',
-      headerName: '',
-      width: 60,
-      sortable: false,
-      renderCell: (params) => (
-        <Avatar
-          sx={{
-            width: 40,
-            height: 40,
-            bgcolor: params.row.isActive ? 'primary.main' : 'grey.400',
-            fontSize: '1.2rem',
-          }}
-        >
-          {params.row.icon || '⚙️'}
-        </Avatar>
-      ),
-    },
-    {
       field: 'name',
       headerName: 'Service Name',
-      width: 200,
+      width: 250,
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {params.row.name}
+          </Typography>
+        </Box>
+      ),
     },
     {
       field: 'category',
@@ -226,38 +215,13 @@ const ServicesPage: React.FC = () => {
       renderCell: (params) => (
         <Chip
           label={params.row.category}
-          variant="outlined"
           size="small"
+          sx={{
+            bgcolor: 'primary.main',
+            color: 'white',
+            fontWeight: 500,
+          }}
         />
-      ),
-    },
-    {
-      field: 'description',
-      headerName: 'Description',
-      width: 300,
-      renderCell: (params) => (
-        <Tooltip title={params.row.description}>
-          <Typography
-            variant="body2"
-            sx={{
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {params.row.description}
-          </Typography>
-        </Tooltip>
-      ),
-    },
-    {
-      field: 'basePrice',
-      headerName: 'Base Price',
-      width: 120,
-      renderCell: (params) => (
-        <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-          ${params.row.basePrice}
-        </Typography>
       ),
     },
     {
@@ -269,16 +233,47 @@ const ServicesPage: React.FC = () => {
           label={params.row.isActive ? 'Active' : 'Inactive'}
           color={params.row.isActive ? 'success' : 'default'}
           size="small"
+          icon={params.row.isActive ? <CheckCircleIcon /> : <BlockIcon />}
+        />
+      ),
+    },
+    {
+      field: 'completedBookings',
+      headerName: 'Completed',
+      width: 130,
+      renderCell: (params) => (
+        <Chip
+          label={params.row.completedBookings || 0}
+          size="small"
+          variant="outlined"
+          color="success"
+        />
+      ),
+    },
+    {
+      field: 'pendingBookings',
+      headerName: 'Pending',
+      width: 120,
+      renderCell: (params) => (
+        <Chip
+          label={params.row.pendingBookings || 0}
+          size="small"
+          variant="outlined"
+          color="warning"
         />
       ),
     },
     {
       field: 'createdAt',
-      headerName: 'Created',
-      width: 120,
+      headerName: 'Created Date',
+      width: 150,
       renderCell: (params) => (
         <Typography variant="body2" color="text.secondary">
-          {params.row.createdAt.toLocaleDateString()}
+          {new Date(params.row.createdAt).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+          })}
         </Typography>
       ),
     },
@@ -286,17 +281,22 @@ const ServicesPage: React.FC = () => {
       field: 'actions',
       type: 'actions',
       headerName: 'Actions',
-      width: 150,
+      width: 100,
       getActions: (params: GridRowParams) => [
         <GridActionsCellItem
+          key="view"
+          icon={<InfoIcon />}
+          label="View Details"
+          onClick={() => handleRowClick(params.row as Service)}
+          showInMenu={false}
+        />,
+        <GridActionsCellItem
           key="toggle"
-          icon={
-            <Tooltip title={params.row.isActive ? 'Deactivate' : 'Activate'}>
-              {params.row.isActive ? <VisibilityOffIcon /> : <VisibilityIcon />}
-            </Tooltip>
-          }
+          icon={params.row.isActive ? <BlockIcon /> : <CheckCircleIcon />}
           label={params.row.isActive ? 'Deactivate' : 'Activate'}
-          onClick={() => handleToggleActive(params.row.id)}
+          onClick={() => handleDeactivateService(params.row.id)}
+          disabled={updatingServiceId === params.row.id}
+          showInMenu={false}
         />,
       ],
     },
@@ -306,6 +306,24 @@ const ServicesPage: React.FC = () => {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400 }}>
         <CircularProgress size={60} />
+      </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <Box sx={{ p: 3 }}>
+        <Paper sx={{ p: 4, bgcolor: 'error.light' }}>
+          <Typography variant="h6" color="error">
+            Error Loading Services
+          </Typography>
+          <Typography variant="body2" sx={{ mt: 1 }}>
+            {error}
+          </Typography>
+          <Button variant="contained" onClick={fetchServices} sx={{ mt: 2 }}>
+            Retry
+          </Button>
+        </Paper>
       </Box>
     );
   }
@@ -350,7 +368,7 @@ const ServicesPage: React.FC = () => {
                 color: 'rgba(255, 255, 255, 0.7)'
               }}
             >
-              Manage your platform&rsquo;s service offerings with ease
+              Manage your platform&apos;s service offerings with ease
             </Typography>
           </Box>
           <Button
@@ -379,31 +397,7 @@ const ServicesPage: React.FC = () => {
         </Box>
       </Paper>
 
-      {/* Demo Mode Banner */}
-      {isDemoMode && (
-        <Alert 
-          severity="success" 
-          sx={{ 
-            mb: 4,
-            borderRadius: 3,
-            background: 'linear-gradient(135deg, rgba(76, 175, 80, 0.1), rgba(102, 187, 106, 0.1))',
-            border: '1px solid rgba(29,40,58, 0.3)',
-            backdropFilter: 'blur(10px)',
-            '& .MuiAlert-icon': {
-              color: '#4caf50'
-            }
-          }}
-        >
-          <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
-            💾 Demo Mode with Local Storage
-          </Typography>
-          <Typography variant="body2" sx={{ opacity: 0.9 }}>
-            Your services are saved locally in your browser and will persist across page reloads!
-          </Typography>
-        </Alert>
-      )}
-
-      {/* Modern Services Overview Cards */}
+      {/* Statistics Cards */}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 4 }}>
         <Card sx={{ 
           flex: '1 1 200px',
@@ -538,7 +532,7 @@ const ServicesPage: React.FC = () => {
         </Card>
       </Box>
 
-      {/* Modern Services DataGrid */}
+      {/* Services DataGrid */}
       <Paper 
         elevation={0} 
         sx={{ 
@@ -560,10 +554,14 @@ const ServicesPage: React.FC = () => {
           }}
           pageSizeOptions={[5, 10, 25]}
           disableRowSelectionOnClick
+          onRowClick={(params) => handleRowClick(params.row as Service)}
           sx={{
             border: 'none',
             '& .MuiDataGrid-cell:focus': {
               outline: 'none',
+            },
+            '& .MuiDataGrid-row': {
+              cursor: 'pointer',
             },
             '& .MuiDataGrid-row:hover': {
               backgroundColor: 'rgba(102, 126, 234, 0.08)',
@@ -592,6 +590,385 @@ const ServicesPage: React.FC = () => {
           }}
         />
       </Paper>
+
+      {/* Service Details Drawer */}
+      <Drawer
+        anchor="right"
+        open={drawerOpen}
+        onClose={handleCloseDrawer}
+        PaperProps={{
+          sx: {
+            width: { xs: '100%', sm: '500px', md: '600px' },
+            background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+            color: 'white',
+          }
+        }}
+      >
+        {selectedService && (
+          <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            {/* Drawer Header */}
+            <Box sx={{ 
+              p: 3, 
+              borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: 'rgba(30, 41, 59, 0.5)',
+            }}>
+              <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                Service Details
+              </Typography>
+              <IconButton onClick={handleCloseDrawer} sx={{ color: 'white' }}>
+                <CloseIcon />
+              </IconButton>
+            </Box>
+
+            {/* Drawer Content */}
+            <Box sx={{ flex: 1, overflowY: 'auto', p: 3 }}>
+              <Stack spacing={3}>
+                {/* Basic Info */}
+                <Box>
+                  <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+                    {selectedService.name}
+                  </Typography>
+                  <Chip
+                    label={selectedService.isActive ? 'Active' : 'Inactive'}
+                    color={selectedService.isActive ? 'success' : 'default'}
+                    size="small"
+                    icon={selectedService.isActive ? <CheckCircleIcon /> : <BlockIcon />}
+                  />
+                </Box>
+
+                <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+
+                {/* Category & Provider */}
+                <Grid container spacing={2}>
+                  {/* @ts-expect-error - MUI Grid type issue */}
+                  <Grid item xs={6}>
+                    <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                      Category
+                    </Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 600, mt: 0.5 }}>
+                      {selectedService.category}
+                    </Typography>
+                  </Grid>
+                  {selectedService.providerId ? (
+                    // @ts-expect-error - MUI Grid type issue with conditional rendering
+                    <Grid item xs={6}>
+                      <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                        Provider ID
+                      </Typography>
+                      <Typography variant="body1" sx={{ fontWeight: 600, mt: 0.5 }}>
+                        {selectedService.providerId}
+                      </Typography>
+                    </Grid>
+                  ) : null}
+                </Grid>
+
+                {/* Description */}
+                <Box>
+                  <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                    Description
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 0.5, lineHeight: 1.6 }}>
+                    {selectedService.description}
+                  </Typography>
+                </Box>
+
+                {selectedService.detailedDescription && (
+                  <Box>
+                    <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                      Detailed Description
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 0.5, lineHeight: 1.6 }}>
+                      {selectedService.detailedDescription}
+                    </Typography>
+                  </Box>
+                )}
+
+                <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+
+                {/* Pricing */}
+                {selectedService.pricing && (
+                  <Box>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                      Pricing
+                    </Typography>
+                    <Grid container spacing={2}>
+                      {/* @ts-expect-error - MUI Grid type issue */}
+                      <Grid item xs={6}>
+                        <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                          Base Price
+                        </Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 700, mt: 0.5 }}>
+                          ${selectedService.pricing.basePrice || selectedService.basePrice || 0}
+                        </Typography>
+                      </Grid>
+                      {/* @ts-expect-error - MUI Grid type issue */}
+                      <Grid item xs={6}>
+                        <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                          Currency
+                        </Typography>
+                        <Typography variant="body1" sx={{ fontWeight: 600, mt: 0.5 }}>
+                          {selectedService.pricing.currency || 'USD'}
+                        </Typography>
+                      </Grid>
+                    </Grid>
+
+                    {selectedService.pricing.priceBreakdown && (
+                      <Box sx={{ mt: 2 }}>
+                        <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                          Price Breakdown
+                        </Typography>
+                        {Object.entries(selectedService.pricing.priceBreakdown).map(([key, value]) => (
+                          <Box key={key} sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                            <Typography variant="body2">{key}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>${value}</Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                    )}
+
+                    {selectedService.pricing.addOns && selectedService.pricing.addOns.length > 0 && (
+                      <Box sx={{ mt: 2 }}>
+                        <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                          Add-ons
+                        </Typography>
+                        {selectedService.pricing.addOns.map((addon, index) => (
+                          <Box key={index} sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                            <Typography variant="body2">{addon.name}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>${addon.price}</Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                    )}
+                  </Box>
+                )}
+
+                <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+
+                {/* Statistics */}
+                <Box>
+                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                    Statistics
+                  </Typography>
+                  <Grid container spacing={2}>
+                    {selectedService.rating !== undefined && (
+                      // @ts-expect-error - MUI Grid type issue with conditional rendering
+                      <Grid item xs={4}>
+                        <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                          Rating
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 700, mt: 0.5 }}>
+                          ⭐ {selectedService.rating}
+                        </Typography>
+                      </Grid>
+                    )}
+                    {selectedService.reviewCount !== undefined && (
+                      // @ts-expect-error - MUI Grid type issue with conditional rendering
+                      <Grid item xs={4}>
+                        <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                          Reviews
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 700, mt: 0.5 }}>
+                          {selectedService.reviewCount}
+                        </Typography>
+                      </Grid>
+                    )}
+                    {selectedService.bookingCount !== undefined && (
+                      // @ts-expect-error - MUI Grid type issue with conditional rendering
+                      <Grid item xs={4}>
+                        <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                          Total Bookings
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 700, mt: 0.5 }}>
+                          {selectedService.bookingCount}
+                        </Typography>
+                      </Grid>
+                    )}
+                    {/* @ts-expect-error - MUI Grid type issue */}
+                    <Grid item xs={6}>
+                      <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                        Completed
+                      </Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700, mt: 0.5, color: '#4caf50' }}>
+                        {selectedService.completedBookings || 0}
+                      </Typography>
+                    </Grid>
+                    {/* @ts-expect-error - MUI Grid type issue */}
+                    <Grid item xs={6}>
+                      <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                        Pending
+                      </Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700, mt: 0.5, color: '#ff9800' }}>
+                        {selectedService.pendingBookings || 0}
+                      </Typography>
+                    </Grid>
+                  </Grid>
+                </Box>
+
+                {selectedService.duration && (
+                  <>
+                    <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+                    <Box>
+                      <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                        Duration
+                      </Typography>
+                      <Typography variant="body2">
+                        {selectedService.duration.min} - {selectedService.duration.max} {selectedService.duration.unit}
+                      </Typography>
+                    </Box>
+                  </>
+                )}
+
+                {selectedService.availability && (
+                  <>
+                    <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+                    <Box>
+                      <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                        Availability
+                      </Typography>
+                      {selectedService.availability.daysOfWeek && (
+                        <Box sx={{ mb: 2 }}>
+                          <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                            Days of Week
+                          </Typography>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
+                            {selectedService.availability.daysOfWeek.map(day => (
+                              <Chip key={day} label={day} size="small" variant="outlined" sx={{ color: 'white', borderColor: 'rgba(255, 255, 255, 0.3)' }} />
+                            ))}
+                          </Box>
+                        </Box>
+                      )}
+                      {selectedService.availability.timeSlots && (
+                        <Box>
+                          <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                            Time Slots
+                          </Typography>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
+                            {selectedService.availability.timeSlots.map(slot => (
+                              <Chip key={slot} label={slot} size="small" variant="outlined" sx={{ color: 'white', borderColor: 'rgba(255, 255, 255, 0.3)' }} />
+                            ))}
+                          </Box>
+                        </Box>
+                      )}
+                    </Box>
+                  </>
+                )}
+
+                {selectedService.tags && selectedService.tags.length > 0 && (
+                  <>
+                    <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+                    <Box>
+                      <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                        Tags
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                        {selectedService.tags.map(tag => (
+                          <Chip key={tag} label={tag} size="small" sx={{ bgcolor: 'primary.main', color: 'white' }} />
+                        ))}
+                      </Box>
+                    </Box>
+                  </>
+                )}
+
+                {selectedService.requirements && selectedService.requirements.length > 0 && (
+                  <>
+                    <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+                    <Box>
+                      <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                        Requirements
+                      </Typography>
+                      <ul style={{ margin: 0, paddingLeft: '20px' }}>
+                        {selectedService.requirements.map((req, index) => (
+                          <li key={index}>
+                            <Typography variant="body2">{req}</Typography>
+                          </li>
+                        ))}
+                      </ul>
+                    </Box>
+                  </>
+                )}
+
+                {selectedService.cancellationPolicy && (
+                  <>
+                    <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+                    <Box>
+                      <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                        Cancellation Policy
+                      </Typography>
+                      <Typography variant="body2">{selectedService.cancellationPolicy}</Typography>
+                    </Box>
+                  </>
+                )}
+
+                <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.1)' }} />
+
+                {/* Dates */}
+                <Grid container spacing={2}>
+                  {/* @ts-expect-error - MUI Grid type issue */}
+                  <Grid item xs={6}>
+                    <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                      Created At
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 0.5 }}>
+                      {new Date(selectedService.createdAt).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      })}
+                    </Typography>
+                  </Grid>
+                  {selectedService.updatedAt && (
+                    // @ts-expect-error - MUI Grid type issue with conditional rendering
+                    <Grid item xs={6}>
+                      <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+                        Updated At
+                      </Typography>
+                      <Typography variant="body2" sx={{ mt: 0.5 }}>
+                        {new Date(selectedService.updatedAt).toLocaleDateString('en-US', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })}
+                      </Typography>
+                    </Grid>
+                  )}
+                </Grid>
+              </Stack>
+            </Box>
+
+            {/* Drawer Footer */}
+            <Box sx={{ 
+              p: 3, 
+              borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+              background: 'rgba(30, 41, 59, 0.5)',
+            }}>
+              <Button
+                fullWidth
+                variant="contained"
+                color={selectedService.isActive ? 'error' : 'success'}
+                startIcon={selectedService.isActive ? <BlockIcon /> : <CheckCircleIcon />}
+                onClick={() => {
+                  handleDeactivateService(selectedService.id);
+                }}
+                disabled={updatingServiceId === selectedService.id}
+                sx={{
+                  py: 1.5,
+                  fontSize: '1rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                }}
+              >
+                {updatingServiceId === selectedService.id 
+                  ? 'Updating...' 
+                  : selectedService.isActive ? 'Deactivate Service' : 'Activate Service'
+                }
+              </Button>
+            </Box>
+          </Box>
+        )}
+      </Drawer>
     </Box>
   );
 };

@@ -93,7 +93,8 @@ async function importCollection(collectionName, data, idField = 'id') {
         // Convert date strings to Timestamps
         const convertedData = convertDates(docData);
 
-        batch.set(docRef, convertedData);
+        // Use merge: false to ensure clean overwrite
+        batch.set(docRef, convertedData, { merge: false });
         count++;
 
         // Firestore batch limit is 500 operations

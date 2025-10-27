@@ -41,8 +41,9 @@ const admin = __importStar(require("firebase-admin"));
 const functions = __importStar(require("firebase-functions"));
 const stripe_1 = __importDefault(require("stripe"));
 admin.initializeApp();
-const stripeSecret = functions.config().stripe?.secret;
-const webhookSecret = functions.config().stripe?.webhook;
+const stripeConfig = functions.config().stripe;
+const stripeSecret = (stripeConfig && stripeConfig.secret);
+const webhookSecret = (stripeConfig && stripeConfig.webhook);
 if (!stripeSecret) {
     functions.logger.warn('Stripe secret key missing from functions config. Run `firebase functions:config:set stripe.secret="sk_test_..."` before deploying.');
 }
@@ -55,11 +56,11 @@ exports.createPaymentIntentForJob = functions
     if (!stripe) {
         throw new functions.https.HttpsError('failed-precondition', 'Stripe has not been configured on the server.');
     }
-    const payload = data ?? {};
+    const payload = (data && typeof data === 'object' && data !== null) ? data : {};
     const jobId = payload['jobId'];
     const amount = payload['amount'];
     const currencyValue = payload['currency'];
-    const currency = currencyValue?.toLowerCase();
+    const currency = (currencyValue && typeof currencyValue === 'string') ? currencyValue.toLowerCase() : undefined;
     if (!jobId || !amount || !currency) {
         throw new functions.https.HttpsError('invalid-argument', 'Job ID, amount and currency are required.');
     }
@@ -70,8 +71,8 @@ exports.createPaymentIntentForJob = functions
     }
     const metadata = {
         jobId,
-        customerId: jobSnap.get('customerId') ?? '',
-        serviceName: jobSnap.get('serviceName') ?? '',
+        customerId: (jobSnap.get('customerId') && typeof jobSnap.get('customerId') === 'string') ? jobSnap.get('customerId') : '',
+        serviceName: (jobSnap.get('serviceName') && typeof jobSnap.get('serviceName') === 'string') ? jobSnap.get('serviceName') : '',
     };
     const paymentIntent = await stripe.paymentIntents.create({
         amount,
@@ -140,7 +141,7 @@ exports.onJobAssigned = functions
     if (!afterData) {
         return;
     }
-    const previousProviderId = typeof beforeData?.providerId === 'string' && beforeData.providerId.trim().length > 0
+    const previousProviderId = (beforeData && typeof beforeData.providerId === 'string' && beforeData.providerId.trim().length > 0)
         ? beforeData.providerId
         : null;
     const currentProviderId = typeof afterData.providerId === 'string' && afterData.providerId.trim().length > 0
@@ -170,7 +171,7 @@ exports.onJobCompleted = functions
     if (!afterData) {
         return;
     }
-    const previousStatus = typeof beforeData?.status === 'string' ? beforeData.status : null;
+    const previousStatus = (beforeData && typeof beforeData.status === 'string') ? beforeData.status : null;
     const currentStatus = typeof afterData.status === 'string' ? afterData.status : null;
     if (currentStatus !== 'completed' || previousStatus === 'completed') {
         return;
@@ -187,7 +188,7 @@ exports.onJobCompleted = functions
     }
 });
 async function handleIntentUpdate(intent, status, paymentStatus) {
-    const jobId = intent.metadata?.jobId;
+    const jobId = (intent.metadata && intent.metadata.jobId && typeof intent.metadata.jobId === 'string') ? intent.metadata.jobId : undefined;
     if (!jobId) {
         functions.logger.warn('Payment intent missing jobId metadata', intent.id);
         return;
@@ -211,7 +212,8 @@ async function notifyProviderOfAssignment(jobId, jobData, providerId) {
         functions.logger.warn('Provider document missing for assignment', { jobId, providerId });
         return;
     }
-    const providerData = providerSnap.data() ?? {};
+    const providerDataResult = providerSnap.data();
+    const providerData = (providerDataResult && typeof providerDataResult === 'object') ? providerDataResult : {};
     const tokens = sanitizeTokens(providerData.fcmTokens);
     if (tokens.length === 0) {
         functions.logger.info('No FCM tokens registered for provider', { jobId, providerId });
@@ -282,7 +284,8 @@ async function createCustomerCompletionNotification(jobId, jobData) {
         });
         return;
     }
-    const userData = userSnap.data() ?? {};
+    const userDataResult = userSnap.data();
+    const userData = (userDataResult && typeof userDataResult === 'object') ? userDataResult : {};
     const tokens = sanitizeTokens(userData.fcmTokens);
     if (tokens.length === 0) {
         functions.logger.info('No FCM tokens registered for customer', { jobId, customerId });
@@ -291,7 +294,7 @@ async function createCustomerCompletionNotification(jobId, jobData) {
     const serviceName = typeof jobData.serviceName === 'string' && jobData.serviceName.trim().length > 0
         ? jobData.serviceName
         : undefined;
-    const completedAt = formatTimestamp(jobData.completedAt ?? jobData.updatedAt);
+    const completedAt = formatTimestamp((jobData.completedAt && typeof jobData.completedAt === 'object') ? jobData.completedAt : jobData.updatedAt);
     const dataPayload = {
         type: 'job_completed',
         jobId,

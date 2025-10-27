@@ -33,8 +33,11 @@ export const requireAdminAuth = async (request: NextRequest): Promise<DecodedIdT
   }
 
   try {
-    const decoded = await firebaseAdminAuth.verifyIdToken(token);
+    // For emulator mode, use checkRevoked: false to avoid issues
+    const isEmulator = process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST;
+    const decoded = await firebaseAdminAuth.verifyIdToken(token, !isEmulator);
 
+    // Check for admin privileges
     if (!decoded.admin) {
       throw new AdminAuthError('Admin privileges required', 403);
     }
@@ -45,6 +48,7 @@ export const requireAdminAuth = async (request: NextRequest): Promise<DecodedIdT
       throw error;
     }
 
+    console.error('Token verification error:', error);
     throw new AdminAuthError('Invalid or expired token', 401);
   }
 };

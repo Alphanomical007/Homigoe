@@ -124,14 +124,8 @@ const ProvidersPageContent: React.FC = () => {
         sortOrder,
       });
 
-      // Apply client-side status filtering
-      let filteredData = data;
-      if (statusFilter !== 'all') {
-        filteredData = data.filter(provider => provider.status === statusFilter);
-      }
-
-      setProviders(filteredData);
-      setRowCount(statusFilter !== 'all' ? filteredData.length : total);
+      setProviders(data);
+      setRowCount(total);
     } catch (err) {
       console.error('Error loading providers:', err);
       setError('Failed to load providers. Please try again.');

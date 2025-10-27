@@ -12,7 +12,9 @@ interface UpdatePayload {
 const isValidStatus = (status: unknown): status is ProviderStatus =>
   status === 'Pending Approval' || status === 'Active' || status === 'Rejected' || status === 'Suspended';
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+type RouteContext = { params: Promise<{ id: string }> };
+
+export async function PATCH(request: NextRequest, context: RouteContext) {
   try {
     await requireAdminAuth(request);
 
@@ -20,7 +22,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       throw new AdminAuthError('Firestore is not available', 503);
     }
 
-    const { id } = params;
+  const { id } = await context.params;
     const body = (await request.json()) as UpdatePayload;
 
     // Validate status if provided

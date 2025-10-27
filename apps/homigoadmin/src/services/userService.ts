@@ -5,18 +5,12 @@ import {
   updateDoc,
   setDoc,
   query,
-  orderBy,
   where,
   Timestamp,
-  onSnapshot,
-  QuerySnapshot,
-  DocumentData,
-  FirestoreError,
 } from 'firebase/firestore';
 import { auth, checkDemoMode, db } from '@/lib/firebase';
 
 const API_BASE = '/api';
-const DEFAULT_PAGE_SIZE = 20;
 
 export interface PaginationOptions {
   page?: number;
@@ -32,8 +26,6 @@ export interface PaginatedResult<T> {
   data: T[];
   total: number;
 }
-
-const normaliseString = (value?: string): string => (value ?? '').toLowerCase();
 
 const buildQueryString = (options: PaginationOptions = {}): string => {
   const params = new URLSearchParams();
@@ -244,115 +236,6 @@ const mapProviderRecord = (record: ApiProviderRecord): Provider => ({
   joinDate: new Date(record.joinDate),
 });
 
-const demoProviders: Provider[] = [
-  {
-    id: 'provider-1',
-    name: 'CleanPro Services',
-    serviceCategory: 'Cleaning',
-    averageRating: 4.5,
-    status: 'Active',
-    email: 'info@cleanpro.com',
-    phone: '+1-555-0200',
-    description: 'Professional cleaning services',
-    joinDate: new Date('2024-01-10'),
-  },
-  {
-    id: 'provider-2',
-    name: 'HandyFix Solutions',
-    serviceCategory: 'Repair & Maintenance',
-    averageRating: 4.2,
-    status: 'Pending Approval',
-    email: 'contact@handyfix.com',
-    phone: '+1-555-0201',
-    description: 'Home repair and maintenance',
-    joinDate: new Date('2024-03-15'),
-  },
-  {
-    id: 'provider-3',
-    name: 'GreenThumb Landscaping',
-    serviceCategory: 'Gardening',
-    averageRating: 4.8,
-    status: 'Active',
-    email: 'hello@greenthumb.com',
-    phone: '+1-555-0202',
-    description: 'Landscaping and garden maintenance',
-    joinDate: new Date('2024-02-05'),
-  },
-  {
-    id: 'provider-4',
-    name: 'QuickMove Logistics',
-    serviceCategory: 'Moving',
-    averageRating: 0,
-    status: 'Pending Approval',
-    email: 'services@quickmove.com',
-    phone: '+1-555-0203',
-    description: 'Moving and relocation services',
-    joinDate: new Date('2024-03-28'),
-  },
-];
-
-const applyProviderListOptions = (items: Provider[], options: PaginationOptions = {}): PaginatedResult<Provider> => {
-  const page = options.page ?? 0;
-  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
-  const searchTerm = normaliseString(options.search);
-  const sortField = options.sortField ?? 'joinDate';
-  const sortOrder = options.sortOrder ?? 'desc';
-  const statusFilter = options.status ? normaliseString(options.status) : null;
-
-  let filtered = [...items];
-
-  if (searchTerm) {
-    filtered = filtered.filter((provider) =>
-      [provider.name, provider.email, provider.serviceCategory]
-        .filter(Boolean)
-        .some((value) => normaliseString(value).includes(searchTerm)),
-    );
-  }
-
-  if (statusFilter) {
-    filtered = filtered.filter((provider) => normaliseString(provider.status) === statusFilter);
-  }
-
-  const multiplier = sortOrder === 'asc' ? 1 : -1;
-
-  filtered.sort((a, b) => {
-    switch (sortField) {
-      case 'name':
-        return normaliseString(a.name).localeCompare(normaliseString(b.name)) * multiplier;
-      case 'serviceCategory':
-        return normaliseString(a.serviceCategory).localeCompare(normaliseString(b.serviceCategory)) * multiplier;
-      case 'status':
-        return normaliseString(a.status).localeCompare(normaliseString(b.status)) * multiplier;
-      case 'joinDate':
-        return (a.joinDate.getTime() - b.joinDate.getTime()) * multiplier;
-      case 'averageRating':
-        return (a.averageRating - b.averageRating) * multiplier;
-      default:
-        return a.id.localeCompare(b.id) * multiplier;
-    }
-  });
-
-  if (options.fetchAll) {
-    return { data: filtered, total: filtered.length };
-  }
-
-  const start = page * pageSize;
-  const paginated = filtered.slice(start, start + pageSize);
-
-  return {
-    data: paginated,
-    total: filtered.length,
-  };
-};
-
-const updateDemoProviderStatus = (providerId: string, status: Provider['status']): void => {
-  const provider = demoProviders.find((item) => item.id === providerId);
-  if (provider) {
-    provider.status = status;
-    provider.joinDate = provider.joinDate ?? new Date();
-  }
-};
-
 const patchProviderStatus = async (providerId: string, status: Provider['status']): Promise<void> => {
   await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
     method: 'PATCH',
@@ -363,22 +246,17 @@ const patchProviderStatus = async (providerId: string, status: Provider['status'
 export const ProviderService = {
   async getProviders(options: PaginationOptions = {}): Promise<PaginatedResult<Provider>> {
     if (checkDemoMode()) {
-      return applyProviderListOptions(demoProviders, options);
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
-    try {
-      const response = await fetchWithAuth<{ data: ApiProviderRecord[]; total: number }>(
-        `${API_BASE}/providers${buildQueryString(options)}`,
-      );
+    const response = await fetchWithAuth<{ data: ApiProviderRecord[]; total: number }>(
+      `${API_BASE}/providers${buildQueryString(options)}`,
+    );
 
-      return {
-        data: response.data.map(mapProviderRecord),
-        total: response.total,
-      };
-    } catch (error) {
-      console.error('Error fetching providers:', error);
-      return applyProviderListOptions(demoProviders, options);
-    }
+    return {
+      data: response.data.map(mapProviderRecord),
+      total: response.total,
+    };
   },
 
   async getAllProviders(): Promise<Provider[]> {
@@ -388,11 +266,7 @@ export const ProviderService = {
 
   async approveProvider(providerId: string, notes?: string): Promise<void> {
     if (checkDemoMode()) {
-      updateDemoProviderStatus(providerId, 'Active');
-      if (notes) {
-        console.log(`Provider ${providerId} approved with notes:`, notes);
-      }
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     await patchProviderStatus(providerId, 'Active');
@@ -409,11 +283,7 @@ export const ProviderService = {
 
   async rejectProvider(providerId: string, reason?: string, details?: string): Promise<void> {
     if (checkDemoMode()) {
-      updateDemoProviderStatus(providerId, 'Rejected');
-      if (reason || details) {
-        console.log(`Provider ${providerId} rejected. Reason:`, reason, 'Details:', details);
-      }
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     await patchProviderStatus(providerId, 'Rejected');
@@ -430,8 +300,7 @@ export const ProviderService = {
 
   async suspendProvider(providerId: string): Promise<void> {
     if (checkDemoMode()) {
-      updateDemoProviderStatus(providerId, 'Suspended');
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     await patchProviderStatus(providerId, 'Suspended');
@@ -474,113 +343,6 @@ const mapServiceRecord = (record: ApiServiceRecord): ServiceItem => ({
   updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
 });
 
-const demoServices: ServiceItem[] = [
-  {
-    id: 'service-1',
-    name: 'House Cleaning',
-    description: 'Professional residential cleaning services',
-    basePrice: 120,
-    icon: '🧹',
-    isActive: true,
-    category: 'Cleaning',
-    createdAt: new Date('2024-01-15'),
-  },
-  {
-    id: 'service-2',
-    name: 'Plumbing Repair',
-    description: 'Expert plumbing repair and maintenance',
-    basePrice: 85,
-    icon: '🔧',
-    isActive: true,
-    category: 'Repair & Maintenance',
-    createdAt: new Date('2024-01-20'),
-  },
-  {
-    id: 'service-3',
-    name: 'Garden Maintenance',
-    description: 'Lawn mowing and garden care services',
-    basePrice: 60,
-    icon: '🌱',
-    isActive: true,
-    category: 'Gardening',
-    createdAt: new Date('2024-02-01'),
-  },
-  {
-    id: 'service-4',
-    name: 'Moving Services',
-    description: 'Professional home and office moving',
-    basePrice: 250,
-    icon: '📦',
-    isActive: false,
-    category: 'Moving',
-    createdAt: new Date('2024-02-10'),
-  },
-  {
-    id: 'service-5',
-    name: 'AC Repair',
-    description: 'Air conditioning repair and maintenance',
-    basePrice: 150,
-    icon: '❄️',
-    isActive: true,
-    category: 'Repair & Maintenance',
-    createdAt: new Date('2024-02-15'),
-  },
-];
-
-const applyServiceListOptions = (
-  items: ServiceItem[],
-  options: PaginationOptions = {},
-): PaginatedResult<ServiceItem> => {
-  const page = options.page ?? 0;
-  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
-  const searchTerm = normaliseString(options.search);
-  const sortField = options.sortField ?? 'createdAt';
-  const sortOrder = options.sortOrder ?? 'desc';
-
-  let filtered = [...items];
-
-  if (searchTerm) {
-    filtered = filtered.filter((service) =>
-      [service.name, service.category, service.description]
-        .filter(Boolean)
-        .some((value) => normaliseString(value).includes(searchTerm)),
-    );
-  }
-
-  const multiplier = sortOrder === 'asc' ? 1 : -1;
-
-  filtered.sort((a, b) => {
-    switch (sortField) {
-      case 'name':
-        return normaliseString(a.name).localeCompare(normaliseString(b.name)) * multiplier;
-      case 'category':
-        return normaliseString(a.category).localeCompare(normaliseString(b.category)) * multiplier;
-      case 'basePrice':
-        return (a.basePrice - b.basePrice) * multiplier;
-      case 'createdAt':
-        return (a.createdAt.getTime() - b.createdAt.getTime()) * multiplier;
-      case 'updatedAt':
-        return (
-          (a.updatedAt ?? a.createdAt).getTime() - (b.updatedAt ?? b.createdAt).getTime()
-        ) * multiplier;
-      default:
-        return a.id.localeCompare(b.id) * multiplier;
-    }
-  });
-
-  if (options.fetchAll) {
-    return { data: filtered, total: filtered.length };
-  }
-
-  const start = page * pageSize;
-  const paginated = filtered.slice(start, start + pageSize);
-
-  return {
-    data: paginated,
-    total: filtered.length,
-  };
-};
-
 export interface ServicePayload {
   name: string;
   description: string;
@@ -593,37 +355,22 @@ export interface ServicePayload {
 export const ServicesService = {
   async getServices(options: PaginationOptions = {}): Promise<PaginatedResult<ServiceItem>> {
     if (checkDemoMode()) {
-      return applyServiceListOptions(demoServices, options);
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
-    try {
-      const response = await fetchWithAuth<{ data: ApiServiceRecord[]; total: number }>(
-        `${API_BASE}/services${buildQueryString(options)}`,
-      );
+    const response = await fetchWithAuth<{ data: ApiServiceRecord[]; total: number }>(
+      `${API_BASE}/services${buildQueryString(options)}`,
+    );
 
-      return {
-        data: response.data.map(mapServiceRecord),
-        total: response.total,
-      };
-    } catch (error) {
-      console.error('Error fetching services:', error);
-      return applyServiceListOptions(demoServices, options);
-    }
+    return {
+      data: response.data.map(mapServiceRecord),
+      total: response.total,
+    };
   },
 
   async createService(payload: ServicePayload): Promise<ServiceItem> {
     if (checkDemoMode()) {
-      const newService: ServiceItem = {
-        id: `service-${Date.now()}`,
-        ...payload,
-        isActive: payload.isActive ?? true,
-        icon: payload.icon,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-
-      demoServices.unshift(newService);
-      return newService;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     const response = await fetchWithAuth<{ data: ApiServiceRecord }>(`${API_BASE}/services`, {
@@ -636,11 +383,7 @@ export const ServicesService = {
 
   async updateService(serviceId: string, payload: Partial<ServicePayload>): Promise<void> {
     if (checkDemoMode()) {
-      const service = demoServices.find((item) => item.id === serviceId);
-      if (service) {
-        Object.assign(service, payload, { updatedAt: new Date(), id: service.id });
-      }
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     await fetchWithAuth(`${API_BASE}/services/${serviceId}`, {
@@ -651,11 +394,7 @@ export const ServicesService = {
 
   async deleteService(serviceId: string): Promise<void> {
     if (checkDemoMode()) {
-      const index = demoServices.findIndex((item) => item.id === serviceId);
-      if (index !== -1) {
-        demoServices.splice(index, 1);
-      }
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     await fetchWithAuth(`${API_BASE}/services/${serviceId}`, {
@@ -690,221 +429,139 @@ export interface AvailableProvider {
   status: string;
 }
 
-const demoBookings: Booking[] = [
-  {
-    id: 'booking-1',
-    customerId: 'user-1',
-    customerName: 'John Doe',
-    providerId: 'provider-1',
-    providerName: 'CleanPro Services',
-    service: 'House Cleaning',
-    serviceCategory: 'Cleaning',
-    scheduledDate: new Date('2024-04-15T10:00:00'),
-    status: 'Active',
-    description: 'Deep cleaning for 3-bedroom apartment',
-    address: '123 Main St, New York, NY',
-    price: 150,
-    createdAt: new Date('2024-04-10T08:30:00'),
-  },
-  {
-    id: 'booking-2',
-    customerId: 'user-2',
-    customerName: 'Jane Smith',
-    service: 'Plumbing Repair',
-    serviceCategory: 'Repair & Maintenance',
-    scheduledDate: new Date('2024-04-16T14:00:00'),
-    status: 'Pending',
-    description: 'Fix leaky kitchen faucet',
-    address: '456 Oak Ave, Brooklyn, NY',
-    price: 85,
-    createdAt: new Date('2024-04-12T11:15:00'),
-  },
-  {
-    id: 'booking-3',
-    customerId: 'user-3',
-    customerName: 'Bob Johnson',
-    providerId: 'provider-3',
-    providerName: 'GreenThumb Landscaping',
-    service: 'Lawn Mowing',
-    serviceCategory: 'Gardening',
-    scheduledDate: new Date('2024-04-14T09:00:00'),
-    status: 'Completed',
-    description: 'Weekly lawn maintenance',
-    address: '789 Pine Rd, Queens, NY',
-    price: 60,
-    createdAt: new Date('2024-04-08T16:20:00'),
-  },
-  {
-    id: 'booking-4',
-    customerId: 'user-4',
-    customerName: 'Alice Williams',
-    service: 'Moving Service',
-    serviceCategory: 'Moving',
-    scheduledDate: new Date('2024-04-20T08:00:00'),
-    status: 'Pending',
-    description: '2-bedroom apartment move',
-    address: '321 Elm St, Manhattan, NY',
-    price: 300,
-    createdAt: new Date('2024-04-13T13:45:00'),
-  },
-  {
-    id: 'booking-5',
-    customerId: 'user-1',
-    customerName: 'John Doe',
-    providerId: 'provider-1',
-    providerName: 'CleanPro Services',
-    service: 'Office Cleaning',
-    serviceCategory: 'Cleaning',
-    scheduledDate: new Date('2024-04-18T18:00:00'),
-    status: 'Canceled',
-    description: 'Evening office cleaning',
-    address: '555 Business Plaza, NYC',
-    price: 200,
-    createdAt: new Date('2024-04-11T09:00:00'),
-  },
-];
+type ApiBookingStatus = 'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
 
-const demoAvailableProviders: AvailableProvider[] = [
-  {
-    id: 'provider-1',
-    name: 'CleanPro Services',
-    serviceCategory: 'Cleaning',
-    averageRating: 4.5,
-    isOnline: true,
-    status: 'Active',
-  },
-  {
-    id: 'provider-3',
-    name: 'GreenThumb Landscaping',
-    serviceCategory: 'Gardening',
-    averageRating: 4.8,
-    isOnline: true,
-    status: 'Active',
-  },
-  {
-    id: 'provider-5',
-    name: 'FixIt Fast',
-    serviceCategory: 'Repair & Maintenance',
-    averageRating: 4.3,
-    isOnline: true,
-    status: 'Active',
-  },
-  {
-    id: 'provider-6',
-    name: 'SwiftMove Logistics',
-    serviceCategory: 'Moving',
-    averageRating: 4.1,
-    isOnline: false,
-    status: 'Active',
-  },
-];
+interface ApiBookingRecord {
+  id: string;
+  customerId: string;
+  customerName: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  providerId?: string;
+  providerName?: string;
+  serviceId: string;
+  serviceName: string;
+  serviceCategory: string;
+  status: ApiBookingStatus;
+  paymentStatus: 'pending' | 'paid' | 'refunded';
+  scheduledDate: string;
+  scheduledTimeSlot?: string;
+  completedAt?: string | null;
+  address?: {
+    street?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    country?: string;
+  };
+  pricing?: {
+    basePrice?: number;
+    additionalCharges?: Array<{ name: string; amount: number }>;
+    subtotal?: number;
+    tax?: number;
+    discount?: number;
+    total?: number;
+    currency?: string;
+  };
+  requirements?: string;
+  specialInstructions?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const apiStatusToBookingStatus: Record<ApiBookingStatus, Booking['status']> = {
+  pending: 'Pending',
+  confirmed: 'Active',
+  in_progress: 'Active',
+  completed: 'Completed',
+  cancelled: 'Canceled',
+};
+
+const bookingStatusToApiStatus: Record<Booking['status'], ApiBookingStatus> = {
+  Pending: 'pending',
+  Active: 'confirmed',
+  Completed: 'completed',
+  Canceled: 'cancelled',
+};
+
+const formatAddress = (address?: ApiBookingRecord['address']): string => {
+  if (!address) {
+    return '';
+  }
+
+  const parts = [address.street, address.city, address.state, address.zipCode, address.country]
+    .map((part) => (part ?? '').trim())
+    .filter(Boolean);
+
+  return parts.join(', ');
+};
+
+const mapBookingRecord = (record: ApiBookingRecord): Booking => ({
+  id: record.id,
+  customerId: record.customerId,
+  customerName: record.customerName,
+  providerId: record.providerId || undefined,
+  providerName: record.providerName || undefined,
+  service: record.serviceName,
+  serviceCategory: record.serviceCategory,
+  scheduledDate: new Date(record.scheduledDate),
+  status: apiStatusToBookingStatus[record.status] ?? 'Pending',
+  description: record.requirements || record.specialInstructions || undefined,
+  address: formatAddress(record.address),
+  price: record.pricing?.total ?? record.pricing?.subtotal ?? undefined,
+  createdAt: new Date(record.createdAt),
+  updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
+});
 
 export const BookingService = {
-  async getAllBookings(): Promise<Booking[]> {
+  async getBookings(options: PaginationOptions = {}): Promise<PaginatedResult<Booking>> {
     if (checkDemoMode()) {
-      return demoBookings;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
+    const response = await fetchWithAuth<{ data: ApiBookingRecord[]; total: number }>(
+      `${API_BASE}/bookings${buildQueryString(options)}`,
+    );
 
-    const bookingsCollection = collection(db, 'bookings');
-    const bookingsQuery = query(bookingsCollection, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(bookingsQuery);
+    return {
+      data: response.data.map(mapBookingRecord),
+      total: response.total,
+    };
+  },
 
-    return querySnapshot.docs.map((snapshot) => {
-      const data = snapshot.data();
-
-      return {
-        id: snapshot.id,
-        customerId: data.customerId,
-        customerName: data.customerName,
-        providerId: data.providerId ?? undefined,
-        providerName: data.providerName ?? undefined,
-        service: data.service,
-        serviceCategory: data.serviceCategory,
-        scheduledDate: data.scheduledDate?.toDate() ?? new Date(),
-        status: data.status ?? 'Pending',
-        description: data.description ?? undefined,
-        address: data.address,
-        price: data.price ?? undefined,
-        createdAt: data.createdAt?.toDate() ?? new Date(),
-        updatedAt: data.updatedAt?.toDate(),
-      } satisfies Booking;
-    });
+  async getAllBookings(): Promise<Booking[]> {
+    const { data } = await this.getBookings({ fetchAll: true, page: 0, pageSize: 500 });
+    return data;
   },
 
   subscribeToBookings(callback: (bookings: Booking[]) => void): (() => void) {
     if (checkDemoMode()) {
-      callback([...demoBookings]);
-
-      const interval = setInterval(() => {
-        const randomIndex = Math.floor(Math.random() * demoBookings.length);
-        const statuses: Booking['status'][] = ['Pending', 'Active', 'Completed', 'Canceled'];
-        demoBookings[randomIndex] = {
-          ...demoBookings[randomIndex],
-          status: statuses[Math.floor(Math.random() * statuses.length)],
-          updatedAt: new Date(),
-        };
-
-        callback([...demoBookings]);
-      }, 30000);
-
-      return () => clearInterval(interval);
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
-    if (!db) {
-      console.warn('Firestore not initialized; falling back to demo bookings');
-      callback(demoBookings);
-      return () => {};
-    }
+    let isActive = true;
 
-    const bookingsCollection = collection(db, 'bookings');
-    const bookingsQuery = query(bookingsCollection, orderBy('createdAt', 'desc'));
+    const fetchAndNotify = async () => {
+      try {
+        const { data } = await BookingService.getBookings({ fetchAll: true, page: 0, pageSize: 500 });
+        if (isActive) {
+          callback(data);
+        }
+      } catch (error) {
+        console.error('Failed to refresh bookings:', error);
+      }
+    };
 
-    const unsubscribe = onSnapshot(
-      bookingsQuery,
-      (snapshot: QuerySnapshot<DocumentData>) => {
-        const bookings = snapshot.docs.map((docSnapshot) => {
-          const data = docSnapshot.data();
+    fetchAndNotify();
+    const interval = setInterval(fetchAndNotify, 30000);
 
-          return {
-            id: docSnapshot.id,
-            customerId: data.customerId,
-            customerName: data.customerName,
-            providerId: data.providerId ?? undefined,
-            providerName: data.providerName ?? undefined,
-            service: data.service,
-            serviceCategory: data.serviceCategory,
-            scheduledDate: data.scheduledDate?.toDate() ?? new Date(),
-            status: data.status ?? 'Pending',
-            description: data.description ?? undefined,
-            address: data.address,
-            price: data.price ?? undefined,
-            createdAt: data.createdAt?.toDate() ?? new Date(),
-            updatedAt: data.updatedAt?.toDate(),
-          } satisfies Booking;
-        });
-
-        callback(bookings);
-      },
-      (error: FirestoreError) => {
-        console.error('Error in bookings listener:', error);
-        callback(demoBookings);
-      },
-    );
-
-    return unsubscribe;
+    return () => {
+      isActive = false;
+      clearInterval(interval);
+    };
   },
 
   async getAvailableProviders(serviceCategory: string): Promise<AvailableProvider[]> {
-    if (checkDemoMode()) {
-      return demoAvailableProviders.filter(
-        (provider) => provider.serviceCategory === serviceCategory && provider.status === 'Active',
-      );
-    }
-
     if (!db) {
       throw new Error('Firestore not initialized');
     }
@@ -934,48 +591,33 @@ export const BookingService = {
 
   async assignProvider(bookingId: string, providerId: string, providerName: string): Promise<void> {
     if (checkDemoMode()) {
-      const booking = demoBookings.find((item) => item.id === bookingId);
-      if (booking) {
-        booking.providerId = providerId;
-        booking.providerName = providerName;
-        booking.status = 'Active';
-        booking.updatedAt = new Date();
-      }
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
-
-    const bookingRef = doc(db, 'bookings', bookingId);
-    await updateDoc(bookingRef, {
-      providerId,
-      providerName,
-      status: 'Active',
-      assignedAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
+    await fetchWithAuth(`${API_BASE}/bookings`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        id: bookingId,
+        providerId,
+        providerName,
+        status: 'confirmed',
+      }),
     });
   },
 
   async updateBookingStatus(bookingId: string, status: Booking['status']): Promise<void> {
     if (checkDemoMode()) {
-      const booking = demoBookings.find((item) => item.id === bookingId);
-      if (booking) {
-        booking.status = status;
-        booking.updatedAt = new Date();
-      }
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
+    const apiStatus = bookingStatusToApiStatus[status] ?? 'pending';
 
-    const bookingRef = doc(db, 'bookings', bookingId);
-    await updateDoc(bookingRef, {
-      status,
-      updatedAt: Timestamp.now(),
+    await fetchWithAuth(`${API_BASE}/bookings`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        id: bookingId,
+        status: apiStatus,
+      }),
     });
   },
 
@@ -990,8 +632,8 @@ export const BookingService = {
       throw new Error('Firestore not initialized');
     }
 
-    // TODO: Create adminNotes subcollection when backend structure is ready
-    const noteRef = doc(collection(db, 'bookings', bookingId, 'adminNotes'));
+    // TODO: Replace with secure backend API when available
+    const noteRef = doc(collection(db, 'orders', bookingId, 'adminNotes'));
     await setDoc(noteRef, {
       note,
       adminId: 'current-admin-id', // TODO: Get from auth context
@@ -1014,7 +656,7 @@ export const BookingService = {
     }
 
     // TODO: Update dispute status when backend structure is ready
-    const bookingRef = doc(db, 'bookings', bookingId);
+    const bookingRef = doc(db, 'orders', bookingId);
     await updateDoc(bookingRef, {
       'dispute.status': 'Resolved',
       'dispute.resolution': resolution,
@@ -1077,252 +719,6 @@ const mapDisputeRecord = (record: ApiDisputeRecord): Dispute => ({
   updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
 });
 
-const demoDisputes: Dispute[] = [
-  {
-    id: 'dispute-1',
-    bookingId: 'booking-101',
-    customerName: 'Sarah Johnson',
-    providerName: 'CleanPro Services',
-    issueType: 'Service Quality',
-    description: 'Customer reported incomplete cleaning service. Several areas were left untouched including kitchen counters and bathroom tiles.',
-    status: 'Resolved',
-    requestedAt: new Date('2024-04-12T09:30:00Z'),
-    totalAmount: 150,
-    evidenceUrls: ['https://example.com/evidence-1.jpg'],
-    resolutionNotes: 'Provider agreed to re-clean at no additional cost. Customer satisfied with resolution.',
-  },
-  {
-    id: 'dispute-2',
-    bookingId: 'booking-102',
-    customerName: 'Michael Lee',
-    providerName: 'HandyFix Solutions',
-    issueType: 'No-Show',
-    description: 'Provider did not arrive for scheduled appointment. No prior notice or communication was received.',
-    status: 'Refund Issued',
-    requestedAt: new Date('2024-04-10T14:00:00Z'),
-    totalAmount: 200,
-    refundAmount: 200,
-    resolutionNotes: 'Full refund issued. Provider had emergency situation but failed to notify customer.',
-  },
-  {
-    id: 'dispute-3',
-    bookingId: 'booking-103',
-    customerName: 'Emma Wilson',
-    providerName: 'GreenThumb Landscaping',
-    issueType: 'Pricing Dispute',
-    description: 'Final bill was $85 higher than the quoted price. Additional charges were not discussed beforehand.',
-    status: 'In Review',
-    requestedAt: new Date('2024-04-15T11:20:00Z'),
-    totalAmount: 485,
-    evidenceUrls: ['https://example.com/quote.pdf', 'https://example.com/invoice.pdf'],
-    resolutionNotes: 'Investigating the discrepancy between quote and final invoice.',
-  },
-  {
-    id: 'dispute-4',
-    bookingId: 'booking-104',
-    customerName: 'James Parker',
-    providerName: 'Elite Plumbing Co.',
-    issueType: 'Damage to Property',
-    description: 'During pipe repair, the provider damaged the kitchen cabinet and wall tiles. Requesting compensation.',
-    status: 'Pending',
-    requestedAt: new Date('2024-04-16T08:45:00Z'),
-    totalAmount: 320,
-    evidenceUrls: ['https://example.com/damage-1.jpg', 'https://example.com/damage-2.jpg'],
-  },
-  {
-    id: 'dispute-5',
-    bookingId: 'booking-105',
-    customerName: 'Lisa Martinez',
-    providerName: 'QuickFix Electricians',
-    issueType: 'Service Quality',
-    description: 'Electrical issue was not properly fixed. Problem recurred within 24 hours of service completion.',
-    status: 'In Review',
-    requestedAt: new Date('2024-04-14T15:30:00Z'),
-    totalAmount: 180,
-    resolutionNotes: 'Provider has been contacted to re-inspect and fix the issue properly.',
-  },
-  {
-    id: 'dispute-6',
-    bookingId: 'booking-106',
-    customerName: 'David Chen',
-    providerName: 'SparkleClean Maids',
-    issueType: 'Late Arrival',
-    description: 'Provider arrived 2 hours late without any notification. Customer had to reschedule other appointments.',
-    status: 'Resolved',
-    requestedAt: new Date('2024-04-09T07:15:00Z'),
-    totalAmount: 140,
-    resolutionNotes: 'Provider offered 20% discount on next booking. Customer accepted resolution.',
-  },
-  {
-    id: 'dispute-7',
-    bookingId: 'booking-107',
-    customerName: 'Rachel Green',
-    providerName: 'HomeGuard Security',
-    issueType: 'Service Not Completed',
-    description: 'Security system installation was left incomplete. Two cameras and control panel not installed as agreed.',
-    status: 'Pending',
-    requestedAt: new Date('2024-04-17T10:00:00Z'),
-    totalAmount: 850,
-    evidenceUrls: ['https://example.com/incomplete-install.jpg'],
-  },
-  {
-    id: 'dispute-8',
-    bookingId: 'booking-108',
-    customerName: 'Tom Anderson',
-    providerName: 'PerfectPaint Pros',
-    issueType: 'Service Quality',
-    description: 'Paint job has visible streaks, missed spots, and paint drips on floor. Very unprofessional work.',
-    status: 'In Review',
-    requestedAt: new Date('2024-04-13T13:20:00Z'),
-    totalAmount: 650,
-    evidenceUrls: ['https://example.com/paint-1.jpg', 'https://example.com/paint-2.jpg', 'https://example.com/paint-3.jpg'],
-    resolutionNotes: 'Coordinating re-inspection with independent paint professional.',
-  },
-  {
-    id: 'dispute-9',
-    bookingId: 'booking-109',
-    customerName: 'Jessica Brown',
-    providerName: 'CoolAir HVAC Services',
-    issueType: 'Overcharging',
-    description: 'Charged for parts that were claimed as "replaced" but were actually just cleaned. Requesting partial refund.',
-    status: 'Pending',
-    requestedAt: new Date('2024-04-18T09:10:00Z'),
-    totalAmount: 420,
-    evidenceUrls: ['https://example.com/original-parts.jpg'],
-  },
-  {
-    id: 'dispute-10',
-    bookingId: 'booking-110',
-    customerName: 'Kevin Murphy',
-    providerName: 'FloorCare Specialists',
-    issueType: 'Damage to Property',
-    description: 'Hardwood floor refinishing resulted in uneven finish and damage to baseboards. Requesting correction or refund.',
-    status: 'Refund Issued',
-    requestedAt: new Date('2024-04-08T16:30:00Z'),
-    totalAmount: 890,
-    refundAmount: 445,
-    resolutionNotes: 'Partial refund issued (50%). Provider will return to correct baseboards at no charge.',
-  },
-  {
-    id: 'dispute-11',
-    bookingId: 'booking-111',
-    customerName: 'Amanda Taylor',
-    providerName: 'RoofPro Solutions',
-    issueType: 'Service Quality',
-    description: 'Roof repair completed but leaks still occurring during rain. Service did not resolve the original problem.',
-    status: 'In Review',
-    requestedAt: new Date('2024-04-11T14:45:00Z'),
-    totalAmount: 1250,
-    evidenceUrls: ['https://example.com/leak-video.mp4'],
-    resolutionNotes: 'Provider claims work was done correctly. Scheduling third-party inspection.',
-  },
-  {
-    id: 'dispute-12',
-    bookingId: 'booking-112',
-    customerName: 'Christopher White',
-    providerName: 'GreenClean Eco Services',
-    issueType: 'Allergic Reaction',
-    description: 'Cleaning products used caused severe allergic reaction despite request for hypoallergenic products.',
-    status: 'Resolved',
-    requestedAt: new Date('2024-04-07T11:00:00Z'),
-    totalAmount: 125,
-    refundAmount: 125,
-    resolutionNotes: 'Full refund issued. Medical expenses covered separately. Apology letter sent.',
-  },
-  {
-    id: 'dispute-13',
-    bookingId: 'booking-113',
-    customerName: 'Sophia Garcia',
-    providerName: 'TechHome Automation',
-    issueType: 'Service Not Completed',
-    description: 'Smart home setup incomplete. Thermostat and lighting controls still not functioning after three visits.',
-    status: 'Pending',
-    requestedAt: new Date('2024-04-19T08:30:00Z'),
-    totalAmount: 780,
-    evidenceUrls: ['https://example.com/non-working-system.mp4'],
-  },
-  {
-    id: 'dispute-14',
-    bookingId: 'booking-114',
-    customerName: 'Daniel Rodriguez',
-    providerName: 'PestAway Exterminators',
-    issueType: 'Service Quality',
-    description: 'Pest problem returned within one week of treatment. Service guarantee was not honored.',
-    status: 'In Review',
-    requestedAt: new Date('2024-04-16T15:20:00Z'),
-    totalAmount: 295,
-    resolutionNotes: 'Provider scheduled for re-treatment. Monitoring situation.',
-  },
-  {
-    id: 'dispute-15',
-    bookingId: 'booking-115',
-    customerName: 'Olivia Thompson',
-    providerName: 'WaterWorks Plumbing',
-    issueType: 'No-Show',
-    description: 'Emergency plumbing service scheduled but provider never arrived. No response to calls or messages.',
-    status: 'Refund Issued',
-    requestedAt: new Date('2024-04-06T17:45:00Z'),
-    totalAmount: 350,
-    refundAmount: 350,
-    resolutionNotes: 'Full refund processed. Provider removed from platform for repeated no-shows.',
-  },
-];
-
-const applyDisputeListOptions = (items: Dispute[], options: PaginationOptions = {}): PaginatedResult<Dispute> => {
-  const page = options.page ?? 0;
-  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
-  const searchTerm = normaliseString(options.search);
-  const sortField = options.sortField ?? 'requestedAt';
-  const sortOrder = options.sortOrder ?? 'desc';
-  const statusFilter = options.status ? normaliseString(options.status) : null;
-
-  let filtered = [...items];
-
-  if (searchTerm) {
-    filtered = filtered.filter((dispute) =>
-      [dispute.bookingId, dispute.customerName, dispute.providerName, dispute.issueType]
-        .filter(Boolean)
-        .some((value) => normaliseString(value).includes(searchTerm)),
-    );
-  }
-
-  if (statusFilter) {
-    filtered = filtered.filter((dispute) => normaliseString(dispute.status) === statusFilter);
-  }
-
-  const multiplier = sortOrder === 'asc' ? 1 : -1;
-
-  filtered.sort((a, b) => {
-    switch (sortField) {
-      case 'bookingId':
-        return a.bookingId.localeCompare(b.bookingId) * multiplier;
-      case 'customerName':
-        return normaliseString(a.customerName).localeCompare(normaliseString(b.customerName)) * multiplier;
-      case 'providerName':
-        return normaliseString(a.providerName).localeCompare(normaliseString(b.providerName)) * multiplier;
-      case 'status':
-        return normaliseString(a.status).localeCompare(normaliseString(b.status)) * multiplier;
-      case 'totalAmount':
-        return (a.totalAmount - b.totalAmount) * multiplier;
-      case 'requestedAt':
-      default:
-        return (a.requestedAt.getTime() - b.requestedAt.getTime()) * multiplier;
-    }
-  });
-
-  if (options.fetchAll) {
-    return { data: filtered, total: filtered.length };
-  }
-
-  const start = page * pageSize;
-  const paginated = filtered.slice(start, start + pageSize);
-
-  return {
-    data: paginated,
-    total: filtered.length,
-  };
-};
-
 export interface UpdateDisputePayload {
   status: DisputeStatus;
   resolutionNotes?: string;
@@ -1336,7 +732,7 @@ export interface IssueRefundPayload {
 export const DisputeService = {
   async getDisputes(options: PaginationOptions = {}): Promise<PaginatedResult<Dispute>> {
     if (checkDemoMode()) {
-      return applyDisputeListOptions(demoDisputes, options);
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     try {
@@ -1350,19 +746,13 @@ export const DisputeService = {
       };
     } catch (error) {
       console.error('Error fetching disputes:', error);
-      return applyDisputeListOptions(demoDisputes, options);
+      throw error;
     }
   },
 
   async updateDispute(disputeId: string, payload: UpdateDisputePayload): Promise<void> {
     if (checkDemoMode()) {
-      const dispute = demoDisputes.find((item) => item.id === disputeId);
-      if (dispute) {
-        dispute.status = payload.status;
-        dispute.resolutionNotes = payload.resolutionNotes;
-        dispute.updatedAt = new Date();
-      }
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     await fetchWithAuth(`${API_BASE}/disputes/${disputeId}`, {
@@ -1373,13 +763,7 @@ export const DisputeService = {
 
   async issueRefund(disputeId: string, payload: IssueRefundPayload): Promise<void> {
     if (checkDemoMode()) {
-      const dispute = demoDisputes.find((item) => item.id === disputeId);
-      if (dispute) {
-        dispute.status = 'Refund Issued';
-        dispute.refundAmount = payload.amount;
-        dispute.updatedAt = new Date();
-      }
-      return;
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
     }
 
     await fetchWithAuth(`${API_BASE}/disputes/${disputeId}/refund`, {
