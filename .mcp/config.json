@@ -118,6 +118,71 @@
         "styles": ["read", "write"],
         "preview": ["read"]
       }
+    },
+    "razorpay-helper": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/razorpay-server.js"
+      ],
+      "env": {
+        "RAZORPAY_KEY_ID": "${RAZORPAY_KEY_ID}",
+        "RAZORPAY_KEY_SECRET": "${RAZORPAY_KEY_SECRET}",
+        "RAZORPAY_WEBHOOK_SECRET": "${RAZORPAY_WEBHOOK_SECRET}"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}/apps/customer_app",
+        "${workspaceFolder}/apps/provider_app",
+        "${workspaceFolder}/cloud_functions"
+      ],
+      "permissions": {
+        "payments": ["create", "verify", "refund"],
+        "orders": ["create", "read"],
+        "webhooks": ["handle", "verify"]
+      }
+    },
+    "flutter-ui": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/flutter-ui-server.js"
+      ],
+      "allowedDirectories": [
+        "${workspaceFolder}/apps/customer_app/lib",
+        "${workspaceFolder}/apps/provider_app/lib"
+      ],
+      "permissions": {
+        "widgets": ["create", "read", "customize"],
+        "layouts": ["create", "responsive"],
+        "animations": ["create", "customize"],
+        "stateManagement": ["create", "patterns"]
+      }
+    },
+    "memory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory@latest"
+      ],
+      "allowedDirectories": [
+        "${workspaceFolder}/.mcp/memory"
+      ],
+      "permissions": {
+        "storage": ["read", "write"],
+        "context": ["persist", "recall"]
+      }
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking@latest"
+      ],
+      "allowedDirectories": [
+        "${workspaceFolder}"
+      ],
+      "permissions": {
+        "reasoning": ["create", "chain"],
+        "planning": ["create", "execute"]
+      }
     }
   },
   "security": {

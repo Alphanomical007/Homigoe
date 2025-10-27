@@ -1,11 +1,10 @@
 'use client';
 
-import React, { ComponentProps, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProviderVerificationModal from '@/components/providers/ProviderVerificationModal';
-import { useAuth } from '@/contexts/AuthContext';
 import {
   Alert,
   Box,
@@ -44,7 +43,7 @@ import {
   MoreVert as MoreVertIcon,
   Search as SearchIcon,
 } from '@mui/icons-material';
-import { Provider, ProviderDetail, ProviderService } from '@/services/userService';
+import { Provider, ProviderService } from '@/services/userService';
 
 interface ConfirmDialogState {
   open: boolean;
@@ -55,68 +54,7 @@ interface ConfirmDialogState {
 
 type ProviderStatus = Provider['status'];
 
-type ProviderModalData = NonNullable<ComponentProps<typeof ProviderVerificationModal>['provider']>;
-
 type ChipColor = 'default' | 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error';
-
-const mapProviderStatusToModal = (status: ProviderStatus | 'Pending'): ProviderModalData['status'] => {
-  switch (status) {
-    case 'Pending Approval':
-    case 'Pending':
-      return 'Pending';
-    case 'Active':
-    case 'Rejected':
-    case 'Suspended':
-      return status;
-    default:
-      return 'Pending';
-  }
-};
-
-const mapProviderForModal = (provider: Provider): ProviderModalData => ({
-  id: provider.id,
-  name: provider.name,
-  email: provider.email,
-  phone: provider.phone ?? '',
-  serviceType: provider.serviceCategory,
-  bio: provider.description,
-  rating: provider.averageRating,
-  status: mapProviderStatusToModal(provider.status),
-  documents: [],
-  verificationHistory: [],
-  createdAt: provider.joinDate,
-});
-
-const toDate = (value: string | Date): Date => {
-  if (value instanceof Date) {
-    return value;
-  }
-
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-};
-
-const mapProviderDetailToModal = (detail: ProviderDetail): ProviderModalData => ({
-  id: detail.id,
-  name: detail.name,
-  email: detail.email,
-  phone: detail.phone ?? '',
-  photoURL: detail.photoURL,
-  serviceType: detail.serviceType ?? detail.serviceCategory,
-  experience: detail.experience,
-  bio: detail.bio,
-  rating: detail.rating,
-  status: mapProviderStatusToModal(detail.status),
-  documents: detail.documents.map((doc) => ({
-    ...doc,
-    uploadedAt: toDate(doc.uploadedAt),
-  })),
-  verificationHistory: detail.verificationHistory.map((entry) => ({
-    ...entry,
-    timestamp: toDate(entry.timestamp),
-  })),
-  createdAt: toDate(detail.createdAt),
-});
 
 const ProvidersPageContent: React.FC = () => {
   const searchParams = useSearchParams();
@@ -128,9 +66,7 @@ const ProvidersPageContent: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
-  const [menuProvider, setMenuProvider] = useState<Provider | null>(null);
-  const [modalProvider, setModalProvider] = useState<ProviderModalData | null>(null);
-  const [modalLoading, setModalLoading] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
   const [verificationModalOpen, setVerificationModalOpen] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
     open: false,
@@ -147,12 +83,6 @@ const ProvidersPageContent: React.FC = () => {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-
-  const { user } = useAuth();
-  const adminName = useMemo(
-    () => (user?.displayName && user.displayName.trim() ? user.displayName : user?.email) || 'Admin User',
-    [user],
-  );
 
   // Set initial filter from URL parameter
   useEffect(() => {
@@ -214,56 +144,42 @@ const ProvidersPageContent: React.FC = () => {
     loadProviders();
   }, [loadProviders]);
 
-  const loadProviderDetails = useCallback(async (providerId: string) => {
-    setModalLoading(true);
-    try {
-      const detail = await ProviderService.getProviderDetails(providerId);
-      setModalProvider(mapProviderDetailToModal(detail));
-    } catch (err) {
-      console.error('Error loading provider details:', err);
-      setSnackbarMessage('Failed to load provider details.');
-      setSnackbarOpen(true);
-    } finally {
-      setModalLoading(false);
-    }
-  }, []);
-
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, providerId: string) => {
     setAnchorEl(event.currentTarget);
     setSelectedProviderId(providerId);
-    const provider = providers.find((p) => p.id === providerId) ?? null;
-    setMenuProvider(provider);
+    // Set selectedProvider so the Menu can check the status
+    const provider = providers.find(p => p.id === providerId);
+    if (provider) {
+      setSelectedProvider(provider);
+    }
   };
 
   const handleMenuClose = () => {
     setAnchorEl(null);
+    setSelectedProviderId(null);
   };
 
   const handleOpenVerificationModal = () => {
-    if (!menuProvider) {
-      return;
+    if (selectedProviderId) {
+      const provider = providers.find(p => p.id === selectedProviderId);
+      if (provider) {
+        setSelectedProvider(provider);
+        setVerificationModalOpen(true);
+        handleMenuClose();
+      }
     }
-
-    setModalProvider(mapProviderForModal(menuProvider));
-    setVerificationModalOpen(true);
-    loadProviderDetails(menuProvider.id);
-    handleMenuClose();
   };
 
   const handleCloseVerificationModal = () => {
     setVerificationModalOpen(false);
-    setModalProvider(null);
-    setModalLoading(false);
-    setMenuProvider(null);
-    setSelectedProviderId(null);
+    setSelectedProvider(null);
   };
 
   const handleApproveProviderWithNotes = async (notes: string) => {
-    const providerId = modalProvider?.id;
-    if (!providerId) return;
+    if (!selectedProvider) return;
 
     try {
-      await ProviderService.approveProvider(providerId, { notes, adminName });
+      await ProviderService.approveProvider(selectedProvider.id, notes);
       await loadProviders();
       setSnackbarMessage('Provider approved successfully');
       setSnackbarOpen(true);
@@ -276,11 +192,10 @@ const ProvidersPageContent: React.FC = () => {
   };
 
   const handleRejectProviderWithReason = async (reason: string, details: string) => {
-    const providerId = modalProvider?.id;
-    if (!providerId) return;
+    if (!selectedProvider) return;
 
     try {
-      await ProviderService.rejectProvider(providerId, reason, details, { adminName });
+      await ProviderService.rejectProvider(selectedProvider.id, reason, details);
       await loadProviders();
       setSnackbarMessage('Provider rejected successfully');
       setSnackbarOpen(true);
@@ -318,11 +233,10 @@ const ProvidersPageContent: React.FC = () => {
   };
 
   const handleApproveProvider = async () => {
-    const providerId = menuProvider?.id ?? selectedProviderId;
-    if (!providerId) return;
+    if (!selectedProviderId) return;
 
     try {
-      await ProviderService.approveProvider(providerId, { adminName });
+      await ProviderService.approveProvider(selectedProviderId);
       await loadProviders();
       setSnackbarMessage('Provider approved successfully');
       setSnackbarOpen(true);
@@ -332,17 +246,14 @@ const ProvidersPageContent: React.FC = () => {
       setSnackbarOpen(true);
     } finally {
       handleMenuClose();
-      setMenuProvider(null);
-      setSelectedProviderId(null);
     }
   };
 
   const handleRejectProvider = async () => {
-    const providerId = menuProvider?.id ?? selectedProviderId;
-    if (!providerId) return;
+    if (!selectedProviderId) return;
 
     try {
-      await ProviderService.rejectProvider(providerId, 'Other', 'Rejected via quick action', { adminName });
+      await ProviderService.rejectProvider(selectedProviderId);
       await loadProviders();
       setSnackbarMessage('Provider rejected successfully');
       setSnackbarOpen(true);
@@ -352,17 +263,14 @@ const ProvidersPageContent: React.FC = () => {
       setSnackbarOpen(true);
     } finally {
       handleMenuClose();
-      setMenuProvider(null);
-      setSelectedProviderId(null);
     }
   };
 
   const handleSuspendProvider = async () => {
-    const providerId = menuProvider?.id ?? selectedProviderId;
-    if (!providerId) return;
+    if (!selectedProviderId) return;
 
     try {
-      await ProviderService.suspendProvider(providerId, { adminName });
+      await ProviderService.suspendProvider(selectedProviderId);
       await loadProviders();
       setSnackbarMessage('Provider suspended successfully');
       setSnackbarOpen(true);
@@ -372,8 +280,6 @@ const ProvidersPageContent: React.FC = () => {
       setSnackbarOpen(true);
     } finally {
       handleMenuClose();
-      setMenuProvider(null);
-      setSelectedProviderId(null);
     }
   };
 
@@ -491,6 +397,9 @@ const ProvidersPageContent: React.FC = () => {
       ],
     },
   ];
+
+  // selectedProvider is now managed in state above
+
   if (loading && providers.length === 0 && !error) {
     return (
       <ProtectedRoute>
@@ -628,7 +537,7 @@ const ProvidersPageContent: React.FC = () => {
             anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             transformOrigin={{ vertical: 'top', horizontal: 'right' }}
           >
-            {menuProvider?.status === 'Pending Approval' && [
+            {selectedProvider?.status === 'Pending Approval' && [
               <MenuItem key="review" onClick={handleOpenVerificationModal}>
                 <CheckCircleIcon sx={{ mr: 1, color: 'primary.main' }} />
                 Review & Verify
@@ -639,7 +548,7 @@ const ProvidersPageContent: React.FC = () => {
                   handleMenuClose();
                   showConfirmDialog(
                     'Approve Provider',
-                    `Are you sure you want to approve "${menuProvider?.name ?? 'this provider'}"? This will allow them to start offering services on the platform.`,
+                    `Are you sure you want to approve "${selectedProvider.name}"? This will allow them to start offering services on the platform.`,
                     handleApproveProvider,
                   );
                 }}
@@ -653,7 +562,7 @@ const ProvidersPageContent: React.FC = () => {
                   handleMenuClose();
                   showConfirmDialog(
                     'Reject Provider',
-                    `Are you sure you want to reject "${menuProvider?.name ?? 'this provider'}"? This action cannot be easily undone.`,
+                    `Are you sure you want to reject "${selectedProvider.name}"? This action cannot be easily undone.`,
                     handleRejectProvider,
                   );
                 }}
@@ -662,13 +571,13 @@ const ProvidersPageContent: React.FC = () => {
                 Quick Reject
               </MenuItem>
             ]}
-            {menuProvider?.status === 'Active' && (
+            {selectedProvider?.status === 'Active' && (
               <MenuItem
                 onClick={() => {
                   handleMenuClose();
                   showConfirmDialog(
                     'Suspend Provider',
-                    `Are you sure you want to suspend "${menuProvider?.name ?? 'this provider'}"? They will no longer be able to offer services until reactivated.`,
+                    `Are you sure you want to suspend "${selectedProvider.name}"? They will no longer be able to offer services until reactivated.`,
                     handleSuspendProvider,
                   );
                 }}
@@ -711,11 +620,17 @@ const ProvidersPageContent: React.FC = () => {
           />
 
           {/* Provider Verification Modal */}
-          {modalProvider && (
+          {selectedProvider && (
             <ProviderVerificationModal
               open={verificationModalOpen}
-              provider={modalProvider}
-              isLoadingDetails={modalLoading}
+              provider={{
+                ...selectedProvider,
+                phone: selectedProvider.phone || '',
+                status: selectedProvider.status as 'Pending' | 'Active' | 'Rejected' | 'Suspended',
+                createdAt: selectedProvider.joinDate || new Date(),
+                documents: [],
+                verificationHistory: [],
+              }}
               onClose={handleCloseVerificationModal}
               onApprove={handleApproveProviderWithNotes}
               onReject={handleRejectProviderWithReason}

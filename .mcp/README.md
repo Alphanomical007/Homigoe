@@ -61,10 +61,77 @@ WORKSPACE_ROOT=C:\Users\anike\OneDrive\Desktop\Superongo\Homigo\overhaul\Homigo
 
 ---
 
+#### 3. 💳 Razorpay Helper
+**Location:** `.mcp/razorpay-server.js`  
+**Status:** ✅ Implemented  
+**Dependencies:** ✅ Installed
+
+**Purpose:** Razorpay payment integration code generation
+
+**Tools:**
+- `generate_payment_snippet` - Generate payment integration code (Flutter/Web/Node)
+- `generate_order_creation` - Generate order creation backend code
+- `generate_webhook_handler` - Generate webhook verification handlers
+- `generate_payment_verification` - Generate signature verification code
+- `get_integration_guide` - Get step-by-step integration guide
+
+**Environment Variables:**
+```env
+RAZORPAY_KEY_ID=rzp_test_xxxxx
+RAZORPAY_KEY_SECRET=your_secret_key
+RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
+```
+
+**Supported Platforms:**
+- Flutter (razorpay_flutter package)
+- Firebase Cloud Functions
+- Node.js/Express
+- Web (checkout.js)
+
+**Setup:**
+1. Get test keys from: https://dashboard.razorpay.com/
+2. Add keys to environment variables
+3. Use tools to generate integration code
+
+---
+
+#### 4. 🎨 Flutter UI
+**Location:** `.mcp/flutter-ui-server.js`  
+**Status:** ✅ Implemented  
+**Dependencies:** ✅ Installed
+
+**Purpose:** Flutter UI component and pattern generation
+
+**Tools:**
+- `generate_widget` - Generate common Flutter widgets (cards, lists, buttons, forms, dialogs, shimmer effects)
+- `generate_responsive_layout` - Generate responsive layouts (adaptive, grid, slivers, breakpoints)
+- `generate_animation` - Generate animations (fade, slide, scale, rotation, hero)
+- `generate_state_management` - Generate state management patterns (Riverpod, BLoC, Provider)
+- `generate_custom_widget` - Generate custom widget templates
+
+**Features:**
+- Material Design and Cupertino support
+- Responsive design patterns
+- State management best practices
+- Production-ready code templates
+- Shimmer loading effects
+- Hero animations
+
+**Widget Types:**
+- `card` - Modern card layouts
+- `list` - List views and builders
+- `button` - Custom button designs
+- `form` - Form fields and validation
+- `dialog` - Dialogs and bottom sheets
+- `shimmer` - Loading placeholders
+- `custom-painter` - Custom paint widgets
+
+---
+
 ### NPM-Based Servers (Pre-configured)
 
-#### 3. 🐙 GitHub
-**Package:** `@modelcontextprotocol/server-github`  
+#### 5. 🐙 GitHub
+**Package:** `@github/mcp-server`  
 **Status:** ✅ Ready (via npx)
 
 **Capabilities:**
@@ -76,6 +143,7 @@ WORKSPACE_ROOT=C:\Users\anike\OneDrive\Desktop\Superongo\Homigo\overhaul\Homigo
 **Environment Variables:**
 ```env
 GITHUB_TOKEN=your_personal_access_token
+GITHUB_REPOSITORY=Alphanomical007/Homigo
 ```
 
 **Setup:**
@@ -84,8 +152,8 @@ GITHUB_TOKEN=your_personal_access_token
 
 ---
 
-#### 4. 📊 MongoDB Atlas
-**Package:** `@modelcontextprotocol/server-atlas`  
+#### 6. 📊 MongoDB Atlas
+**Package:** `@sooperset/mcp-atlas`  
 **Status:** ✅ Ready (via npx)
 
 **Capabilities:**
@@ -97,6 +165,50 @@ GITHUB_TOKEN=your_personal_access_token
 ```env
 ATLAS_CONNECTION_STRING=your_connection_string
 ```
+
+---
+
+#### 7. 🎯 Flutter/Dart SDK
+**Package:** `@flutter/mcp-server`  
+**Status:** ✅ Ready (via npx)
+
+**Capabilities:**
+- Flutter project analysis
+- Dart formatting and linting
+- Package management (pub get/upgrade)
+- Build and test commands
+
+**Environment Variables:**
+```env
+FLUTTER_ROOT=path_to_flutter_sdk
+DART_SDK=path_to_dart_sdk
+```
+
+---
+
+#### 8. 🧠 Memory Server
+**Package:** `@modelcontextprotocol/server-memory`  
+**Status:** ✅ Ready (via npx)
+
+**Capabilities:**
+- Persist context across sessions
+- Store and recall important information
+- Build knowledge graph of interactions
+
+**Purpose:** Maintain continuity in long development sessions
+
+---
+
+#### 9. 🤔 Sequential Thinking
+**Package:** `@modelcontextprotocol/server-sequential-thinking`  
+**Status:** ✅ Ready (via npx)
+
+**Capabilities:**
+- Break down complex problems
+- Create step-by-step reasoning chains
+- Plan multi-stage implementations
+
+**Purpose:** Enhance AI reasoning for complex tasks
 
 ---
 
