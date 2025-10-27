@@ -36,7 +36,6 @@ Future<void> main() async {
     statusBarBrightness: Brightness.light,
   ));
 
-  final bool emulatorEnabled = false; // Demo mode - emulator disabled
   bool demoMode = false;
   try {
     // Initialize Firebase first before any Firebase-related operations
@@ -46,21 +45,20 @@ Future<void> main() async {
       await Firebase.initializeApp(options: _demoFirebaseOptions);
     }
     
-    // Configure Firebase Emulator (if enabled in debug mode)
-    // TODO: Restore emulator configuration when available
-    
     // Check if using placeholder credentials
     final usingPlaceholder = _demoFirebaseOptions.apiKey == 'your-api-key' ||
         _demoFirebaseOptions.appId == 'your-app-id';
-    demoMode = usingPlaceholder && !emulatorEnabled;
+    if (usingPlaceholder) {
+      demoMode = true;
+    }
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
-    demoMode = !emulatorEnabled;
+    demoMode = true;
   }
 
   // Configure Firebase based on mode
-  if (demoMode && !emulatorEnabled) {
+  if (demoMode) {
     try {
       await FirebaseFirestore.instance.disableNetwork();
       debugPrint('Demo mode: Firestore network disabled (offline).');
@@ -92,7 +90,7 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.getAppTheme(),
       scrollBehavior: const HomigoScrollBehavior(),
       navigatorKey: AppNavigator.navigatorKey,
-  home: const ProviderAppShell(), // Always use shell, onboarding to be reimplemented
+      home: const ProviderAppShell(), // Skip onboarding in demo mode
       routes: {
         ServicesManagementPage.routeName: (context) => const ServicesManagementPage(),
         SchedulePage.routeName: (context) => const SchedulePage(),
@@ -105,8 +103,5 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
-
-
 
 

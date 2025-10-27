@@ -111,6 +111,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         ),
       ),
       floatingActionButton: widget.isOwnProfile ? _buildEditFAB() : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
@@ -971,7 +972,15 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         // Navigate to edit profile
       },
       backgroundColor: AppColors.primary,
-      child: const Icon(Icons.edit, color: Colors.white),
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: const Icon(
+        Icons.edit,
+        color: Colors.white,
+        size: 24,
+      ),
     );
   }
 
