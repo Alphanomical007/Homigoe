@@ -51,7 +51,7 @@ class FlutterUIServer {
               },
               styling: {
                 type: 'string',
-                enum: ['material', 'cupertino', 'custom'],
+                enum: ['material', 'modern', 'custom'],
                 description: 'UI styling approach',
               },
             },

@@ -110,7 +110,7 @@ RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
 - `generate_custom_widget` - Generate custom widget templates
 
 **Features:**
-- Material Design and Cupertino support
+- Material Design and Modern UI support
 - Responsive design patterns
 - State management best practices
 - Production-ready code templates
