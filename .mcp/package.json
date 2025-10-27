@@ -1,0 +1,12 @@
+{
+  "name": "mcp-servers",
+  "version": "1.0.0",
+  "description": "MCP servers for Homigo workspace",
+  "type": "commonjs",
+  "scripts": {
+    "start:workspace": "node workspace-server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4"
+  }
+}
