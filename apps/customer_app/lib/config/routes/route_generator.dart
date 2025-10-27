@@ -5,7 +5,7 @@ import '../../features/auth/presentation/pages/signup_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
-import '../../features/bookings/presentation/pages/bookings_page.dart';
+import '../../features/bookings/presentation/pages/my_bookings_page.dart';
 import '../../features/bookings/presentation/pages/booking_details_page.dart';
 import '../../features/search/presentation/pages/search_screen.dart';
 import '../../features/chat/presentation/pages/chat_room_page.dart';
@@ -13,6 +13,7 @@ import '../../features/checkout/presentation/pages/checkout_page.dart';
 import '../../features/checkout/presentation/pages/payment_success_page.dart';
 import '../../features/checkout/presentation/pages/payment_failure_page.dart';
 import '../../features/checkout/presentation/pages/transaction_history_page.dart';
+import '../../features/checkout/domain/models/transaction.dart';
 
 /// Route generator for the application
 class RouteGenerator {
@@ -50,7 +51,7 @@ class RouteGenerator {
       
       case RouteConstants.bookings:
         return MaterialPageRoute(
-          builder: (_) => const BookingsPage(),
+          builder: (_) => const MyBookingsPage(),
           settings: settings,
         );
       
@@ -99,11 +100,24 @@ class RouteGenerator {
       
       case RouteConstants.paymentSuccess:
         final args = settings.arguments;
-        if (args is String) {
+        if (args is String && args.isNotEmpty) {
           return MaterialPageRoute(
             builder: (_) => PaymentSuccessPage(transactionId: args),
             settings: settings,
           );
+        }
+        if (args is Map<String, dynamic>) {
+          final transactionId = (args['transactionId'] as String?) ?? '';
+          final simulatedTransaction = args['transaction'] as Transaction?;
+          if (transactionId.isNotEmpty) {
+            return MaterialPageRoute(
+              builder: (_) => PaymentSuccessPage(
+                transactionId: transactionId,
+                simulatedTransaction: simulatedTransaction,
+              ),
+              settings: settings,
+            );
+          }
         }
         return _errorRoute('Missing transaction ID');
       

@@ -1,563 +1,151 @@
 # Partner Onboarding Feature - Implementation Summary
 
 ## Overview
-A comprehensive multi-step onboarding flow for service providers using a PageView with progress indicators. The feature guides partners through profile creation, skill verification, document upload, and training modules before submitting their application for approval.
 
-## Feature Structure
+The provider app now gates every authenticated partner through `PartnerOnboardingGate`. The gate listens to the `currentProviderIdProvider`, pulls the partner document from Firestore, and decides whether to show the onboarding wizard, the pending review holding screen, or the main `ProviderAppShell`. The onboarding flow now receives a real `partnerId`, persists incremental progress, and submits completed applications back to Firestore before returning control to the gate. Demo mode (`kDemoMode` in `main.dart`) continues to short-circuit directly to the shell for showcase builds.
 
-### 📁 Folder Architecture
-```
+## Folder Architecture
+
+```text
 apps/provider_app/lib/features/onboarding_v2/
-├── data/
-│   └── services/
-│       └── partner_onboarding_service.dart    # Firestore integration
-├── presentation/
-│   ├── pages/
-│   │   ├── partner_onboarding_flow.dart       # Main PageView controller
-│   │   ├── profile_creation_step.dart         # Step 1: Profile
-│   │   ├── skill_verification_step.dart       # Step 2: Skills
-│   │   ├── document_upload_step.dart          # Step 3: Documents
-│   │   ├── training_step.dart                 # Step 4: Training
-│   │   └── pending_review_screen.dart         # Post-submission screen
-│   └── widgets/
-│       └── onboarding_progress_indicator.dart # Dot indicator
+|- data/
+|  \- services/
+|     \- partner_onboarding_service.dart       # Firestore integration
+|- presentation/
+|  |- pages/
+|  |  |- partner_onboarding_gate.dart          # Entry guard
+|  |  |- partner_onboarding_flow.dart          # PageView coordinator
+|  |  |- profile_creation_step.dart            # Step 1: Profile
+|  |  |- skill_verification_step.dart          # Step 2: Skills
+|  |  |- document_upload_step.dart             # Step 3: Documents
+|  |  |- training_step.dart                    # Step 4: Training
+|  |  \- pending_review_screen.dart            # Post-submit holding view
+|  \- widgets/
+|     \- onboarding_progress_indicator.dart    # Animated progress dots
 ```
 
-## Components
+## Component Breakdown
 
-### 1. PartnerOnboardingFlow (`partner_onboarding_flow.dart`)
-**Purpose**: Main orchestrator for the onboarding PageView.
+### PartnerOnboardingGate (`partner_onboarding_gate.dart`)
 
-**Features**:
-- PageView with 4 steps
-- Progress indicator at top showing current step
-- Data accumulation across steps
-- Automatic progress saving to Firestore
-- Submit for approval on completion
-- Navigation to Pending Review screen
+- Mounts as the authenticated home screen in production mode.
+- Reacts to `currentProviderIdProvider` updates so account switches trigger a fresh status fetch.
+- Requests `onboardingStatus` via `PartnerOnboardingService` and handles loading, empty, error, and approved states.
+- Routes to `PartnerOnboardingFlow`, `PendingReviewScreen` (with retry button), or `ProviderAppShell` for approved partners.
 
-**Key Implementation**:
-- **Widget Type**: `StatefulWidget`
-- **State Management**: Local state with Map<String, dynamic> for accumulated data
-- **Navigation**: `PageController` for step management
-- **Persistence**: Saves progress after each step completion
-- **Lines of Code**: ~220 lines
+### PartnerOnboardingFlow (`partner_onboarding_flow.dart`)
 
-**Step Flow**:
-1. Profile Creation → 2. Skill Verification → 3. Document Upload → 4. Training → Submit
+- Receives `partnerId` and optional `onSubmitted` callback from the gate.
+- Coordinates the four onboarding steps with a `PageController` and animated progress indicator.
+- Persists incremental progress by calling `saveProgress` after each completed step.
+- Wraps submission in a blocking dialog, forwards data to Firestore, fires `onSubmitted`, and navigates to `PendingReviewScreen`.
 
-### 2. ProfileCreationStep (`profile_creation_step.dart`)
-**Purpose**: Step 1 - Collect basic partner information.
+### ProfileCreationStep (`profile_creation_step.dart`)
 
-**Fields**:
-- Full Name (required)
-- Email Address (required, validated)
-- Phone Number (required)
-- Service Address (required, multi-line)
-- Bio (required, min 50 characters, max 500)
+- Validates core identity information (name, email, phone, service address, biography).
+- Uses Material 3 `TextFormField` styling and inline validation messages.
+- Emits the collected data map back to the flow when the form passes validation.
 
-**Validation**:
-- All fields required
-- Email format validation
-- Bio length validation
-- Real-time character counter
+### SkillVerificationStep (`skill_verification_step.dart`)
 
-**UI Features**:
-- Single scrollable form
-- Material 3 TextFormField styling
-- Prefix icons for each field
-- Character counter for bio
-- "Continue" button (validates before proceeding)
+- Presents skill chips with multi-select support and back navigation.
+- Ensures at least one skill is selected before continuing and stores experience metadata.
 
-**Lines of Code**: ~197 lines
+### DocumentUploadStep (`document_upload_step.dart`)
 
-### 3. SkillVerificationStep (`skill_verification_step.dart`)
-**Purpose**: Step 2 - Select skills and provide experience details.
+- Simulates required document uploads with actionable cards, success banners, and gating on required docs.
+- Reports document completion states back to the flow.
 
-**Skills Available** (FilterChip selection):
-- Plumbing
-- Electrical Work
-- Carpentry
-- Painting
-- HVAC
-- Landscaping
-- Cleaning
-- Moving Services
-- Appliance Repair
-- General Handyman
+### TrainingStep (`training_step.dart`)
 
-**Additional Fields**:
-- Years of Experience (number input)
-- Certifications (optional, multi-line text)
+- Tracks module completions, gates the final submission button until all modules are done, and returns completion metadata.
 
-**Validation**:
-- At least one skill must be selected
-- Shows error message if no skills selected
+### PendingReviewScreen (`pending_review_screen.dart`)
 
-**UI Features**:
-- Wrap layout for skill chips
-- Selected chips show checkmark and primaryContainer color
-- Back button for navigation
-- "Continue" button
+- Displays review expectations and offers an `OutlinedButton` that either pops or invokes the injected `onClose` callback.
+- The gate passes `onClose` to trigger a status refresh when partners check again later.
 
-**Lines of Code**: ~167 lines
+### OnboardingProgressIndicator (`onboarding_progress_indicator.dart`)
 
-### 4. DocumentUploadStep (`document_upload_step.dart`)
-**Purpose**: Step 3 - Upload required verification documents.
+- Reusable dot indicator that animates width and color based on active and completed steps.
 
-**Document Types**:
-1. **Government ID** (required) - Driver's license, passport, or state ID
-2. **Proof of Address** (required) - Utility bill or bank statement
-3. **Professional Certifications** (optional) - Trade certifications
-4. **Insurance Coverage** (optional) - Liability insurance
+### PartnerOnboardingService (`partner_onboarding_service.dart`)
 
-**Upload Simulation**:
-- Tap card to "upload" document
-- Changes icon to check_circle
-- Shows success SnackBar
-- Prevents navigation until required docs uploaded
+- Provides `submitForApproval`, `getOnboardingStatus`, and `saveProgress` helpers for the `partners/{partnerId}` document.
+- Uses `FieldValue.serverTimestamp()` so admin tooling can audit submissions.
 
-**UI Features**:
-- Card-based document list
-- Color-coded icons (completed vs pending)
-- Required indicator (asterisk)
-- Security info banner at bottom
-- Back and Continue buttons
+## Data & Firestore Model
 
-**Lines of Code**: ~289 lines
-
-### 5. TrainingStep (`training_step.dart`)
-**Purpose**: Step 4 - Complete mandatory training modules.
-
-**Training Modules**:
-1. **Safety Guidelines** (10 min) - Essential safety practices
-2. **Customer Service Excellence** (15 min) - Communication skills
-3. **Platform Navigation** (8 min) - App familiarization
-4. **Payment & Billing** (5 min) - Earnings and payments
-
-**Features**:
-- Linear progress indicator showing completion percentage
-- Tap module card to complete
-- All modules must be completed before submission
-- Duration badges on uncompleted modules
-- Verified icon on completed modules
-
-**Finish Button**:
-- Disabled until all modules complete
-- Shows loading spinner during submission
-- Calls `onFinish` callback with completion data
-
-**UI Features**:
-- Progress bar with X of Y completed text
-- Module cards with icons and descriptions
-- Completion banner at bottom
-- Back and "Finish & Submit" buttons
-- Async submission with 2-second delay
-
-**Lines of Code**: ~293 lines
-
-### 6. PendingReviewScreen (`pending_review_screen.dart`)
-**Purpose**: Screen displayed after successful submission, gates access to dashboard.
-
-**Content**:
-- Large hourglass icon in primary container
-- "Application Under Review" headline
-- Thank you message
-- Three info cards:
-  1. **Review Time**: 1-3 business days
-  2. **Notification**: Email when approved
-  3. **What's Next**: Start accepting jobs after approval
-
-**UI Features**:
-- Centered layout with spacing
-- Icon in circle container
-- Info cards with icons and descriptions
-- Close button at bottom
-- Material 3 styling throughout
-
-**Lines of Code**: ~112 lines
-
-### 7. OnboardingProgressIndicator (`onboarding_progress_indicator.dart`)
-**Purpose**: Reusable widget showing step progress with animated dots.
-
-**Features**:
-- Animated dot indicators
-- Current step highlighted (wider, 32px)
-- Completed steps shown in primary color
-- Pending steps shown in surfaceVariant
-- Smooth 300ms animation between steps
-
-**Design**:
-- Horizontal row of dots
-- 8px height
-- 4px spacing between dots
-- Border radius 4px
-
-**Lines of Code**: ~38 lines
-
-### 8. PartnerOnboardingService (`partner_onboarding_service.dart`)
-**Purpose**: Firestore service for managing onboarding data.
-
-**Methods**:
-
-**submitForApproval()**:
-- Sets `onboardingStatus` to `'pending_approval'`
-- Stores complete onboarding data
-- Records `submittedAt` timestamp
-- Uses Firestore merge for updates
-
-**getOnboardingStatus()**:
-- Retrieves current onboarding status
-- Returns nullable String
-
-**saveProgress()**:
-- Saves intermediate progress
-- Updates `onboardingProgress` field
-- Records `updatedAt` timestamp
-
-**Firestore Structure**:
-```
+```text
 partners/{partnerId}
-├── onboardingStatus: 'pending_approval' | 'approved' | 'rejected'
-├── onboardingData: {...all form data...}
-├── onboardingProgress: {...current progress...}
-├── submittedAt: Timestamp
-└── updatedAt: Timestamp
+|- onboardingStatus: 'pending_approval' | 'approved' | null
+|- onboardingData: { ...complete submission payload }
+|- onboardingProgress: { ...latest partial payload }
+|- submittedAt: Timestamp
+\- updatedAt: Timestamp
 ```
 
-**Lines of Code**: ~48 lines
+- `onboardingStatus == null` (or missing) -> partner needs to complete onboarding.
+- `onboardingStatus == 'pending_approval'` -> partner sees `PendingReviewScreen` until an admin approves.
+- `onboardingStatus == 'approved'` -> partner lands in `ProviderAppShell` immediately.
 
-## Data Flow
+Sample submission call:
 
-### Step-by-Step Data Accumulation
-```
-Step 1 (Profile) →
-  {name, email, phone, address, bio}
-  
-Step 2 (Skills) →
-  {name, email, phone, address, bio, skills[], experience, certifications}
-  
-Step 3 (Documents) →
-  {... , documents: {idUploaded, proofOfAddressUploaded, ...}}
-  
-Step 4 (Training) →
-  {... , completedModules: {}, completedAt}
-  
-Submit → Firestore
-```
-
-### Firestore Operations
-
-**After Each Step**:
 ```dart
-saveProgress(
-  partnerId: 'demo_partner_id',
+await _onboardingService.submitForApproval(
+  partnerId: widget.partnerId,
+  onboardingData: _onboardingData,
+);
+```
+
+Progress persistence call:
+
+```dart
+await _onboardingService.saveProgress(
+  partnerId: widget.partnerId,
   progressData: {
-    ...allDataSoFar,
-    currentStep: stepIndex,
-    lastUpdated: ISO8601String,
-  }
-)
-```
-
-**On Final Submit**:
-```dart
-submitForApproval(
-  partnerId: 'demo_partner_id',
-  onboardingData: {
-    ...allAccumulatedData,
-  }
-)
-// Sets onboardingStatus = 'pending_approval'
+    ..._onboardingData,
+    'currentStep': _currentStep,
+    'lastUpdated': DateTime.now().toIso8601String(),
+  },
+);
 ```
 
 ## Navigation Flow
 
-### Primary Flow
-```
-1. PartnerOnboardingFlow (entry point)
-   ├─ Page 0: ProfileCreationStep
-   ├─ Page 1: SkillVerificationStep
-   ├─ Page 2: DocumentUploadStep
-   └─ Page 3: TrainingStep
-      └─ On Finish → PendingReviewScreen
-
-2. PendingReviewScreen
-   └─ Close button → pops to previous screen
+```text
+PartnerOnboardingGate
+|-- status == 'approved'         -> ProviderAppShell
+|-- status == 'pending_approval' -> PendingReviewScreen (retry refreshes status)
+\-- else                         -> PartnerOnboardingFlow
+                                    \-> submit -> PendingReviewScreen -> Gate refresh
 ```
 
-### PageView Control
-- **Forward**: `onNext()` callback → `_pageController.nextPage()`
-- **Backward**: `onBack()` callback → `_pageController.previousPage()`
-- **Physics**: `NeverScrollableScrollPhysics()` (button-controlled only)
+## Integration Notes
 
-## Material 3 Integration
-
-### Theme Usage
-- **colorScheme**: primary, primaryContainer, surfaceVariant, error, etc.
-- **textTheme**: headlineMedium, titleMedium, bodyLarge, bodySmall
-- **Card**: Rounded corners with elevation
-- **FilledButton**: Primary action buttons
-- **OutlinedButton**: Secondary actions
-- **FilterChip**: Skill selection
-- **TextFormField**: Input fields with validation
-
-### Spacing & Sizing
-- Standard padding: 24px
-- Button height: 56px
-- Card padding: 16px
-- Icon sizes: 28-48px
-- Progress dots: 8px height, 32px active
-
-## Validation Rules
-
-### Profile Creation
-- Name: Required, non-empty
-- Email: Required, must contain '@'
-- Phone: Required, non-empty
-- Address: Required, non-empty
-- Bio: Required, min 50 chars, max 500 chars
-
-### Skill Verification
-- Skills: At least 1 must be selected
-- Experience: Optional (no validation)
-- Certifications: Optional (no validation)
-
-### Document Upload
-- Government ID: Required
-- Proof of Address: Required
-- Professional Certifications: Optional
-- Insurance: Optional
-
-### Training
-- All 4 modules must be completed
-- Cannot submit until all complete
-
-## User Experience Features
-
-### Progress Saving
-- Automatic save after each step completion
-- Silent failure (doesn't block user)
-- Stores current step index
-- Timestamped updates
-
-### Loading States
-- Circular progress during final submission
-- Loading dialog with message
-- Button disabled states during processing
-
-### Error Handling
-- Form validation errors inline
-- SnackBar for submission errors
-- Error color from theme (colorScheme.error)
-- Floating SnackBar behavior
-
-### Feedback
-- Success SnackBars on document upload
-- Module completion SnackBars
-- Progress percentage display
-- Completed module verification icons
-
-## Integration Points
-
-### Authentication
-Currently uses placeholder `'demo_partner_id'`. To integrate:
-
-```dart
-// Replace in partner_onboarding_flow.dart
-import 'package:firebase_auth/firebase_auth.dart';
-
-// In methods:
-final user = FirebaseAuth.instance.currentUser;
-if (user != null) {
-  partnerId = user.uid;
-}
-```
-
-### Dashboard Gating
-Add to your main dashboard:
-
-```dart
-Future<void> checkOnboardingStatus() async {
-  final status = await _onboardingService.getOnboardingStatus(partnerId);
-  
-  if (status == null || status == 'incomplete') {
-    // Navigate to PartnerOnboardingFlow
-  } else if (status == 'pending_approval') {
-    // Navigate to PendingReviewScreen
-  } else if (status == 'approved') {
-    // Show main dashboard
-  } else if (status == 'rejected') {
-    // Show rejection screen with feedback
-  }
-}
-```
-
-## Usage Example
-
-### Basic Integration
-```dart
-// In your app's routing or initial screen
-Navigator.push(
-  context,
-  MaterialPageRoute(
-    builder: (context) => const PartnerOnboardingFlow(),
-  ),
-);
-```
-
-### With Status Check
-```dart
-class AppShell extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
-      future: PartnerOnboardingService()
-        .getOnboardingStatus('current_user_id'),
-      builder: (context, snapshot) {
-        final status = snapshot.data;
-        
-        if (status == 'pending_approval') {
-          return const PendingReviewScreen();
-        }
-        
-        if (status == 'approved') {
-          return const MainDashboard();
-        }
-        
-        return const PartnerOnboardingFlow();
-      },
-    );
-  }
-}
-```
-
-## File Metrics
-
-| File | Lines | Purpose |
-|------|-------|---------|
-| partner_onboarding_flow.dart | 220 | Main PageView controller |
-| profile_creation_step.dart | 197 | Step 1: Profile form |
-| skill_verification_step.dart | 167 | Step 2: Skills selection |
-| document_upload_step.dart | 289 | Step 3: Document upload |
-| training_step.dart | 293 | Step 4: Training modules |
-| pending_review_screen.dart | 112 | Post-submission screen |
-| onboarding_progress_indicator.dart | 38 | Progress dots widget |
-| partner_onboarding_service.dart | 48 | Firestore service |
-| **Total** | **~1,364** | Complete feature |
+- `main.dart` now sets `home: kDemoMode ? ProviderAppShell() : PartnerOnboardingGate()`.
+- Use `PartnerOnboardingGate` wherever the authenticated shell is launched so onboarding consistently blocks access until approval.
+- The gate listens for provider ID changes; providers signed out or switched via Riverpod are re-evaluated without a restart.
+- In admin tooling, setting `onboardingStatus` to `'approved'` instantly unlocks the shell on the next refresh.
 
 ## Verification Checklist
 
-### ✅ Completed Features
-- [x] 4-step PageView with progress indicators
-- [x] Profile Creation with validation
-- [x] Skill Verification with FilterChips
-- [x] Document Upload simulation
-- [x] Training modules completion
-- [x] Progress indicator (animated dots)
-- [x] Firestore integration service
-- [x] Pending Review screen
-- [x] Status update to 'pending_approval'
-- [x] Data accumulation across steps
-- [x] Automatic progress saving
-- [x] Back/Forward navigation
-- [x] Form validation
-- [x] Loading states
-- [x] Error handling
-- [x] Material 3 design
-- [x] All files compile with 0 errors
-
-### 🔄 Integration Tasks
-- [ ] Replace `'demo_partner_id'` with actual user authentication
-- [ ] Implement actual file upload (currently simulated)
-- [ ] Add dashboard gating logic
-- [ ] Implement status checking on app launch
-- [ ] Add admin review interface
-- [ ] Handle approval/rejection flow
-- [ ] Add email notifications
-
-## Testing Recommendations
-
-### Unit Tests
-- Validate form field validation logic
-- Test data accumulation across steps
-- Test Firestore service methods
-- Test progress indicator animations
-
-### Widget Tests
-- Test each step screen renders correctly
-- Test navigation between steps
-- Test validation error messages
-- Test button enable/disable states
-- Test progress indicator updates
-
-### Integration Tests
-- Complete flow from start to finish
-- Test data persistence to Firestore
-- Test navigation to Pending Review screen
-- Test back navigation behavior
+- [x] Legacy onboarding UI removed from the build graph.
+- [x] Real partner IDs supplied to onboarding calls.
+- [x] Gate routing verified for new, pending, approved, and error states.
+- [x] Pending review screen exposes custom close label and refresh callback.
+- [x] Submission persists both `onboardingData` and timestamps to Firestore.
+- [x] Progress saves silently and does not block navigation when Firestore is offline.
+- [x] Demo mode still bypasses onboarding to simplify local previews.
 
 ## Future Enhancements
 
-### Phase 2 Features
-1. **Real File Upload**: Integrate with Firebase Storage
-2. **Video Training**: Embed video players in training modules
-3. **Quiz System**: Add questions after training modules
-4. **Background Checks**: API integration for verification
-5. **Real-time Status**: Show review progress percentage
-6. **Push Notifications**: Notify when status changes
-7. **Resume from Saved**: Load progress on re-entry
-8. **Multi-language**: Localization support
-
-### Advanced Features
-- **ID Scanning**: Camera integration for ID verification
-- **E-signature**: Digital signature capture
-- **Calendar Sync**: Availability setup during onboarding
-- **Skills Test**: Practical skill assessment
-- **Reference Checks**: Contact previous employers
-- **Portfolio Upload**: Work samples and before/after photos
-
-## Best Practices Implemented
-
-### ✅ Architecture
-- Feature-based folder structure
-- Separation of concerns (service, UI, widgets)
-- Reusable widget components
-- Single responsibility principle
-
-### ✅ State Management
-- Local state for form data
-- Accumulated data pattern
-- Automatic progress persistence
-- Error state handling
-
-### ✅ User Experience
-- Clear progress indication
-- Helpful validation messages
-- Loading feedback
-- Success/error SnackBars
-- Non-blocking progress saves
-- Smooth animations
-
-### ✅ Code Quality
-- Comprehensive documentation
-- Proper error handling
-- Null safety
-- Material 3 compliance
-- Consistent naming conventions
-
----
+1. Replace simulated document uploads with Firebase Storage integration and signed URLs.
+2. Surface progress recovery by reading `onboardingProgress` when partners re-enter the flow.
+3. Add rejection handling (status `'rejected'`) with actionable guidance and resubmission entry points.
+4. Emit analytics for step completion, drop-off, and approval events.
+5. Localize labels and validation messages for multi-region launches.
 
 ## Summary
 
-The Partner Onboarding feature provides a complete, production-ready onboarding flow with:
-
-- **4-Step PageView**: Profile → Skills → Documents → Training
-- **Progress Tracking**: Animated dot indicators and step labels
-- **Firestore Integration**: Automatic progress saving and status updates
-- **Dashboard Gating**: Pending Review screen blocks access until approved
-- **Material 3 Design**: Consistent theme integration throughout
-- **Validation**: Comprehensive form validation at each step
-- **User Feedback**: Loading states, success messages, error handling
-
-All files compile successfully with **0 errors** and follow Flutter best practices! 🎉
+Partners now enter the provider experience through an opinionated onboarding gateway that understands their approval status in Firestore. The flow captures profile, skills, documentation, and training data, persists incremental progress, and hands control back to the gate after submission. This keeps the main shell accessible only to approved partners while leaving demo mode untouched for quick demos.

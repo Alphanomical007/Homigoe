@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/config/firebase_emulator_config.dart';
 import 'features/analytics/presentation/pages/analytics_page.dart';
+import 'features/onboarding_v2/presentation/pages/partner_onboarding_gate.dart';
 import 'features/schedule/presentation/pages/schedule_page.dart';
 import 'features/services/presentation/pages/services_management_page.dart';
 import 'features/settings/presentation/pages/settings_page.dart';
@@ -36,6 +38,7 @@ Future<void> main() async {
     statusBarBrightness: Brightness.light,
   ));
 
+  final bool emulatorEnabled = FirebaseEmulatorConfig.isEmulatorEnabled;
   bool demoMode = false;
   try {
     // Initialize Firebase first before any Firebase-related operations
@@ -45,20 +48,21 @@ Future<void> main() async {
       await Firebase.initializeApp(options: _demoFirebaseOptions);
     }
     
+    // Configure Firebase Emulator (if enabled in debug mode)
+    await FirebaseEmulatorConfig.configureEmulators();
+    
     // Check if using placeholder credentials
     final usingPlaceholder = _demoFirebaseOptions.apiKey == 'your-api-key' ||
         _demoFirebaseOptions.appId == 'your-app-id';
-    if (usingPlaceholder) {
-      demoMode = true;
-    }
+    demoMode = usingPlaceholder && !emulatorEnabled;
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
-    demoMode = true;
+    demoMode = !emulatorEnabled;
   }
 
   // Configure Firebase based on mode
-  if (demoMode) {
+  if (demoMode && !emulatorEnabled) {
     try {
       await FirebaseFirestore.instance.disableNetwork();
       debugPrint('Demo mode: Firestore network disabled (offline).');
@@ -90,7 +94,7 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.getAppTheme(),
       scrollBehavior: const HomigoScrollBehavior(),
       navigatorKey: AppNavigator.navigatorKey,
-      home: const ProviderAppShell(), // Skip onboarding in demo mode
+  home: kDemoMode ? const ProviderAppShell() : const PartnerOnboardingGate(),
       routes: {
         ServicesManagementPage.routeName: (context) => const ServicesManagementPage(),
         SchedulePage.routeName: (context) => const SchedulePage(),

@@ -7,6 +7,7 @@ import 'package:customer_app/features/checkout/domain/models/payment_request.dar
 import 'package:customer_app/features/checkout/domain/repositories/payment_repository.dart';
 import 'package:customer_app/features/checkout/data/datasources/razorpay_adapter.dart';
 import 'package:customer_app/features/checkout/data/repositories/payment_repository_impl.dart';
+import 'package:customer_app/config/payment_config.dart';
 
 // ============================================================================
 // INFRASTRUCTURE PROVIDERS
@@ -33,8 +34,8 @@ final razorpayAdapterProvider = Provider<RazorpayPaymentAdapter>((ref) {
   final firestore = ref.watch(firestoreProvider);
   return RazorpayPaymentAdapter(
     firestore: firestore,
-    razorpayKeyId: 'YOUR_RAZORPAY_KEY_ID', // Load from config
-    razorpayKeySecret: 'YOUR_RAZORPAY_KEY_SECRET', // Load from config
+    razorpayKeyId: PaymentConfig.razorpayKeyId,
+    razorpayKeySecret: PaymentConfig.razorpayKeySecret,
   );
 });
 

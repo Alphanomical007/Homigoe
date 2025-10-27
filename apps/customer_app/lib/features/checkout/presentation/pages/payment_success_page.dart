@@ -1,31 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:customer_app/features/checkout/presentation/providers/payment_providers.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
+import 'package:customer_app/features/checkout/domain/models/transaction.dart';
+import 'package:customer_app/features/checkout/presentation/providers/payment_providers.dart';
 import 'package:customer_app/features/checkout/presentation/services/receipt_service.dart';
 
-/// Payment success page shown after successful payment
-/// Displays receipt, transaction details, and options to continue
+/// Payment success page shown after successful payment.
+/// Displays receipt details and follow-up actions.
 class PaymentSuccessPage extends ConsumerWidget {
   final String transactionId;
+  final Transaction? simulatedTransaction;
 
   const PaymentSuccessPage({
     super.key,
     required this.transactionId,
+    this.simulatedTransaction,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final transactionAsync = ref.watch(getTransactionProvider(transactionId));
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+
+    if (simulatedTransaction != null) {
+      return _buildSuccessScaffold(
+        context: context,
+        transaction: simulatedTransaction!,
+        colorScheme: colorScheme,
+        textTheme: textTheme,
+      );
+    }
+
+    final transactionAsync = ref.watch(getTransactionProvider(transactionId));
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Payment Successful'),
         elevation: 0,
-        automaticallyImplyLeading: false, // Hide back button
+        automaticallyImplyLeading: false,
       ),
       body: transactionAsync.when(
         data: (transaction) {
@@ -33,116 +46,110 @@ class PaymentSuccessPage extends ConsumerWidget {
             return _buildErrorState(context, 'Transaction not found');
           }
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Success Animation/Icon
-                Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check_circle,
-                    size: 80,
-                    color: colorScheme.primary,
-                  ),
-                ),
-                SizedBox(height: AppSpacing.xl),
-
-                // Success Message
-                Text(
-                  'Payment Successful!',
-                  style: textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.primary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Your payment has been processed successfully',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[600],
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: AppSpacing.xl),
-
-                // Receipt Card
-                _buildReceiptCard(transaction, colorScheme, textTheme),
-                SizedBox(height: AppSpacing.xl),
-
-                // Transaction Details Card
-                _buildTransactionDetailsCard(transaction, colorScheme, textTheme),
-                SizedBox(height: AppSpacing.xl),
-
-                // Action Buttons
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _shareReceipt(context, transaction),
-                    icon: const Icon(Icons.share),
-                    label: const Text('Share Receipt'),
-                  ),
-                ),
-                SizedBox(height: AppSpacing.md),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: FilledButton.tonal(
-                    onPressed: () => _downloadReceipt(context, transaction),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.download),
-                        SizedBox(width: AppSpacing.sm),
-                        Text('Download Receipt'),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(height: AppSpacing.xl),
-
-                // Continue Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: () => _continueShopping(context),
-                    child: const Text('Continue Shopping'),
-                  ),
-                ),
-                SizedBox(height: AppSpacing.lg),
-              ],
-            ),
+          return _buildSuccessBody(
+            context: context,
+            transaction: transaction,
+            colorScheme: colorScheme,
+            textTheme: textTheme,
           );
         },
-        loading: () => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const CircularProgressIndicator(),
-              SizedBox(height: AppSpacing.md),
-              Text(
-                'Loading receipt...',
-                style: textTheme.bodyMedium,
-              ),
-            ],
-          ),
-        ),
+        loading: () => _buildLoadingState(textTheme),
         error: (error, stack) => _buildErrorState(context, error.toString()),
       ),
     );
   }
 
+  Widget _buildSuccessScaffold({
+    required BuildContext context,
+    required Transaction transaction,
+    required ColorScheme colorScheme,
+    required TextTheme textTheme,
+  }) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Payment Successful'),
+        elevation: 0,
+        automaticallyImplyLeading: false,
+      ),
+      body: _buildSuccessBody(
+        context: context,
+        transaction: transaction,
+        colorScheme: colorScheme,
+        textTheme: textTheme,
+      ),
+    );
+  }
+
+  Widget _buildSuccessBody({
+    required BuildContext context,
+    required Transaction transaction,
+    required ColorScheme colorScheme,
+    required TextTheme textTheme,
+  }) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.check_circle,
+              size: 80,
+              color: colorScheme.primary,
+            ),
+          ),
+          SizedBox(height: AppSpacing.xl),
+          Text(
+            'Payment Successful!',
+            style: textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colorScheme.primary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: AppSpacing.sm),
+          Text(
+            'Your payment has been processed successfully',
+            style: textTheme.bodyMedium?.copyWith(
+              color: Colors.grey[600],
+            ),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: AppSpacing.xl),
+          _buildReceiptCard(transaction, colorScheme, textTheme),
+          SizedBox(height: AppSpacing.xl),
+          _buildTransactionDetailsCard(transaction, colorScheme, textTheme),
+          SizedBox(height: AppSpacing.xl),
+          _buildPaymentActions(context, transaction, colorScheme, textTheme),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadingState(TextTheme textTheme) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const CircularProgressIndicator(),
+          SizedBox(height: AppSpacing.md),
+          Text(
+            'Loading receipt...',
+            style: textTheme.bodyMedium,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildReceiptCard(
-    transaction,
+    Transaction transaction,
     ColorScheme colorScheme,
     TextTheme textTheme,
   ) {
@@ -168,7 +175,11 @@ class PaymentSuccessPage extends ConsumerWidget {
           ),
           SizedBox(height: AppSpacing.lg),
           _receiptRow('Transaction ID', transaction.id, textTheme),
-          _receiptRow('Payment Method', transaction.paymentMethod.displayName, textTheme),
+          _receiptRow(
+            'Payment Method',
+            transaction.paymentMethod.displayName,
+            textTheme,
+          ),
           _receiptRow(
             'Amount',
             '₹${transaction.amount.toStringAsFixed(2)} ${transaction.currency}',
@@ -242,7 +253,7 @@ class PaymentSuccessPage extends ConsumerWidget {
   }
 
   Widget _buildTransactionDetailsCard(
-    transaction,
+    Transaction transaction,
     ColorScheme colorScheme,
     TextTheme textTheme,
   ) {
@@ -291,6 +302,34 @@ class PaymentSuccessPage extends ConsumerWidget {
     );
   }
 
+  Widget _buildPaymentActions(
+    BuildContext context,
+    Transaction transaction,
+    ColorScheme colorScheme,
+    TextTheme textTheme,
+  ) {
+    return Column(
+      children: [
+        FilledButton.icon(
+          onPressed: () => _shareReceipt(context, transaction),
+          icon: const Icon(Icons.share),
+          label: const Text('Share Receipt'),
+        ),
+        SizedBox(height: AppSpacing.md),
+        OutlinedButton.icon(
+          onPressed: () => _downloadReceipt(context, transaction),
+          icon: const Icon(Icons.download),
+          label: const Text('Download Receipt'),
+        ),
+        SizedBox(height: AppSpacing.md),
+        TextButton(
+          onPressed: () => _continueShopping(context),
+          child: const Text('Continue Shopping'),
+        ),
+      ],
+    );
+  }
+
   Widget _buildErrorState(BuildContext context, String error) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
@@ -333,7 +372,7 @@ class PaymentSuccessPage extends ConsumerWidget {
     );
   }
 
-  void _shareReceipt(BuildContext context, transaction) {
+  void _shareReceipt(BuildContext context, Transaction transaction) {
     try {
       ReceiptService.shareReceiptViaWhatsApp(transaction);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -346,7 +385,7 @@ class PaymentSuccessPage extends ConsumerWidget {
     }
   }
 
-  void _downloadReceipt(BuildContext context, transaction) {
+  void _downloadReceipt(BuildContext context, Transaction transaction) {
     try {
       ReceiptService.downloadReceipt(transaction).then((path) {
         // ignore: use_build_context_synchronously
@@ -368,7 +407,6 @@ class PaymentSuccessPage extends ConsumerWidget {
   }
 
   void _continueShopping(BuildContext context) {
-    // Navigate back to home or bookings
     Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
   }
 }

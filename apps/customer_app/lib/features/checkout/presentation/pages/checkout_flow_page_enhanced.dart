@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../models/checkout_models.dart';
 
 /// Checkout step enum
 enum CheckoutStep {
@@ -12,31 +13,13 @@ enum CheckoutStep {
 }
 
 /// Checkout item model
-class CheckoutItem {
-  final String id;
-  final String name;
-  final double price;
-  final int quantity;
-
-  CheckoutItem({
-    required this.id,
-    required this.name,
-    required this.price,
-    required this.quantity,
-  });
-
-  double get subtotal => price * quantity;
-}
-
 /// Unified multi-step checkout flow
 class CheckoutFlowPageEnhanced extends StatefulWidget {
   final List<CheckoutItem> items;
-  final VoidCallback? onCheckoutComplete;
 
   const CheckoutFlowPageEnhanced({
     super.key,
     required this.items,
-    this.onCheckoutComplete,
   });
 
   @override
@@ -94,6 +77,15 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
   double get _total => _subtotal + _gst + _platformFee - _discount;
 
   void _nextStep() {
+    if (!_validateCurrentStep()) {
+      return;
+    }
+
+    if (_currentStep == CheckoutStep.confirmation) {
+      _completeCheckout();
+      return;
+    }
+
     setState(() {
       switch (_currentStep) {
         case CheckoutStep.address:
@@ -112,7 +104,6 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
           _currentStep = CheckoutStep.confirmation;
           break;
         case CheckoutStep.confirmation:
-          widget.onCheckoutComplete?.call();
           break;
       }
     });
@@ -140,6 +131,74 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
           break;
       }
     });
+  }
+
+  bool _validateCurrentStep() {
+    switch (_currentStep) {
+      case CheckoutStep.address:
+        if (_selectedAddress == null) {
+          _showSnackBar('Please select a delivery address');
+          return false;
+        }
+        return true;
+      case CheckoutStep.dateTime:
+        if (_selectedTime == null) {
+          _showSnackBar('Please choose a preferred time slot');
+          return false;
+        }
+        return true;
+      case CheckoutStep.payment:
+        if (_selectedPaymentMethod == null) {
+          _showSnackBar('Select a payment method to continue');
+          return false;
+        }
+        return true;
+      default:
+        return true;
+    }
+  }
+
+  void _completeCheckout() {
+    final now = DateTime.now();
+    final bookingId = 'BK${now.millisecondsSinceEpoch}';
+    final transactionId = 'TXN${now.millisecondsSinceEpoch}';
+
+    final addressData = _addresses.firstWhere(
+      (address) => address['id'] == _selectedAddress,
+      orElse: () => _addresses.first,
+    );
+
+    final paymentMethodData = _paymentMethods.firstWhere(
+      (method) => method['id'] == _selectedPaymentMethod,
+      orElse: () => _paymentMethods.first,
+    );
+
+    final result = CheckoutResult(
+      bookingId: bookingId,
+      transactionId: transactionId,
+      items: widget.items,
+      addressLabel: addressData['label'] ?? 'Home',
+      addressLine: addressData['address'] ?? 'Not specified',
+      scheduledSlot: _selectedTime ?? 'Not specified',
+      paymentMethodLabel: paymentMethodData['label'] ?? 'Razorpay',
+      subtotal: _subtotal,
+      gst: _gst,
+      platformFee: _platformFee,
+      discount: _discount,
+      total: _total,
+      createdAt: now,
+    );
+
+    Navigator.of(context).pop(result);
+  }
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
@@ -290,10 +349,14 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
           },
         );
       case CheckoutStep.confirmation:
+        final addressData = _addresses.firstWhere(
+          (address) => address['id'] == _selectedAddress,
+          orElse: () => _addresses.first,
+        );
         return _ConfirmationStep(
           items: widget.items,
-          address: _addresses
-              .firstWhere((a) => a['id'] == _selectedAddress)['address']!,
+          address:
+              addressData['address'] ?? 'Address details unavailable',
           time: _selectedTime ?? 'Not selected',
           total: _total,
         );

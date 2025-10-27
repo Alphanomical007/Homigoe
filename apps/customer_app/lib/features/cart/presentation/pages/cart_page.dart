@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/cart_provider.dart';
-import '../../../checkout/presentation/pages/checkout_flow_page.dart';
+import '../../../checkout/presentation/models/checkout_models.dart';
+import '../../../checkout/presentation/pages/checkout_flow_page_enhanced.dart';
+import '../../../checkout/presentation/pages/payment_success_page.dart';
+import '../../domain/models/cart.dart';
 import '../widgets/quantity_controls.dart';
 
 /// Full-page cart view accessible from bottom navigation
@@ -61,7 +64,7 @@ class CartPage extends ConsumerWidget {
   Widget _buildCartContent(
     BuildContext context,
     WidgetRef ref,
-    cart,
+    Cart cart,
     ThemeData theme,
   ) {
     return Column(
@@ -190,13 +193,39 @@ class CartPage extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const CheckoutFlowPage(),
-                      ),
-                    );
-                  },
+                  onPressed: cart.isEmpty
+                      ? null
+                      : () async {
+                          final navigator = Navigator.of(context);
+                          final checkoutItems = cart.items
+                              .map((item) => CheckoutItem(
+                                    id: item.service.id,
+                                    name: item.service.name,
+                                    price: item.service.price,
+                                    quantity: item.quantity,
+                                  ))
+                              .toList();
+
+                          final result = await navigator.push<CheckoutResult>(
+                            MaterialPageRoute(
+                              builder: (context) => CheckoutFlowPageEnhanced(
+                                items: checkoutItems,
+                              ),
+                            ),
+                          );
+
+                          if (result != null) {
+                            ref.read(cartProvider.notifier).clear();
+                            await navigator.push(
+                              MaterialPageRoute(
+                                builder: (context) => PaymentSuccessPage(
+                                  transactionId: result.transactionId,
+                                  simulatedTransaction: result.toTransaction(),
+                                ),
+                              ),
+                            );
+                          }
+                        },
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),

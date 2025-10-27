@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../auth/presentation/auth_providers.dart';
 import '../../bookings/data/booking_repository.dart';
 import '../presentation/pages/booking_flow_page.dart';
+import '../../checkout/domain/models/payment_request.dart';
+import '../../checkout/domain/models/transaction.dart';
+import '../../checkout/presentation/providers/payment_providers.dart'
+  show paymentRepositoryProvider;
 
 final bookingFlowCoordinatorProvider = Provider<BookingFlowCoordinator>((ref) {
   return BookingFlowCoordinator(ref);
@@ -23,8 +28,8 @@ class BookingFlowCoordinator {
     String? serviceDescription,
   }) async {
     final repository = _ref.read(bookingRepositoryProvider);
-    // final auth = _ref.read(firebaseAuthProvider);
-    // final user = auth.currentUser; // TODO: Will be needed for Razorpay payment
+    final auth = _ref.read(firebaseAuthProvider);
+    final user = auth.currentUser;
 
     final scheduledAt = DateTime(
       request.date.year,
@@ -34,9 +39,9 @@ class BookingFlowCoordinator {
 
     final timeSlot = _formatTimeSlot(request.timeOfDay);
 
-    // late BookingCreationResult result; // TODO: Will be needed for Razorpay payment
+    late BookingCreationResult result;
     try {
-      await _runWithLoading<BookingCreationResult>(
+      result = await _runWithLoading<BookingCreationResult>(
         context,
         () => repository.createBooking(
           BookingSubmission(
@@ -70,14 +75,36 @@ class BookingFlowCoordinator {
 
     if (!context.mounted) return;
 
-    // TODO: Integrate Razorpay payment flow
-    // Use PaymentRepository.initiatePayment() with Razorpay adapter
-    // Navigate to payment screen or show payment bottom sheet
-    final paymentSucceeded = true; // Temporary: replace with actual Razorpay payment flow
+    final paymentRepository = _ref.read(paymentRepositoryProvider);
+    final paymentRequest = PaymentRequest(
+      bookingId: result.bookingId,
+      amount: result.amount,
+      currency: result.currency,
+      paymentMethod: PaymentMethod.razorpay,
+      description: request.serviceName,
+      customerInfo: {
+        if (user?.email != null) 'email': user!.email,
+        if (user?.displayName != null) 'name': user!.displayName,
+      },
+      metadata: {
+        'serviceName': request.serviceName,
+      },
+    );
+
+    late PaymentResponse paymentResponse;
+    try {
+      paymentResponse = await paymentRepository.initiatePayment(paymentRequest);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Payment failed to start: $error')),
+      );
+      return;
+    }
 
     if (!context.mounted) return;
 
-    if (paymentSucceeded == true) {
+    if (paymentResponse.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Payment received! We\'ll notify you once the provider confirms your booking.'),

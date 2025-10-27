@@ -20,8 +20,11 @@ class PaymentRepositoryImpl implements PaymentRepository {
   @override
   Future<PaymentResponse> initiatePayment(PaymentRequest request) async {
     try {
-      // Delegate to Razorpay adapter
-      return await _razorpayAdapter.processPayment(request);
+      // Delegate to appropriate adapter based on payment method
+      switch (request.paymentMethod) {
+        case PaymentMethod.razorpay:
+          return await _razorpayAdapter.processPayment(request);
+      }
     } catch (e) {
       debugPrint('Error initiating payment: $e');
       rethrow;
@@ -31,7 +34,8 @@ class PaymentRepositoryImpl implements PaymentRepository {
   @override
   Future<bool> verifyPayment(PaymentVerification verification) async {
     try {
-      // Verify with Razorpay
+      // Delegate to Razorpay verification. In production this should
+      // reference the stored transaction to decide which gateway to use.
       return await _razorpayAdapter.verifyPayment(verification);
     } catch (e) {
       debugPrint('Error verifying payment: $e');
@@ -90,15 +94,10 @@ class PaymentRepositoryImpl implements PaymentRepository {
       if (transaction.status != TransactionStatus.pending) {
         // For completed transactions, initiate refund
         if (transaction.paymentGatewayId != null && transaction.status == TransactionStatus.completed) {
-          bool refundSuccess = false;
-          switch (transaction.paymentMethod) {
-            case PaymentMethod.razorpay:
-              refundSuccess = await _razorpayAdapter.refundPayment(
-                transaction.paymentGatewayId!,
-                transaction.amount,
-              );
-              break;
-          }
+          bool refundSuccess = await _razorpayAdapter.refundPayment(
+            transaction.paymentGatewayId!,
+            transaction.amount,
+          );
           
           if (refundSuccess) {
             await _firestore.collection('transactions').doc(transactionId).update({
@@ -128,11 +127,10 @@ class PaymentRepositoryImpl implements PaymentRepository {
   Future<bool> isPaymentGatewayAvailable(PaymentMethod method) async {
     try {
       // Check if payment gateway credentials are configured
-      switch (method) {
-        case PaymentMethod.razorpay:
-          // Razorpay is always available if app is running
-          return true;
-      }
+      // In production, make an actual health check call to the gateway
+      // Assume Razorpay is available when the app is running. In
+      // production we should perform a proper health check here.
+      return method == PaymentMethod.razorpay;
     } catch (e) {
       debugPrint('Error checking payment gateway availability: $e');
       return false;
@@ -142,16 +140,13 @@ class PaymentRepositoryImpl implements PaymentRepository {
   @override
   Future<Map<String, dynamic>> getPaymentConfig(PaymentMethod method) async {
     try {
-      switch (method) {
-        case PaymentMethod.razorpay:
-          return {
-            'name': 'Razorpay',
-            'available': true,
-            'description': 'Pay using Razorpay - India & International',
-            'iconUrl': 'assets/images/razorpay_logo.png',
-            'supportedCurrencies': ['INR', 'USD'],
-          };
-      }
+      return {
+        'name': 'Razorpay',
+        'available': true,
+        'description': 'Pay using Razorpay - India & International',
+        'iconUrl': 'assets/images/razorpay_logo.png',
+        'supportedCurrencies': ['INR', 'USD'],
+      };
     } catch (e) {
       debugPrint('Error getting payment config: $e');
       return {};

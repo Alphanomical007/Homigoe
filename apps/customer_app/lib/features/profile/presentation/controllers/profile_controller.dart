@@ -90,6 +90,10 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     required String postalCode,
     required String country,
     required bool setAsDefault,
+    double? latitude,
+    double? longitude,
+    String? geohash,
+    String? formattedAddress,
   }) async {
     final String? uid = _currentUid;
     final CustomerProfile? current = state.valueOrNull;
@@ -110,6 +114,10 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
       postalCode: postalCode,
       country: country,
       isDefault: makeDefault,
+      latitude: latitude,
+      longitude: longitude,
+      geohash: geohash,
+      formattedAddress: formattedAddress,
     );
 
     state = const AsyncValue<CustomerProfile?>.loading();

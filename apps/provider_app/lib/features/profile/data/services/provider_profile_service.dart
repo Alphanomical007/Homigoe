@@ -48,7 +48,14 @@ class ProviderProfileService {
       debugPrintStack(stackTrace: stack);
     }
 
-    return _cachedProfile;
+    if (_cachedProfile != null) {
+      return _cachedProfile;
+    }
+
+    final demoProfile = ProviderProfile.demo();
+    _cachedProfile = demoProfile;
+    _cachedProviderId = providerId;
+    return demoProfile;
   }
 
   /// Stream profile updates, emitting cached data immediately followed by Firestore changes.
@@ -56,18 +63,24 @@ class ProviderProfileService {
     final cached = await _loadFromCache(providerId);
     if (cached != null) {
       yield cached;
+    } else if (_cachedProfile == null) {
+      final demo = ProviderProfile.demo();
+      _cachedProfile = demo;
+      _cachedProviderId = providerId;
+      yield demo;
     }
 
-    yield* _firestore.collection('providers').doc(providerId).snapshots().map((doc) {
-      if (!doc.exists || doc.data() == null) {
-        return null;
+    await for (final snapshot in _firestore.collection('providers').doc(providerId).snapshots()) {
+      if (!snapshot.exists || snapshot.data() == null) {
+        yield _cachedProfile ?? ProviderProfile.demo();
+        continue;
       }
-      final profile = ProviderProfile.fromFirestore(doc);
+      final profile = ProviderProfile.fromFirestore(snapshot);
       _cachedProfile = profile;
       _cachedProviderId = providerId;
       unawaited(_cacheProfile(providerId, profile));
-      return profile;
-    });
+      yield profile;
+    }
   }
 
   /// Legacy accessor retained for existing callers.

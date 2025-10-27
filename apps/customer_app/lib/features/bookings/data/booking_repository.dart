@@ -2,7 +2,6 @@ import 'dart:developer';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/presentation/auth_providers.dart';
@@ -37,32 +36,29 @@ class BookingSubmission {
 class BookingCreationResult {
   const BookingCreationResult({
     required this.bookingId,
-    required this.clientSecret,
     required this.amount,
     required this.currency,
+    this.paymentReference,
   });
 
   final String bookingId;
-  final String clientSecret;
   final double amount;
   final String currency;
+  final String? paymentReference;
 }
 
 class BookingRepository {
   BookingRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
-  FirebaseFunctions? functions,
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance,
-        _functions = functions ?? FirebaseFunctions.instance;
+        _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
-  final FirebaseFunctions _functions;
 
-  /// Persists a booking document in Firestore for payment processing.
-  /// Returns the booking details with transaction information.
+  /// Persists a booking document in Firestore and returns the newly created
+  /// booking so the app can initiate a Razorpay payment flow.
   Future<BookingCreationResult> createBooking(BookingSubmission submission) async {
     final user = _auth.currentUser;
     if (user == null) {
@@ -97,46 +93,8 @@ class BookingRepository {
     try {
       await docRef.set(bookingData);
 
-      final callable = _functions.httpsCallable('createPaymentIntentForJob');
-      final result = await callable.call(<String, dynamic>{
-        'jobId': docRef.id,
-        'amount': (submission.amount * 100).round(),
-        'currency': submission.currency,
-        'customerEmail': user.email,
-        'metadata': <String, dynamic>{
-          'serviceName': submission.serviceName,
-          'customerId': user.uid,
-        },
-      });
-
-      final Map<String, dynamic> data;
-      final dynamic raw = result.data;
-      if (raw is Map<String, dynamic>) {
-        data = raw;
-      } else if (raw is Map) {
-        data = raw.cast<String, dynamic>();
-      } else {
-        throw StateError('Unexpected response from payment intent function.');
-      }
-
-      final clientSecret = data['clientSecret'] as String?;
-      final intentId = data['paymentIntentId'] as String?;
-      if (clientSecret == null || intentId == null) {
-        throw StateError('Missing client secret or intent identifier from function response.');
-      }
-
-      await docRef.update(<String, dynamic>{
-        'payment': {
-          'intentId': intentId,
-          'status': 'pending',
-          'clientSecret': clientSecret,
-        },
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-
       return BookingCreationResult(
         bookingId: docRef.id,
-        clientSecret: clientSecret,
         amount: submission.amount,
         currency: submission.currency,
       );
@@ -144,8 +102,10 @@ class BookingRepository {
       log('Failed to create booking', error: error, stackTrace: stackTrace);
       await docRef.update(<String, dynamic>{
         'status': BookingStatus.paymentFailed.firestoreValue,
-        'payment.status': 'failed',
-        'payment.error': error.toString(),
+        'payment': {
+          'status': 'failed',
+          'error': error.toString(),
+        },
         'updatedAt': FieldValue.serverTimestamp(),
       }).catchError((dynamic _) {
         // Ignore secondary errors (e.g. missing document if set failed).

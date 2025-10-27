@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../activity/presentation/pages/activity_page.dart';
+import '../../../bookings/presentation/pages/my_bookings_page.dart';
+import '../../../cart/presentation/pages/cart_page.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
-import '../../../cart/presentation/pages/cart_page.dart';
-import '../../../chat/presentation/pages/chat_list_page.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../../shared/widgets/demo_banner.dart';
 import '../../../../main.dart' show kDemoMode;
@@ -42,9 +42,9 @@ class _AppShellState extends State<AppShell> {
       selectedIcon: Icons.search_rounded,
     ),
     _Destination(
-      label: 'Chat',
-      icon: Icons.chat_bubble_outline,
-      selectedIcon: Icons.chat_bubble_rounded,
+      label: 'Bookings',
+      icon: Icons.event_note_outlined,
+      selectedIcon: Icons.event_note,
     ),
     _Destination(
       label: 'Activity',
@@ -63,12 +63,12 @@ class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
 
   List<Widget> get _pages => const <Widget>[
-    HomePage(key: PageStorageKey<String>('home')),
-    SearchScreen(key: PageStorageKey<String>('search')),
-    ChatListPage(key: PageStorageKey<String>('chat')),
-    ActivityPage(key: PageStorageKey<String>('activity')),
-    CartPage(key: PageStorageKey<String>('cart')),
-  ];
+        HomePage(key: PageStorageKey<String>('home')),
+        SearchScreen(key: PageStorageKey<String>('search')),
+        MyBookingsPage(key: PageStorageKey<String>('bookings')),
+        ActivityPage(key: PageStorageKey<String>('activity')),
+        CartPage(key: PageStorageKey<String>('cart')),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -202,9 +202,14 @@ class _AppShellState extends State<AppShell> {
               onTap: () => _navigateFromDrawer(context, 1),
             ),
             _DrawerTile(
+              icon: Icons.event_note_outlined,
+              label: 'My bookings',
+              onTap: () => _navigateFromDrawer(context, 2),
+            ),
+            _DrawerTile(
               icon: Icons.schedule_outlined,
               label: 'Your activity',
-              onTap: () => _navigateFromDrawer(context, 2),
+              onTap: () => _navigateFromDrawer(context, 3),
             ),
             _DrawerTile(
               icon: Icons.person_outline,

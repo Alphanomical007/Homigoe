@@ -61,8 +61,9 @@ Date: ${DateFormat('dd MMM yyyy').format(transaction.createdAt)}
 Thank you for using Homigo! 🙏
       ''';
 
-      // ignore: deprecated_member_use, argument_type_not_assignable
-      await SharePlus.instance.share(whatsappText);
+      await SharePlus.instance.share(
+        ShareParams(text: whatsappText),
+      );
     } catch (e) {
       throw Exception('Failed to share receipt: $e');
     }

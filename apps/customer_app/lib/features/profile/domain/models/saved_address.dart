@@ -10,6 +10,10 @@ class SavedAddress {
     required this.postalCode,
     required this.country,
     this.isDefault = false,
+    this.latitude,
+    this.longitude,
+    this.geohash,
+    this.formattedAddress,
   });
 
   final String id;
@@ -21,6 +25,10 @@ class SavedAddress {
   final String postalCode;
   final String country;
   final bool isDefault;
+  final double? latitude;
+  final double? longitude;
+  final String? geohash;
+  final String? formattedAddress;
 
   SavedAddress copyWith({
     String? id,
@@ -32,6 +40,10 @@ class SavedAddress {
     String? postalCode,
     String? country,
     bool? isDefault,
+    double? latitude,
+    double? longitude,
+    String? geohash,
+    String? formattedAddress,
   }) {
     return SavedAddress(
       id: id ?? this.id,
@@ -43,6 +55,10 @@ class SavedAddress {
       postalCode: postalCode ?? this.postalCode,
       country: country ?? this.country,
       isDefault: isDefault ?? this.isDefault,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      geohash: geohash ?? this.geohash,
+      formattedAddress: formattedAddress ?? this.formattedAddress,
     );
   }
 
@@ -57,6 +73,10 @@ class SavedAddress {
       'postalCode': postalCode,
       'country': country,
       'isDefault': isDefault,
+      'latitude': latitude,
+      'longitude': longitude,
+      'geohash': geohash,
+      'formattedAddress': formattedAddress,
     };
   }
 
@@ -71,6 +91,10 @@ class SavedAddress {
       postalCode: map['postalCode'] as String? ?? '',
       country: map['country'] as String? ?? 'India',
       isDefault: map['isDefault'] as bool? ?? false,
+      latitude: (map['latitude'] as num?)?.toDouble(),
+      longitude: (map['longitude'] as num?)?.toDouble(),
+      geohash: map['geohash'] as String?,
+      formattedAddress: map['formattedAddress'] as String?,
     );
   }
 
@@ -89,11 +113,25 @@ class SavedAddress {
 
   @override
   String toString() {
-    return 'SavedAddress(id: $id, label: $label, line1: $line1, city: $city, state: $state, postalCode: $postalCode, country: $country, isDefault: $isDefault)';
+    return 'SavedAddress(id: $id, label: $label, line1: $line1, city: $city, state: $state, postalCode: $postalCode, country: $country, isDefault: $isDefault, latitude: $latitude, longitude: $longitude)';
   }
 
   @override
-  int get hashCode => Object.hash(id, label, line1, line2, city, state, postalCode, country, isDefault);
+  int get hashCode => Object.hash(
+        id,
+        label,
+        line1,
+        line2,
+        city,
+        state,
+        postalCode,
+        country,
+        isDefault,
+        latitude,
+        longitude,
+        geohash,
+        formattedAddress,
+      );
 
   @override
   bool operator ==(Object other) {
@@ -106,6 +144,10 @@ class SavedAddress {
         other.state == state &&
         other.postalCode == postalCode &&
         other.country == country &&
-        other.isDefault == isDefault;
+        other.isDefault == isDefault &&
+        other.latitude == latitude &&
+        other.longitude == longitude &&
+        other.geohash == geohash &&
+        other.formattedAddress == formattedAddress;
   }
 }

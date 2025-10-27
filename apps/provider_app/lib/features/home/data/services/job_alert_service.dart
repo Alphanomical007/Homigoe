@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/models/provider_job.dart';
-import '../../presentation/widgets/job_alert_bottom_sheet.dart' as alert;
+import '../../../jobs/presentation/widgets/incoming_transmission_alert.dart';
 import '../../../../shared/notifications/push_notification_service.dart';
 
 /// Service to manage job alerts and notifications for providers.
@@ -101,18 +101,19 @@ class JobAlertService {
     _isShowingAlert = true;
 
     try {
-      final String? result = await alert.showJobAlert(
-        context: context,
-        job: job,
-        autoRejectDuration: const Duration(seconds: 30),
-        onAccept: () => _handleJobAccepted(job),
-        onReject: () => _handleJobRejected(job),
+      final bool? accepted = await IncomingTransmissionAlert.show<bool>(
+        context,
+        jobTitle: job.serviceName,
+        customerName: job.customerName,
+        distance: _formatJobLocation(job),
+        payout: job.formattedPrice,
+        timeLimit: const Duration(seconds: 30),
       );
 
-      if (result == 'accepted') {
-        debugPrint('Job accepted via result: ${job.id}');
+      if (accepted == true) {
+        _handleJobAccepted(job);
       } else {
-        debugPrint('Job rejected via result: ${job.id}');
+        _handleJobRejected(job);
       }
     } catch (error, stackTrace) {
       debugPrint('JobAlertService: Error showing job alert - $error');
@@ -190,6 +191,19 @@ class JobAlertService {
   void _handleJobRejected(ProviderJob job) {
     debugPrint('Job rejected: ${job.id}');
     // TODO: Integrate with backend to reject the job assignment.
+  }
+
+  String _formatJobLocation(ProviderJob job) {
+    final String trimmed = job.address.trim();
+    if (trimmed.isEmpty) {
+      return job.timeSlot;
+    }
+    final List<String> parts = trimmed.split(',');
+    final String locality = parts.first.trim();
+    if (locality.isEmpty) {
+      return job.timeSlot;
+    }
+    return '${job.timeSlot} • $locality';
   }
 
   void clearPendingJobs() => _pendingJobs.clear();

@@ -7,10 +7,15 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 /// Represents a map-picked location with both coordinates and a human-readable address.
 class PickedLocation {
-  const PickedLocation({required this.coordinate, required this.address});
+  const PickedLocation({
+    required this.coordinate,
+    required this.address,
+    this.placemark,
+  });
 
   final LatLng coordinate;
   final String address;
+  final Placemark? placemark;
 }
 
 /// Full-screen map that lets the customer fine-tune the service address.
@@ -48,6 +53,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   LatLng _cameraTarget = _kolkataFallback;
   LatLng _selectedCoordinate = _kolkataFallback;
   String? _resolvedAddress;
+  Placemark? _latestPlacemark;
 
   bool _isResolvingAddress = false;
   bool _isRecentering = false;
@@ -144,11 +150,15 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
       addIfPresent(place.postalCode);
       addIfPresent(place.country);
 
-      setState(() => _resolvedAddress = components.join(', '));
+      setState(() {
+        _resolvedAddress = components.join(', ');
+        _latestPlacemark = place;
+      });
     } catch (error) {
       setState(() {
         _resolvedAddress = 'Tap confirm to use coordinates';
         _errorMessage = 'Reverse geocoding failed: $error';
+        _latestPlacemark = null;
       });
     } finally {
       if (mounted) {
@@ -166,6 +176,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
       PickedLocation(
         coordinate: _selectedCoordinate,
         address: _resolvedAddress ?? 'Selected location (${_selectedCoordinate.latitude.toStringAsFixed(5)}, ${_selectedCoordinate.longitude.toStringAsFixed(5)})',
+        placemark: _latestPlacemark,
       ),
     );
   }
