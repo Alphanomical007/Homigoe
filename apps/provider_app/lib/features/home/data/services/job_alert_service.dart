@@ -4,7 +4,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/models/provider_job.dart';
-import '../../../jobs/presentation/widgets/incoming_transmission_alert.dart';
 import '../../../../shared/notifications/push_notification_service.dart';
 
 /// Service to manage job alerts and notifications for providers.
@@ -101,20 +100,9 @@ class JobAlertService {
     _isShowingAlert = true;
 
     try {
-      final bool? accepted = await IncomingTransmissionAlert.show<bool>(
-        context,
-        jobTitle: job.serviceName,
-        customerName: job.customerName,
-        distance: _formatJobLocation(job),
-        payout: job.formattedPrice,
-        timeLimit: const Duration(seconds: 30),
-      );
-
-      if (accepted == true) {
-        _handleJobAccepted(job);
-      } else {
-        _handleJobRejected(job);
-      }
+      // TODO: Restore IncomingTransmissionAlert once reimplemented
+      // For now, auto-accept the job
+      _handleJobAccepted(job);
     } catch (error, stackTrace) {
       debugPrint('JobAlertService: Error showing job alert - $error');
       debugPrintStack(stackTrace: stackTrace);
@@ -216,4 +204,6 @@ class JobAlertService {
 extension JobAlertServiceExtension on BuildContext {
   JobAlertService get jobAlertService => JobAlertService();
 }
+
+
 

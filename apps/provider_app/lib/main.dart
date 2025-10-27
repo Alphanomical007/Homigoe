@@ -36,7 +36,7 @@ Future<void> main() async {
     statusBarBrightness: Brightness.light,
   ));
 
-  final bool emulatorEnabled = FirebaseEmulatorConfig.isEmulatorEnabled;
+  final bool emulatorEnabled = false; // Demo mode - emulator disabled
   bool demoMode = false;
   try {
     // Initialize Firebase first before any Firebase-related operations
@@ -47,7 +47,7 @@ Future<void> main() async {
     }
     
     // Configure Firebase Emulator (if enabled in debug mode)
-    await FirebaseEmulatorConfig.configureEmulators();
+    // TODO: Restore emulator configuration when available
     
     // Check if using placeholder credentials
     final usingPlaceholder = _demoFirebaseOptions.apiKey == 'your-api-key' ||
@@ -92,7 +92,7 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.getAppTheme(),
       scrollBehavior: const HomigoScrollBehavior(),
       navigatorKey: AppNavigator.navigatorKey,
-  home: kDemoMode ? const ProviderAppShell() : const PartnerOnboardingGate(),
+  home: const ProviderAppShell(), // Always use shell, onboarding to be reimplemented
       routes: {
         ServicesManagementPage.routeName: (context) => const ServicesManagementPage(),
         SchedulePage.routeName: (context) => const SchedulePage(),
@@ -105,6 +105,8 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
+
 
 
 

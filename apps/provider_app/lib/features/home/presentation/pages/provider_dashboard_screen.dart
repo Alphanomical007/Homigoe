@@ -693,20 +693,9 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
       _jobs = <ProviderJob>[job, ..._jobs];
     });
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      IncomingTransmissionAlert.show(
-        context,
-        jobTitle: job.serviceName,
-        customerName: job.customerName,
-        distance: 'Nearby',
-        payout: job.formattedPrice,
-        timeLimit: const Duration(seconds: 20),
-      ).then((accepted) {
-        if (accepted == true) {
-          _handleRequestAction(job, accepted: true);
-        }
-      });
-    });
+    // TODO: Restore IncomingTransmissionAlert once reimplemented
+    // For now, auto-accept incoming jobs
+    _handleRequestAction(job, accepted: true);
   }
 
   void _showSnack(String message) {
@@ -952,4 +941,5 @@ class _MetricChip extends StatelessWidget {
     );
   }
 }
+
 
