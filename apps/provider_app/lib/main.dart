@@ -6,9 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
-import 'core/config/firebase_emulator_config.dart';
 import 'features/analytics/presentation/pages/analytics_page.dart';
-import 'features/onboarding_v2/presentation/pages/partner_onboarding_gate.dart';
 import 'features/schedule/presentation/pages/schedule_page.dart';
 import 'features/services/presentation/pages/services_management_page.dart';
 import 'features/settings/presentation/pages/settings_page.dart';
@@ -107,5 +105,6 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
 
 

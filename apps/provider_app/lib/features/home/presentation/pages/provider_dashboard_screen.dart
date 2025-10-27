@@ -10,7 +10,6 @@ import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../jobs/data/services/job_firestore_service.dart';
 import '../../../jobs/presentation/pages/active_job_details_screen.dart';
-import '../../../jobs/presentation/widgets/incoming_transmission_alert.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
 import '../../../profile/domain/models/provider_profile.dart';
 import '../../../shell/presentation/controllers/provider_shell_controller.dart';
@@ -953,3 +952,4 @@ class _MetricChip extends StatelessWidget {
     );
   }
 }
+

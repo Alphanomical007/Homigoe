@@ -69,7 +69,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 20,
                         offset: const Offset(0, 4),
                       ),
@@ -114,7 +114,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF10B981).withOpacity(0.1),
+                              color: const Color(0xFF10B981).withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: dashboardStats.when(
@@ -215,7 +215,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB).withOpacity(0.1),
+                        color: const Color(0xFF2563EB).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: jobQueue.when(
@@ -311,7 +311,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.8),
+      barrierColor: Colors.black.withValues(alpha: 0.8),
       builder: (context) => IncomingJobAlert(
         job: job,
         onAccept: () {

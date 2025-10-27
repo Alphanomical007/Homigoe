@@ -112,7 +112,7 @@ class _IncomingJobAlertState extends State<IncomingJobAlert>
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF3B82F6).withOpacity(0.3),
+                color: const Color(0xFF3B82F6).withValues(alpha: 0.3),
                 blurRadius: 40,
                 spreadRadius: 10,
               ),
@@ -127,7 +127,7 @@ class _IncomingJobAlertState extends State<IncomingJobAlert>
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xFF3B82F6).withOpacity(0.2),
+                      const Color(0xFF3B82F6).withValues(alpha: 0.2),
                       Colors.transparent,
                     ],
                   ),
@@ -171,12 +171,12 @@ class _IncomingJobAlertState extends State<IncomingJobAlert>
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF3B82F6)
-                                    .withOpacity(0.2),
+                                    .withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
                                     color: const Color(0xFF3B82F6)
-                                        .withOpacity(_glowAnimation.value * 0.5),
+                                        .withValues(alpha: _glowAnimation.value * 0.5),
                                     blurRadius: 20,
                                     spreadRadius: 5,
                                   ),
@@ -207,7 +207,7 @@ class _IncomingJobAlertState extends State<IncomingJobAlert>
                               Text(
                                 widget.job.customerName,
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: Colors.white.withValues(alpha: 0.7),
                                   fontSize: 16,
                                 ),
                               ),
@@ -256,7 +256,7 @@ class _IncomingJobAlertState extends State<IncomingJobAlert>
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF10B981).withOpacity(0.3),
+                            color: const Color(0xFF10B981).withValues(alpha: 0.3),
                             blurRadius: 20,
                             spreadRadius: 2,
                           ),
@@ -327,7 +327,7 @@ class _IncomingJobAlertState extends State<IncomingJobAlert>
                                     boxShadow: [
                                       BoxShadow(
                                         color: const Color(0xFF10B981)
-                                            .withOpacity(0.5),
+                                            .withValues(alpha: 0.5),
                                         blurRadius: 20,
                                         spreadRadius: 2,
                                       ),
@@ -405,7 +405,7 @@ class _CountdownTimer extends StatelessWidget {
           child: CircularProgressIndicator(
             value: progress,
             strokeWidth: 6,
-            backgroundColor: Colors.white.withOpacity(0.1),
+            backgroundColor: Colors.white.withValues(alpha: 0.1),
             valueColor: AlwaysStoppedAnimation<Color>(
               isUrgent ? const Color(0xFFEF4444) : const Color(0xFF3B82F6),
             ),
@@ -425,7 +425,7 @@ class _CountdownTimer extends StatelessWidget {
             Text(
               'seconds',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.6),
+                color: Colors.white.withValues(alpha: 0.6),
                 fontSize: 12,
               ),
             ),
@@ -459,12 +459,12 @@ class _JobDetailRow extends StatelessWidget {
             return Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFF3B82F6).withOpacity(0.15),
+                color: const Color(0xFF3B82F6).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
                 boxShadow: [
                   BoxShadow(
                     color: const Color(0xFF3B82F6)
-                        .withOpacity(glowAnimation.value * 0.3),
+                        .withValues(alpha: glowAnimation.value * 0.3),
                     blurRadius: 10,
                     spreadRadius: 2,
                   ),
@@ -486,7 +486,7 @@ class _JobDetailRow extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.5),
+                  color: Colors.white.withValues(alpha: 0.5),
                   fontSize: 12,
                 ),
               ),

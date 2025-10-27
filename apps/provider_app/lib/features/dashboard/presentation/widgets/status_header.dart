@@ -32,7 +32,7 @@ class StatusHeader extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: (isOnline ? const Color(0xFF2563EB) : Colors.grey)
-                .withOpacity(0.3),
+                .withValues(alpha: 0.3),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -53,7 +53,7 @@ class StatusHeader extends StatelessWidget {
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.white.withOpacity(0.5),
+                        color: Colors.white.withValues(alpha: 0.5),
                         blurRadius: 20,
                         spreadRadius: 5,
                       ),
@@ -69,7 +69,7 @@ class StatusHeader extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withValues(alpha: 0.1),
                       blurRadius: 10,
                     ),
                   ],
@@ -104,7 +104,7 @@ class StatusHeader extends StatelessWidget {
                       ? 'Ready to receive job requests'
                       : 'Toggle to start accepting jobs',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 14,
                   ),
                 ),
@@ -118,7 +118,7 @@ class StatusHeader extends StatelessWidget {
             child: Switch(
               value: isOnline,
               onChanged: onStatusChanged,
-              activeColor: const Color(0xFF10B981),
+              activeThumbColor: const Color(0xFF10B981),
               activeTrackColor: Colors.white,
               inactiveThumbColor: Colors.grey[400],
               inactiveTrackColor: Colors.grey[300],

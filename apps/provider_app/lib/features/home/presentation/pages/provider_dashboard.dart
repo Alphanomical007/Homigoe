@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/theme/app_text_styles.dart';
-import '../../../jobs/presentation/widgets/incoming_transmission_alert.dart';
 
 class ProviderDashboard extends ConsumerStatefulWidget {
   const ProviderDashboard({super.key});
@@ -590,3 +589,4 @@ class _JobQueueItem {
   final String payout;
   final String urgency;
 }
+

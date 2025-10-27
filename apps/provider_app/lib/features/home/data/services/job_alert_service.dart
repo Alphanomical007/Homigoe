@@ -216,3 +216,4 @@ class JobAlertService {
 extension JobAlertServiceExtension on BuildContext {
   JobAlertService get jobAlertService => JobAlertService();
 }
+

@@ -113,8 +113,8 @@ class EarningsChart extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    const Color(0xFF3B82F6).withOpacity(0.3),
-                    const Color(0xFF3B82F6).withOpacity(0.0),
+                    const Color(0xFF3B82F6).withValues(alpha: 0.3),
+                    const Color(0xFF3B82F6).withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -136,9 +136,9 @@ class EarningsChart extends StatelessWidget {
                   );
                 }).toList();
               },
-              tooltipRoundedRadius: 8,
               tooltipPadding: const EdgeInsets.all(8),
-              getTooltipColor: (spot) => const Color(0xFF2563EB),
+              getTooltipColor: (touchedSpot) =>
+                  const Color(0xFF2563EB),
             ),
             handleBuiltInTouches: true,
             getTouchLineStart: (data, index) => 0,
