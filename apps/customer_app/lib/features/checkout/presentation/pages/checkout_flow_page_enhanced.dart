@@ -1,25 +1,19 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_spacing.dart';
 import '../models/checkout_models.dart';
+import '../../../../core/constants/app_spacing.dart';
 
 /// Checkout step enum
-enum CheckoutStep {
-  address,
-  dateTime,
-  addOns,
-  promo,
-  payment,
-  confirmation,
-}
+enum CheckoutStep { address, dateTime, addOns, promo, payment, confirmation }
 
-/// Checkout item model
 /// Unified multi-step checkout flow
 class CheckoutFlowPageEnhanced extends StatefulWidget {
   final List<CheckoutItem> items;
+  final VoidCallback? onCheckoutComplete;
 
   const CheckoutFlowPageEnhanced({
     super.key,
     required this.items,
+    this.onCheckoutComplete,
   });
 
   @override
@@ -36,8 +30,16 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
   final List<String> _selectedAddOns = [];
 
   final List<Map<String, String>> _addresses = [
-    {'id': 'home', 'label': 'Home', 'address': '123 Main St, City, State 12345'},
-    {'id': 'work', 'label': 'Work', 'address': '456 Business Ave, City, State 12345'},
+    {
+      'id': 'home',
+      'label': 'Home',
+      'address': '123 Main St, City, State 12345',
+    },
+    {
+      'id': 'work',
+      'label': 'Work',
+      'address': '456 Business Ave, City, State 12345',
+    },
   ];
 
   final List<String> _timeSlots = [
@@ -76,13 +78,43 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
   double get _discount => _promoCode != null ? _subtotal * 0.1 : 0;
   double get _total => _subtotal + _gst + _platformFee - _discount;
 
-  void _nextStep() {
-    if (!_validateCurrentStep()) {
-      return;
+  String? _getPaymentMethodLabel(String? methodId) {
+    if (methodId == null) return null;
+    for (final method in _paymentMethods) {
+      if (method['id'] == methodId) {
+        return method['label'];
+      }
     }
+    return null;
+  }
 
+  void _nextStep() {
     if (_currentStep == CheckoutStep.confirmation) {
-      _completeCheckout();
+      final now = DateTime.now();
+      final selectedAddress = _addresses.firstWhere(
+        (address) => address['id'] == _selectedAddress,
+        orElse: () => _addresses.first,
+      );
+
+      final result = CheckoutResult(
+        success: true,
+        bookingId: 'booking-${now.millisecondsSinceEpoch}',
+        transactionId: 'txn-${now.millisecondsSinceEpoch}',
+        items: widget.items,
+        addressLabel: selectedAddress['label'],
+        addressLine: selectedAddress['address'],
+        scheduledSlot: _selectedTime,
+        paymentMethodLabel: _getPaymentMethodLabel(_selectedPaymentMethod),
+        subtotal: _subtotal,
+        gst: _gst,
+        platformFee: _platformFee,
+        discount: _discount,
+        total: _total,
+        createdAt: now,
+      );
+
+      Navigator.of(context).pop(result);
+      widget.onCheckoutComplete?.call();
       return;
     }
 
@@ -133,72 +165,14 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
     });
   }
 
-  bool _validateCurrentStep() {
-    switch (_currentStep) {
-      case CheckoutStep.address:
-        if (_selectedAddress == null) {
-          _showSnackBar('Please select a delivery address');
-          return false;
-        }
-        return true;
-      case CheckoutStep.dateTime:
-        if (_selectedTime == null) {
-          _showSnackBar('Please choose a preferred time slot');
-          return false;
-        }
-        return true;
-      case CheckoutStep.payment:
-        if (_selectedPaymentMethod == null) {
-          _showSnackBar('Select a payment method to continue');
-          return false;
-        }
-        return true;
-      default:
-        return true;
-    }
-  }
-
-  void _completeCheckout() {
-    final now = DateTime.now();
-    final bookingId = 'BK${now.millisecondsSinceEpoch}';
-    final transactionId = 'TXN${now.millisecondsSinceEpoch}';
-
-    final addressData = _addresses.firstWhere(
-      (address) => address['id'] == _selectedAddress,
-      orElse: () => _addresses.first,
-    );
-
-    final paymentMethodData = _paymentMethods.firstWhere(
-      (method) => method['id'] == _selectedPaymentMethod,
-      orElse: () => _paymentMethods.first,
-    );
-
-    final result = CheckoutResult(
-      bookingId: bookingId,
-      transactionId: transactionId,
-      items: widget.items,
-      addressLabel: addressData['label'] ?? 'Home',
-      addressLine: addressData['address'] ?? 'Not specified',
-      scheduledSlot: _selectedTime ?? 'Not specified',
-      paymentMethodLabel: paymentMethodData['label'] ?? 'Razorpay',
-      subtotal: _subtotal,
-      gst: _gst,
-      platformFee: _platformFee,
-      discount: _discount,
-      total: _total,
-      createdAt: now,
-    );
-
-    Navigator.of(context).pop(result);
-  }
-
-  void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    _selectedAddress = _addresses.first['id'];
+    _selectedTime = _timeSlots.isNotEmpty ? _timeSlots.first : null;
+    _selectedPaymentMethod = _paymentMethods.isNotEmpty
+        ? _paymentMethods.first['id']
+        : null;
   }
 
   @override
@@ -207,10 +181,7 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Checkout'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Checkout'), centerTitle: true),
       body: Column(
         children: [
           Padding(
@@ -349,14 +320,12 @@ class _CheckoutFlowPageEnhancedState extends State<CheckoutFlowPageEnhanced> {
           },
         );
       case CheckoutStep.confirmation:
-        final addressData = _addresses.firstWhere(
-          (address) => address['id'] == _selectedAddress,
-          orElse: () => _addresses.first,
-        );
         return _ConfirmationStep(
           items: widget.items,
-          address:
-              addressData['address'] ?? 'Address details unavailable',
+          address: _addresses.firstWhere(
+            (a) => a['id'] == _selectedAddress,
+            orElse: () => _addresses.first,
+          )['address']!,
           time: _selectedTime ?? 'Not selected',
           total: _total,
         );
@@ -370,10 +339,7 @@ class _CheckoutProgressBar extends StatelessWidget {
   final CheckoutStep currentStep;
   final List<CheckoutStep> steps;
 
-  const _CheckoutProgressBar({
-    required this.currentStep,
-    required this.steps,
-  });
+  const _CheckoutProgressBar({required this.currentStep, required this.steps});
 
   @override
   Widget build(BuildContext context) {
@@ -393,9 +359,9 @@ class _CheckoutProgressBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 8,
-            backgroundColor: Theme.of(context)
-                .colorScheme
-                .surfaceContainerHighest,
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest,
             valueColor: AlwaysStoppedAnimation<Color>(
               Theme.of(context).colorScheme.primary,
             ),
@@ -427,7 +393,9 @@ class _AddressStep extends StatelessWidget {
       children: [
         Text(
           'Select Delivery Address',
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         SizedBox(height: AppSpacing.lg),
         ...addresses.map((address) {
@@ -468,15 +436,17 @@ class _AddressStep extends StatelessWidget {
                         children: [
                           Text(
                             address['label']!,
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w600),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           SizedBox(height: AppSpacing.xs),
                           Text(
                             address['address']!,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurface
-                                  .withValues(alpha: 0.7),
+                              color: colorScheme.onSurface.withValues(
+                                alpha: 0.7,
+                              ),
                             ),
                           ),
                         ],
@@ -513,7 +483,9 @@ class _DateTimeStep extends StatelessWidget {
       children: [
         Text(
           'Select Time',
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         SizedBox(height: AppSpacing.lg),
         Wrap(
@@ -573,7 +545,9 @@ class _AddOnsStep extends StatelessWidget {
       children: [
         Text(
           'Add-ons',
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         SizedBox(height: AppSpacing.lg),
         ...addOns.map((addon) {
@@ -599,13 +573,12 @@ class _AddOnsStep extends StatelessWidget {
                       value: isSelected,
                       onChanged: (_) => onAddOnToggle(addon['id']!),
                     ),
-                    Expanded(
-                      child: Text(addon['name']!),
-                    ),
+                    Expanded(child: Text(addon['name']!)),
                     Text(
                       '₹${addon['price']}',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
@@ -622,10 +595,7 @@ class _PromoStep extends StatelessWidget {
   final String? promoCode;
   final Function(String?) onPromoChanged;
 
-  const _PromoStep({
-    required this.promoCode,
-    required this.onPromoChanged,
-  });
+  const _PromoStep({required this.promoCode, required this.onPromoChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -636,27 +606,27 @@ class _PromoStep extends StatelessWidget {
       children: [
         Text(
           'Promo Code',
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         SizedBox(height: AppSpacing.lg),
         TextField(
           decoration: InputDecoration(
             hintText: 'Enter promo code',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
           onChanged: onPromoChanged,
         ),
         SizedBox(height: AppSpacing.lg),
-        Text(
-          'Available Offers',
-          style: theme.textTheme.titleMedium,
-        ),
+        Text('Available Offers', style: theme.textTheme.titleMedium),
         SizedBox(height: AppSpacing.md),
         _PromoOfferCard(title: 'SAVE10', description: 'Get 10% off'),
         SizedBox(height: AppSpacing.md),
-        _PromoOfferCard(title: 'FIRST50', description: 'Get ₹50 off on first booking'),
+        _PromoOfferCard(
+          title: 'FIRST50',
+          description: 'Get ₹50 off on first booking',
+        ),
       ],
     );
   }
@@ -666,10 +636,7 @@ class _PromoOfferCard extends StatelessWidget {
   final String title;
   final String description;
 
-  const _PromoOfferCard({
-    required this.title,
-    required this.description,
-  });
+  const _PromoOfferCard({required this.title, required this.description});
 
   @override
   Widget build(BuildContext context) {
@@ -679,9 +646,7 @@ class _PromoOfferCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        border: Border.all(
-          color: colorScheme.outline.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.3)),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -692,16 +657,14 @@ class _PromoOfferCard extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(description),
             ],
           ),
-          ElevatedButton(
-            onPressed: () {},
-            child: const Text('Apply'),
-          ),
+          ElevatedButton(onPressed: () {}, child: const Text('Apply')),
         ],
       ),
     );
@@ -729,7 +692,9 @@ class _PaymentStep extends StatelessWidget {
       children: [
         Text(
           'Payment Method',
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         SizedBox(height: AppSpacing.lg),
         ...paymentMethods.map((method) {
@@ -761,15 +726,13 @@ class _PaymentStep extends StatelessWidget {
                         if (value != null) onMethodSelected(value);
                       },
                     ),
-                    Text(
-                      method['icon']!,
-                      style: const TextStyle(fontSize: 24),
-                    ),
+                    Text(method['icon']!, style: const TextStyle(fontSize: 24)),
                     SizedBox(width: AppSpacing.md),
                     Text(
                       method['label']!,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -811,11 +774,7 @@ class _ConfirmationStep extends StatelessWidget {
               color: Colors.green.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.check,
-              size: 48,
-              color: Colors.green,
-            ),
+            child: Icon(Icons.check, size: 48, color: Colors.green),
           ),
         ),
         SizedBox(height: AppSpacing.lg),
@@ -831,7 +790,9 @@ class _ConfirmationStep extends StatelessWidget {
         SizedBox(height: AppSpacing.xl),
         Text(
           'Order Summary',
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
         SizedBox(height: AppSpacing.md),
         ...items.map((item) {
@@ -860,7 +821,10 @@ class _ConfirmationStep extends StatelessWidget {
               SizedBox(height: AppSpacing.sm),
               _ConfirmationDetail(label: 'Time', value: time),
               SizedBox(height: AppSpacing.sm),
-              _ConfirmationDetail(label: 'Total', value: '₹${total.toStringAsFixed(2)}'),
+              _ConfirmationDetail(
+                label: 'Total',
+                value: '₹${total.toStringAsFixed(2)}',
+              ),
             ],
           ),
         ),
@@ -873,10 +837,7 @@ class _ConfirmationDetail extends StatelessWidget {
   final String label;
   final String value;
 
-  const _ConfirmationDetail({
-    required this.label,
-    required this.value,
-  });
+  const _ConfirmationDetail({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -886,14 +847,16 @@ class _ConfirmationDetail extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.7),
           ),
         ),
         Text(
           value,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
       ],
     );
