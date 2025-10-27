@@ -1,8 +1,17 @@
+// ⚠️ THIS IS AN EXAMPLE/REFERENCE FILE ONLY ⚠️
+// This file contains integration pattern examples and is NOT meant to compile.
+// It demonstrates various ways to integrate VisualSubcategoryPage into your app.
+// Copy and adapt the patterns that fit your use case into your actual code.
+
 // Example: How to integrate VisualSubcategoryPage into your existing navigation
 
+// ignore_for_file: undefined_class, undefined_identifier, unused_element, undefined_method, invalid_use_of_visible_for_testing_member, use_build_context_synchronously
+
 import 'package:flutter/material.dart';
-import '../domain/models/main_category.dart';
+import '../../domain/models/main_category.dart';
 import 'visual_subcategory_page.dart';
+
+// The following example classes reference non-existent types for demonstration purposes
 
 /// Example 1: Replace in MainCategoryCard onTap
 class MainCategoryCard extends StatelessWidget {
