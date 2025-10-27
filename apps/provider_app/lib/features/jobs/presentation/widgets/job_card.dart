@@ -34,15 +34,16 @@ class JobCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.2),
+          color: AppColors.border.withValues(alpha: 0.15),
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.04),
-            offset: const Offset(0, 2),
-            blurRadius: 8,
+            color: AppColors.black.withValues(alpha: 0.06),
+            offset: const Offset(0, 3),
+            blurRadius: 12,
           ),
         ],
       ),
@@ -64,10 +65,16 @@ class JobCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: job.statusColor.withValues(alpha: 0.1),
+        color: job.statusColor.withValues(alpha: 0.08),
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(16),
-          topRight: Radius.circular(16),
+          topLeft: Radius.circular(18),
+          topRight: Radius.circular(18),
+        ),
+        border: Border(
+          bottom: BorderSide(
+            color: job.statusColor.withValues(alpha: 0.15),
+            width: 1,
+          ),
         ),
       ),
       child: Column(
@@ -75,17 +82,17 @@ class JobCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              // Service icon
+              // Service icon with enhanced styling
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: job.statusColor.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   job.serviceIconData,
                   color: job.statusColor,
-                  size: 20,
+                  size: 22,
                 ),
               ),
 
@@ -99,21 +106,22 @@ class JobCard extends StatelessWidget {
                     Text(
                       job.serviceName,
                       style: AppTextStyles.h6.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: job.statusColor.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
+                        color: job.statusColor.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         job.statusText,
                         style: AppTextStyles.labelSmall.copyWith(
                           color: job.statusColor,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ),
@@ -121,18 +129,22 @@ class JobCard extends StatelessWidget {
                 ),
               ),
 
-              // Price
+              // Price with better styling
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.success.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.success.withValues(alpha: 0.25),
+                    width: 1,
+                  ),
                 ),
                 child: Text(
                   job.formattedPrice,
                   style: AppTextStyles.labelLarge.copyWith(
                     color: AppColors.success,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
@@ -183,12 +195,13 @@ class JobCard extends StatelessWidget {
             job.serviceDescription,
             style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.textSecondary,
+              height: 1.4,
             ),
           ),
           
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           
-          // Date, time, and location
+          // Date, time, and location with icons
           Row(
             children: [
               Expanded(
@@ -198,7 +211,7 @@ class JobCard extends StatelessWidget {
                   value: job.formattedDate,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: _buildDetailItem(
                   icon: Icons.access_time_outlined,
@@ -211,10 +224,9 @@ class JobCard extends StatelessWidget {
           
           const SizedBox(height: 12),
           
-          // Address
           _buildDetailItem(
             icon: Icons.location_on_outlined,
-            label: 'Address',
+            label: 'Location',
             value: job.address,
             isAddress: true,
           ),
@@ -227,33 +239,51 @@ class JobCard extends StatelessWidget {
   Widget _buildCustomerInfo() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.primary.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.2),
+          color: AppColors.primary.withValues(alpha: 0.12),
+          width: 1,
         ),
       ),
       child: Row(
         children: [
-          // Customer avatar
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-            backgroundImage: job.customerPhoto != null 
-                ? NetworkImage(job.customerPhoto!)
-                : null,
-            child: job.customerPhoto == null
-                ? Icon(
-                    Icons.person,
-                    color: AppColors.primary,
-                    size: 20,
-                  )
-                : null,
+          // Customer avatar with enhanced styling
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.2),
+                width: 2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  blurRadius: 8,
+                )
+              ],
+            ),
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+              backgroundImage: job.customerPhoto != null 
+                  ? NetworkImage(job.customerPhoto!)
+                  : null,
+              child: job.customerPhoto == null
+                  ? Icon(
+                      Icons.person,
+                      color: AppColors.primary,
+                      size: 22,
+                    )
+                  : null,
+            ),
           ),
           
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           
           // Customer details
           Expanded(
@@ -263,14 +293,15 @@ class JobCard extends StatelessWidget {
                 Text(
                   job.customerName,
                   style: AppTextStyles.labelLarge.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   job.customerPhone,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -280,10 +311,11 @@ class JobCard extends StatelessWidget {
           // Call button
           IconButton(
             onPressed: onCallCustomer,
-            icon: const Icon(Icons.phone_outlined),
+            icon: const Icon(Icons.call_outlined),
             style: IconButton.styleFrom(
-              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+              backgroundColor: AppColors.primary.withValues(alpha: 0.15),
               foregroundColor: AppColors.primary,
+              minimumSize: const Size(40, 40),
             ),
             tooltip: 'Call Customer',
           ),

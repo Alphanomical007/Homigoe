@@ -248,22 +248,22 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildProfileHeader() {
     return Container(
-      margin: const EdgeInsets.all(20),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         children: [
-          // Rating and stats row
+          // Rating and stats row with enhanced styling
           Row(
             children: [
               Expanded(
@@ -274,16 +274,16 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   AppColors.warning,
                 ),
               ),
-              Container(width: 1, height: 40, color: AppColors.border),
+              Container(width: 1.5, height: 50, color: AppColors.border.withValues(alpha: 0.3)),
               Expanded(
                 child: _buildStatItem(
-                  Icons.work_outline,
+                  Icons.work,
                   widget.providerData.jobsCompleted.toString(),
                   'Jobs completed',
                   AppColors.success,
                 ),
               ),
-              Container(width: 1, height: 40, color: AppColors.border),
+              Container(width: 1.5, height: 50, color: AppColors.border.withValues(alpha: 0.3)),
               Expanded(
                 child: _buildStatItem(
                   Icons.schedule,
@@ -295,28 +295,45 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             ],
           ),
           
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           
-          // Hourly rate
+          // Hourly rate with gradient background
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.primary.withValues(alpha: 0.1),
+                  AppColors.primary.withValues(alpha: 0.05),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.2),
+                width: 1.5,
+              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.attach_money,
-                  color: AppColors.primary,
-                  size: 20,
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.attach_money_rounded,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
                 ),
+                const SizedBox(width: 12),
                 Text(
                   '${widget.providerData.hourlyRate.toStringAsFixed(0)}/hour starting rate',
                   style: AppTextStyles.h5.copyWith(
                     color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -370,20 +387,35 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildStatItem(IconData icon, String value, String label, Color color) {
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, color: color, size: 24),
-        const SizedBox(height: 8),
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            icon,
+            color: color,
+            size: 24,
+          ),
+        ),
+        const SizedBox(height: 10),
         Text(
           value,
           style: AppTextStyles.h4.copyWith(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
           ),
         ),
+        const SizedBox(height: 4),
         Text(
           label,
           style: AppTextStyles.bodySmall.copyWith(
             color: AppColors.textSecondary,
+            height: 1.2,
           ),
           textAlign: TextAlign.center,
         ),
@@ -393,7 +425,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildTrustSignals() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -401,15 +433,15 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             'Trust & Safety',
             style: AppTextStyles.h5.copyWith(
               color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
           
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 10,
+            runSpacing: 10,
             children: [
               if (widget.providerData.isVerified)
                 _buildTrustBadge(
@@ -419,13 +451,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 ),
               
               _buildTrustBadge(
-                Icons.shield_outlined,
+                Icons.security,
                 'Background Checked',
                 AppColors.primary,
               ),
               
               _buildTrustBadge(
-                Icons.security,
+                Icons.shield,
                 'Insured & Bonded',
                 AppColors.warning,
               ),
@@ -433,7 +465,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               if (widget.providerData.joinedDate.isBefore(
                   DateTime.now().subtract(const Duration(days: 365))))
                 _buildTrustBadge(
-                  Icons.star_outline,
+                  Icons.star,
                   'Established Provider',
                   AppColors.secondary,
                 ),
@@ -446,22 +478,22 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildTrustBadge(IconData icon, String label, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: color.withValues(alpha: 0.25), width: 1.2),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 16),
+          Icon(icon, color: color, size: 17),
           const SizedBox(width: 6),
           Text(
             label,
             style: AppTextStyles.bodySmall.copyWith(
               color: color,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -471,20 +503,29 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildTabBar() {
     return Container(
-      margin: const EdgeInsets.all(20),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.greyLight,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.greyLight.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: TabBar(
         controller: _tabController,
         indicator: BoxDecoration(
           color: AppColors.primary,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.3),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         labelColor: Colors.white,
         unselectedLabelColor: AppColors.textSecondary,
-        labelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w600),
+        labelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w700),
+        unselectedLabelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w500),
+        indicatorSize: TabBarIndicatorSize.tab,
         tabs: const [
           Tab(text: 'About'),
           Tab(text: 'Services'),
