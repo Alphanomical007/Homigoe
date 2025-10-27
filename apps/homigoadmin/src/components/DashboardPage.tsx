@@ -49,7 +49,7 @@ const GlassPanel = ({ children, sx }: { children: React.ReactNode; sx?: object }
     sx={{
       background: 'var(--homigo-surface)',
       border: '1px solid var(--homigo-border)',
-      borderRadius: 24,
+      borderRadius: 2,
       boxShadow: 'var(--homigo-shadow-soft)',
       backdropFilter: 'blur(24px)',
       WebkitBackdropFilter: 'blur(24px)',
@@ -286,7 +286,7 @@ const DashboardPage: React.FC = () => {
                 />
                 <RechartsTooltip
                   contentStyle={{
-                    borderRadius: 16,
+                    borderRadius: 8,
                     border: '1px solid var(--homigo-border)',
                     boxShadow: 'var(--homigo-shadow-soft)',
                     background: 'rgba(255,255,255,0.92)',
@@ -342,7 +342,7 @@ const DashboardPage: React.FC = () => {
                   </Pie>
                   <RechartsTooltip
                     contentStyle={{
-                      borderRadius: 16,
+                      borderRadius: 8,
                       border: '1px solid var(--homigo-border)',
                       boxShadow: 'var(--homigo-shadow-soft)',
                       background: 'rgba(255,255,255,0.92)',
