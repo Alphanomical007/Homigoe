@@ -1,0 +1,91 @@
+[
+  {
+    "id": "dispute_001",
+    "orderId": "order_001",
+    "reporterId": "customer_001",
+    "reporterRole": "customer",
+    "respondentId": "provider_profile_001",
+    "respondentRole": "provider",
+    "category": "service_quality",
+    "priority": "medium",
+    "status": "resolved",
+    "title": "Oven not cleaned properly",
+    "description": "The oven cleaning add-on was paid for but the oven was not cleaned thoroughly. There are still grease stains inside.",
+    "evidenceImages": [
+      "https://picsum.photos/600/400?random=40",
+      "https://picsum.photos/600/400?random=41"
+    ],
+    "evidenceDocuments": [],
+    "timeline": [
+      {
+        "action": "created",
+        "performedBy": "customer_001",
+        "performedByRole": "customer",
+        "timestamp": "2025-10-15T16:00:00Z",
+        "notes": "Dispute opened by customer"
+      },
+      {
+        "action": "provider_response",
+        "performedBy": "provider_001",
+        "performedByRole": "provider",
+        "timestamp": "2025-10-15T18:30:00Z",
+        "notes": "Provider acknowledged and offered to return for re-cleaning"
+      },
+      {
+        "action": "admin_review",
+        "performedBy": "admin_001",
+        "performedByRole": "admin",
+        "timestamp": "2025-10-16T09:00:00Z",
+        "notes": "Admin reviewed evidence and approved re-service"
+      },
+      {
+        "action": "resolved",
+        "performedBy": "admin_001",
+        "performedByRole": "admin",
+        "timestamp": "2025-10-17T14:00:00Z",
+        "notes": "Provider completed re-cleaning. Customer satisfied. No refund needed."
+      }
+    ],
+    "messages": [
+      {
+        "senderId": "customer_001",
+        "senderRole": "customer",
+        "message": "I paid extra for oven cleaning but it wasn't done properly. See photos.",
+        "timestamp": "2025-10-15T16:00:00Z"
+      },
+      {
+        "senderId": "provider_001",
+        "senderRole": "provider",
+        "message": "I apologize for the oversight. I'd like to come back and finish the job properly at no extra charge. Would tomorrow morning work?",
+        "timestamp": "2025-10-15T18:30:00Z"
+      },
+      {
+        "senderId": "customer_001",
+        "senderRole": "customer",
+        "message": "Yes, tomorrow 10am works. Thank you.",
+        "timestamp": "2025-10-15T19:00:00Z"
+      },
+      {
+        "senderId": "admin_001",
+        "senderRole": "admin",
+        "message": "We've reviewed the case and approved the re-service. Provider will return tomorrow to complete the oven cleaning.",
+        "timestamp": "2025-10-16T09:00:00Z"
+      },
+      {
+        "senderId": "provider_001",
+        "senderRole": "provider",
+        "message": "Re-cleaning completed. Customer confirmed satisfaction. Thank you for your patience.",
+        "timestamp": "2025-10-17T12:00:00Z"
+      }
+    ],
+    "resolution": {
+      "type": "re_service",
+      "refundAmount": 0,
+      "summary": "Provider returned and completed oven cleaning to customer's satisfaction. No refund issued.",
+      "resolvedBy": "admin_001",
+      "resolvedAt": "2025-10-17T14:00:00Z"
+    },
+    "createdAt": "2025-10-15T16:00:00Z",
+    "updatedAt": "2025-10-17T14:00:00Z"
+  }
+]
