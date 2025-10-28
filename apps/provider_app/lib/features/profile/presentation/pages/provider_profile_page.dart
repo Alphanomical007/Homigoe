@@ -1013,10 +1013,11 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       onPressed: _handleFabPressed,
       backgroundColor: AppColors.primary,
       elevation: 4,
+      shape: const CircleBorder(),
       child: const Icon(
         Icons.add,
         color: Colors.white,
-        size: 26,
+        size: 28,
       ),
     );
   }
