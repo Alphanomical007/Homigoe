@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../main_emulator.dart' show kDemoMode;
 import '../../domain/models/provider_profile.dart';
 
 /// Firestore-backed profile service with SharedPreferences caching for instant UI loads.
@@ -14,6 +15,9 @@ class ProviderProfileService {
   ProviderProfileService._internal();
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  
+  // Timeout for Firebase operations to prevent infinite loops
+  static const Duration _operationTimeout = Duration(seconds: 5);
 
   ProviderProfile? _cachedProfile;
   String? _cachedProviderId;
@@ -24,6 +28,16 @@ class ProviderProfileService {
 
   /// Returns the latest known provider profile, preferring cache before hitting Firestore.
   Future<ProviderProfile?> getCurrentProfile({String providerId = _defaultProviderId}) async {
+    // DEMO MODE: Return demo profile immediately to prevent Firebase connection issues
+    if (kDemoMode) {
+      debugPrint('🔧 ProviderProfileService: Demo mode detected, returning demo profile');
+      if (_cachedProfile == null) {
+        _cachedProfile = ProviderProfile.demo();
+        _cachedProviderId = providerId;
+      }
+      return _cachedProfile;
+    }
+    
     if (_cachedProviderId == providerId && _cachedProfile != null) {
       return _cachedProfile;
     }
@@ -35,7 +49,10 @@ class ProviderProfileService {
     }
 
     try {
-      final doc = await _firestore.collection('providers').doc(providerId).get();
+      // Add timeout to prevent infinite hang if Firebase isn't ready
+      final doc = await _firestore.collection('providers').doc(providerId).get()
+          .timeout(_operationTimeout);
+      
       if (doc.exists && doc.data() != null) {
         final profile = ProviderProfile.fromFirestore(doc);
         await _cacheProfile(providerId, profile);
@@ -43,6 +60,9 @@ class ProviderProfileService {
         _cachedProviderId = providerId;
         return profile;
       }
+    } on TimeoutException catch (e) {
+      debugPrint('⚠️  Firebase operation timed out: $e');
+      debugPrint('   Returning cached or demo profile to prevent infinite loop');
     } catch (e, stack) {
       debugPrint('Error fetching profile for $providerId: $e');
       debugPrintStack(stackTrace: stack);
@@ -60,6 +80,16 @@ class ProviderProfileService {
 
   /// Stream profile updates, emitting cached data immediately followed by Firestore changes.
   Stream<ProviderProfile?> watchProfile({String providerId = _defaultProviderId}) async* {
+    // DEMO MODE: Return demo profile stream to prevent Firebase connection issues
+    if (kDemoMode) {
+      debugPrint('🔧 ProviderProfileService: Demo mode - streaming demo profile');
+      final demo = ProviderProfile.demo();
+      _cachedProfile = demo;
+      _cachedProviderId = providerId;
+      yield demo;
+      return; // Don't try to connect to Firebase in demo mode
+    }
+    
     final cached = await _loadFromCache(providerId);
     if (cached != null) {
       yield cached;
@@ -70,16 +100,29 @@ class ProviderProfileService {
       yield demo;
     }
 
-    await for (final snapshot in _firestore.collection('providers').doc(providerId).snapshots()) {
-      if (!snapshot.exists || snapshot.data() == null) {
-        yield _cachedProfile ?? ProviderProfile.demo();
-        continue;
+    try {
+      // Listen to Firestore with proper error handling
+      await for (final snapshot in _firestore.collection('providers').doc(providerId).snapshots()) {
+        if (!snapshot.exists || snapshot.data() == null) {
+          yield _cachedProfile ?? ProviderProfile.demo();
+          continue;
+        }
+        
+        final profile = ProviderProfile.fromFirestore(snapshot);
+        _cachedProfile = profile;
+        _cachedProviderId = providerId;
+        unawaited(_cacheProfile(providerId, profile));
+        yield profile;
       }
-      final profile = ProviderProfile.fromFirestore(snapshot);
-      _cachedProfile = profile;
-      _cachedProviderId = providerId;
-      unawaited(_cacheProfile(providerId, profile));
-      yield profile;
+    } on TimeoutException catch (e) {
+      debugPrint('⚠️  Firebase stream operation timed out: $e');
+      debugPrint('   Yielding cached or demo profile to prevent infinite loop');
+      yield _cachedProfile ?? ProviderProfile.demo();
+    } catch (e, stack) {
+      debugPrint('⚠️  Error streaming profile for $providerId: $e');
+      debugPrintStack(stackTrace: stack);
+      // Yield cached or demo profile and stop stream to prevent infinite loop
+      yield _cachedProfile ?? ProviderProfile.demo();
     }
   }
 
@@ -98,6 +141,28 @@ class ProviderProfileService {
     String? email,
     String? profileImageUrl,
   }) async {
+    // DEMO MODE: Update cached demo profile only, don't hit Firebase
+    if (kDemoMode) {
+      debugPrint('🔧 ProviderProfileService: Demo mode - updating demo profile in cache only');
+      final now = DateTime.now();
+      final existing = _cachedProfile ?? ProviderProfile.demo();
+      
+      final updated = existing.copyWith(
+        name: name ?? existing.name,
+        phone: phone ?? existing.phone,
+        services: services ?? existing.services,
+        address: address ?? existing.address,
+        email: email ?? existing.email,
+        profileImageUrl: profileImageUrl ?? existing.profileImageUrl,
+        updatedAt: now,
+      );
+      
+      _cachedProfile = updated;
+      _cachedProviderId = providerId;
+      await _cacheProfile(providerId, updated);
+      return updated;
+    }
+    
     final now = DateTime.now();
     final existing = await getCurrentProfile(providerId: providerId);
 
@@ -138,8 +203,16 @@ class ProviderProfileService {
       await _firestore.collection('providers').doc(providerId).set(
             data,
             SetOptions(merge: true),
-          );
+          ).timeout(_operationTimeout);
 
+      _cachedProfile = updated;
+      _cachedProviderId = providerId;
+      await _cacheProfile(providerId, updated);
+      return updated;
+    } on TimeoutException catch (e) {
+      debugPrint('⚠️  Firebase write operation timed out: $e');
+      debugPrint('   Profile update cached locally but may not sync to Firebase');
+      // Still cache locally so UI shows the update
       _cachedProfile = updated;
       _cachedProviderId = providerId;
       await _cacheProfile(providerId, updated);
@@ -153,6 +226,19 @@ class ProviderProfileService {
 
   /// Toggle online/offline status with optimistic cache updates.
   Future<bool> updateOnlineStatus(bool isOnline, {String providerId = _defaultProviderId}) async {
+    // DEMO MODE: Update cached demo profile only
+    if (kDemoMode) {
+      debugPrint('🔧 ProviderProfileService: Demo mode - updating online status in cache only');
+      if (_cachedProfile != null) {
+        _cachedProfile = _cachedProfile!.copyWith(
+          isOnline: isOnline,
+          updatedAt: DateTime.now(),
+        );
+        await _cacheProfile(providerId, _cachedProfile!);
+      }
+      return true;
+    }
+    
     try {
       await _firestore.collection('providers').doc(providerId).set(
         {
@@ -160,9 +246,9 @@ class ProviderProfileService {
           'updatedAt': FieldValue.serverTimestamp(),
         },
         SetOptions(merge: true),
-      );
+      ).timeout(_operationTimeout);
 
-  final profile = await getCurrentProfile(providerId: providerId);
+      final profile = await getCurrentProfile(providerId: providerId);
       if (profile != null) {
         final updated = profile.copyWith(
           isOnline: isOnline,
@@ -173,6 +259,9 @@ class ProviderProfileService {
         await _cacheProfile(providerId, updated);
       }
       return true;
+    } on TimeoutException catch (e) {
+      debugPrint('⚠️  Firebase operation timed out updating online status: $e');
+      return false;
     } catch (e, stack) {
       debugPrint('Failed to update online status: $e');
       debugPrintStack(stackTrace: stack);
