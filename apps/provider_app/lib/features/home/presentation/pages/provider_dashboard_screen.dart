@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +13,7 @@ import '../../../shell/presentation/controllers/provider_shell_controller.dart';
 import '../../data/services/job_alert_service.dart';
 import '../../domain/models/provider_job.dart';
 import '../providers/provider_status_provider.dart';
+import 'earnings_detail_screen.dart';
 
 /// Material-focused provider dashboard with job insights and quick actions.
 class ProviderDashboardScreen extends ConsumerStatefulWidget {
@@ -289,16 +291,44 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
             Row(
               children: <Widget>[
                 Expanded(
-                  child: _RevenueMetricCard(
-                    label: 'Revenue today',
-                    value: _formatCurrency(_todayRevenue),
+                  child: GestureDetector(
+                    onTap: () {
+                      HomigoHaptics.selectionChanged();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext routeContext) =>
+                              EarningsDetailScreen(
+                                jobs: _jobs,
+                                totalRevenue: _monthRevenue,
+                              ),
+                        ),
+                      );
+                    },
+                    child: _RevenueMetricCard(
+                      label: 'Revenue today',
+                      value: _formatCurrency(_todayRevenue),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: _RevenueMetricCard(
-                    label: 'Revenue this month',
-                    value: _formatCurrency(_monthRevenue),
+                  child: GestureDetector(
+                    onTap: () {
+                      HomigoHaptics.selectionChanged();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext routeContext) =>
+                              EarningsDetailScreen(
+                                jobs: _jobs,
+                                totalRevenue: _monthRevenue,
+                              ),
+                        ),
+                      );
+                    },
+                    child: _RevenueMetricCard(
+                      label: 'Revenue this month',
+                      value: _formatCurrency(_monthRevenue),
+                    ),
                   ),
                 ),
               ],
@@ -343,16 +373,18 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
               ),
             )
           else
-            ...jobs.map(
-              (ProviderJob job) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _JobListTile(
-                  job: job,
-                  isRequest: isRequestSection,
-                  onTap: () => _handleJobTap(job),
-                ),
-              ),
-            ),
+            ...jobs
+                .map(
+                  (ProviderJob job) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _JobListTile(
+                      job: job,
+                      isRequest: isRequestSection,
+                      onTap: () => _handleJobTap(job),
+                    ),
+                  ),
+                )
+                ,
         ],
       ),
     );
@@ -459,12 +491,25 @@ class _JobListTile extends StatelessWidget {
           job.serviceName,
           style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
-        subtitle: Text(
-          subtitle,
-          style: textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
-          ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              subtitle,
+              style: textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            if (_buildMatchChips(theme, job).isNotEmpty) ...<Widget>[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _buildMatchChips(theme, job),
+              ),
+            ],
+          ],
         ),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -483,6 +528,148 @@ class _JobListTile extends StatelessWidget {
           await HomigoHaptics.selectionChanged();
           onTap();
         },
+      ),
+    );
+  }
+
+  List<Widget> _buildMatchChips(ThemeData theme, ProviderJob job) {
+    final ColorScheme colorScheme = theme.colorScheme;
+    final List<Widget> chips = <Widget>[];
+
+    final String? strategy = job.providerMatchStrategy;
+    final String? strategyLabel = _strategyLabel(strategy);
+    if (strategyLabel != null && strategy != null) {
+      chips.add(
+        _buildChip(
+          theme,
+          icon: _strategyIcon(strategy),
+          label: strategyLabel,
+          color: _strategyColor(strategy, colorScheme),
+        ),
+      );
+    }
+
+    final String? matchedServiceKey = job.providerMatchedServiceKey;
+    if (matchedServiceKey != null && matchedServiceKey.isNotEmpty) {
+      chips.add(
+        _buildChip(
+          theme,
+          icon: Icons.verified,
+          label: 'Match • ${_formatServiceKey(matchedServiceKey)}',
+          color: colorScheme.secondary,
+        ),
+      );
+    }
+
+    final Iterable<String> additionalKeys = (job.providerServiceKeys ?? const <String>[])
+        .where((String key) => key.isNotEmpty)
+        .where((String key) => key != matchedServiceKey)
+        .take(4);
+
+    for (final String key in additionalKeys) {
+      chips.add(
+        _buildChip(
+          theme,
+          icon: Icons.label_outline,
+          label: _formatServiceKey(key),
+          color: colorScheme.outline,
+          textColor: colorScheme.onSurfaceVariant,
+          backgroundColor: colorScheme.surfaceContainerHighest.withOpacity(0.35),
+          borderColor: colorScheme.outline.withOpacity(0.35),
+        ),
+      );
+    }
+
+    return chips;
+  }
+
+  String? _strategyLabel(String? strategy) {
+    if (strategy == null || strategy.isEmpty) {
+      return null;
+    }
+    switch (strategy) {
+      case 'preferred':
+        return 'Preferred match';
+      case 'auto':
+        return 'Auto match';
+      default:
+        return _titleCase(strategy);
+    }
+  }
+
+  IconData _strategyIcon(String strategy) {
+    switch (strategy) {
+      case 'preferred':
+        return Icons.favorite;
+      case 'auto':
+        return Icons.auto_awesome;
+      default:
+        return Icons.bolt;
+    }
+  }
+
+  Color _strategyColor(String strategy, ColorScheme colorScheme) {
+    switch (strategy) {
+      case 'preferred':
+        return Colors.pinkAccent;
+      case 'auto':
+        return colorScheme.primary;
+      default:
+        return colorScheme.tertiary;
+    }
+  }
+
+  String _formatServiceKey(String raw) {
+    return raw
+        .split(RegExp(r'[-_\s]+'))
+        .where((String segment) => segment.isNotEmpty)
+        .map((String segment) => segment[0].toUpperCase() + segment.substring(1))
+        .join(' ');
+  }
+
+  String _titleCase(String value) {
+    final String lower = value.toLowerCase();
+    if (lower.isEmpty) {
+      return value;
+    }
+    return lower[0].toUpperCase() + lower.substring(1);
+  }
+
+  Widget _buildChip(
+    ThemeData theme, {
+    required IconData icon,
+    required String label,
+    required Color color,
+    Color? textColor,
+    Color? backgroundColor,
+    Color? borderColor,
+  }) {
+    final TextStyle? baseStyle = theme.textTheme.labelSmall;
+    final Color resolvedTextColor = textColor ?? color;
+    final Color resolvedBackgroundColor = backgroundColor ?? color.withOpacity(0.12);
+    final Color resolvedBorderColor = borderColor ?? color.withOpacity(0.2);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: resolvedBackgroundColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: resolvedBorderColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 14, color: resolvedTextColor),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: baseStyle?.copyWith(
+              color: resolvedTextColor,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -563,5 +750,3 @@ class _RevenueMetricCard extends StatelessWidget {
     );
   }
 }
-
-
