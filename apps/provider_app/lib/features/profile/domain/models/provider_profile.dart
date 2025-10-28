@@ -139,6 +139,24 @@ class ProviderProfile {
     );
   }
 
+  /// Factory for demo/test data
+  factory ProviderProfile.demo() {
+    return ProviderProfile(
+      id: 'demo_provider_123',
+      name: 'Alex Johnson',
+      profileImageUrl: null,
+      email: 'alex.johnson@homigo.com',
+      phone: '+1-555-0123',
+      services: const ['Plumbing', 'Electrical', 'Gas Fitting'],
+      rating: 4.8,
+      totalJobs: 127,
+      isOnline: true,
+      address: '123 Main St, San Francisco, CA 94105',
+      createdAt: DateTime.now().subtract(const Duration(days: 365)),
+      updatedAt: DateTime.now(),
+    );
+  }
+
   /// Get formatted rating text
   String get ratingText {
     if (totalJobs == 0) return 'New Provider';
@@ -168,28 +186,5 @@ class ProviderProfile {
       return DateTime.fromMillisecondsSinceEpoch(value);
     }
     return null;
-  }
-
-  /// Provide rich demo data so the dashboard can render when Firestore is disabled.
-  factory ProviderProfile.demo() {
-    final now = DateTime.now();
-    return ProviderProfile(
-      id: 'demo-provider',
-      name: 'Demo Home Services',
-      profileImageUrl: null,
-      email: 'demo.provider@homigo.com',
-      phone: '+91 98765 43210',
-      services: const [
-        'Premium Home Cleaning',
-        'Deep Sanitization',
-        'Appliance Repair',
-      ],
-      rating: 4.8,
-      totalJobs: 486,
-      isOnline: true,
-      address: '9th Cross, Indiranagar, Bengaluru',
-      createdAt: now.subtract(const Duration(days: 400)),
-      updatedAt: now,
-    );
   }
 }

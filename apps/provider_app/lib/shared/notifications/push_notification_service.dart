@@ -275,11 +275,16 @@ class PushNotificationService {
   }
 
   Future<void> _syncFcmToken() async {
-    final String? token = await _messaging.getToken();
-    if (token == null) {
-      return;
+    try {
+      final String? token = await _messaging.getToken();
+      if (token == null) {
+        return;
+      }
+      await _uploadToken(token);
+    } catch (e) {
+      // Silently fail in emulator mode when FCM is not available
+      debugPrint('PushNotificationService: FCM token sync failed - $e');
     }
-    await _uploadToken(token);
   }
 
   Future<void> _uploadToken(String token) async {
