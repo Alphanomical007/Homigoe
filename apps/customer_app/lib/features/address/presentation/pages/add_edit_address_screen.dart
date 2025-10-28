@@ -241,7 +241,7 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
               ),
             ),
             const SizedBox(height: 32),
-            FilledButton.icon(
+            ElevatedButton.icon(
               onPressed: _isSaving ? null : _saveAddress,
               icon: _isSaving
                   ? const SizedBox(
@@ -253,7 +253,7 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                     )
                   : const Icon(Icons.check),
               label: Text(isEditing ? 'Update Address' : 'Save Address'),
-              style: FilledButton.styleFrom(
+              style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
             ),
