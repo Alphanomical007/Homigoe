@@ -139,7 +139,7 @@ service cloud.firestore {
       return existing.providerId == request.auth.uid &&
         updated.providerId == existing.providerId &&
         updated.customerId == existing.customerId &&
-        updated.service == existing.service &&
+        updated.serviceId == existing.serviceId &&
         updated.serviceCategory == existing.serviceCategory &&
         updated.scheduledDate == existing.scheduledDate &&
         updated.address == existing.address &&
@@ -160,7 +160,7 @@ service cloud.firestore {
     function customerBookingCancelValid(existing, updated) {
       return updated.customerId == request.auth.uid &&
         updated.providerId == existing.providerId &&
-        updated.service == existing.service &&
+        updated.serviceId == existing.serviceId &&
         updated.serviceCategory == existing.serviceCategory &&
         updated.scheduledDate == existing.scheduledDate &&
         updated.address == existing.address &&
@@ -267,6 +267,7 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    // Collection Rules
     match /users/{userId} {
       allow get: if isSelf(userId) || isAdmin();
       allow list: if isAdmin();

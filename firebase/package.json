@@ -15,7 +15,7 @@
         "deploy:functions": "firebase deploy --only functions"
     },
     "dependencies": {
-        "firebase-admin": "^12.6.0"
+        "firebase-admin": "^12.7.0"
     },
     "engines": {
         "node": ">=18"

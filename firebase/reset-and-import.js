@@ -638,7 +638,7 @@ async function initializeDashboardStatsCache() {
 async function runFullReset() {
     console.log('🚀 HOMIGO FIRESTORE - FULL RESET & IMPORT\n');
     console.log('This will:');
-    console.log('  1. Delete ALL existing collections');
+    console.log('  1. SKIP deletion (keeping existing data)');
     console.log('  2. Import users (customers + providers)');
     console.log('  3. Import services linked to providers');
     console.log('  4. Import 60 diverse bookings (completed, pending, confirmed, in_progress, cancelled)');
@@ -646,7 +646,7 @@ async function runFullReset() {
     console.log('  6. Initialize dashboard statistics cache\n');
 
     try {
-        await deleteAllCollections();
+        // await deleteAllCollections(); // SKIPPED - keeping existing data
         await importUsers();
         await importServices();
         await linkServicesToProviders();
