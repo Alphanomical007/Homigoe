@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:customer_app/features/checkout/presentation/models/checkout_models.dart';
+import 'package:customer_app/features/checkout/presentation/pages/checkout_flow_page_enhanced.dart';
+
 import '../../application/cart_provider.dart';
-import '../../../checkout/presentation/pages/checkout_flow_page.dart';
+import '../../domain/models/cart.dart';
 import 'quantity_controls.dart';
 
 /// Modal bottom sheet showing cart contents
@@ -18,13 +21,10 @@ class CartBottomSheet extends ConsumerWidget {
       height: screenHeight * 0.75,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(20),
-        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         children: [
-          // Drag handle
           Container(
             margin: const EdgeInsets.only(top: 12),
             width: 40,
@@ -35,7 +35,6 @@ class CartBottomSheet extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          // Header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
@@ -59,18 +58,15 @@ class CartBottomSheet extends ConsumerWidget {
             ),
           ),
           const Divider(height: 1),
-          // Cart items list or empty state
           Expanded(
             child: cart.isEmpty
                 ? _buildEmptyState(theme)
                 : _buildCartItems(context, ref, cart, theme),
           ),
-          // Bill breakdown (only show if cart has items)
           if (cart.isNotEmpty) ...[
             const Divider(height: 1),
             _buildBillBreakdown(cart, theme),
             const Divider(height: 1),
-            // Action button
             SafeArea(
               top: false,
               child: Padding(
@@ -78,13 +74,50 @@ class CartBottomSheet extends ConsumerWidget {
                 child: SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      Navigator.of(context).push(
+                    onPressed: () async {
+                      final container = ProviderScope.containerOf(
+                        context,
+                        listen: false,
+                      );
+                      final cartNotifier = container.read(
+                        cartProvider.notifier,
+                      );
+                      final navigator = Navigator.of(context);
+
+                      final checkoutItems = cart.items
+                          .map<CheckoutItem>(
+                            (item) => CheckoutItem(
+                              id: item.service.id,
+                              name: item.service.name,
+                              price: item.service.price,
+                              quantity: item.quantity,
+                              imageUrl: item.service.imageUrl,
+                              subtotal: item.totalPrice,
+                            ),
+                          )
+                          .toList(growable: false);
+
+                      navigator.pop();
+
+                      final result = await navigator.push<CheckoutResult?>(
                         MaterialPageRoute(
-                          builder: (context) => const CheckoutFlowPage(),
+                          builder: (context) => CheckoutFlowPageEnhanced(
+                            items: checkoutItems,
+                            onCheckoutComplete: cartNotifier.clear,
+                          ),
                         ),
                       );
+
+                      if (result?.success == true && navigator.mounted) {
+                        final bookingId = result?.bookingId;
+                        final message = bookingId != null
+                            ? 'Booking $bookingId confirmed!'
+                            : 'Checkout completed successfully!';
+
+                        ScaffoldMessenger.of(
+                          navigator.context,
+                        ).showSnackBar(SnackBar(content: Text(message)));
+                      }
                     },
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -143,28 +176,21 @@ class CartBottomSheet extends ConsumerWidget {
   Widget _buildCartItems(
     BuildContext context,
     WidgetRef ref,
-    cart,
+    Cart cart,
     ThemeData theme,
   ) {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: cart.items.length,
-      separatorBuilder: (context, index) => const Divider(
-        height: 1,
-        indent: 16,
-        endIndent: 16,
-      ),
+      separatorBuilder: (context, index) =>
+          const Divider(height: 1, indent: 16, endIndent: 16),
       itemBuilder: (context, index) {
         final item = cart.items[index];
         return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Service info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,15 +205,16 @@ class CartBottomSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '₹${item.service.price.toStringAsFixed(0)} × ${item.quantity}',
+                      '₹${item.service.price.toStringAsFixed(0)} x ${item.quantity}',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.7,
+                        ),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 8),
-                    // Quantity controls
                     QuantityControls(
                       quantity: item.quantity,
                       onIncrement: () {
@@ -205,7 +232,6 @@ class CartBottomSheet extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              // Total price
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -246,38 +272,23 @@ class CartBottomSheet extends ConsumerWidget {
     );
   }
 
-  Widget _buildBillBreakdown(cart, ThemeData theme) {
+  Widget _buildBillBreakdown(Cart cart, ThemeData theme) {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          _buildBillRow(
-            'Item Total',
-            cart.subtotal,
-            theme,
-            isRegular: true,
-          ),
+          _buildBillRow('Item Total', cart.subtotal, theme, isTotal: false),
           const SizedBox(height: 8),
-          _buildBillRow(
-            'GST (18%)',
-            cart.tax,
-            theme,
-            isRegular: true,
-          ),
+          _buildBillRow('GST (18%)', cart.tax, theme, isTotal: false),
           const SizedBox(height: 8),
           _buildBillRow(
             'Platform Fee',
             cart.platformFee,
             theme,
-            isRegular: true,
+            isTotal: false,
           ),
           const Divider(height: 24),
-          _buildBillRow(
-            'Grand Total',
-            cart.total,
-            theme,
-            isTotal: true,
-          ),
+          _buildBillRow('Grand Total', cart.total, theme, isTotal: true),
         ],
       ),
     );
@@ -287,8 +298,7 @@ class CartBottomSheet extends ConsumerWidget {
     String label,
     double amount,
     ThemeData theme, {
-    bool isRegular = false,
-    bool isTotal = false,
+    required bool isTotal,
   }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,

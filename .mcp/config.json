@@ -42,6 +42,147 @@
         "write": true,
         "execute": false
       }
+    },
+    "github": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@github/mcp-server@latest"
+      ],
+      "env": {
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}",
+        "GITHUB_REPOSITORY": "Alphanomical007/Homigo"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}"
+      ],
+      "permissions": {
+        "issues": ["read", "write", "create"],
+        "pulls": ["read", "write", "create", "merge"],
+        "repository": ["read", "write"]
+      }
+    },
+    "atlas": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@sooperset/mcp-atlas@latest"
+      ],
+      "env": {
+        "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
+        "FIREBASE_PROJECT_ID": "homigo-local"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}"
+      ],
+      "permissions": {
+        "database": ["read", "write", "query"],
+        "analytics": ["read"],
+        "visualization": ["read", "create"]
+      }
+    },
+    "flutter-dart": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@flutter/mcp-server@latest"
+      ],
+      "env": {
+        "FLUTTER_ROOT": "${FLUTTER_ROOT}",
+        "DART_SDK": "${DART_SDK}"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}/apps/customer_app",
+        "${workspaceFolder}/apps/provider_app"
+      ],
+      "permissions": {
+        "flutter": ["analyze", "build", "test", "run"],
+        "dart": ["analyze", "format", "fix"],
+        "packages": ["pub get", "pub upgrade"]
+      }
+    },
+    "ui-components": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@storybook/mcp-server@latest"
+      ],
+      "env": {
+        "COMPONENT_LIBRARY": "material-ui"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}/apps"
+      ],
+      "permissions": {
+        "components": ["read", "create"],
+        "styles": ["read", "write"],
+        "preview": ["read"]
+      }
+    },
+    "razorpay-helper": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/razorpay-server.js"
+      ],
+      "env": {
+        "RAZORPAY_KEY_ID": "${RAZORPAY_KEY_ID}",
+        "RAZORPAY_KEY_SECRET": "${RAZORPAY_KEY_SECRET}",
+        "RAZORPAY_WEBHOOK_SECRET": "${RAZORPAY_WEBHOOK_SECRET}"
+      },
+      "allowedDirectories": [
+        "${workspaceFolder}/apps/customer_app",
+        "${workspaceFolder}/apps/provider_app",
+        "${workspaceFolder}/cloud_functions"
+      ],
+      "permissions": {
+        "payments": ["create", "verify", "refund"],
+        "orders": ["create", "read"],
+        "webhooks": ["handle", "verify"]
+      }
+    },
+    "flutter-ui": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/flutter-ui-server.js"
+      ],
+      "allowedDirectories": [
+        "${workspaceFolder}/apps/customer_app/lib",
+        "${workspaceFolder}/apps/provider_app/lib"
+      ],
+      "permissions": {
+        "widgets": ["create", "read", "customize"],
+        "layouts": ["create", "responsive"],
+        "animations": ["create", "customize"],
+        "stateManagement": ["create", "patterns"]
+      }
+    },
+    "memory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory@latest"
+      ],
+      "allowedDirectories": [
+        "${workspaceFolder}/.mcp/memory"
+      ],
+      "permissions": {
+        "storage": ["read", "write"],
+        "context": ["persist", "recall"]
+      }
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking@latest"
+      ],
+      "allowedDirectories": [
+        "${workspaceFolder}"
+      ],
+      "permissions": {
+        "reasoning": ["create", "chain"],
+        "planning": ["create", "execute"]
+      }
     }
   },
   "security": {
@@ -50,7 +191,8 @@
       "http://127.0.0.1:3000",
       "http://127.0.0.1:5000",
       "http://localhost:3000",
-      "http://localhost:5000"
+      "http://localhost:5000",
+      "https://github.com"
     ],
     "dataEncryption": true,
     "auditLogging": true

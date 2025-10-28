@@ -20,7 +20,10 @@ class SubService {
     this.isPopular = false,
   });
 
-  factory SubService.fromFirestore(Map<String, dynamic> data, String parentServiceId) {
+  factory SubService.fromFirestore(
+    Map<String, dynamic> data,
+    String parentServiceId,
+  ) {
     return SubService(
       id: data['id'] as String? ?? '',
       parentServiceId: parentServiceId,
@@ -60,6 +63,8 @@ class SubServiceData {
         return _electricalServices;
       case 'painting':
         return _paintingServices;
+      case 'car_wash':
+        return _carCareServices;
       default:
         return [];
     }
@@ -70,7 +75,8 @@ class SubServiceData {
       id: 'basic-clean',
       parentServiceId: 'cleaning',
       name: 'Basic Cleaning',
-      description: 'Essential cleaning for all rooms including dusting and mopping',
+      description:
+          'Essential cleaning for all rooms including dusting and mopping',
       price: 899,
       durationMinutes: 90,
       isPopular: true,
@@ -244,6 +250,54 @@ class SubServiceData {
       description: 'Wall waterproofing treatment',
       price: 1999,
       durationMinutes: 180,
+    ),
+  ];
+
+  static final List<SubService> _carCareServices = [
+    const SubService(
+      id: 'car-foam-wash',
+      parentServiceId: 'car_wash',
+      name: 'Foam Wash - Hatchback',
+      description:
+          'Snow foam wash with tyre and wheel detailing for hatchbacks.',
+      price: 499,
+      durationMinutes: 45,
+      isPopular: true,
+    ),
+    const SubService(
+      id: 'car-foam-wash-sedan',
+      parentServiceId: 'car_wash',
+      name: 'Foam Wash - Sedan',
+      description:
+          'Premium foam wash with alloy polishing tailored for sedans.',
+      price: 599,
+      durationMinutes: 55,
+    ),
+    const SubService(
+      id: 'car-foam-wash-suv',
+      parentServiceId: 'car_wash',
+      name: 'Foam Wash - SUV',
+      description: 'Comprehensive exterior wash with underbody rinse for SUVs.',
+      price: 699,
+      durationMinutes: 65,
+    ),
+    const SubService(
+      id: 'car-ceramic-coat',
+      parentServiceId: 'car_wash',
+      name: 'Ceramic Coating Upgrade',
+      description:
+          '9H ceramic coating with paint correction and gloss sealant.',
+      price: 5999,
+      durationMinutes: 360,
+    ),
+    const SubService(
+      id: 'car-interior-sanitize',
+      parentServiceId: 'car_wash',
+      name: 'Interior Detailing & Sanitization',
+      description:
+          'Steam cleaning, upholstery shampoo, and ozone sanitisation.',
+      price: 1499,
+      durationMinutes: 120,
     ),
   ];
 }

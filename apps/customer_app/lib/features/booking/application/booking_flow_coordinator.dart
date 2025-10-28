@@ -5,7 +5,10 @@ import 'package:intl/intl.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../bookings/data/booking_repository.dart';
 import '../presentation/pages/booking_flow_page.dart';
-import '../presentation/widgets/booking_payment_sheet.dart';
+import '../../checkout/domain/models/payment_request.dart';
+import '../../checkout/domain/models/transaction.dart';
+import '../../checkout/presentation/providers/payment_providers.dart'
+  show paymentRepositoryProvider;
 
 final bookingFlowCoordinatorProvider = Provider<BookingFlowCoordinator>((ref) {
   return BookingFlowCoordinator(ref);
@@ -23,6 +26,8 @@ class BookingFlowCoordinator {
     required String currency,
     required String serviceIconKey,
     String? serviceDescription,
+    String? serviceCategory,
+    String? preferredProviderId,
   }) async {
     final repository = _ref.read(bookingRepositoryProvider);
     final auth = _ref.read(firebaseAuthProvider);
@@ -45,6 +50,8 @@ class BookingFlowCoordinator {
             serviceName: request.serviceName,
             serviceDescription: serviceDescription,
             serviceIcon: serviceIconKey,
+            serviceCategory: serviceCategory,
+            preferredProviderId: preferredProviderId,
             amount: amount,
             currency: currency,
             scheduledAt: scheduledAt,
@@ -72,20 +79,36 @@ class BookingFlowCoordinator {
 
     if (!context.mounted) return;
 
-    final paymentSucceeded = await BookingPaymentSheet.show(
-      context,
-      repository: repository,
+    final paymentRepository = _ref.read(paymentRepositoryProvider);
+    final paymentRequest = PaymentRequest(
+      bookingId: result.bookingId,
       amount: result.amount,
       currency: result.currency,
-      clientSecret: result.clientSecret,
-      bookingId: result.bookingId,
-      customerEmail: user?.email,
-      customerName: user?.displayName,
+      paymentMethod: PaymentMethod.razorpay,
+      description: request.serviceName,
+      customerInfo: {
+        if (user?.email != null) 'email': user!.email,
+        if (user?.displayName != null) 'name': user!.displayName,
+      },
+      metadata: {
+        'serviceName': request.serviceName,
+      },
     );
+
+    late PaymentResponse paymentResponse;
+    try {
+      paymentResponse = await paymentRepository.initiatePayment(paymentRequest);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Payment failed to start: $error')),
+      );
+      return;
+    }
 
     if (!context.mounted) return;
 
-    if (paymentSucceeded == true) {
+    if (paymentResponse.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Payment received! We\'ll notify you once the provider confirms your booking.'),

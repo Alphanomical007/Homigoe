@@ -9,7 +9,7 @@ import '../../../auth/presentation/auth_providers.dart';
 import '../../application/job_chat_providers.dart';
 import '../../data/job_chat_repository.dart';
 import '../../models/chat_message.dart';
-import '../widgets/message_bubble.dart';
+import '../widgets/chat_message_bubble.dart';
 import '../widgets/message_input.dart';
 
 class ChatRoomPageArgs {
@@ -413,7 +413,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
         final isMe = message.senderId == currentUserId;
         final showTimestamp = _shouldShowTimestamp(orderedMessages, index);
 
-        return MessageBubble(
+        return ChatMessageBubble(
           message: message,
           isMe: isMe,
           showTimestamp: showTimestamp,

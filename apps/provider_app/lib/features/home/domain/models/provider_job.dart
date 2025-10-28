@@ -20,6 +20,8 @@ class ProviderJob {
   final String serviceName;
   final String serviceDescription;
   final String serviceIcon;
+  final String? serviceCategory;
+  final String? serviceCategoryKey;
   final DateTime scheduledDate;
   final String timeSlot;
   final String address;
@@ -29,6 +31,10 @@ class ProviderJob {
   final DateTime createdAt;
   final DateTime? completedAt;
   final bool requiresRating;
+  final String? providerMatchStrategy;
+  final String? providerMatchedServiceKey;
+  final List<String>? providerServices;
+  final List<String>? providerServiceKeys;
 
   const ProviderJob({
     required this.id,
@@ -39,6 +45,8 @@ class ProviderJob {
     required this.serviceName,
     required this.serviceDescription,
     required this.serviceIcon,
+    this.serviceCategory,
+    this.serviceCategoryKey,
     required this.scheduledDate,
     required this.timeSlot,
     required this.address,
@@ -48,6 +56,10 @@ class ProviderJob {
     required this.createdAt,
     this.completedAt,
     this.requiresRating = false,
+    this.providerMatchStrategy,
+    this.providerMatchedServiceKey,
+    this.providerServices,
+    this.providerServiceKeys,
   });
 
   /// Check if job is scheduled for today
@@ -141,6 +153,8 @@ class ProviderJob {
     String? serviceName,
     String? serviceDescription,
     String? serviceIcon,
+    String? serviceCategory,
+    String? serviceCategoryKey,
     DateTime? scheduledDate,
     String? timeSlot,
     String? address,
@@ -150,6 +164,10 @@ class ProviderJob {
     DateTime? createdAt,
     DateTime? completedAt,
     bool? requiresRating,
+    String? providerMatchStrategy,
+    String? providerMatchedServiceKey,
+    List<String>? providerServices,
+    List<String>? providerServiceKeys,
   }) {
     return ProviderJob(
       id: id ?? this.id,
@@ -160,6 +178,8 @@ class ProviderJob {
       serviceName: serviceName ?? this.serviceName,
       serviceDescription: serviceDescription ?? this.serviceDescription,
       serviceIcon: serviceIcon ?? this.serviceIcon,
+      serviceCategory: serviceCategory ?? this.serviceCategory,
+      serviceCategoryKey: serviceCategoryKey ?? this.serviceCategoryKey,
       scheduledDate: scheduledDate ?? this.scheduledDate,
       timeSlot: timeSlot ?? this.timeSlot,
       address: address ?? this.address,
@@ -169,6 +189,10 @@ class ProviderJob {
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,
       requiresRating: requiresRating ?? this.requiresRating,
+      providerMatchStrategy: providerMatchStrategy ?? this.providerMatchStrategy,
+      providerMatchedServiceKey: providerMatchedServiceKey ?? this.providerMatchedServiceKey,
+      providerServices: providerServices ?? this.providerServices,
+      providerServiceKeys: providerServiceKeys ?? this.providerServiceKeys,
     );
   }
 
@@ -183,6 +207,8 @@ class ProviderJob {
       'serviceName': serviceName,
       'serviceDescription': serviceDescription,
       'serviceIcon': serviceIcon,
+      'serviceCategory': serviceCategory,
+      'serviceCategoryKey': serviceCategoryKey,
       'scheduledDate': scheduledDate.toIso8601String(),
       'timeSlot': timeSlot,
       'address': address,
@@ -192,6 +218,10 @@ class ProviderJob {
       'createdAt': createdAt.toIso8601String(),
       'completedAt': completedAt?.toIso8601String(),
       'requiresRating': requiresRating,
+      'providerMatchStrategy': providerMatchStrategy,
+      'providerMatchedServiceKey': providerMatchedServiceKey,
+      'providerServices': providerServices,
+      'providerServiceKeys': providerServiceKeys,
     };
   }
 
@@ -221,7 +251,8 @@ class ProviderJob {
       return JobStatus.pending;
     }
 
-    double parsePrice(dynamic value) {
+    double parsePrice(Map<String, dynamic> source) {
+      final dynamic value = source['price'] ?? source['totalAmount'];
       if (value is num) {
         return value.toDouble();
       }
@@ -240,16 +271,35 @@ class ProviderJob {
       serviceName: json['serviceName'] ?? '',
       serviceDescription: json['serviceDescription'] ?? '',
       serviceIcon: json['serviceIcon'] ?? 'home_repair_service',
-      scheduledDate: parseDate(json['scheduledDate']),
+      serviceCategory: json['serviceCategory'] as String?,
+      serviceCategoryKey: json['serviceCategoryKey'] as String?,
+  scheduledDate: parseDate(json['scheduledDate'] ?? json['scheduledAt']),
       timeSlot: json['timeSlot'] ?? '',
       address: json['address'] ?? '',
-      price: parsePrice(json['price']),
+  price: parsePrice(json),
       status: parseStatus(json['status']),
       instructions: json['instructions'],
       createdAt: parseDate(json['createdAt'], fallback: DateTime.now()),
       completedAt: json['completedAt'] != null ? parseDate(json['completedAt']) : null,
       requiresRating: json['requiresRating'] as bool? ?? false,
+      providerMatchStrategy: json['providerMatchStrategy'] as String?,
+      providerMatchedServiceKey: json['providerMatchedServiceKey'] as String?,
+      providerServices: _readStringList(json['providerServices']),
+      providerServiceKeys: _readStringList(json['providerServiceKeys']),
     );
+  }
+
+  static List<String>? _readStringList(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is Iterable) {
+      return value.whereType<String>().toList(growable: false);
+    }
+    if (value is String) {
+      return <String>[value];
+    }
+    return null;
   }
 }
 

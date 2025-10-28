@@ -1,15 +1,23 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/widgets/floating_search_button.dart';
+import '../../../categories/domain/models/main_category.dart';
+import '../../../categories/domain/models/service.dart';
+import '../../../categories/domain/models/sub_category.dart';
+import '../../../categories/presentation/pages/service_overview_page.dart';
+import '../../../categories/presentation/pages/services_listing_page.dart';
+import '../../../categories/presentation/pages/sub_categories_page.dart';
+import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
-import '../../../services/presentation/pages/service_detail_page_v2.dart';
+import 'popular_services_page.dart';
 import '../widgets/location_header.dart';
-import '../widgets/service_category_card.dart';
+import '../widgets/main_category_card.dart';
 import '../widgets/promotional_banner_card.dart';
-import '../../domain/models/service_category.dart';
+import '../widgets/popular_service_preview_card.dart';
 import '../../domain/models/promotional_banner.dart';
 
 /// Overhauled home page - Rich service discovery hub
@@ -36,13 +44,18 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-    
+
     // Get demo data (in production, this would come from Firestore)
-    final serviceCategories = ServiceCategoryData.demoCategories;
-    final promotionalBanners = PromotionalBannerData.demoBanners
-        .where((banner) => banner.isCurrentlyActive)
-        .toList()
-      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    final categories = ref.watch(mainCategoriesProvider);
+    final List<MainCategory> orderedCategories = List<MainCategory>.from(
+      categories,
+    )..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    final popularServices = ref.watch(popularServicesProvider);
+    final promotionalBanners =
+        PromotionalBannerData.demoBanners
+            .where((banner) => banner.isCurrentlyActive)
+            .toList()
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -50,7 +63,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         top: false,
         child: CustomScrollView(
           controller: _scrollController,
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
           slivers: <Widget>[
             // LOCATION HEADER APP BAR
             SliverAppBar(
@@ -72,17 +87,29 @@ class _HomePageState extends ConsumerState<HomePage> {
                     tooltip: 'Profile',
                     icon: CircleAvatar(
                       radius: AppDimensions.avatarRadiusSm,
-                      backgroundColor: colorScheme.primary.withValues(alpha: 0.12),
-                      child: Icon(Icons.person_outline, color: colorScheme.primary),
+                      backgroundColor: colorScheme.primary.withValues(
+                        alpha: 0.12,
+                      ),
+                      child: Icon(
+                        Icons.person_outline,
+                        color: colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),
               ],
               // TAPPABLE SEARCH BAR
               bottom: PreferredSize(
-                preferredSize: Size.fromHeight(AppDimensions.searchBarHeight + AppSpacing.xl),
+                preferredSize: Size.fromHeight(
+                  AppDimensions.searchBarHeight + AppSpacing.xl,
+                ),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                  ),
                   child: Hero(
                     tag: 'home-tab-search-bar',
                     child: GestureDetector(
@@ -110,14 +137,18 @@ class _HomePageState extends ConsumerState<HomePage> {
                             Icon(
                               Icons.search_rounded,
                               size: AppDimensions.iconMd,
-                              color: colorScheme.onSurface.withValues(alpha: 0.6),
+                              color: colorScheme.onSurface.withValues(
+                                alpha: 0.6,
+                              ),
                             ),
                             SizedBox(width: AppSpacing.sm + AppSpacing.xs),
                             Text(
                               'Search for services...',
                               style: TextStyle(
                                 fontSize: 16,
-                                color: colorScheme.onSurface.withValues(alpha: 0.6),
+                                color: colorScheme.onSurface.withValues(
+                                  alpha: 0.6,
+                                ),
                               ),
                             ),
                           ],
@@ -146,17 +177,20 @@ class _HomePageState extends ConsumerState<HomePage> {
                     itemBuilder: (context, index) {
                       final banner = promotionalBanners[index];
                       return Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
                         child: PromotionalBannerCard(
                           banner: banner,
-                          onTap: () => _handleBannerTap(banner, serviceCategories),
+                          onTap: () =>
+                              _handleBannerTap(banner, orderedCategories),
                         ),
                       );
                     },
                   ),
                 ),
               ),
-              
+
               // Banner indicators
               SliverToBoxAdapter(
                 child: Padding(
@@ -166,7 +200,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                     children: List.generate(
                       promotionalBanners.length,
                       (index) => Container(
-                        margin: EdgeInsets.symmetric(horizontal: AppSpacing.xs / 2),
+                        margin: EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xs / 2,
+                        ),
                         width: _currentBannerIndex == index ? 24 : 8,
                         height: 8,
                         decoration: BoxDecoration(
@@ -223,27 +259,91 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
 
             // SERVICE GRID
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 16,
-                  crossAxisSpacing: 16,
-                  childAspectRatio: 0.85, // Slightly taller cards
+            if (orderedCategories.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Text(
+                    'Categories coming soon.',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final category = serviceCategories[index];
-                    return ServiceCategoryCard(
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 16,
+                    childAspectRatio: 0.85,
+                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final category = orderedCategories[index];
+                    return MainCategoryCard(
                       category: category,
-                      onTap: () => _openServiceDetail(category),
+                      onTap: () => _openCategory(category),
                     );
-                  },
-                  childCount: serviceCategories.length,
+                  }, childCount: orderedCategories.length),
                 ),
               ),
-            ),
+
+            if (popularServices.isNotEmpty && orderedCategories.isNotEmpty) ...[
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Popular right now',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => _openPopularServices(context),
+                        child: const Text('View all'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 280,
+                  child: ListView.separated(
+                    padding: EdgeInsets.only(
+                      left: AppSpacing.md,
+                      right: AppSpacing.md,
+                      bottom: AppSpacing.md,
+                    ),
+                    scrollDirection: Axis.horizontal,
+                    itemBuilder: (context, index) {
+                      final service = popularServices[index];
+                      final parent = _findService(categories, service.id);
+                      if (parent == null) return const SizedBox();
+                      final (mainCategory, subCategory, _) = parent;
+                      return PopularServicePreviewCard(
+                        service: service,
+                        onTap: () =>
+                            _openService(mainCategory, subCategory, service),
+                      );
+                    },
+                    separatorBuilder: (_, __) => SizedBox(width: AppSpacing.md),
+                    itemCount: popularServices.length,
+                  ),
+                ),
+              ),
+            ],
 
             // BOTTOM PADDING
             SliverPadding(
@@ -254,13 +354,20 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
         ),
       ),
+      floatingActionButton: FloatingSearchButton(
+        onSearchPressed: () => _openSearch(context),
+        onSearchChanged: (query) {
+          // Handle search query changes
+        },
+      ),
     );
   }
 
   void _openSearch(BuildContext context) {
     Navigator.of(context).push(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => const SearchScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const SearchScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
@@ -276,40 +383,148 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  void _openServiceDetail(ServiceCategory category) async {
+  Future<void> _openCategory(MainCategory category) async {
+    final navigator = Navigator.of(context);
     await HomigoHaptics.selectionChanged();
     if (!mounted) return;
-    
+
+    navigator.push(
+      MaterialPageRoute(
+        builder: (_) => SubCategoriesPage(mainCategory: category),
+      ),
+    );
+  }
+
+  Future<void> _openPopularServices(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    await HomigoHaptics.selectionChanged();
+    if (!mounted) return;
+
+    navigator.push(
+      MaterialPageRoute(builder: (_) => const PopularServicesPage()),
+    );
+  }
+
+  Future<void> _handleBannerTap(
+    PromotionalBanner banner,
+    List<MainCategory> categories,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await HomigoHaptics.selectionChanged();
+    if (!mounted) return;
+
+    if (categories.isEmpty) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('No categories available right now.')),
+      );
+      return;
+    }
+
+    final targetId = banner.actionUrl;
+
+    if (banner.actionType == 'service' && targetId != null) {
+      final categoryMatch = _findMainCategory(categories, targetId);
+      if (categoryMatch != null) {
+        await _openCategory(categoryMatch);
+        return;
+      }
+
+      final subCategoryMatch = _findSubCategory(categories, targetId);
+      if (subCategoryMatch != null) {
+        final (mainCategory, subCategory) = subCategoryMatch;
+        await _openSubCategory(mainCategory, subCategory);
+        return;
+      }
+
+      final serviceMatch = _findService(categories, targetId);
+      if (serviceMatch != null) {
+        final (mainCategory, subCategory, service) = serviceMatch;
+        await _openService(mainCategory, subCategory, service);
+        return;
+      }
+
+      await _openCategory(categories.first);
+      return;
+    }
+
+    if (banner.actionType == 'screen' && targetId == 'referral') {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Referral program coming soon!')),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
+      SnackBar(content: Text('Opening: ${banner.title}')),
+    );
+  }
+
+  MainCategory? _findMainCategory(List<MainCategory> categories, String id) {
+    for (final category in categories) {
+      if (category.id == id) return category;
+    }
+    return null;
+  }
+
+  (MainCategory, SubCategory)? _findSubCategory(
+    List<MainCategory> categories,
+    String id,
+  ) {
+    for (final category in categories) {
+      for (final subCategory in category.subCategories) {
+        if (subCategory.id == id) {
+          return (category, subCategory);
+        }
+      }
+    }
+    return null;
+  }
+
+  (MainCategory, SubCategory, Service)? _findService(
+    List<MainCategory> categories,
+    String id,
+  ) {
+    for (final category in categories) {
+      for (final subCategory in category.subCategories) {
+        for (final service in subCategory.services) {
+          if (service.id == id) {
+            return (category, subCategory, service);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  Future<void> _openSubCategory(
+    MainCategory mainCategory,
+    SubCategory subCategory,
+  ) async {
+    if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => ServiceDetailPageV2(
-          category: category,
+        builder: (_) => ServicesListingPage(
+          mainCategory: mainCategory,
+          subCategory: subCategory,
         ),
       ),
     );
   }
 
-  void _handleBannerTap(PromotionalBanner banner, List<ServiceCategory> categories) async {
-    await HomigoHaptics.selectionChanged();
+  Future<void> _openService(
+    MainCategory mainCategory,
+    SubCategory subCategory,
+    Service service,
+  ) async {
     if (!mounted) return;
-
-    if (banner.actionType == 'service' && banner.actionUrl != null) {
-      // Find service by ID and open detail page
-      final category = categories.firstWhere(
-        (c) => c.id == banner.actionUrl,
-        orElse: () => categories.first,
-      );
-      _openServiceDetail(category);
-    } else if (banner.actionType == 'screen' && banner.actionUrl == 'referral') {
-      // Navigate to referral screen (will be implemented in Phase 4)
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Referral program coming soon!')),
-      );
-    } else {
-      // Generic action
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Opening: ${banner.title}')),
-      );
-    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ServiceOverviewPage(
+          mainCategory: mainCategory,
+          subCategory: subCategory,
+          service: service,
+        ),
+      ),
+    );
   }
 }

@@ -10,7 +10,14 @@ import 'training_step.dart';
 
 /// Main onboarding flow with PageView
 class PartnerOnboardingFlow extends StatefulWidget {
-  const PartnerOnboardingFlow({super.key});
+  const PartnerOnboardingFlow({
+    super.key,
+    required this.partnerId,
+    this.onSubmitted,
+  });
+
+  final String partnerId;
+  final VoidCallback? onSubmitted;
 
   @override
   State<PartnerOnboardingFlow> createState() => _PartnerOnboardingFlowState();
@@ -131,9 +138,6 @@ class _PartnerOnboardingFlowState extends State<PartnerOnboardingFlow> {
       _onboardingData.addAll(finalStepData);
     });
 
-    // TODO: Replace with actual user ID from authentication
-    const String partnerId = 'demo_partner_id';
-
     try {
       // Show loading dialog
       if (mounted) {
@@ -160,9 +164,11 @@ class _PartnerOnboardingFlowState extends State<PartnerOnboardingFlow> {
 
       // Submit for approval
       await _onboardingService.submitForApproval(
-        partnerId: partnerId,
+        partnerId: widget.partnerId,
         onboardingData: _onboardingData,
       );
+
+      widget.onSubmitted?.call();
 
       if (mounted) {
         // Close loading dialog
@@ -186,12 +192,9 @@ class _PartnerOnboardingFlowState extends State<PartnerOnboardingFlow> {
   }
 
   Future<void> _saveProgress() async {
-    // TODO: Replace with actual user ID from authentication
-    const String partnerId = 'demo_partner_id';
-    
     try {
       await _onboardingService.saveProgress(
-        partnerId: partnerId,
+        partnerId: widget.partnerId,
         progressData: {
           ..._onboardingData,
           'currentStep': _currentStep,

@@ -1,152 +1,363 @@
 #!/usr/bin/env node
- // Workspace MCP server - provides small tools to inspect and modify the workspace via MCP stdio transport.
-const path = require('path');
+
+/**
+ * Workspace Manager MCP Server
+ * Provides workspace navigation, file operations, and project structure management
+ */
+
+const { Server } = require('@modelcontextprotocol/sdk/server/index.js');
+const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
+const {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} = require('@modelcontextprotocol/sdk/types.js');
 const fs = require('fs').promises;
+const path = require('path');
 
-// Lazy-loaded SDK symbols (assigned inside run())
-let ServerClass;
-let StdioServerTransportClass;
-let CallToolRequestSchema;
-let ListToolsRequestSchema;
+class WorkspaceServer {
+  constructor() {
+    this.server = new Server(
+      {
+        name: 'workspace-manager',
+        version: '2.0.0',
+      },
+      {
+        capabilities: {
+          tools: {},
+        },
+      }
+    );
 
-class WorkspaceMCPServer {
-    constructor() {
-        this.server = null;
-        this.workspaceRoot = process.env.WORKSPACE_ROOT || process.cwd();
-        this.allowedDirs = new Set([
-            'apps/customer_app',
-            'apps/provider_app',
-            'apps/homigoadmin',
-            'firebase',
-            'cloud_functions',
-            'scripts',
-        ]);
-    }
-
-    setupHandlers() {
-        this.server.setRequestHandler(ListToolsRequestSchema, async() => ({
-            tools: [
-                { name: 'read_workspace_file', description: 'Read file from Homigo workspace', inputSchema: { type: 'object', properties: { relativePath: { type: 'string' } }, required: ['relativePath'] } },
-                { name: 'list_workspace_directory', description: 'List directory contents in workspace', inputSchema: { type: 'object', properties: { relativePath: { type: 'string', default: '.' } } } },
-                { name: 'write_workspace_file', description: 'Write file to workspace (with safety checks)', inputSchema: { type: 'object', properties: { relativePath: { type: 'string' }, content: { type: 'string' } }, required: ['relativePath', 'content'] } },
-                { name: 'search_workspace', description: 'Search for files in workspace', inputSchema: { type: 'object', properties: { pattern: { type: 'string' }, directory: { type: 'string', default: '.' } }, required: ['pattern'] } },
-            ],
-        }));
-
-        this.server.setRequestHandler(CallToolRequestSchema, async(request) => {
-            const { name, arguments: args } = request.params;
-            try {
-                switch (name) {
-                    case 'read_workspace_file':
-                        return await this.handleReadFile(args);
-                    case 'list_workspace_directory':
-                        return await this.handleListDirectory(args);
-                    case 'write_workspace_file':
-                        return await this.handleWriteFile(args);
-                    case 'search_workspace':
-                        return await this.handleSearchWorkspace(args);
-                    default:
-                        throw new Error(`Unknown tool: ${name}`);
-                }
-            } catch (err) {
-                return { content: [{ type: 'text', text: `Error: ${err.message}` }], isError: true };
-            }
-        });
-    }
-
-    validatePath(relativePath) {
-        if (!relativePath) throw new Error('relativePath is required');
-        const fullPath = path.resolve(this.workspaceRoot, relativePath);
-        if (!fullPath.startsWith(this.workspaceRoot)) throw new Error('Access denied: Path outside workspace');
-        const rel = path.relative(this.workspaceRoot, fullPath).replace(/\\/g, '/');
-        if (rel === '' || rel === '.') return fullPath;
-        const topSegment = rel.split('/')[0];
-        if (!this.allowedDirs.has(topSegment) && !this.allowedDirs.has(rel.split('/').slice(0, 2).join('/'))) {
-            throw new Error(`Access denied: ${relativePath} is outside allowed workspace directories`);
-        }
-        return fullPath;
-    }
-
-    async handleReadFile(args) {
-        const fullPath = this.validatePath(args.relativePath);
-        const stat = await fs.stat(fullPath);
-        if (stat.isDirectory()) throw new Error('Path is a directory');
-        const content = await fs.readFile(fullPath, 'utf8');
-        return { content: [{ type: 'text', text: content }] };
-    }
-
-    async handleListDirectory(args) {
-        const relativePath = args.relativePath || '.';
-        const fullPath = this.validatePath(relativePath);
-        const entries = await fs.readdir(fullPath, { withFileTypes: true });
-        const items = entries.map((e) => ({ name: e.name, type: e.isDirectory() ? 'directory' : 'file' }));
-        return { content: [{ type: 'text', text: JSON.stringify(items, null, 2) }] };
-    }
-
-    async handleWriteFile(args) {
-        const fullPath = this.validatePath(args.relativePath);
-        const fileName = path.basename(fullPath);
-        const criticalFiles = new Set(['package.json', 'firebase.json', '.env', 'firestore.rules']);
-        if (criticalFiles.has(fileName)) throw new Error(`Cannot overwrite critical file: ${fileName}. Use version control.`);
-        await fs.mkdir(path.dirname(fullPath), { recursive: true });
-        await fs.writeFile(fullPath, args.content, 'utf8');
-        return { content: [{ type: 'text', text: `File written successfully: ${args.relativePath}` }] };
-    }
-
-    async handleSearchWorkspace(args) {
-        const { pattern, directory = '.' } = args;
-        const fullPath = this.validatePath(directory);
-        const results = [];
-        const walk = async(dir) => {
-            const entries = await fs.readdir(dir, { withFileTypes: true });
-            for (const entry of entries) {
-                const entryPath = path.join(dir, entry.name);
-                const rel = path.relative(this.workspaceRoot, entryPath).replace(/\\/g, '/');
-                if (entry.isDirectory()) {
-                    if (['node_modules', '.git', 'build', '.next'].includes(entry.name)) continue;
-                    await walk(entryPath);
-                } else {
-                    if (entry.name.includes(pattern) || rel.includes(pattern)) results.push(rel);
-                }
-            }
-        };
-        await walk(fullPath);
-        return { content: [{ type: 'text', text: JSON.stringify(results, null, 2) }] };
-    }
-
-    async run() {
-        try {
-            // Use absolute file paths to import ESM MCP SDK modules
-            const sdkPath = path.resolve(__dirname, 'node_modules/@modelcontextprotocol/sdk/dist');
-
-            const sdkServer = await
-            import ('file://' + path.resolve(sdkPath, 'server/index.js'));
-            ServerClass = sdkServer.Server;
-            const sdkTransport = await
-            import ('file://' + path.resolve(sdkPath, 'server/stdio.js'));
-            StdioServerTransportClass = sdkTransport.StdioServerTransport;
-            const types = await
-            import ('file://' + path.resolve(sdkPath, 'types.js'));
-            CallToolRequestSchema = types.CallToolRequestSchema;
-            ListToolsRequestSchema = types.ListToolsRequestSchema;
-        } catch (err) {
-            throw new Error('Missing or failed to load MCP SDK: ' + err.message);
-        }
-
-        this.server = new ServerClass({ name: 'homigo-workspace-mcp', version: '1.0.0' }, {});
-        this.setupHandlers();
-        const transport = new StdioServerTransportClass();
-        await this.server.connect(transport);
-        console.error('Workspace MCP Server running');
-    }
-}
-
-if (require.main === module) {
-    const server = new WorkspaceMCPServer();
-    server.run().catch((err) => {
-        console.error('Failed to start WorkspaceMCPServer:', err);
-        process.exit(1);
+    this.workspaceRoot = process.env.WORKSPACE_ROOT || process.cwd();
+    this.cache = new Map(); // Performance cache
+    this.cacheExpiry = 5000; // 5 seconds
+    this.setupToolHandlers();
+    
+    this.server.onerror = (error) => console.error('[MCP Error]', error);
+    process.on('SIGINT', async () => {
+      await this.server.close();
+      process.exit(0);
     });
+  }
+
+  // Smart caching for better performance
+  getCached(key) {
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.timestamp < this.cacheExpiry) {
+      return cached.data;
+    }
+    return null;
+  }
+
+  setCache(key, data) {
+    this.cache.set(key, { data, timestamp: Date.now() });
+  }
+
+  setupToolHandlers() {
+    this.server.setRequestHandler(ListToolsRequestSchema, async () => ({
+      tools: [
+        {
+          name: 'list_workspace_structure',
+          description: 'List the workspace directory structure',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              path: {
+                type: 'string',
+                description: 'Relative path from workspace root (default: root)',
+              },
+              maxDepth: {
+                type: 'number',
+                description: 'Maximum depth to traverse (default: 3)',
+              },
+            },
+          },
+        },
+        {
+          name: 'search_files',
+          description: 'Search for files by name pattern',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              pattern: {
+                type: 'string',
+                description: 'File name pattern (supports wildcards)',
+              },
+              directory: {
+                type: 'string',
+                description: 'Directory to search in (relative to workspace)',
+              },
+            },
+            required: ['pattern'],
+          },
+        },
+        {
+          name: 'get_file_info',
+          description: 'Get detailed information about a file',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              filePath: {
+                type: 'string',
+                description: 'Path to the file (relative to workspace)',
+              },
+            },
+            required: ['filePath'],
+          },
+        },
+        {
+          name: 'list_recent_files',
+          description: 'List recently modified files in the workspace',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              limit: {
+                type: 'number',
+                description: 'Number of files to return (default: 10)',
+              },
+              directory: {
+                type: 'string',
+                description: 'Directory to search in (relative to workspace)',
+              },
+            },
+          },
+        },
+      ],
+    }));
+
+    this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+      const { name, arguments: args } = request.params;
+
+      try {
+        switch (name) {
+          case 'list_workspace_structure':
+            return await this.listWorkspaceStructure(args);
+          case 'search_files':
+            return await this.searchFiles(args);
+          case 'get_file_info':
+            return await this.getFileInfo(args);
+          case 'list_recent_files':
+            return await this.listRecentFiles(args);
+          default:
+            throw new Error(`Unknown tool: ${name}`);
+        }
+      } catch (error) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Error: ${error.message}`,
+            },
+          ],
+          isError: true,
+        };
+      }
+    });
+  }
+
+  async listWorkspaceStructure(args) {
+    const targetPath = path.join(
+      this.workspaceRoot,
+      args.path || ''
+    );
+    const maxDepth = args.maxDepth || 3;
+
+    const structure = await this.buildDirectoryTree(targetPath, 0, maxDepth);
+
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(structure, null, 2),
+        },
+      ],
+    };
+  }
+
+  async buildDirectoryTree(dirPath, currentDepth, maxDepth) {
+    if (currentDepth >= maxDepth) {
+      return { truncated: true };
+    }
+
+    try {
+      const entries = await fs.readdir(dirPath, { withFileTypes: true });
+      const tree = {};
+
+      for (const entry of entries) {
+        // Skip node_modules, .git, build directories
+        if (['node_modules', '.git', 'build', '.dart_tool', '.next'].includes(entry.name)) {
+          continue;
+        }
+
+        const fullPath = path.join(dirPath, entry.name);
+        
+        if (entry.isDirectory()) {
+          tree[entry.name] = await this.buildDirectoryTree(
+            fullPath,
+            currentDepth + 1,
+            maxDepth
+          );
+        } else {
+          tree[entry.name] = 'file';
+        }
+      }
+
+      return tree;
+    } catch (error) {
+      return { error: error.message };
+    }
+  }
+
+  async searchFiles(args) {
+    const searchDir = path.join(
+      this.workspaceRoot,
+      args.directory || ''
+    );
+    const pattern = args.pattern;
+
+    const results = await this.findFiles(searchDir, pattern);
+
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            pattern,
+            count: results.length,
+            files: results.slice(0, 50), // Limit to 50 results
+          }, null, 2),
+        },
+      ],
+    };
+  }
+
+  async findFiles(dir, pattern, results = []) {
+    try {
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+
+      for (const entry of entries) {
+        if (['node_modules', '.git', 'build', '.dart_tool', '.next'].includes(entry.name)) {
+          continue;
+        }
+
+        const fullPath = path.join(dir, entry.name);
+        
+        if (entry.isDirectory()) {
+          await this.findFiles(fullPath, pattern, results);
+        } else if (this.matchPattern(entry.name, pattern)) {
+          results.push(path.relative(this.workspaceRoot, fullPath));
+        }
+      }
+    } catch (error) {
+      // Skip directories we can't read
+    }
+
+    return results;
+  }
+
+  matchPattern(filename, pattern) {
+    const regex = new RegExp(
+      pattern.replace(/\*/g, '.*').replace(/\?/g, '.'),
+      'i'
+    );
+    return regex.test(filename);
+  }
+
+  async getFileInfo(args) {
+    const filePath = path.join(this.workspaceRoot, args.filePath);
+
+    try {
+      const stats = await fs.stat(filePath);
+      const info = {
+        path: args.filePath,
+        size: stats.size,
+        created: stats.birthtime,
+        modified: stats.mtime,
+        isDirectory: stats.isDirectory(),
+        isFile: stats.isFile(),
+      };
+
+      if (stats.isFile()) {
+        const ext = path.extname(filePath);
+        info.extension = ext;
+        info.basename = path.basename(filePath, ext);
+      }
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(info, null, 2),
+          },
+        ],
+      };
+    } catch (error) {
+      throw new Error(`Failed to get file info: ${error.message}`);
+    }
+  }
+
+  async listRecentFiles(args) {
+    const searchDir = path.join(
+      this.workspaceRoot,
+      args.directory || ''
+    );
+    const limit = args.limit || 10;
+
+    const files = await this.getRecentFiles(searchDir);
+    const sorted = files
+      .sort((a, b) => b.mtime - a.mtime)
+      .slice(0, limit)
+      .map(f => ({
+        path: f.path,
+        modified: f.mtime,
+        size: f.size,
+      }));
+
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(sorted, null, 2),
+        },
+      ],
+    };
+  }
+
+  async getRecentFiles(dir, files = []) {
+    try {
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+
+      for (const entry of entries) {
+        if (['node_modules', '.git', 'build', '.dart_tool', '.next'].includes(entry.name)) {
+          continue;
+        }
+
+        const fullPath = path.join(dir, entry.name);
+        
+        if (entry.isDirectory()) {
+          await this.getRecentFiles(fullPath, files);
+        } else {
+          const stats = await fs.stat(fullPath);
+          files.push({
+            path: path.relative(this.workspaceRoot, fullPath),
+            mtime: stats.mtime,
+            size: stats.size,
+          });
+        }
+      }
+    } catch (error) {
+      // Skip directories we can't read
+    }
+
+    return files;
+  }
+
+  async run() {
+    const transport = new StdioServerTransport();
+    await this.server.connect(transport);
+    console.error('Workspace Manager MCP server running on stdio');
+  }
 }
 
-module.exports = WorkspaceMCPServer;
+const server = new WorkspaceServer();
+server.run().catch(console.error);

@@ -2,7 +2,14 @@ import 'package:flutter/material.dart';
 
 /// Screen shown while partner application is under review
 class PendingReviewScreen extends StatelessWidget {
-  const PendingReviewScreen({super.key});
+  const PendingReviewScreen({
+    super.key,
+    this.onClose,
+    this.closeLabel = 'Close',
+  });
+
+  final VoidCallback? onClose;
+  final String closeLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -67,11 +74,11 @@ class PendingReviewScreen extends StatelessWidget {
               ),
               const Spacer(),
               OutlinedButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: onClose ?? () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
                 ),
-                child: const Text('Close'),
+                child: Text(closeLabel),
               ),
             ],
           ),

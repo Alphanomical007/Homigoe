@@ -1,31 +1,89 @@
 {
-  "mcp.servers": {
-    "firebase-homigo": {
-      "enabled": true,
-      "autoStart": true
-    },
-    "workspace-manager": {
-      "enabled": true,
-      "autoStart": true
+    "C_Cpp.default.compilerPath": "",
+    
+    // GitHub Copilot MCP Configuration
+    "github.copilot.chat.modelContextProtocol.enabled": true,
+    "github.copilot.chat.modelContextProtocol.servers": {
+        "workspace-manager": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/workspace-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        "firebase-tools": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/firebase-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        "flutter-tools": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/flutter-tools-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        "ui-design-tools": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/ui-design-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        "api-tester": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/api-tester-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        "error-monitor": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/error-monitor-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        "framework-optimizer": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/framework-optimizer-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        "github-integration": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/github-integration-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        },
+        "analytics": {
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/.mcp/analytics-server.js"
+            ],
+            "env": {
+                "NODE_ENV": "production"
+            }
+        }
     }
-  },
-  "mcp.security": {
-    "allowedDirectories": [
-      "${workspaceFolder}/apps",
-      "${workspaceFolder}/firebase",
-      "${workspaceFolder}/cloud_functions",
-      "${workspaceFolder}/scripts"
-    ],
-    "restrictedPaths": [
-      "${workspaceFolder}/.env",
-      "${workspaceFolder}/.env.local",
-      "${workspaceFolder}/firebase/serviceAccountKey.json"
-    ]
-  },
-  "files.exclude": {
-    "**/.mcp/logs": true
-  },
-  "search.exclude": {
-    "**/.mcp/logs": true
-  }
 }

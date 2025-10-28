@@ -1,12 +1,11 @@
 import 'dart:async';
-
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/theme/theme.dart'
     show HomigoFrostedSurface, HomigoHaptics;
-import '../../../jobs/presentation/pages/active_job_details_screen.dart';
 import '../../../jobs/data/services/job_firestore_service.dart';
+import '../../../jobs/presentation/pages/active_job_details_screen.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
 import '../../../profile/domain/models/provider_profile.dart';
 import '../../../shell/presentation/controllers/provider_shell_controller.dart';
@@ -14,7 +13,7 @@ import '../../data/services/job_alert_service.dart';
 import '../../domain/models/provider_job.dart';
 import '../providers/provider_status_provider.dart';
 
-/// Provider dashboard designed around a focused, Cupertino-first workflow.
+/// Material-focused provider dashboard with job insights and quick actions.
 class ProviderDashboardScreen extends ConsumerStatefulWidget {
   const ProviderDashboardScreen({super.key});
 
@@ -100,8 +99,7 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
         _profile = profile;
         _isLoading = false;
       });
-      
-      // Initialize the status provider with profile data
+
       if (profile != null) {
         ref.read(providerStatusProvider.notifier).initializeFromProfile(profile.isOnline);
       }
@@ -119,28 +117,28 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
   }
 
   Future<void> _handleStatusChange(bool nextOnline) async {
-    final currentOnline = ref.read(providerStatusProvider);
+    final bool currentOnline = ref.read(providerStatusProvider);
     if (nextOnline == currentOnline) return;
 
     await HomigoHaptics.toggleChanged(nextOnline);
-    
-    final success = await ref.read(providerStatusProvider.notifier).updateStatus(nextOnline);
-    
+
+    final bool success = await ref.read(providerStatusProvider.notifier).updateStatus(nextOnline);
+
     if (!success && mounted) {
       await _showErrorDialog('Unable to update your availability. Please try again.');
     }
   }
 
   Future<void> _showErrorDialog(String message) {
-    return showCupertinoDialog<void>(
+    return showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
-        return CupertinoAlertDialog(
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
           title: const Text('Status not changed'),
           content: Text(message),
           actions: <Widget>[
-            CupertinoDialogAction(
-              onPressed: () => Navigator.of(context).pop(),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('OK'),
             ),
           ],
@@ -165,84 +163,82 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
 
   @override
   Widget build(BuildContext context) {
+    final bool isOnline = ref.watch(providerStatusProvider);
+
     if (_isLoading) {
-      return const CupertinoPageScaffold(
-        child: Center(child: CupertinoActivityIndicator()),
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
       );
     }
 
-    return CupertinoPageScaffold(
-      child: CustomScrollView(
-        slivers: <Widget>[
-          _buildNavigationBar(context),
-          CupertinoSliverRefreshControl(onRefresh: _loadData),
-          SliverToBoxAdapter(child: _buildStatusBanner(context)),
-          SliverToBoxAdapter(
-            child: _buildJobsSection(
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Hi, $_greetingName'),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  isOnline ? 'Online' : 'Offline',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: isOnline
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outline,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+                const SizedBox(width: 12),
+                Switch(
+                  value: isOnline,
+                  onChanged: _handleStatusChange,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadData,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            const SizedBox(height: 16),
+            _buildStatusBanner(context, isOnline),
+            _buildJobsSection(
+              context,
               "Today's Jobs",
               _todayJobs,
               emptyLabel: 'No jobs scheduled today.',
             ),
-          ),
-          SliverToBoxAdapter(
-            child: _buildJobsSection(
+            _buildJobsSection(
+              context,
               'Incoming Requests',
               _incomingRequests,
               emptyLabel: 'No new requests right now.',
               isRequestSection: true,
             ),
-          ),
-          SliverSafeArea(
-            top: false,
-            minimum: const EdgeInsets.only(bottom: 24),
-            sliver: SliverToBoxAdapter(
-              child: _buildFooterActions(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavigationBar(BuildContext context) {
-    final String name = _greetingName;
-    final bool isOnline = ref.watch(providerStatusProvider);
-    
-    return CupertinoSliverNavigationBar(
-      largeTitle: Text('Hi, $name'),
-      border: const Border(bottom: BorderSide(color: CupertinoColors.separator, width: 0.4)),
-      trailing: SizedBox(
-        width: 180,
-        child: CupertinoListTile(
-          title: Text(
-            isOnline ? 'You are Online' : 'You are Offline',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-          ),
-          trailing: CupertinoSwitch(
-            value: isOnline,
-            activeTrackColor: CupertinoColors.activeGreen,
-            onChanged: _handleStatusChange,
-          ),
-          padding: EdgeInsets.zero,
+            _buildFooterActions(context),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildStatusBanner(BuildContext context) {
-    final CupertinoTextThemeData textTheme = CupertinoTheme.of(context).textTheme;
-    final bool isOnline = ref.watch(providerStatusProvider);
-    final String headline = isOnline ? "You're online" : "You're offline";
+  Widget _buildStatusBanner(BuildContext context, bool isOnline) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+    final TextTheme textTheme = theme.textTheme;
+    final Color statusColor = isOnline ? colorScheme.primary : colorScheme.outline;
+    final IconData statusIcon = isOnline ? Icons.wifi_tethering : Icons.pause_circle_filled;
     final String supporting = isOnline
         ? 'Stay ready—new requests will appear here instantly.'
         : "Go online when you're ready to receive bookings.";
-    final Color statusColor = CupertinoDynamicColor.resolve(
-      isOnline ? CupertinoColors.activeGreen : CupertinoColors.systemGrey,
-      context,
-    );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: HomigoFrostedSurface(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
         child: Column(
@@ -252,35 +248,44 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     color: statusColor.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: statusColor.withValues(alpha: 0.12),
+                        blurRadius: 14,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
-                  child: Icon(
-                    isOnline ? CupertinoIcons.dot_radiowaves_right : CupertinoIcons.pause_solid,
-                    color: statusColor,
-                    size: 18,
-                  ),
+                  child: Icon(statusIcon, color: statusColor, size: 22),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(headline, style: textTheme.textStyle.copyWith(fontWeight: FontWeight.w600)),
+                      Text(
+                        isOnline ? "You're online" : "You're offline",
+                        style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         supporting,
-                        style: textTheme.textStyle.copyWith(color: CupertinoColors.secondaryLabel),
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Row(
               children: <Widget>[
                 Expanded(
@@ -289,7 +294,7 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
                     value: _formatCurrency(_todayRevenue),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: _RevenueMetricCard(
                     label: 'Revenue this month',
@@ -305,41 +310,58 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
   }
 
   Widget _buildJobsSection(
+    BuildContext context,
     String title,
     List<ProviderJob> jobs, {
     required String emptyLabel,
     bool isRequestSection = false,
   }) {
-    final List<Widget> tiles = jobs.isEmpty
-        ? <Widget>[
-            CupertinoListTile.notched(
-              leading: const Icon(CupertinoIcons.calendar_badge_minus, color: CupertinoColors.systemGrey),
-              title: Text(emptyLabel),
-            ),
-          ]
-        : jobs
-            .map(
-              (ProviderJob job) => _JobListTile(
-                job: job,
-                isRequest: isRequestSection,
-                onTap: () => _handleJobTap(job),
-              ),
-            )
-            .toList();
+    final ThemeData theme = Theme.of(context);
+    final TextTheme textTheme = theme.textTheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: CupertinoListSection.insetGrouped(
-        header: Text(title),
-        children: tiles,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          if (jobs.isEmpty)
+            Card(
+              margin: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              child: ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                leading: Icon(
+                  isRequestSection ? Icons.inbox_outlined : Icons.event_busy,
+                  color: theme.colorScheme.outline,
+                ),
+                title: Text(emptyLabel),
+              ),
+            )
+          else
+            ...jobs.map(
+              (ProviderJob job) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _JobListTile(
+                  job: job,
+                  isRequest: isRequestSection,
+                  onTap: () => _handleJobTap(job),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
   Future<void> _handleJobTap(ProviderJob job) async {
     final bool? didComplete = await Navigator.of(context).push<bool>(
-      CupertinoPageRoute<bool>(
-        builder: (BuildContext context) => ActiveJobDetailsScreen(job: job),
+      MaterialPageRoute<bool>(
+        builder: (BuildContext routeContext) => ActiveJobDetailsScreen(job: job),
       ),
     );
 
@@ -360,24 +382,17 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
 
   Widget _buildFooterActions(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          CupertinoButton(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            color: CupertinoDynamicColor.resolve(
-              CupertinoColors.activeBlue.withValues(alpha: 0.12),
-              context,
-            ),
-            borderRadius: BorderRadius.circular(14),
-            onPressed: () async {
-              await HomigoHaptics.selectionChanged();
-              ProviderShellController.tabIndex.value = 1;
-            },
-            child: const Text('Open Jobs Board'),
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      child: FilledButton.tonal(
+        onPressed: () async {
+          await HomigoHaptics.selectionChanged();
+          ProviderShellController.tabIndex.value = 1;
+        },
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        child: const Text('Open Jobs Board'),
       ),
     );
   }
@@ -424,25 +439,51 @@ class _JobListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final CupertinoTextThemeData textTheme = CupertinoTheme.of(context).textTheme;
+    final ThemeData theme = Theme.of(context);
+    final TextTheme textTheme = theme.textTheme;
     final String subtitle = isRequest
         ? '${job.serviceName} • ${job.formattedDate}'
         : '${job.timeSlot} • ${job.customerName}';
     final String trailing = job.formattedPrice;
 
-    return CupertinoListTile(
-      leading: _JobGlyph(icon: job.serviceIconData),
-      title: Text(job.serviceName),
-      subtitle: Text(
-        subtitle,
-        style: textTheme.textStyle.copyWith(color: CupertinoColors.secondaryLabel, fontSize: 15),
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        leading: _JobGlyph(icon: job.serviceIconData),
+        title: Text(
+          job.serviceName,
+          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              trailing,
+              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Icon(Icons.chevron_right, color: theme.colorScheme.outline, size: 20),
+          ],
+        ),
+        onTap: () async {
+          await HomigoHaptics.selectionChanged();
+          onTap();
+        },
       ),
-  additionalInfo: Text(trailing, style: textTheme.textStyle.copyWith(fontWeight: FontWeight.w600)),
-      trailing: const Icon(CupertinoIcons.chevron_forward, color: CupertinoColors.systemGrey2, size: 16),
-      onTap: () async {
-        await HomigoHaptics.selectionChanged();
-        onTap();
-      },
     );
   }
 }
@@ -454,15 +495,22 @@ class _JobGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color tint = CupertinoDynamicColor.resolve(CupertinoColors.activeBlue, context);
+    final Color tint = Theme.of(context).colorScheme.primary;
     return Container(
-      width: 36,
-      height: 36,
+      width: 42,
+      height: 42,
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.12),
+        color: tint.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: tint.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Icon(icon, color: tint, size: 18),
+      child: Icon(icon, color: tint, size: 22),
     );
   }
 }
@@ -475,29 +523,45 @@ class _RevenueMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final CupertinoTextThemeData textTheme = CupertinoTheme.of(context).textTheme;
-    final TextStyle labelStyle = textTheme.tabLabelTextStyle.copyWith(
-      color: CupertinoColors.secondaryLabel,
-      fontWeight: FontWeight.w500,
-    );
-    final TextStyle valueStyle = textTheme.navTitleTextStyle.copyWith(
-      fontWeight: FontWeight.w700,
-    );
+    final ThemeData theme = Theme.of(context);
+    final TextTheme textTheme = theme.textTheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       decoration: BoxDecoration(
-        color: CupertinoDynamicColor.resolve(CupertinoColors.systemFill, context),
-        borderRadius: BorderRadius.circular(18),
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.35),
+          width: 0.8,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: theme.colorScheme.shadow.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label, style: labelStyle),
-          const SizedBox(height: 6),
-          Text(value, style: valueStyle),
+          Text(
+            label,
+            style: textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
         ],
       ),
     );
   }
 }
+
+

@@ -10,8 +10,8 @@ Future<String?> showJobAlert({
   required BuildContext context,
   required ProviderJob job,
   Duration? autoRejectDuration,
-  VoidCallback? onAccept,
-  VoidCallback? onReject,
+  Future<void> Function()? onAccept,
+  Future<void> Function()? onReject,
 }) {
   return showCupertinoDialog<String>(
     context: context,
@@ -20,13 +20,17 @@ Future<String?> showJobAlert({
       return _CupertinoJobAlertDialog(
         job: job,
         autoRejectDuration: autoRejectDuration,
-        onAccept: () {
+        onAccept: () async {
           Navigator.of(dialogContext).pop('accepted');
-          onAccept?.call();
+          if (onAccept != null) {
+            await onAccept();
+          }
         },
-        onReject: () {
+        onReject: () async {
           Navigator.of(dialogContext).pop('rejected');
-          onReject?.call();
+          if (onReject != null) {
+            await onReject();
+          }
         },
       );
     },
@@ -43,8 +47,8 @@ class _CupertinoJobAlertDialog extends StatefulWidget {
 
   final ProviderJob job;
   final Duration? autoRejectDuration;
-  final VoidCallback? onAccept;
-  final VoidCallback? onReject;
+  final Future<void> Function()? onAccept;
+  final Future<void> Function()? onReject;
 
   @override
   State<_CupertinoJobAlertDialog> createState() => _CupertinoJobAlertDialogState();
@@ -82,7 +86,7 @@ class _CupertinoJobAlertDialogState extends State<_CupertinoJobAlertDialog> {
   void _handleAccept() async {
     _timer?.cancel();
     await HomigoHaptics.selectionChanged();
-    widget.onAccept?.call();
+    await widget.onAccept?.call();
   }
 
   void _handleReject({bool autoTriggered = false}) async {
@@ -90,7 +94,7 @@ class _CupertinoJobAlertDialogState extends State<_CupertinoJobAlertDialog> {
     if (!autoTriggered) {
       await HomigoHaptics.selectionChanged();
     }
-    widget.onReject?.call();
+    await widget.onReject?.call();
   }
 
   @override
@@ -111,6 +115,14 @@ class _CupertinoJobAlertDialogState extends State<_CupertinoJobAlertDialog> {
             const SizedBox(height: 6),
             Text('${job.formattedDate} • ${job.timeSlot}', style: secondary),
             const SizedBox(height: 12),
+            if (job.providerMatchStrategy != null)
+              _AlertRow(
+                icon: CupertinoIcons.sparkles,
+                label: 'Match Type',
+                detail: _formatMatchLabel(job),
+              ),
+            if (job.providerMatchStrategy != null)
+              const SizedBox(height: 8),
             _AlertRow(
               icon: CupertinoIcons.person_crop_circle,
               label: job.customerName,
@@ -159,6 +171,27 @@ class _CupertinoJobAlertDialogState extends State<_CupertinoJobAlertDialog> {
       ],
     );
   }
+}
+
+String _formatMatchLabel(ProviderJob job) {
+  final String strategy = switch (job.providerMatchStrategy) {
+    'preferred' => 'Preferred customer choice',
+    'auto' => 'Auto-matched by system',
+    String value => value,
+    null => 'Assigned',
+  };
+
+  if (job.providerMatchedServiceKey == null || job.providerMatchedServiceKey!.isEmpty) {
+    return strategy;
+  }
+
+  final String friendlyKey = job.providerMatchedServiceKey!
+      .split(RegExp(r'[-_\s]+'))
+      .where((segment) => segment.isNotEmpty)
+      .map((segment) => segment[0].toUpperCase() + segment.substring(1))
+      .join(' ');
+
+  return '$strategy • $friendlyKey';
 }
 
 class _AlertRow extends StatelessWidget {

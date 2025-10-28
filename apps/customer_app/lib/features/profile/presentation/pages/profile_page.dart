@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../address/presentation/pages/address_list_screen.dart';
 import '../../../auth/domain/app_user.dart';
 import '../../../auth/presentation/auth_controller.dart';
 import '../../../wallet/screens/wallet_screen.dart';
@@ -9,7 +8,7 @@ import '../../../referral/presentation/pages/referral_screen.dart';
 import '../../domain/models/customer_profile.dart';
 import '../controllers/profile_controller.dart';
 import 'edit_profile_screen.dart';
-import 'manage_addresses_screen.dart';
+import 'package:customer_app/features/address/presentation/pages/address_list_screen.dart';
 import 'payment_options_screen.dart';
 import '../../../help/presentation/pages/help_center_screen.dart';
 
@@ -700,7 +699,7 @@ class _ProfileMenuSection extends StatelessWidget {
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (context) => const ManageAddressesScreen(),
+                  builder: (context) => const AddressListScreen(),
                 ),
               );
             },

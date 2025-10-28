@@ -4,14 +4,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_stripe/flutter_stripe.dart';
 import 'core/theme/app_theme.dart';
 import 'shared/theme/homigo_scroll_behavior.dart';
 import 'core/services/app_initialization_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'features/shell/presentation/pages/app_shell.dart';
 import 'features/location/presentation/pages/location_loading_screen.dart';
-import 'config/payment_config.dart';
+import 'core/config/firebase_emulator_config.dart';
 
 // Demo mode configuration - set to true to skip login
 const bool kDemoMode = true;
@@ -35,6 +34,8 @@ Future<void> main() async {
   ));
   
   // Step 3: Initialize Firebase and wait for completion before proceeding
+  // Step 3: Initialize Firebase and wait for completion before proceeding
+  final bool emulatorEnabled = FirebaseEmulatorConfig.isEmulatorEnabled;
   bool demoMode = false;
   try {
     // Initializing Firebase...
@@ -49,28 +50,21 @@ Future<void> main() async {
     // CRITICAL: Await Firebase initialization to complete before any Firebase operations
     await Firebase.initializeApp(options: options);
     
+    // Configure Firebase Emulator (if enabled in debug mode)
+    await FirebaseEmulatorConfig.configureEmulators();
+    
     // Register background message handler after Firebase is initialized
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     
-    // Initialize Stripe if configured
-    if (PaymentConfig.isStripeConfigured) {
-      Stripe.publishableKey = PaymentConfig.stripePublishableKey;
-      Stripe.merchantIdentifier = PaymentConfig.merchantDisplayName;
-      await Stripe.instance.applySettings();
-    }
-    
     // If placeholder options are in use, treat as demo mode and avoid network calls
     final usingPlaceholder = options.apiKey == 'your-api-key' || options.appId == 'your-app-id';
-    if (usingPlaceholder) {
-      demoMode = true;
-    }
+    demoMode = usingPlaceholder && !emulatorEnabled;
   } catch (e) {
-    // Firebase initialization failed - continue with demo mode
-    demoMode = true;
+    // Firebase initialization failed - fall back to demo mode only when emulator is disabled
+    demoMode = !emulatorEnabled;
   }
-
   // Step 4: In demo mode, disable Firestore network to suppress backend errors
-  if (demoMode) {
+  if (demoMode && !emulatorEnabled) {
     try {
       await FirebaseFirestore.instance.disableNetwork();
     } catch (e) {

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+import 'package:customer_app/shared/utils/geohash_util.dart';
+
+import '../../../location/presentation/pages/location_picker_page.dart';
 
 import '../../../profile/domain/models/saved_address.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
@@ -30,6 +35,11 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
   final _stateController = TextEditingController();
   final _postalCodeController = TextEditingController();
   final _countryController = TextEditingController();
+  final _locationSummaryController = TextEditingController();
+
+  double? _latitude;
+  double? _longitude;
+  String? _geohash;
 
   bool _isDefault = false;
   bool _isSaving = false;
@@ -47,6 +57,10 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
       _postalCodeController.text = existing.postalCode;
       _countryController.text = existing.country;
       _isDefault = existing.isDefault;
+      _latitude = existing.latitude;
+      _longitude = existing.longitude;
+      _geohash = existing.geohash;
+      _locationSummaryController.text = existing.formattedAddress ?? existing.line1;
     } else {
       _countryController.text = 'India'; // Default country
     }
@@ -61,6 +75,7 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
     _stateController.dispose();
     _postalCodeController.dispose();
     _countryController.dispose();
+    _locationSummaryController.dispose();
     super.dispose();
   }
 
@@ -107,6 +122,22 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                 }
                 return null;
               },
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _locationSummaryController,
+              readOnly: true,
+              decoration: InputDecoration(
+                labelText: 'Location (Map)',
+                hintText: 'Tap to drop a pin',
+                prefixIcon: const Icon(Icons.map_outlined),
+                suffixIcon: IconButton(
+                  onPressed: _openMapPicker,
+                  icon: const Icon(Icons.place),
+                  tooltip: 'Select on map',
+                ),
+              ),
+              onTap: _openMapPicker,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -257,6 +288,12 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
         postalCode: _postalCodeController.text.trim(),
         country: _countryController.text.trim(),
         setAsDefault: _isDefault,
+        latitude: _latitude,
+        longitude: _longitude,
+        geohash: _geohash,
+        formattedAddress: _locationSummaryController.text.trim().isEmpty
+            ? null
+            : _locationSummaryController.text.trim(),
       );
 
       if (mounted) {
@@ -289,5 +326,44 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
         });
       }
     }
+  }
+
+  Future<void> _openMapPicker() async {
+    final picked = await LocationPickerPage.push(
+      context,
+      initialPosition: _latitude != null && _longitude != null
+          ? LatLng(_latitude!, _longitude!)
+          : null,
+      initialAddress: _locationSummaryController.text.isEmpty
+          ? null
+          : _locationSummaryController.text,
+    );
+
+    if (picked == null) return;
+
+    setState(() {
+      _latitude = picked.coordinate.latitude;
+      _longitude = picked.coordinate.longitude;
+      _geohash = GeoHashUtils.encode(_latitude!, _longitude!);
+      final placemark = picked.placemark;
+      if (placemark != null) {
+        if (_line1Controller.text.trim().isEmpty && placemark.street != null) {
+          _line1Controller.text = placemark.street!;
+        }
+        if (_cityController.text.trim().isEmpty && placemark.locality != null) {
+          _cityController.text = placemark.locality!;
+        }
+        if (_stateController.text.trim().isEmpty && placemark.administrativeArea != null) {
+          _stateController.text = placemark.administrativeArea!;
+        }
+        if (_postalCodeController.text.trim().isEmpty && placemark.postalCode != null) {
+          _postalCodeController.text = placemark.postalCode!;
+        }
+        if (_countryController.text.trim().isEmpty && placemark.country != null) {
+          _countryController.text = placemark.country!;
+        }
+      }
+      _locationSummaryController.text = picked.address;
+    });
   }
 }

@@ -1,23 +1,24 @@
 {
-    "name": "homigo-functions",
-    "version": "1.0.0",
-    "description": "Firebase Cloud Functions for the Homigo platform.",
-    "main": "lib/index.js",
-    "scripts": {
-        "build": "tsc",
-        "serve": "npm run build && firebase emulators:start --only functions"
-    },
-    "engines": {
-        "node": "22"
-    },
-    "dependencies": {
-        "@modelcontextprotocol/sdk": "^0.5.0",
-        "firebase-admin": "^12.1.0",
-        "firebase-functions": "^4.9.0",
-        "stripe": "^15.8.0"
-    },
-    "devDependencies": {
-        "firebase-functions-test": "^3.2.0",
-        "typescript": "^5.4.5"
-    }
+  "name": "mcp-servers",
+  "version": "2.0.0",
+  "description": "MCP servers for Homigo workspace - Optimized v2.0",
+  "type": "commonjs",
+  "scripts": {
+    "start:workspace": "node workspace-server.js",
+    "start:firebase": "node firebase-server.js",
+    "start:flutter-ui": "node flutter-ui-server.js",
+    "start:flutter-tools": "node flutter-tools-server.js",
+    "start:error-monitor": "node error-monitor-server.js",
+    "start:razorpay": "node razorpay-server.js",
+    "start:ui-design": "node ui-design-server.js",
+    "start:analytics": "node analytics-server.js",
+    "start:api-tester": "node api-tester-server.js",
+    "start:github": "node github-integration-server.js",
+    "start:optimizer": "node framework-optimizer-server.js",
+    "health": "node health-monitor.js",
+    "test": "node workspace-server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.2"
+  }
 }

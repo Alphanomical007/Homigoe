@@ -11,8 +11,8 @@ class HomigoShadows extends ThemeExtension<HomigoShadows> {
   final List<BoxShadow> soft;
   final List<BoxShadow> strong;
 
-  static final HomigoShadows light = HomigoShadows(
-    soft: const [
+  static const HomigoShadows light = HomigoShadows(
+  soft: [
       BoxShadow(
         color: Color(0x14000000),
         blurRadius: 24,
@@ -26,7 +26,7 @@ class HomigoShadows extends ThemeExtension<HomigoShadows> {
         offset: Offset(0, 18),
       ),
     ],
-    strong: const [
+  strong: [
       BoxShadow(
         color: Color(0x1F000000),
         blurRadius: 36,

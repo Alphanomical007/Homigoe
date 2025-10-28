@@ -83,9 +83,7 @@ class GeoHashUtils {
     final neighbors = _neighborsFor(centerHash);
     final hashes = <String>{centerHash, ...neighbors};
 
-    return hashes
-        .map((hash) => GeoHashRange(hash, '$hash~'))
-        .toList(growable: false);
+    return hashes.map((hash) => GeoHashRange(hash, '$hash~')).toList(growable: false);
   }
 
   static List<String> _neighborsFor(String geohash) {

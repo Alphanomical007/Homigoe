@@ -18,6 +18,12 @@ class RouteConstants {
   static const String bookingConfirmation = '/booking-confirmation';
   static const String chatRoom = '/job-chat';
   
+  // Payment Routes
+  static const String checkout = '/checkout';
+  static const String paymentSuccess = '/payment-success';
+  static const String paymentFailure = '/payment-failure';
+  static const String transactionHistory = '/transaction-history';
+  
   // Service Routes
   static const String serviceDetails = '/service-details';
   static const String serviceReviews = '/service-reviews';

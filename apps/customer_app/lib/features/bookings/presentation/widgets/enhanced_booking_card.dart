@@ -146,6 +146,17 @@ class EnhancedBookingCard extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                          if (booking.providerMatchedServiceKey != null ||
+                              booking.providerMatchStrategy != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                _buildProviderMatchLabel(booking),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurface.withValues(alpha: 0.6),
+                                ),
+                              ),
+                            ),
                           if (booking.providerRating != null)
                             Row(
                               children: [
@@ -249,6 +260,24 @@ class EnhancedBookingCard extends StatelessWidget {
               const SizedBox(height: 16),
               const Divider(height: 1),
               const SizedBox(height: 16),
+              if (hasProvider && booking.providerServices != null && booking.providerServices!.isNotEmpty) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: booking.providerServices!
+                      .take(6)
+                      .map(
+                        (service) => Chip(
+                          label: Text(service),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 16),
+                const Divider(height: 1),
+                const SizedBox(height: 16),
+              ],
               
               // Action buttons row
               Row(
@@ -314,5 +343,27 @@ class EnhancedBookingCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _buildProviderMatchLabel(Booking booking) {
+    final String strategy = switch (booking.providerMatchStrategy) {
+      'preferred' => 'Preferred provider',
+      'auto' => 'Auto-matched provider',
+      String value => value[0].toUpperCase() + value.substring(1),
+      null => 'Assigned provider',
+    };
+
+    if (booking.providerMatchedServiceKey == null ||
+        booking.providerMatchedServiceKey!.isEmpty) {
+      return strategy;
+    }
+
+    final String key = booking.providerMatchedServiceKey!
+        .replaceAll('-', ' ')
+        .split(' ')
+        .map((word) => word.isEmpty ? word : word[0].toUpperCase() + word.substring(1))
+        .join(' ');
+
+    return '$strategy • $key';
   }
 }

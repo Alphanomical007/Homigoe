@@ -1,0 +1,46 @@
+{
+  "configurations": [
+    {
+      "name": "FlutterLinux",
+      "includePath": [
+        "${workspaceFolder}/linux",
+        "${workspaceFolder}/linux/**",
+        "${workspaceFolder}/linux/flutter",
+        "${workspaceFolder}/linux/flutter/ephemeral",
+        "${workspaceFolder}/linux/flutter/ephemeral/include",
+        "${workspaceFolder}/linux/flutter/ephemeral/include/**",
+        "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-release",
+        "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-release/**",
+        "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-release/flutter_linux",
+        "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-release/flutter_linux/**",
+        "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-debug",
+        "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-debug/**",
+        "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-debug/flutter_linux",
+        "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-debug/flutter_linux/**"
+      ],
+      "defines": [],
+      "cStandard": "c17",
+      "cppStandard": "c++20",
+      "intelliSenseMode": "windows-clang-x64",
+      "browse": {
+        "path": [
+          "${workspaceFolder}/linux",
+          "${workspaceFolder}/linux/**",
+          "${workspaceFolder}/linux/flutter",
+          "${workspaceFolder}/linux/flutter/ephemeral",
+          "${workspaceFolder}/linux/flutter/ephemeral/include",
+          "${workspaceFolder}/linux/flutter/ephemeral/include/**",
+          "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-release",
+          "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-release/**",
+          "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-release/flutter_linux",
+          "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-release/flutter_linux/**",
+          "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-debug",
+          "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-debug/**",
+          "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-debug/flutter_linux",
+          "C:/src/flutter/bin/cache/artifacts/engine/linux-x64-debug/flutter_linux/**"
+        ]
+      }
+    }
+  ],
+  "version": 4
+}

@@ -169,4 +169,27 @@ class ProviderProfile {
     }
     return null;
   }
+
+  /// Provide rich demo data so the dashboard can render when Firestore is disabled.
+  factory ProviderProfile.demo() {
+    final now = DateTime.now();
+    return ProviderProfile(
+      id: 'demo-provider',
+      name: 'Demo Home Services',
+      profileImageUrl: null,
+      email: 'demo.provider@homigo.com',
+      phone: '+91 98765 43210',
+      services: const [
+        'Premium Home Cleaning',
+        'Deep Sanitization',
+        'Appliance Repair',
+      ],
+      rating: 4.8,
+      totalJobs: 486,
+      isOnline: true,
+      address: '9th Cross, Indiranagar, Bengaluru',
+      createdAt: now.subtract(const Duration(days: 400)),
+      updatedAt: now,
+    );
+  }
 }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/cart_provider.dart';
-import '../../../checkout/presentation/pages/checkout_flow_page.dart';
+import '../../../checkout/presentation/models/checkout_models.dart';
+import '../../../checkout/presentation/pages/checkout_flow_page_enhanced.dart';
+import '../../domain/models/cart.dart';
 import '../widgets/quantity_controls.dart';
 
 /// Full-page cart view accessible from bottom navigation
@@ -61,9 +63,12 @@ class CartPage extends ConsumerWidget {
   Widget _buildCartContent(
     BuildContext context,
     WidgetRef ref,
-    cart,
+    Cart cart,
     ThemeData theme,
   ) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final cartNotifier = container.read(cartProvider.notifier);
+
     return Column(
       children: [
         // Cart items list
@@ -109,14 +114,10 @@ class CartPage extends ConsumerWidget {
                           QuantityControls(
                             quantity: item.quantity,
                             onIncrement: () {
-                              ref
-                                  .read(cartProvider.notifier)
-                                  .incrementQuantity(item.service.id);
+                              cartNotifier.incrementQuantity(item.service.id);
                             },
                             onDecrement: () {
-                              ref
-                                  .read(cartProvider.notifier)
-                                  .decrementQuantity(item.service.id);
+                              cartNotifier.decrementQuantity(item.service.id);
                             },
                           ),
                         ],
@@ -138,9 +139,7 @@ class CartPage extends ConsumerWidget {
                         const SizedBox(height: 8),
                         TextButton.icon(
                           onPressed: () {
-                            ref
-                                .read(cartProvider.notifier)
-                                .removeItem(item.service.id);
+                            cartNotifier.removeItem(item.service.id);
                           },
                           icon: const Icon(Icons.delete_outline, size: 18),
                           label: const Text('Remove'),
@@ -163,7 +162,7 @@ class CartPage extends ConsumerWidget {
         // Bill breakdown
         Container(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
+            color: theme.colorScheme.surface,
             border: Border(
               top: BorderSide(
                 color: theme.colorScheme.outlineVariant,
@@ -175,28 +174,58 @@ class CartPage extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildBillRow('Item Total', cart.subtotal, theme, false),
+              _buildBillRow('Item Total', cart.subtotal, theme, isTotal: false),
               const SizedBox(height: 12),
-              _buildBillRow('GST (18%)', cart.tax, theme, false),
+              _buildBillRow('GST (18%)', cart.tax, theme, isTotal: false),
               const SizedBox(height: 12),
-              _buildBillRow('Platform Fee', cart.platformFee, theme, false),
+              _buildBillRow('Platform Fee', cart.platformFee, theme, isTotal: false),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(height: 1),
               ),
-              _buildBillRow('Grand Total', cart.total, theme, true),
+              _buildBillRow('Grand Total', cart.total, theme, isTotal: true),
               const SizedBox(height: 20),
               // Checkout button
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const CheckoutFlowPage(),
-                      ),
-                    );
-                  },
+                  onPressed: cart.isEmpty
+                      ? null
+                      : () async {
+                          final checkoutItems = cart.items
+                              .map<CheckoutItem>(
+                                (item) => CheckoutItem(
+                                  id: item.service.id,
+                                  name: item.service.name,
+                                  price: item.service.price,
+                                  quantity: item.quantity,
+                                  imageUrl: item.service.imageUrl,
+                                  subtotal: item.totalPrice,
+                                ),
+                              )
+                              .toList(growable: false);
+
+                          final result = await Navigator.of(context)
+                              .push<CheckoutResult?>(
+                            MaterialPageRoute(
+                              builder: (context) => CheckoutFlowPageEnhanced(
+                                items: checkoutItems,
+                                onCheckoutComplete: cartNotifier.clear,
+                              ),
+                            ),
+                          );
+
+                          if (result?.success == true && context.mounted) {
+                            final bookingId = result?.bookingId;
+                            final message = bookingId != null
+                                ? 'Booking $bookingId confirmed!'
+                                : 'Checkout completed successfully!';
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(message)),
+                            );
+                          }
+                        },
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
@@ -216,7 +245,12 @@ class CartPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildBillRow(String label, double amount, ThemeData theme, bool isTotal) {
+  Widget _buildBillRow(
+    String label,
+    double amount,
+    ThemeData theme, {
+    required bool isTotal,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -226,7 +260,7 @@ class CartPage extends ConsumerWidget {
               ? theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 )
-              : theme.textTheme.bodyLarge?.copyWith(
+              : theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
         ),
@@ -237,7 +271,7 @@ class CartPage extends ConsumerWidget {
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.primary,
                 )
-              : theme.textTheme.titleSmall?.copyWith(
+              : theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
         ),
