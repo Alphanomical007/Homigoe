@@ -111,7 +111,12 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           ],
         ),
       ),
-      floatingActionButton: widget.isOwnProfile ? _buildEditFAB() : null,
+      floatingActionButton: widget.isOwnProfile 
+        ? Padding(
+            padding: const EdgeInsets.only(bottom: 80.0),
+            child: _buildEditFAB(),
+          )
+        : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
