@@ -70,7 +70,9 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     }
     state = const AsyncValue<CustomerProfile?>.loading();
     state = await AsyncValue.guard<CustomerProfile?>(() async {
-      final UserProfileRepository repository = _ref.read(userProfileRepositoryProvider);
+      final UserProfileRepository repository = _ref.read(
+        userProfileRepositoryProvider,
+      );
       final CustomerProfile updated = await repository.updateProfile(
         uid,
         displayName: displayName,
@@ -91,6 +93,10 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     required String postalCode,
     required String country,
     required bool setAsDefault,
+    double? latitude,
+    double? longitude,
+    String? geohash,
+    String? formattedAddress,
   }) async {
     final String? uid = _currentUid;
     final CustomerProfile? current = state.valueOrNull;
@@ -99,7 +105,8 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     }
 
     final String id = addressId ?? _generateId();
-    final bool makeDefault = setAsDefault || (current?.addresses.isEmpty ?? true);
+    final bool makeDefault =
+        setAsDefault || (current?.addresses.isEmpty ?? true);
 
     final SavedAddress address = SavedAddress(
       id: id,
@@ -111,12 +118,21 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
       postalCode: postalCode,
       country: country,
       isDefault: makeDefault,
+      latitude: latitude,
+      longitude: longitude,
+      geohash: geohash,
+      formattedAddress: formattedAddress,
     );
 
     state = const AsyncValue<CustomerProfile?>.loading();
     state = await AsyncValue.guard<CustomerProfile?>(() async {
-      final UserProfileRepository repository = _ref.read(userProfileRepositoryProvider);
-      final CustomerProfile updated = await repository.upsertAddress(uid, address);
+      final UserProfileRepository repository = _ref.read(
+        userProfileRepositoryProvider,
+      );
+      final CustomerProfile updated = await repository.upsertAddress(
+        uid,
+        address,
+      );
       return updated;
     });
   }
@@ -128,8 +144,13 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     }
     state = const AsyncValue<CustomerProfile?>.loading();
     state = await AsyncValue.guard<CustomerProfile?>(() async {
-      final UserProfileRepository repository = _ref.read(userProfileRepositoryProvider);
-      final CustomerProfile updated = await repository.deleteAddress(uid, addressId);
+      final UserProfileRepository repository = _ref.read(
+        userProfileRepositoryProvider,
+      );
+      final CustomerProfile updated = await repository.deleteAddress(
+        uid,
+        addressId,
+      );
       return updated;
     });
   }
@@ -141,8 +162,13 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     }
     state = const AsyncValue<CustomerProfile?>.loading();
     state = await AsyncValue.guard<CustomerProfile?>(() async {
-      final UserProfileRepository repository = _ref.read(userProfileRepositoryProvider);
-      final CustomerProfile updated = await repository.setDefaultAddress(uid, addressId);
+      final UserProfileRepository repository = _ref.read(
+        userProfileRepositoryProvider,
+      );
+      final CustomerProfile updated = await repository.setDefaultAddress(
+        uid,
+        addressId,
+      );
       return updated;
     });
   }
@@ -154,17 +180,21 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     _isLoadingProfile = true;
     _currentUid = user.uid;
     state = const AsyncValue<CustomerProfile?>.loading();
-    
+
     try {
       state = await AsyncValue.guard<CustomerProfile?>(() async {
-        final UserProfileRepository repository = _ref.read(userProfileRepositoryProvider);
-        // Add timeout to prevent infinite loading
-        final CustomerProfile profile = await repository.ensureUserProfile(user).timeout(
-          const Duration(seconds: 10),
-          onTimeout: () {
-            throw TimeoutException('Profile loading timed out');
-          },
+        final UserProfileRepository repository = _ref.read(
+          userProfileRepositoryProvider,
         );
+        // Add timeout to prevent infinite loading
+        final CustomerProfile profile = await repository
+            .ensureUserProfile(user)
+            .timeout(
+              const Duration(seconds: 10),
+              onTimeout: () {
+                throw TimeoutException('Profile loading timed out');
+              },
+            );
         return profile;
       });
     } finally {
@@ -176,15 +206,23 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
   String _generateId() {
     const String chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
     final Random random = Random();
-    return List<String>.generate(20, (int _) => chars[random.nextInt(chars.length)]).join();
+    return List<String>.generate(
+      20,
+      (int _) => chars[random.nextInt(chars.length)],
+    ).join();
   }
 }
 
 final profileControllerProvider =
-    StateNotifierProvider<ProfileController, AsyncValue<CustomerProfile?>>((Ref ref) {
-  final ProfileController controller = ProfileController(ref);
-  ref.listen<AsyncValue<AppUser?>>(authStateChangesProvider, (AsyncValue<AppUser?>? previous, AsyncValue<AppUser?> next) {
-    controller.handleAuthState(next);
-  });
-  return controller;
-});
+    StateNotifierProvider<ProfileController, AsyncValue<CustomerProfile?>>((
+      Ref ref,
+    ) {
+      final ProfileController controller = ProfileController(ref);
+      ref.listen<AsyncValue<AppUser?>>(authStateChangesProvider, (
+        AsyncValue<AppUser?>? previous,
+        AsyncValue<AppUser?> next,
+      ) {
+        controller.handleAuthState(next);
+      });
+      return controller;
+    });
