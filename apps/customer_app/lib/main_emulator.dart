@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'main.dart';
 
@@ -29,7 +30,7 @@ Future<void> main() async {
     await _connectToFirebaseEmulator();
   }
 
-  runApp(const MyAppWithEmulatorIndicator());
+  runApp(const ProviderScope(child: MyAppWithEmulatorIndicator()));
 }
 
 Future<void> _connectToFirebaseEmulator() async {
@@ -71,52 +72,6 @@ class MyAppWithEmulatorIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (kUseEmulator) {
-      return Stack(
-        children: [
-          const MyApp(),
-          const Positioned(
-            top: 50,
-            left: 0,
-            right: 0,
-            child: _EmulatorBanner(),
-          ),
-        ],
-      );
-    }
     return const MyApp();
-  }
-}
-
-class _EmulatorBanner extends StatelessWidget {
-  const _EmulatorBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: Colors.orange.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.warning, color: Colors.white, size: 16),
-            SizedBox(width: 8),
-            Text(
-              '🔥 EMULATOR MODE',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
