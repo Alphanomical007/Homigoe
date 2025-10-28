@@ -23,7 +23,7 @@ final updateBookingAfterPaymentProvider = FutureProvider.family<void, String>(
 
     // Update booking status to confirmed
     try {
-      await firestore.collection('jobs').doc(transaction.bookingId).update({
+  await firestore.collection('bookings').doc(transaction.bookingId).update({
         'status': BookingStatus.confirmed.firestoreValue,
         'payment': {
           'gatewayId': transaction.paymentGatewayId,
@@ -68,7 +68,7 @@ final handlePaymentFailureProvider = FutureProvider.family<void, String>(
     final firestore = FirebaseFirestore.instance;
 
     try {
-      await firestore.collection('jobs').doc(transaction.bookingId).update({
+  await firestore.collection('bookings').doc(transaction.bookingId).update({
         'status': BookingStatus.paymentFailed.firestoreValue,
         'payment': {
           'status': 'failed',
@@ -110,7 +110,7 @@ final getBookingFromTransactionProvider = FutureProvider.family<Booking?, String
     final firestore = FirebaseFirestore.instance;
     
     try {
-      final doc = await firestore.collection('jobs').doc(transaction.bookingId).get();
+  final doc = await firestore.collection('bookings').doc(transaction.bookingId).get();
       
       if (!doc.exists) {
         return null;
@@ -131,7 +131,7 @@ final bookingStatusStreamProvider = StreamProvider.family<Booking?, String>(
     final firestore = FirebaseFirestore.instance;
     
     return firestore
-        .collection('jobs')
+  .collection('bookings')
         .doc(bookingId)
         .snapshots()
         .map((snapshot) {
@@ -224,7 +224,7 @@ final cancelBookingWithRefundProvider = FutureProvider.family<void, String>(
     final firestore = FirebaseFirestore.instance;
 
     try {
-      final bookingDoc = await firestore.collection('jobs').doc(bookingId).get();
+  final bookingDoc = await firestore.collection('bookings').doc(bookingId).get();
       
       if (!bookingDoc.exists) {
         throw Exception('Booking not found');
@@ -238,7 +238,7 @@ final cancelBookingWithRefundProvider = FutureProvider.family<void, String>(
       }
 
       // Update booking status to cancelled
-      await firestore.collection('jobs').doc(bookingId).update({
+  await firestore.collection('bookings').doc(bookingId).update({
         'status': BookingStatus.cancelled.firestoreValue,
         'refund': {
           'status': 'pending',

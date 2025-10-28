@@ -175,7 +175,19 @@ service cloud.firestore {
 
     function customerBookingCreateValid(newData) {
       return newData.customerId == request.auth.uid &&
-        (!mapHasKey(newData, 'providerId') || newData.providerId == null) &&
+        (!mapHasKey(newData, 'providerId') || newData.providerId == null || newData.providerId is string) &&
+        (!mapHasKey(newData, 'preferredProviderId') || newData.preferredProviderId is string) &&
+        (!mapHasKey(newData, 'providerName') || newData.providerName is string) &&
+        (!mapHasKey(newData, 'providerPhone') || newData.providerPhone is string) &&
+        (!mapHasKey(newData, 'providerPhoto') || newData.providerPhoto is string) &&
+        (!mapHasKey(newData, 'providerRating') || newData.providerRating is number) &&
+        (!mapHasKey(newData, 'providerServices') || newData.providerServices is list) &&
+  (!mapHasKey(newData, 'providerServiceKeys') || newData.providerServiceKeys is list) &&
+  (!mapHasKey(newData, 'providerMatchedServiceKey') || newData.providerMatchedServiceKey is string) &&
+        (!mapHasKey(newData, 'providerMatchStrategy') || newData.providerMatchStrategy is string) &&
+        (!mapHasKey(newData, 'providerAssignedAt') || newData.providerAssignedAt is timestamp) &&
+        (!mapHasKey(newData, 'serviceCategory') || newData.serviceCategory is string) &&
+        (!mapHasKey(newData, 'serviceCategoryKey') || newData.serviceCategoryKey is string) &&
         bookingStatus(newData.status) &&
         newData.createdAt is timestamp &&
         newData.updatedAt is timestamp &&

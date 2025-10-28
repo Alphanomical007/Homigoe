@@ -1,12 +1,24 @@
 {
   "name": "mcp-servers",
-  "version": "1.0.0",
-  "description": "MCP servers for Homigo workspace",
+  "version": "2.0.0",
+  "description": "MCP servers for Homigo workspace - Optimized v2.0",
   "type": "commonjs",
   "scripts": {
-    "start:workspace": "node workspace-server.js"
+    "start:workspace": "node workspace-server.js",
+    "start:firebase": "node firebase-server.js",
+    "start:flutter-ui": "node flutter-ui-server.js",
+    "start:flutter-tools": "node flutter-tools-server.js",
+    "start:error-monitor": "node error-monitor-server.js",
+    "start:razorpay": "node razorpay-server.js",
+    "start:ui-design": "node ui-design-server.js",
+    "start:analytics": "node analytics-server.js",
+    "start:api-tester": "node api-tester-server.js",
+    "start:github": "node github-integration-server.js",
+    "start:optimizer": "node framework-optimizer-server.js",
+    "health": "node health-monitor.js",
+    "test": "node workspace-server.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.4"
+    "@modelcontextprotocol/sdk": "^1.20.2"
   }
 }

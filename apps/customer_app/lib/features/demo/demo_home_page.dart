@@ -864,6 +864,7 @@ class DemoHomePage extends ConsumerWidget {
       currency: PaymentConfig.currency,
       serviceIconKey: _mapServiceIconKey(service.icon),
       serviceDescription: service.description,
+      serviceCategory: service.category,
     );
   }
 

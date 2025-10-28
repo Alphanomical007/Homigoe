@@ -56,12 +56,7 @@ final filteredJobsProvider = Provider((ref) {
 
 /// Widget for job status filter
 class JobStatusFilterWidget extends ConsumerWidget {
-  final Function(List<String>) onStatusSelected;
-
-  const JobStatusFilterWidget({
-    super.key,
-    required this.onStatusSelected,
-  });
+  const JobStatusFilterWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,7 +84,6 @@ class JobStatusFilterWidget extends ConsumerWidget {
                 } else {
                   updatedStatuses.remove(status.toLowerCase());
                 }
-                onStatusSelected(updatedStatuses);
                 ref
                     .read(jobFilterProvider.notifier)
                     .state = filter.copyWith(statusFilter: updatedStatuses);
@@ -104,12 +98,7 @@ class JobStatusFilterWidget extends ConsumerWidget {
 
 /// Widget for date range filter
 class DateRangeFilterWidget extends ConsumerWidget {
-  final Function(DateTime?, DateTime?) onDateRangeSelected;
-
-  const DateRangeFilterWidget({
-    super.key,
-    required this.onDateRangeSelected,
-  });
+  const DateRangeFilterWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -127,7 +116,6 @@ class DateRangeFilterWidget extends ConsumerWidget {
                 lastDate: DateTime.now(),
               );
               if (date != null) {
-                onDateRangeSelected(date, filter.endDate);
                 ref.read(jobFilterProvider.notifier).state =
                     filter.copyWith(startDate: date);
               }
@@ -168,7 +156,6 @@ class DateRangeFilterWidget extends ConsumerWidget {
                 lastDate: DateTime.now(),
               );
               if (date != null) {
-                onDateRangeSelected(filter.startDate, date);
                 ref.read(jobFilterProvider.notifier).state =
                     filter.copyWith(endDate: date);
               }
@@ -205,12 +192,7 @@ class DateRangeFilterWidget extends ConsumerWidget {
 
 /// Widget for earnings range filter
 class EarningsRangeFilterWidget extends ConsumerWidget {
-  final Function(double?, double?) onEarningsRangeSelected;
-
-  const EarningsRangeFilterWidget({
-    super.key,
-    required this.onEarningsRangeSelected,
-  });
+  const EarningsRangeFilterWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -245,7 +227,6 @@ class EarningsRangeFilterWidget extends ConsumerWidget {
             '₹${maxEarnings.toStringAsFixed(0)}',
           ),
           onChanged: (RangeValues values) {
-            onEarningsRangeSelected(values.start, values.end);
             ref.read(jobFilterProvider.notifier).state = filter.copyWith(
               minEarnings: values.start,
               maxEarnings: values.end,
@@ -356,9 +337,7 @@ class JobFilterBottomSheet extends ConsumerWidget {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
               const SizedBox(height: 8),
-              JobStatusFilterWidget(
-                onStatusSelected: (_) {},
-              ),
+              const JobStatusFilterWidget(),
               const SizedBox(height: 24),
 
               // Date Range Filter
@@ -367,15 +346,11 @@ class JobFilterBottomSheet extends ConsumerWidget {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
               const SizedBox(height: 8),
-              DateRangeFilterWidget(
-                onDateRangeSelected: (_, __) {},
-              ),
+              const DateRangeFilterWidget(),
               const SizedBox(height: 24),
 
               // Earnings Range Filter
-              EarningsRangeFilterWidget(
-                onEarningsRangeSelected: (_, __) {},
-              ),
+              const EarningsRangeFilterWidget(),
               const SizedBox(height: 24),
 
               // Apply Button

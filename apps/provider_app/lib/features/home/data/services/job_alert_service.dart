@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import 'package:provider_app/features/jobs/data/services/job_firestore_service.dart';
+
 import '../../domain/models/provider_job.dart';
+import '../../presentation/widgets/job_alert_bottom_sheet.dart' as alert;
 import '../../../../shared/notifications/push_notification_service.dart';
 
 /// Service to manage job alerts and notifications for providers.
@@ -17,6 +20,7 @@ class JobAlertService {
   final List<ProviderJob> _pendingJobs = <ProviderJob>[];
   final Set<String> _seenJobIds = <String>{};
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final JobFirestoreService _jobFirestoreService = JobFirestoreService();
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _jobSubscription;
 
@@ -100,9 +104,19 @@ class JobAlertService {
     _isShowingAlert = true;
 
     try {
-      // TODO: Restore IncomingTransmissionAlert once reimplemented
-      // For now, auto-accept the job
-      _handleJobAccepted(job);
+      final String? result = await alert.showJobAlert(
+        context: context,
+        job: job,
+        autoRejectDuration: const Duration(seconds: 30),
+        onAccept: () => _handleJobAccepted(job),
+        onReject: () => _handleJobRejected(job),
+      );
+
+      if (result == 'accepted') {
+        debugPrint('Job accepted via result: ${job.id}');
+      } else {
+        debugPrint('Job rejected via result: ${job.id}');
+      }
     } catch (error, stackTrace) {
       debugPrint('JobAlertService: Error showing job alert - $error');
       debugPrintStack(stackTrace: stackTrace);
@@ -171,27 +185,24 @@ class JobAlertService {
     }
   }
 
-  void _handleJobAccepted(ProviderJob job) {
+  Future<void> _handleJobAccepted(ProviderJob job) async {
     debugPrint('Job accepted: ${job.id}');
-    // TODO: Integrate with backend to confirm the job assignment.
+    try {
+      await _jobFirestoreService.updateJobStatus(job.id, JobStatus.confirmed);
+    } catch (error, stackTrace) {
+      debugPrint('JobAlertService: Failed to confirm job ${job.id} - $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
-  void _handleJobRejected(ProviderJob job) {
+  Future<void> _handleJobRejected(ProviderJob job) async {
     debugPrint('Job rejected: ${job.id}');
-    // TODO: Integrate with backend to reject the job assignment.
-  }
-
-  String _formatJobLocation(ProviderJob job) {
-    final String trimmed = job.address.trim();
-    if (trimmed.isEmpty) {
-      return job.timeSlot;
+    try {
+      await _jobFirestoreService.updateJobStatus(job.id, JobStatus.cancelled);
+    } catch (error, stackTrace) {
+      debugPrint('JobAlertService: Failed to reject job ${job.id} - $error');
+      debugPrintStack(stackTrace: stackTrace);
     }
-    final List<String> parts = trimmed.split(',');
-    final String locality = parts.first.trim();
-    if (locality.isEmpty) {
-      return job.timeSlot;
-    }
-    return '${job.timeSlot} • $locality';
   }
 
   void clearPendingJobs() => _pendingJobs.clear();
@@ -204,6 +215,3 @@ class JobAlertService {
 extension JobAlertServiceExtension on BuildContext {
   JobAlertService get jobAlertService => JobAlertService();
 }
-
-
-

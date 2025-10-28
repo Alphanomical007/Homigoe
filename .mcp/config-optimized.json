@@ -1,0 +1,245 @@
+{
+  "version": "2.0.0",
+  "optimization": {
+    "enabled": true,
+    "features": {
+      "smartCaching": true,
+      "autoRetry": true,
+      "performanceMonitoring": true,
+      "errorRecovery": true
+    },
+    "cache": {
+      "ttl": 3000,
+      "maxSize": 100,
+      "strategy": "lru"
+    },
+    "performance": {
+      "concurrentRequests": 10,
+      "timeout": 30000,
+      "retryAttempts": 3,
+      "retryDelay": 1000
+    }
+  },
+  "mcpServers": {
+    "firebase-homigo": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/firebase-server.js"
+      ],
+      "env": {
+        "FIREBASE_PROJECT_ID": "demo-homigo",
+        "FIREBASE_EMULATOR_HUB": "http://127.0.0.1:4400",
+        "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
+        "FIREBASE_AUTH_EMULATOR_HOST": "127.0.0.1:9099",
+        "FIREBASE_STORAGE_EMULATOR_HOST": "127.0.0.1:9199",
+        "FUNCTIONS_EMULATOR_HOST": "127.0.0.1:5001",
+        "NODE_ENV": "development"
+      },
+      "priority": 1,
+      "critical": true,
+      "healthCheck": {
+        "enabled": true,
+        "interval": 5000,
+        "url": "http://127.0.0.1:8080"
+      },
+      "optimization": {
+        "caching": true,
+        "smartIndexing": true,
+        "batchOperations": true
+      }
+    },
+    "workspace-manager": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/workspace-server.js"
+      ],
+      "env": {
+        "WORKSPACE_ROOT": "${workspaceFolder}",
+        "NODE_ENV": "development"
+      },
+      "priority": 1,
+      "critical": true,
+      "optimization": {
+        "caching": true,
+        "fileWatching": true,
+        "incrementalSearch": true
+      }
+    },
+    "flutter-ui": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/flutter-ui-server.js"
+      ],
+      "priority": 2,
+      "critical": false,
+      "optimization": {
+        "templateCaching": true,
+        "codeSuggestions": true,
+        "bestPractices": true
+      }
+    },
+    "razorpay-helper": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/razorpay-server.js"
+      ],
+      "env": {
+        "RAZORPAY_KEY_ID": "${RAZORPAY_KEY_ID}",
+        "RAZORPAY_KEY_SECRET": "${RAZORPAY_KEY_SECRET}",
+        "RAZORPAY_WEBHOOK_SECRET": "${RAZORPAY_WEBHOOK_SECRET}"
+      },
+      "priority": 2,
+      "critical": false,
+      "optimization": {
+        "caching": true,
+        "rateLimiting": true,
+        "secureStorage": true
+      }
+    },
+    "flutter-tools": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/flutter-tools-server.js"
+      ],
+      "priority": 2,
+      "critical": false,
+      "optimization": {
+        "buildCaching": true,
+        "incrementalAnalysis": true
+      }
+    },
+    "ui-design": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/ui-design-server.js"
+      ],
+      "priority": 3,
+      "critical": false
+    },
+    "analytics": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/analytics-server.js"
+      ],
+      "priority": 3,
+      "critical": false
+    },
+    "api-tester": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/api-tester-server.js"
+      ],
+      "priority": 3,
+      "critical": false
+    },
+    "error-monitor": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/error-monitor-server.js"
+      ],
+      "priority": 2,
+      "critical": false
+    },
+    "github-integration": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/github-integration-server.js"
+      ],
+      "env": {
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}",
+        "GITHUB_REPOSITORY": "Alphanomical007/Homigo"
+      },
+      "priority": 2,
+      "critical": false
+    },
+    "framework-optimizer": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/.mcp/framework-optimizer-server.js"
+      ],
+      "priority": 3,
+      "critical": false
+    },
+    "github": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@github/mcp-server@latest"
+      ],
+      "env": {
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}",
+        "GITHUB_REPOSITORY": "Alphanomical007/Homigo"
+      },
+      "priority": 2,
+      "critical": false
+    },
+    "memory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory@latest"
+      ],
+      "priority": 1,
+      "critical": false,
+      "optimization": {
+        "persistentStorage": true,
+        "contextCompression": true,
+        "smartRetrieval": true
+      }
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking@latest"
+      ],
+      "priority": 1,
+      "critical": false,
+      "optimization": {
+        "chainCaching": true,
+        "parallelProcessing": true
+      }
+    }
+  },
+  "bestPractices": {
+    "autoRestart": true,
+    "errorRecovery": true,
+    "performanceMonitoring": true,
+    "resourceOptimization": true,
+    "intelligentCaching": true,
+    "priorityBasedExecution": true
+  },
+  "monitoring": {
+    "enabled": true,
+    "interval": 5000,
+    "metrics": [
+      "responseTime",
+      "errorRate",
+      "cacheHitRate",
+      "requestCount"
+    ],
+    "alerts": {
+      "slowResponse": 5000,
+      "errorThreshold": 10,
+      "cacheMissRate": 0.5
+    }
+  },
+  "security": {
+    "requireAuthentication": false,
+    "allowedOrigins": [
+      "http://127.0.0.1:3000",
+      "http://127.0.0.1:5000",
+      "http://localhost:3000",
+      "http://localhost:5000"
+    ],
+    "dataEncryption": false,
+    "auditLogging": true
+  },
+  "logging": {
+    "level": "info",
+    "file": "${workspaceFolder}/.mcp/logs/mcp-optimized.log",
+    "maxSize": "10MB",
+    "maxFiles": 5,
+    "format": "json"
+  }
+}

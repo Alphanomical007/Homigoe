@@ -40,10 +40,10 @@ class JobChatRepository {
   final ImagePicker _imagePicker;
 
   CollectionReference<Map<String, dynamic>> _messagesCollection(String jobId) {
-    return _firestore
-        .collection('jobs')
-        .doc(jobId)
-        .collection('messages');
+  return _firestore
+    .collection('bookings')
+    .doc(jobId)
+    .collection('messages');
   }
 
   Stream<List<ChatMessage>> watchMessages(String jobId) {
@@ -147,7 +147,7 @@ class JobChatRepository {
 
     await docRef.set(chatMessage.toFirestore());
 
-    await _firestore.collection('jobs').doc(jobId).set(<String, dynamic>{
+  await _firestore.collection('bookings').doc(jobId).set(<String, dynamic>{
       'lastMessage': message,
       'lastMessageAt': Timestamp.fromDate(now),
       'lastMessageSenderId': sender.id,

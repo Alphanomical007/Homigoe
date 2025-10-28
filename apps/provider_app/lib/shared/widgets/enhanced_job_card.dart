@@ -163,7 +163,12 @@ class EnhancedProviderJobCard extends StatelessWidget {
                             radius: 16,
                             backgroundImage: NetworkImage(customerImage!),
                             backgroundColor: colorScheme.primaryContainer,
-                            onBackgroundImageError: (_, __) {},
+                            onBackgroundImageError:
+                                (Object error, StackTrace? stackTrace) {
+                              debugPrint(
+                                'EnhancedProviderJobCard: customer image failed to load for $customerName - $error',
+                              );
+                            },
                           )
                         else
                           CircleAvatar(

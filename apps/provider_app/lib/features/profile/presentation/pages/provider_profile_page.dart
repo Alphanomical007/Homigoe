@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
+import '../../../shell/presentation/controllers/provider_shell_controller.dart';
 
 /// Provider profile data model
 class ProviderProfileData {
@@ -1009,19 +1010,57 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   Widget _buildEditFAB() {
     return FloatingActionButton(
       heroTag: 'profile-edit-fab',
-      onPressed: () {
-        // Navigate to edit profile
-      },
+      onPressed: _handleFabPressed,
       backgroundColor: AppColors.primary,
       elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: const Icon(
-        Icons.edit,
+        Icons.add,
         color: Colors.white,
-        size: 24,
+        size: 26,
       ),
+    );
+  }
+
+  void _handleFabPressed() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: false,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: const Text('Edit profile'),
+                  subtitle: const Text('Update your information and bio'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Profile editing coming soon')),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.add_box_outlined),
+                  title: const Text('Add new service'),
+                  subtitle: const Text('Quickly showcase a new offering'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    ProviderShellController.tabIndex.value = 1;
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

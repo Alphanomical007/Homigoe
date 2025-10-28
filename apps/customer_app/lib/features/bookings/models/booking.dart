@@ -109,6 +109,8 @@ class Booking {
   final String serviceName;
   final String? serviceDescription;
   final String serviceIcon;
+  final String? serviceCategory;
+  final String? serviceCategoryKey;
   final DateTime scheduledDate;
   final String timeSlot;
   final String address;
@@ -120,6 +122,12 @@ class Booking {
   final String? providerPhoto;
   final double? providerRating;
   final String? providerPhone;
+  final String? providerMatchStrategy;
+  final List<String>? providerServices;
+  final List<String>? providerServiceKeys;
+  final String? providerMatchedServiceKey;
+  final DateTime? providerAssignedAt;
+  final String? preferredProviderId;
   final String? instructions;
   final String? paymentIntentId;
   final String? paymentStatus;
@@ -133,6 +141,8 @@ class Booking {
     required this.serviceName,
     this.serviceDescription,
     required this.serviceIcon,
+  this.serviceCategory,
+  this.serviceCategoryKey,
     required this.scheduledDate,
     required this.timeSlot,
     required this.address,
@@ -144,6 +154,12 @@ class Booking {
     this.providerPhoto,
     this.providerRating,
     this.providerPhone,
+  this.providerMatchStrategy,
+  this.providerServices,
+  this.providerServiceKeys,
+  this.providerMatchedServiceKey,
+  this.providerAssignedAt,
+  this.preferredProviderId,
     this.instructions,
     this.paymentIntentId,
     this.paymentStatus,
@@ -202,19 +218,32 @@ class Booking {
       'id': id,
       'customerId': userId,
       'serviceName': serviceName,
+  'service': serviceName,
       'serviceDescription': serviceDescription,
       'serviceIcon': serviceIcon,
+  'serviceCategory': serviceCategory,
+  'serviceCategoryKey': serviceCategoryKey,
       'scheduledAt': Timestamp.fromDate(scheduledDate),
+      'scheduledDate': Timestamp.fromDate(scheduledDate),
       'timeSlot': timeSlot,
       'address': address,
       'currency': currency,
       'totalAmount': price,
+      'price': price,
       'status': status.firestoreValue,
       'providerId': providerId,
       'providerName': providerName,
       'providerPhoto': providerPhoto,
       'providerRating': providerRating,
       'providerPhone': providerPhone,
+      'providerMatchStrategy': providerMatchStrategy,
+      'providerServices': providerServices,
+    'providerServiceKeys': providerServiceKeys,
+    'providerMatchedServiceKey': providerMatchedServiceKey,
+      'providerAssignedAt': providerAssignedAt == null
+          ? null
+          : Timestamp.fromDate(providerAssignedAt!),
+      'preferredProviderId': preferredProviderId,
       'instructions': instructions,
       'otp': otp,
       'payment': {
@@ -231,8 +260,8 @@ class Booking {
   ) {
     final data = snapshot.data() ?? <String, dynamic>{};
     final payment = (data['payment'] as Map<String, dynamic>?) ?? {};
-    final scheduledAt = (data['scheduledAt'] as Timestamp?)?.toDate() ??
-        (data['scheduledDate'] as Timestamp?)?.toDate() ??
+  final scheduledAt = (data['scheduledDate'] as Timestamp?)?.toDate() ??
+    (data['scheduledAt'] as Timestamp?)?.toDate() ??
         DateTime.now();
     final createdAt =
         (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
@@ -245,11 +274,13 @@ class Booking {
       serviceName: (data['serviceName'] as String?) ?? 'Service',
       serviceDescription: data['serviceDescription'] as String?,
       serviceIcon: (data['serviceIcon'] as String?) ?? 'home_repair_service',
+      serviceCategory: data['serviceCategory'] as String?,
+      serviceCategoryKey: data['serviceCategoryKey'] as String?,
       scheduledDate: scheduledAt,
       timeSlot: (data['timeSlot'] as String?) ?? 'To be scheduled',
       address: (data['address'] as String?) ?? 'Address unavailable',
       currency: (data['currency'] as String?) ?? 'inr',
-      price: _readDouble(data['totalAmount']),
+  price: _readDouble(data['price'] ?? data['totalAmount']),
       status: BookingStatusMapper.fromString(
         (data['status'] as String?) ?? 'pending',
       ),
@@ -258,6 +289,13 @@ class Booking {
       providerPhoto: data['providerPhoto'] as String?,
       providerRating: (data['providerRating'] as num?)?.toDouble(),
       providerPhone: data['providerPhone'] as String?,
+      providerMatchStrategy: data['providerMatchStrategy'] as String?,
+      providerServices: _readStringList(data['providerServices']),
+    providerServiceKeys: _readStringList(data['providerServiceKeys']),
+    providerMatchedServiceKey: data['providerMatchedServiceKey'] as String?,
+      providerAssignedAt:
+          (data['providerAssignedAt'] as Timestamp?)?.toDate(),
+      preferredProviderId: data['preferredProviderId'] as String?,
       instructions: data['instructions'] as String?,
       otp: data['otp'] as String?,
       paymentIntentId: payment['intentId'] as String?,
@@ -278,5 +316,15 @@ class Booking {
       return double.tryParse(value) ?? 0;
     }
     return 0;
+  }
+
+  static List<String>? _readStringList(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is Iterable) {
+      return value.whereType<String>().toList(growable: false);
+    }
+    return null;
   }
 }

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schema/mcp-config.schema.json",
+  "mcpServers": {
+    "workspace-manager": {
+      "command": "node",
+      "args": ["workspace-server.js"],
+      "description": "Navigate and manage workspace files",
+      "enabled": true,
+      "priority": 1
+    },
+    "firebase-homigo": {
+      "command": "node",
+      "args": ["firebase-server.js"],
+      "description": "Firebase Emulator integration with 9 tools",
+      "enabled": true,
+      "priority": 1,
+      "env": {
+        "FIRESTORE_EMULATOR_HOST": "127.0.0.1:8080",
+        "FIREBASE_AUTH_EMULATOR_HOST": "127.0.0.1:9099",
+        "FIREBASE_STORAGE_EMULATOR_HOST": "127.0.0.1:9199",
+        "FIREBASE_PROJECT_ID": "demo-homigo"
+      }
+    },
+    "flutter-ui": {
+      "command": "node",
+      "args": ["flutter-ui-server.js"],
+      "description": "Flutter UI component generation",
+      "enabled": true,
+      "priority": 2
+    },
+    "flutter-tools": {
+      "command": "node",
+      "args": ["flutter-tools-server.js"],
+      "description": "Flutter CLI tools and code generation",
+      "enabled": true,
+      "priority": 2
+    },
+    "error-monitor": {
+      "command": "node",
+      "args": ["error-monitor-server.js"],
+      "description": "Error analysis and solutions",
+      "enabled": true,
+      "priority": 2
+    },
+    "razorpay-helper": {
+      "command": "node",
+      "args": ["razorpay-server.js"],
+      "description": "Razorpay payment integration",
+      "enabled": true,
+      "priority": 3,
+      "env": {
+        "RAZORPAY_KEY_ID": "test_key_id",
+        "RAZORPAY_KEY_SECRET": "test_key_secret"
+      }
+    },
+    "ui-design": {
+      "command": "node",
+      "args": ["ui-design-server.js"],
+      "description": "UI/UX design patterns",
+      "enabled": true,
+      "priority": 3
+    },
+    "analytics": {
+      "command": "node",
+      "args": ["analytics-server.js"],
+      "description": "Firebase Analytics integration",
+      "enabled": true,
+      "priority": 3
+    },
+    "api-tester": {
+      "command": "node",
+      "args": ["api-tester-server.js"],
+      "description": "API endpoint testing",
+      "enabled": true,
+      "priority": 3
+    },
+    "github-integration": {
+      "command": "node",
+      "args": ["github-integration-server.js"],
+      "description": "GitHub workflows and CI/CD",
+      "enabled": true,
+      "priority": 2
+    },
+    "framework-optimizer": {
+      "command": "node",
+      "args": ["framework-optimizer-server.js"],
+      "description": "Performance optimization",
+      "enabled": true,
+      "priority": 3
+    }
+  }
+}

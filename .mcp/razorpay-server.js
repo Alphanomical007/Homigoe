@@ -17,7 +17,7 @@ class RazorpayServer {
     this.server = new Server(
       {
         name: 'razorpay-helper',
-        version: '1.0.0',
+        version: '2.0.0',
       },
       {
         capabilities: {
@@ -28,6 +28,11 @@ class RazorpayServer {
 
     this.keyId = process.env.RAZORPAY_KEY_ID || 'test_key_id';
     this.keySecret = process.env.RAZORPAY_KEY_SECRET || 'test_key_secret';
+    
+    // Smart caching for code snippets
+    this.cache = new Map();
+    this.cacheExpiry = 300000; // 5 minutes for code templates
+    
     this.setupToolHandlers();
     
     this.server.onerror = (error) => console.error('[MCP Error]', error);
@@ -35,6 +40,23 @@ class RazorpayServer {
       await this.server.close();
       process.exit(0);
     });
+  }
+
+  getCached(key) {
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.timestamp < this.cacheExpiry) {
+      return cached.data;
+    }
+    return null;
+  }
+
+  setCache(key, data) {
+    this.cache.set(key, { data, timestamp: Date.now() });
+    // Auto-cleanup if cache grows too large
+    if (this.cache.size > 50) {
+      const firstKey = this.cache.keys().next().value;
+      this.cache.delete(firstKey);
+    }
   }
 
   setupToolHandlers() {
@@ -164,6 +186,14 @@ class RazorpayServer {
 
   async generatePaymentSnippet(args) {
     const { amount, currency = 'INR', description = 'Payment', platform } = args;
+    const cacheKey = `snippet_${platform}_${amount}`;
+    
+    // Check cache first
+    const cached = this.getCached(cacheKey);
+    if (cached) {
+      return cached;
+    }
+    
     const amountInPaise = Math.round(amount * 100);
 
     let code = '';

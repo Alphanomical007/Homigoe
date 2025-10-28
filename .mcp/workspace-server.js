@@ -19,7 +19,7 @@ class WorkspaceServer {
     this.server = new Server(
       {
         name: 'workspace-manager',
-        version: '1.0.0',
+        version: '2.0.0',
       },
       {
         capabilities: {
@@ -29,6 +29,8 @@ class WorkspaceServer {
     );
 
     this.workspaceRoot = process.env.WORKSPACE_ROOT || process.cwd();
+    this.cache = new Map(); // Performance cache
+    this.cacheExpiry = 5000; // 5 seconds
     this.setupToolHandlers();
     
     this.server.onerror = (error) => console.error('[MCP Error]', error);
@@ -36,6 +38,19 @@ class WorkspaceServer {
       await this.server.close();
       process.exit(0);
     });
+  }
+
+  // Smart caching for better performance
+  getCached(key) {
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.timestamp < this.cacheExpiry) {
+      return cached.data;
+    }
+    return null;
+  }
+
+  setCache(key, data) {
+    this.cache.set(key, { data, timestamp: Date.now() });
   }
 
   setupToolHandlers() {

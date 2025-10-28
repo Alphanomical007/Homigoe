@@ -104,7 +104,10 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                   ),
                                 ),
                                 loading: () => const CircularProgressIndicator(),
-                                error: (_, __) => const Text('--'),
+                                error: (Object error, StackTrace stackTrace) {
+                                  debugPrint('Weekly earnings load failed: $error');
+                                  return const Text('--');
+                                },
                               ),
                             ],
                           ),
@@ -126,7 +129,10 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                 ),
                               ),
                               loading: () => const SizedBox(width: 40),
-                              error: (_, __) => const Text('--'),
+                              error: (Object error, StackTrace stackTrace) {
+                                debugPrint('Weekly growth load failed: $error');
+                                return const Text('--');
+                              },
                             ),
                           ),
                         ],
@@ -140,10 +146,13 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                           height: 200,
                           child: Center(child: CircularProgressIndicator()),
                         ),
-                        error: (_, __) => const SizedBox(
-                          height: 200,
-                          child: Center(child: Text('Failed to load chart')),
-                        ),
+                        error: (Object error, StackTrace stackTrace) {
+                          debugPrint('Earnings chart load failed: $error');
+                          return const SizedBox(
+                            height: 200,
+                            child: Center(child: Text('Failed to load chart')),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -189,9 +198,12 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                 loading: () => const SliverToBoxAdapter(
                   child: SizedBox(height: 150),
                 ),
-                error: (_, __) => const SliverToBoxAdapter(
-                  child: SizedBox(height: 150),
-                ),
+                error: (Object error, StackTrace stackTrace) {
+                  debugPrint('Stats grid load failed: $error');
+                  return const SliverToBoxAdapter(
+                    child: SizedBox(height: 150),
+                  );
+                },
               ),
             ),
 
@@ -228,7 +240,10 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                           ),
                         ),
                         loading: () => const SizedBox(width: 50),
-                        error: (_, __) => const Text('--'),
+                        error: (Object error, StackTrace stackTrace) {
+                          debugPrint('Job queue load failed: $error');
+                          return const Text('--');
+                        },
                       ),
                     ),
                   ],

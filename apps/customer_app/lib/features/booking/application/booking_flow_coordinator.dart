@@ -26,6 +26,8 @@ class BookingFlowCoordinator {
     required String currency,
     required String serviceIconKey,
     String? serviceDescription,
+    String? serviceCategory,
+    String? preferredProviderId,
   }) async {
     final repository = _ref.read(bookingRepositoryProvider);
     final auth = _ref.read(firebaseAuthProvider);
@@ -48,6 +50,8 @@ class BookingFlowCoordinator {
             serviceName: request.serviceName,
             serviceDescription: serviceDescription,
             serviceIcon: serviceIconKey,
+            serviceCategory: serviceCategory,
+            preferredProviderId: preferredProviderId,
             amount: amount,
             currency: currency,
             scheduledAt: scheduledAt,

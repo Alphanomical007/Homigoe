@@ -17,7 +17,7 @@ class FlutterUIServer {
     this.server = new Server(
       {
         name: 'flutter-ui',
-        version: '1.0.0',
+        version: '2.0.0',
       },
       {
         capabilities: {
@@ -25,6 +25,14 @@ class FlutterUIServer {
         },
       }
     );
+
+    // Best practices templates cache
+    this.templateCache = new Map();
+    this.bestPractices = {
+      performance: ['Use const constructors', 'Implement ListView.builder', 'Avoid unnecessary rebuilds'],
+      accessibility: ['Add semantic labels', 'Ensure touch targets ≥48dp', 'Support screen readers'],
+      responsive: ['Use MediaQuery', 'Implement breakpoints', 'Test on multiple screen sizes'],
+    };
 
     this.setupToolHandlers();
     
