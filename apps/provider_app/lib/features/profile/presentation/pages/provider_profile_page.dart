@@ -1014,10 +1014,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       backgroundColor: AppColors.primary,
       elevation: 4,
       shape: const CircleBorder(),
-      child: const Icon(
-        Icons.add,
-        color: Colors.white,
-        size: 28,
+      child: Transform.translate(
+        offset: const Offset(0, -2),
+        child: const Icon(
+          Icons.add,
+          color: Colors.white,
+          size: 28,
+        ),
       ),
     );
   }
