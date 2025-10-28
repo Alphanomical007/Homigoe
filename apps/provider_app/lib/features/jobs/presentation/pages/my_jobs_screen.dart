@@ -110,6 +110,7 @@ class _MyJobsScreenState extends State<MyJobsScreen>
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,
                   dividerColor: Colors.transparent,
+                  dividerHeight: 0,
                   labelColor: AppColors.white,
                   unselectedLabelColor: AppColors.textSecondary,
                   labelStyle: AppTextStyles.labelMedium.copyWith(
