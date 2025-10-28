@@ -296,11 +296,11 @@ class _MyJobsScreenState extends State<MyJobsScreen>
   void _handleFilter() {
     // TODO: Implement filter functionality
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Filter feature coming soon!'),
+      SnackBar(
+        content: const Text('Filter feature coming soon!'),
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.only(bottom: 80, left: 16, right: 16),
-        duration: Duration(seconds: 2),
+        margin: const EdgeInsets.only(bottom: 80, left: 16, right: 16),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -309,11 +309,11 @@ class _MyJobsScreenState extends State<MyJobsScreen>
   void _handleSearch() {
     // TODO: Implement search functionality
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Search feature coming soon!'),
+      SnackBar(
+        content: const Text('Search feature coming soon!'),
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.only(bottom: 80, left: 16, right: 16),
-        duration: Duration(seconds: 2),
+        margin: const EdgeInsets.only(bottom: 80, left: 16, right: 16),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
