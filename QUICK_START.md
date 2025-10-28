@@ -1,14 +1,46 @@
 # 🚀 Quick Reference - Firebase Emulator Development
 
-## Start Everything
+## First Time Setup
+
+### Step 1: Start Firebase Emulator
 ```bash
-start-all.bat
+cd firebase
+firebase emulators:start
+```
+Wait for emulator to be ready (you'll see the Emulator UI URL).
+
+### Step 2: Setup Admin (in a new terminal)
+```bash
+cd firebase
+setup-admin.bat      # Windows CMD
+# OR
+./setup-admin.ps1    # PowerShell
+```
+
+This will:
+- Reset Firestore with seed data
+- Create Auth users including admin@homigo.com
+- Set admin claims for admin users
+
+### Step 3: Start Admin Panel (in a new terminal)
+```bash
+cd apps/homigoadmin
+npm run dev
+```
+
+## Quick Start (After First Setup)
+```bash
+start-all.bat        # Starts emulator + admin panel
 ```
 
 ## Access URLs
 - **Firebase Emulator UI**: http://localhost:4000
 - **Admin Panel**: http://localhost:3000  
 - **Flutter App**: Opens in Chrome
+
+## Admin Login Credentials
+- **Email**: admin@homigo.com
+- **Password**: password123
 
 ## What Works Now
 ✅ Firebase Authentication (sign up, sign in, custom claims)
@@ -36,15 +68,32 @@ start-all.bat
 - `apps/homigoadmin/src/contexts/AuthContext.tsx` (emulator detection)
 
 ## Troubleshooting
-**Still in demo mode?**
+
+### Token Verification Error / Admin Privileges Required
+**Problem**: Dashboard shows "Admin privileges required" or token errors
+
+**Solution**:
+1. Make sure you ran `setup-admin.bat` or `setup-admin.ps1`
+2. Logout from admin panel (click logout button)
+3. Login again with: admin@homigo.com / password123
+4. The fresh token will have admin claims
+
+**Why this happens**: Custom claims are set when creating users. If you logged in before running the setup script, your old token won't have admin claims.
+
+### Still in demo mode?
 - Check `.env.local` exists in `apps/homigoadmin`
 - Verify `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true`
 - Restart admin panel
 
-**Connection failed?**
+### Connection failed?
 - Verify emulator running at http://localhost:4000
 - Check `firebase.json` configuration
 - For Flutter: use `-t lib/main_emulator.dart`
+
+### "Firebase admin is not configured" error
+- Make sure emulator is running first
+- Check that `FIRESTORE_EMULATOR_HOST` is set correctly
+- Restart the admin panel dev server
 
 ## Full Documentation
 - **Complete Guide**: `FIREBASE_FULL_FEATURES_UNLOCKED.md` (289 lines)

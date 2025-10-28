@@ -96,12 +96,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 const tokenResult = await firebaseUser.getIdTokenResult(true);
                 const hasAdminClaim = Boolean(tokenResult.claims?.admin);
 
+                console.log('[AuthContext] Token claims:', {
+                  admin: tokenResult.claims?.admin,
+                  role: tokenResult.claims?.role,
+                  email: firebaseUser.email
+                });
+
                 if (!hasAdminClaim) {
                   await signOut(firebaseAuth);
                   setUser(null);
                   setToken(null);
                   setIsAdmin(false);
-                  setError('Admin privileges required');
+                  setError('Admin privileges required. Please ensure you have run the setup script (setup-admin.bat or setup-admin.ps1) and logged in with admin@homigo.com');
                   setLoading(false);
                   return;
                 }
