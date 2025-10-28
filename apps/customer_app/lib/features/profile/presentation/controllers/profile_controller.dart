@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,10 +91,6 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     required String postalCode,
     required String country,
     required bool setAsDefault,
-    double? latitude,
-    double? longitude,
-    String? geohash,
-    String? formattedAddress,
   }) async {
     final String? uid = _currentUid;
     final CustomerProfile? current = state.valueOrNull;
@@ -114,10 +111,6 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
       postalCode: postalCode,
       country: country,
       isDefault: makeDefault,
-      latitude: latitude,
-      longitude: longitude,
-      geohash: geohash,
-      formattedAddress: formattedAddress,
     );
 
     state = const AsyncValue<CustomerProfile?>.loading();
@@ -161,12 +154,23 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     _isLoadingProfile = true;
     _currentUid = user.uid;
     state = const AsyncValue<CustomerProfile?>.loading();
-    state = await AsyncValue.guard<CustomerProfile?>(() async {
-      final UserProfileRepository repository = _ref.read(userProfileRepositoryProvider);
-      final CustomerProfile profile = await repository.ensureUserProfile(user);
-      return profile;
-    });
-    _isLoadingProfile = false;
+    
+    try {
+      state = await AsyncValue.guard<CustomerProfile?>(() async {
+        final UserProfileRepository repository = _ref.read(userProfileRepositoryProvider);
+        // Add timeout to prevent infinite loading
+        final CustomerProfile profile = await repository.ensureUserProfile(user).timeout(
+          const Duration(seconds: 10),
+          onTimeout: () {
+            throw TimeoutException('Profile loading timed out');
+          },
+        );
+        return profile;
+      });
+    } finally {
+      // Always reset the loading flag, even on error
+      _isLoadingProfile = false;
+    }
   }
 
   String _generateId() {
