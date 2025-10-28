@@ -431,7 +431,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildTrustSignals() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -443,7 +443,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             ),
           ),
           
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           
           Wrap(
             spacing: 10,
@@ -509,7 +509,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildTabBar() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.greyLight.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(14),
