@@ -1,0 +1,198 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // ============================================================================
+    // HELPER FUNCTIONS
+    // ============================================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isProvider(providerId) {
+      return isAuthenticated() && 
+             firestore.get(/databases/(default)/documents/providers/$(providerId)).data.userId == request.auth.uid;
+    }
+    
+    function isValidImageType() {
+      return request.resource.contentType.matches('image/(jpeg|jpg|png|gif|webp)');
+    }
+    
+    function isValidDocumentType() {
+      return request.resource.contentType.matches('application/pdf|image/.*');
+    }
+    
+    function isValidFileSize(maxSizeMB) {
+      return request.resource.size < maxSizeMB * 1024 * 1024;
+    }
+    
+    function isOrderParticipant(orderId) {
+      let order = firestore.get(/databases/(default)/documents/orders/$(orderId)).data;
+      return order.customerId == request.auth.uid || order.providerId == request.auth.uid;
+    }
+    
+    function isDisputeParticipant(disputeId) {
+      let dispute = firestore.get(/databases/(default)/documents/disputes/$(disputeId)).data;
+      return dispute.reporterId == request.auth.uid || dispute.respondentId == request.auth.uid;
+    }
+    
+    function isChatParticipant(chatId) {
+      let chat = firestore.get(/databases/(default)/documents/chats/$(chatId)).data;
+      return request.auth.uid in chat.participants;
+    }
+    
+    // ============================================================================
+    // PROFILE IMAGES
+    // ============================================================================
+    
+    // Customer profile avatars - 5MB limit
+    match /profiles/customers/{userId}/{fileName} {
+      allow read: if true; // Public read for displaying profiles
+      allow write: if isOwner(userId) && 
+                      isValidImageType() && 
+                      isValidFileSize(5);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+    
+    // Provider profile photos - 5MB limit
+    match /profiles/providers/{providerId}/{fileName} {
+      allow read: if true; // Public read for displaying profiles
+      allow write: if isProvider(providerId) && 
+                      isValidImageType() && 
+                      isValidFileSize(5);
+      allow delete: if isProvider(providerId) || isAdmin();
+    }
+    
+    // Provider verification documents (ID, certificates) - 10MB limit
+    match /profiles/providers/{providerId}/documents/{fileName} {
+      allow read: if isProvider(providerId) || isAdmin();
+      allow write: if isProvider(providerId) && 
+                      isValidDocumentType() && 
+                      isValidFileSize(10);
+      allow delete: if isProvider(providerId) || isAdmin();
+    }
+    
+    // ============================================================================
+    // SERVICE IMAGES
+    // ============================================================================
+    
+    // Service catalog images - 5MB limit (admin-managed)
+    match /services/{serviceId}/{fileName} {
+      allow read: if true; // Public read for browsing services
+      allow write: if isAdmin() && 
+                      isValidImageType() && 
+                      isValidFileSize(5);
+      allow delete: if isAdmin();
+    }
+    
+    // Service category icons - 2MB limit (admin-managed)
+    match /services/categories/{categoryId}/{fileName} {
+      allow read: if true; // Public read
+      allow write: if isAdmin() && 
+                      isValidImageType() && 
+                      isValidFileSize(2);
+      allow delete: if isAdmin();
+    }
+    
+    // ============================================================================
+    // ORDER/BOOKING IMAGES
+    // ============================================================================
+    
+    // Order requirements/reference images (uploaded by customer) - 10MB limit
+    match /orders/{orderId}/requirements/{fileName} {
+      allow read: if isAuthenticated() && (isOrderParticipant(orderId) || isAdmin());
+      allow write: if isAuthenticated() && isOrderParticipant(orderId) && 
+                      isValidImageType() && 
+                      isValidFileSize(10);
+      allow delete: if isAdmin();
+    }
+    
+    // Order completion evidence (before/after photos by provider) - 10MB limit
+    match /orders/{orderId}/evidence/{fileName} {
+      allow read: if isAuthenticated() && (isOrderParticipant(orderId) || isAdmin());
+      allow write: if isAuthenticated() && isOrderParticipant(orderId) && 
+                      isValidImageType() && 
+                      isValidFileSize(10);
+      allow delete: if isAdmin();
+    }
+    
+    // ============================================================================
+    // DISPUTE ATTACHMENTS
+    // ============================================================================
+    
+    // Dispute evidence and supporting documents - 15MB limit
+    match /disputes/{disputeId}/evidence/{fileName} {
+      allow read: if isAuthenticated() && (isDisputeParticipant(disputeId) || isAdmin());
+      allow write: if isAuthenticated() && isDisputeParticipant(disputeId) && 
+                      isValidFileSize(15);
+      allow delete: if isAdmin();
+    }
+    
+    // ============================================================================
+    // CHAT ATTACHMENTS
+    // ============================================================================
+    
+    // Chat images and files - 10MB limit
+    match /chat-attachments/{chatId}/{messageId}/{fileName} {
+      allow read: if isAuthenticated() && (isChatParticipant(chatId) || isAdmin());
+      allow write: if isAuthenticated() && isChatParticipant(chatId) && 
+                      isValidFileSize(10);
+      allow delete: if isAuthenticated() && isChatParticipant(chatId);
+    }
+    
+    // ============================================================================
+    // APP ASSETS (Admin-managed)
+    // ============================================================================
+    
+    // App banners, promotional images - 5MB limit
+    match /app-assets/banners/{fileName} {
+      allow read: if true; // Public read
+      allow write: if isAdmin() && 
+                      isValidImageType() && 
+                      isValidFileSize(5);
+      allow delete: if isAdmin();
+    }
+    
+    // App icons and UI assets - 2MB limit
+    match /app-assets/icons/{fileName} {
+      allow read: if true; // Public read
+      allow write: if isAdmin() && 
+                      isValidImageType() && 
+                      isValidFileSize(2);
+      allow delete: if isAdmin();
+    }
+    
+    // ============================================================================
+    // TEMPORARY UPLOADS
+    // ============================================================================
+    
+    // Temporary file storage before processing - 50MB limit
+    // These should be moved to permanent locations by Cloud Functions
+    match /temp-uploads/{userId}/{fileName} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isValidFileSize(50);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+    
+    // ============================================================================
+    // EXPORTS AND REPORTS (Admin only)
+    // ============================================================================
+    
+    match /exports/{reportType}/{fileName} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
