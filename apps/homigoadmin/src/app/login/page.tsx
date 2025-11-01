@@ -174,7 +174,7 @@ const LoginPage: React.FC = () => {
           )}
 
           {/* Login Form */}
-          <Box component="form" onSubmit={handleSubmit}>
+          <Box component="form" onSubmit={handleSubmit} noValidate>
             <TextField
               fullWidth
               label="Email Address"

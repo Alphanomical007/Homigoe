@@ -34,12 +34,12 @@ describe('LoginPage', () => {
     const user = userEvent.setup();
 
     await user.type(screen.getByLabelText(/email address/i), '   ');
-    await user.type(screen.getByLabelText(/password/i), '   ');
+  await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), '   ');
 
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
-    const alert = await screen.findByText(/please enter both email and password/i);
-    expect(alert).toBeInTheDocument();
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent(/please enter both email and password/i);
     expect(pushMock).not.toHaveBeenCalled();
   });
 
@@ -49,7 +49,7 @@ describe('LoginPage', () => {
     render(<LoginPage />);
 
     await user.type(screen.getByLabelText(/email address/i), 'demo@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'SuperSecure123');
+  await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'SuperSecure123');
 
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
