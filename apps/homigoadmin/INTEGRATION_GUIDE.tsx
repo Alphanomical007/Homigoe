@@ -1,435 +1,345 @@
-// INTEGRATION EXAMPLE: How to use the new Prompt 5 components in your existing pages
+const integrationGuide = String.raw`# Homigo Admin Integration Guide
 
-// ============================================
-// 1. PROVIDER VERIFICATION MODAL INTEGRATION
-// ============================================
+This document explains how to wire the Prompt 5 features into the admin app. Follow the sections in order to enable the verification modal, booking drawer, supporting Firestore helpers, and data types.
 
-// File: apps/homigoadmin/src/app/providers/page.tsx
+---
 
-// Add these imports at the top:
+## 1. Provider Verification Modal
+
+File: apps/homigoadmin/src/app/providers/page.tsx
+
+1. Import the modal component and extend local state:
+
+\`\`\`tsx
 import ProviderVerificationModal from '@/components/providers/ProviderVerificationModal';
 
-// Add these state variables:
 const [verificationModalOpen, setVerificationModalOpen] = useState(false);
 const [selectedProviderForVerification, setSelectedProviderForVerification] = useState<Provider | null>(null);
+\`\`\`
 
-// Replace your existing handleApproveProvider and handleRejectProvider with:
+2. Replace the approve/reject table actions with handlers that open the modal:
 
+\`\`\`tsx
 const handleOpenVerificationModal = (provider: Provider) => {
-  setSelectedProviderForVerification(provider);
-  setVerificationModalOpen(true);
+	setSelectedProviderForVerification(provider);
+	setVerificationModalOpen(true);
 };
 
 const handleApproveProviderWithNotes = async (notes: string) => {
-  if (!selectedProviderForVerification) return;
-  
-  try {
-    await ProviderService.approveProvider(selectedProviderForVerification.id, notes);
-    setSnackbarMessage('Provider approved successfully!');
-    setSnackbarSeverity('success');
-    setSnackbarOpen(true);
-    
-    // Refresh providers list
-    const updatedProviders = await ProviderService.getAllProviders();
-    setProviders(updatedProviders);
-  } catch (error) {
-    console.error('Error approving provider:', error);
-    setSnackbarMessage('Failed to approve provider');
-    setSnackbarSeverity('error');
-    setSnackbarOpen(true);
-  }
+	if (!selectedProviderForVerification) return;
+	await ProviderService.approveProvider(selectedProviderForVerification.id, notes);
+	setSnackbar({ message: 'Provider approved successfully!', severity: 'success' });
+	refreshProviders();
 };
 
 const handleRejectProviderWithReason = async (reason: string, details: string) => {
-  if (!selectedProviderForVerification) return;
-  
-  try {
-    await ProviderService.rejectProvider(
-      selectedProviderForVerification.id, 
-      reason, 
-      details
-    );
-    setSnackbarMessage('Provider rejected');
-    setSnackbarSeverity('info');
-    setSnackbarOpen(true);
-    
-    // Refresh providers list
-    const updatedProviders = await ProviderService.getAllProviders();
-    setProviders(updatedProviders);
-  } catch (error) {
-    console.error('Error rejecting provider:', error);
-    setSnackbarMessage('Failed to reject provider');
-    setSnackbarSeverity('error');
-    setSnackbarOpen(true);
-  }
+	if (!selectedProviderForVerification) return;
+	await ProviderService.rejectProvider(selectedProviderForVerification.id, reason, details);
+	setSnackbar({ message: 'Provider rejected', severity: 'info' });
+	refreshProviders();
 };
+\`\`\`
 
-// In your JSX, replace the action buttons with:
+3. Trigger the modal from the table actions and mount it near the end of the component:
 
-// For the action menu or button group:
+\`\`\`tsx
 <Button
-  size="small"
-  variant="contained"
-  color="primary"
-  onClick={() => handleOpenVerificationModal(provider)}
-  disabled={provider.status !== 'Pending'}
+	size="small"
+	variant="contained"
+	color="primary"
+	onClick={() => handleOpenVerificationModal(provider)}
+	disabled={provider.status !== 'Pending'}
 >
-  Review & Verify
+	Review & Verify
 </Button>
 
-// Add this component before the closing </Box> of your page:
 <ProviderVerificationModal
-  open={verificationModalOpen}
-  onClose={() => setVerificationModalOpen(false)}
-  provider={selectedProviderForVerification}
-  onApprove={handleApproveProviderWithNotes}
-  onReject={handleRejectProviderWithReason}
+	open={verificationModalOpen}
+	onClose={() => setVerificationModalOpen(false)}
+	provider={selectedProviderForVerification}
+	onApprove={handleApproveProviderWithNotes}
+	onReject={handleRejectProviderWithReason}
 />
+\`\`\`
 
-// ============================================
-// 2. BOOKING DETAIL DRAWER INTEGRATION
-// ============================================
+---
 
-// File: apps/homigoadmin/src/app/bookings/page.tsx
+## 2. Booking Detail Drawer
 
-// Add these imports at the top:
+File: apps/homigoadmin/src/app/bookings/page.tsx
+
+1. Import the drawer, add local state, and implement the supporting handlers:
+
+\`\`\`tsx
 import BookingDetailDrawer from '@/components/bookings/BookingDetailDrawer';
 
-// Add these state variables:
 const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
 const [selectedBookingForDetails, setSelectedBookingForDetails] = useState<Booking | null>(null);
 
-// Add these handler functions:
-
 const handleOpenBookingDetails = async (booking: Booking) => {
-  // Optionally fetch full booking details with timeline, notes, etc.
-  try {
-    const fullBooking = await BookingService.getBookingDetails(booking.id);
-    setSelectedBookingForDetails(fullBooking);
-    setDetailDrawerOpen(true);
-  } catch (error) {
-    console.error('Error fetching booking details:', error);
-    // Fallback to the basic booking data
-    setSelectedBookingForDetails(booking);
-    setDetailDrawerOpen(true);
-  }
+	try {
+		const fullBooking = await BookingService.getBookingDetails(booking.id);
+		setSelectedBookingForDetails(fullBooking);
+	} catch (error) {
+		console.error('Error fetching booking details:', error);
+		setSelectedBookingForDetails(booking);
+	}
+	setDetailDrawerOpen(true);
 };
 
 const handleUpdateBookingStatus = async (bookingId: string, status: string) => {
-  try {
-    await BookingService.updateStatus(bookingId, status);
-    
-    setSnackbarMessage(`Booking status updated to ${status}`);
-    setSnackbarSeverity('success');
-    setSnackbarOpen(true);
-    
-    // Refresh bookings list
-    const updatedBookings = await BookingService.getAllBookings();
-    setBookings(updatedBookings);
-    
-    // Update the selected booking in the drawer
-    if (selectedBookingForDetails) {
-      const refreshedBooking = await BookingService.getBookingDetails(bookingId);
-      setSelectedBookingForDetails(refreshedBooking);
-    }
-  } catch (error) {
-    console.error('Error updating booking status:', error);
-    setSnackbarMessage('Failed to update booking status');
-    setSnackbarSeverity('error');
-    setSnackbarOpen(true);
-  }
+	await BookingService.updateStatus(bookingId, status);
+	refreshBookings();
+	setSnackbar({ message: 'Booking status updated to ' + status, severity: 'success' });
+	if (selectedBookingForDetails) {
+		const refreshedBooking = await BookingService.getBookingDetails(bookingId);
+		setSelectedBookingForDetails(refreshedBooking);
+	}
 };
 
 const handleAddAdminNote = async (bookingId: string, note: string) => {
-  try {
-    await BookingService.addAdminNote(bookingId, note);
-    
-    setSnackbarMessage('Note added successfully');
-    setSnackbarSeverity('success');
-    setSnackbarOpen(true);
-    
-    // Refresh the selected booking to show the new note
-    const refreshedBooking = await BookingService.getBookingDetails(bookingId);
-    setSelectedBookingForDetails(refreshedBooking);
-  } catch (error) {
-    console.error('Error adding admin note:', error);
-    setSnackbarMessage('Failed to add note');
-    setSnackbarSeverity('error');
-    setSnackbarOpen(true);
-  }
+	await BookingService.addAdminNote(bookingId, note);
+	setSnackbar({ message: 'Note added successfully', severity: 'success' });
+	const refreshedBooking = await BookingService.getBookingDetails(bookingId);
+	setSelectedBookingForDetails(refreshedBooking);
 };
 
 const handleResolveDispute = async (bookingId: string, resolution: string) => {
-  try {
-    await BookingService.resolveDispute(bookingId, resolution);
-    
-    setSnackbarMessage('Dispute resolved successfully');
-    setSnackbarSeverity('success');
-    setSnackbarOpen(true);
-    
-    // Refresh bookings list
-    const updatedBookings = await BookingService.getAllBookings();
-    setBookings(updatedBookings);
-    
-    // Update the selected booking in the drawer
-    const refreshedBooking = await BookingService.getBookingDetails(bookingId);
-    setSelectedBookingForDetails(refreshedBooking);
-  } catch (error) {
-    console.error('Error resolving dispute:', error);
-    setSnackbarMessage('Failed to resolve dispute');
-    setSnackbarSeverity('error');
-    setSnackbarOpen(true);
-  }
+	await BookingService.resolveDispute(bookingId, resolution);
+	refreshBookings();
+	setSnackbar({ message: 'Dispute resolved successfully', severity: 'success' });
+	const refreshedBooking = await BookingService.getBookingDetails(bookingId);
+	setSelectedBookingForDetails(refreshedBooking);
 };
+\`\`\`
 
-// In your DataGrid columns definition, add or modify the actions column:
+2. Expose the drawer via a column action or row click and mount the component:
 
+\`\`\`tsx
 const columns: GridColDef[] = [
-  // ... your existing columns ...
-  {
-    field: 'actions',
-    headerName: 'Actions',
-    width: 150,
-    sortable: false,
-    renderCell: (params) => (
-      <Button
-        size="small"
-        variant="outlined"
-        onClick={() => handleOpenBookingDetails(params.row)}
-      >
-        View Details
-      </Button>
-    ),
-  },
+	// existing columns,
+	{
+		field: 'actions',
+		headerName: 'Actions',
+		width: 150,
+		sortable: false,
+		renderCell: (params) => (
+			<Button size="small" variant="outlined" onClick={() => handleOpenBookingDetails(params.row)}>
+				View Details
+			</Button>
+		),
+	},
 ];
 
-// Or add a row click handler:
 <DataGrid
-  rows={bookings}
-  columns={columns}
-  // ... other props ...
-  onRowClick={(params) => handleOpenBookingDetails(params.row)}
-  sx={{
-    '& .MuiDataGrid-row': {
-      cursor: 'pointer',
-    },
-  }}
+	rows={bookings}
+	columns={columns}
+	onRowClick={(params) => handleOpenBookingDetails(params.row)}
+	sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
 />
 
-// Add this component before the closing </Box> of your page:
 <BookingDetailDrawer
-  open={detailDrawerOpen}
-  onClose={() => setDetailDrawerOpen(false)}
-  booking={selectedBookingForDetails}
-  onUpdateStatus={handleUpdateBookingStatus}
-  onAddNote={handleAddAdminNote}
-  onResolveDispute={handleResolveDispute}
+	open={detailDrawerOpen}
+	onClose={() => setDetailDrawerOpen(false)}
+	booking={selectedBookingForDetails}
+	onUpdateStatus={handleUpdateBookingStatus}
+	onAddNote={handleAddAdminNote}
+	onResolveDispute={handleResolveDispute}
 />
+\`\`\`
 
-// ============================================
-// 3. FIREBASE SERVICE UPDATES REQUIRED
-// ============================================
+---
 
-// File: apps/homigoadmin/src/services/providerService.ts
+## 3. Firestore Service Updates
 
-// Update approveProvider method:
-export const approveProvider = async (
-  providerId: string,
-  notes?: string
-): Promise<void> => {
-  const db = getFirestore();
-  const providerRef = doc(db, 'providers', providerId);
-  
-  const adminName = 'Admin User'; // Get from auth context
-  
-  await updateDoc(providerRef, {
-    status: 'Active',
-    verifiedAt: new Date(),
-    verificationNotes: notes || '',
-    verificationHistory: arrayUnion({
-      id: Date.now().toString(),
-      action: 'approved',
-      adminName: adminName,
-      notes: notes || '',
-      timestamp: new Date(),
-    }),
-  });
+File: apps/homigoadmin/src/services/providerService.ts
+
+\`\`\`ts
+export const approveProvider = async (providerId: string, notes?: string) => {
+	const db = getFirestore();
+	const providerRef = doc(db, 'users', providerId);
+	const adminName = 'Admin User'; // TODO: inject the signed-in admin
+
+	await updateDoc(providerRef, {
+		status: 'Active',
+		verifiedAt: new Date(),
+		verificationNotes: notes ?? '',
+		verificationHistory: arrayUnion({
+			id: Date.now().toString(),
+			action: 'approved',
+			adminName,
+			notes: notes ?? '',
+			timestamp: new Date(),
+		}),
+	});
 };
 
-// Update rejectProvider method:
-export const rejectProvider = async (
-  providerId: string,
-  reason: string,
-  details: string
-): Promise<void> => {
-  const db = getFirestore();
-  const providerRef = doc(db, 'providers', providerId);
-  
-  const adminName = 'Admin User'; // Get from auth context
-  
-  await updateDoc(providerRef, {
-    status: 'Rejected',
-    rejectedAt: new Date(),
-    rejectionReason: reason,
-    rejectionDetails: details,
-    verificationHistory: arrayUnion({
-      id: Date.now().toString(),
-      action: 'rejected',
-      adminName: adminName,
-      reason: reason,
-      notes: details,
-      timestamp: new Date(),
-    }),
-  });
+export const rejectProvider = async (providerId: string, reason: string, details: string) => {
+	const db = getFirestore();
+	const providerRef = doc(db, 'users', providerId);
+	const adminName = 'Admin User';
+
+	await updateDoc(providerRef, {
+		status: 'Rejected',
+		rejectedAt: new Date(),
+		rejectionReason: reason,
+		rejectionDetails: details,
+		verificationHistory: arrayUnion({
+			id: Date.now().toString(),
+			action: 'rejected',
+			adminName,
+			reason,
+			notes: details,
+			timestamp: new Date(),
+		}),
+	});
 };
+\`\`\`
 
-// File: apps/homigoadmin/src/services/bookingService.ts
+File: apps/homigoadmin/src/services/bookingService.ts
 
-// Add new methods:
+\`\`\`ts
 export const getBookingDetails = async (bookingId: string): Promise<Booking> => {
-  const db = getFirestore();
-  const bookingRef = doc(db, 'bookings', bookingId);
-  const bookingSnap = await getDoc(bookingRef);
-  
-  if (!bookingSnap.exists()) {
-    throw new Error('Booking not found');
-  }
-  
-  return {
-    id: bookingSnap.id,
-    ...bookingSnap.data(),
-  } as Booking;
+	const db = getFirestore();
+	const bookingRef = doc(db, 'orders', bookingId);
+	const bookingSnap = await getDoc(bookingRef);
+
+	if (!bookingSnap.exists()) {
+		throw new Error('Booking not found');
+	}
+
+	return { id: bookingSnap.id, ...(bookingSnap.data() as Booking) };
 };
 
-export const addAdminNote = async (
-  bookingId: string,
-  note: string
-): Promise<void> => {
-  const db = getFirestore();
-  const bookingRef = doc(db, 'bookings', bookingId);
-  
-  const adminName = 'Admin User'; // Get from auth context
-  
-  await updateDoc(bookingRef, {
-    adminNotes: arrayUnion({
-      id: Date.now().toString(),
-      adminName: adminName,
-      note: note,
-      timestamp: new Date(),
-    }),
-  });
+export const addAdminNote = async (bookingId: string, note: string) => {
+	const db = getFirestore();
+	const bookingRef = doc(db, 'orders', bookingId);
+	const adminName = 'Admin User';
+
+	await updateDoc(bookingRef, {
+		adminNotes: arrayUnion({
+			id: Date.now().toString(),
+			adminName,
+			note,
+			timestamp: new Date(),
+		}),
+	});
 };
 
-export const resolveDispute = async (
-  bookingId: string,
-  resolution: string
-): Promise<void> => {
-  const db = getFirestore();
-  const bookingRef = doc(db, 'bookings', bookingId);
-  
-  const adminName = 'Admin User'; // Get from auth context
-  
-  await updateDoc(bookingRef, {
-    'dispute.status': 'Resolved',
-    'dispute.resolution': resolution,
-    'dispute.resolvedAt': new Date(),
-    'dispute.resolvedBy': adminName,
-  });
+export const resolveDispute = async (bookingId: string, resolution: string) => {
+	const db = getFirestore();
+	const bookingRef = doc(db, 'orders', bookingId);
+	const adminName = 'Admin User';
+
+	await updateDoc(bookingRef, {
+		'dispute.status': 'Resolved',
+		'dispute.resolution': resolution,
+		'dispute.resolvedAt': new Date(),
+		'dispute.resolvedBy': adminName,
+	});
 };
+\`\`\`
 
-// ============================================
-// 4. ENVIRONMENT VARIABLES CHECK
-// ============================================
+---
 
-// Ensure your .env.local file has:
-// NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+## 4. Supporting Types
 
-// Get it from: https://console.cloud.google.com/google/maps-apis
-// Enable: Maps JavaScript API and Geocoding API
+Drop these interfaces into apps/homigoadmin/src/types if they are missing and import them wherever provider or booking state is declared.
 
-// ============================================
-// 5. TYPE DEFINITIONS (if needed)
-// ============================================
-
-// Create: apps/homigoadmin/src/types/provider.ts
+\`\`\`ts
 export interface Provider {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  photoURL?: string;
-  serviceType?: string;
-  experience?: string;
-  bio?: string;
-  rating?: number;
-  status: 'Pending' | 'Active' | 'Rejected' | 'Suspended';
-  documents?: {
-    id: string;
-    type: 'id' | 'certificate' | 'license';
-    name: string;
-    url: string;
-    uploadedAt: Date;
-  }[];
-  verificationHistory?: {
-    id: string;
-    action: 'approved' | 'rejected' | 'requested_changes';
-    adminName: string;
-    notes?: string;
-    reason?: string;
-    timestamp: Date;
-  }[];
-  createdAt: Date;
+	id: string;
+	name: string;
+	email: string;
+	phone: string;
+	photoURL?: string;
+	serviceType?: string;
+	experience?: string;
+	bio?: string;
+	rating?: number;
+	status: 'Pending' | 'Active' | 'Rejected' | 'Suspended';
+	documents?: Array<{
+		id: string;
+		type: 'id' | 'certificate' | 'license';
+		name: string;
+		url: string;
+		uploadedAt: Date;
+	}>;
+	verificationHistory?: Array<{
+		id: string;
+		action: 'approved' | 'rejected' | 'requested_changes';
+		adminName: string;
+		notes?: string;
+		reason?: string;
+		timestamp: Date;
+	}>;
+	createdAt: Date;
 }
 
-// Create: apps/homigoadmin/src/types/booking.ts
 export interface Booking {
-  id: string;
-  serviceType: string;
-  status: 'Pending' | 'Confirmed' | 'In Progress' | 'Completed' | 'Cancelled';
-  scheduledDate: Date;
-  scheduledTime: string;
-  totalAmount: number;
-  customer: {
-    id: string;
-    name: string;
-    email: string;
-    phone: string;
-    photoURL?: string;
-    address?: string;
-  };
-  provider?: {
-    id: string;
-    name: string;
-    email: string;
-    phone: string;
-    photoURL?: string;
-    rating?: number;
-    serviceType?: string;
-  };
-  location: {
-    address: string;
-    latitude: number;
-    longitude: number;
-  };
-  timeline?: {
-    id: string;
-    status: string;
-    description: string;
-    timestamp: Date;
-    actor?: string;
-  }[];
-  adminNotes?: {
-    id: string;
-    adminName: string;
-    note: string;
-    timestamp: Date;
-  }[];
-  dispute?: {
-    id: string;
-    reason: string;
-    description: string;
-    status: 'Open' | 'Under Review' | 'Resolved';
-    filedBy: 'customer' | 'provider';
-    filedAt: Date;
-  };
+	id: string;
+	serviceType: string;
+	status: 'Pending' | 'Confirmed' | 'In Progress' | 'Completed' | 'Cancelled';
+	scheduledDate: Date;
+	scheduledTime: string;
+	totalAmount: number;
+	customer: {
+		id: string;
+		name: string;
+		email: string;
+		phone: string;
+		photoURL?: string;
+		address?: string;
+	};
+	provider?: {
+		id: string;
+		name: string;
+		email: string;
+		phone: string;
+		photoURL?: string;
+		rating?: number;
+		serviceType?: string;
+	};
+	location: {
+		address: string;
+		latitude: number;
+		longitude: number;
+	};
+	timeline?: Array<{
+		id: string;
+		status: string;
+		description: string;
+		timestamp: Date;
+		actor?: string;
+	}>;
+	adminNotes?: Array<{
+		id: string;
+		adminName: string;
+		note: string;
+		timestamp: Date;
+	}>;
+	dispute?: {
+		id: string;
+		reason: string;
+		description: string;
+		status: 'Open' | 'Under Review' | 'Resolved';
+		filedBy: 'customer' | 'provider';
+		filedAt: Date;
+	};
 }
+\`\`\`
+
+---
+
+## 5. Environment & Testing Checklist
+
+- Confirm .env.local still exposes the Firebase keys used by the admin app.
+- Remove any unused Google Maps keys now that Leaflet powers every map view.
+- Trigger approval/rejection flows, add booking notes, and resolve disputes while watching Firestore for matching history entries.
+- Open the live map, booking drawer map, and provider map to confirm the OpenStreetMap tiles load correctly after the migration.
+
+Happy shipping!
+`;
+
+export default integrationGuide;
+

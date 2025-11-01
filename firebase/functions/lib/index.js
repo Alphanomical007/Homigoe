@@ -33,8 +33,13 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.sendBookingNotification = exports.createPaymentIntent = exports.stripeWebhook = void 0;
+exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.sendBookingNotification = exports.createPaymentIntent = exports.stripeWebhook = void 0;
 const admin = __importStar(require("firebase-admin"));
+// Initialize Firebase Admin as early as possible so other modules that import
+// this file (or sibling modules) don't attempt to use admin services before
+// the default app exists. This prevents "The default Firebase app does not
+// exist" runtime errors when compiled modules are loaded in the emulator.
+admin.initializeApp();
 const webhook_1 = require("./stripe/webhook");
 Object.defineProperty(exports, "stripeWebhook", { enumerable: true, get: function () { return webhook_1.stripeWebhook; } });
 const paymentIntent_1 = require("./stripe/paymentIntent");
@@ -56,10 +61,12 @@ Object.defineProperty(exports, "searchServices", { enumerable: true, get: functi
 Object.defineProperty(exports, "getProviders", { enumerable: true, get: function () { return index_1.getProviders; } });
 Object.defineProperty(exports, "getProviderProfile", { enumerable: true, get: function () { return index_1.getProviderProfile; } });
 Object.defineProperty(exports, "updateProviderAvailability", { enumerable: true, get: function () { return index_1.updateProviderAvailability; } });
+// Import dashboard stats triggers
+const dashboardStats_1 = require("./triggers/dashboardStats");
+Object.defineProperty(exports, "updateDashboardStatsOnBookingChange", { enumerable: true, get: function () { return dashboardStats_1.updateDashboardStatsOnBookingChange; } });
+Object.defineProperty(exports, "recalculateDashboardStatsDaily", { enumerable: true, get: function () { return dashboardStats_1.recalculateDashboardStatsDaily; } });
 // Use require here because VS Code sometimes fails to resolve the sibling TypeScript file while the
 // Firebase compiler handles it correctly. Casting keeps the exported symbol typed for consumers.
 const { adminProxy } = require('./adminProxy');
 exports.adminProxy = adminProxy;
-// Initialize Firebase Admin
-admin.initializeApp();
 //# sourceMappingURL=index.js.map

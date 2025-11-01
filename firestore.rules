@@ -338,12 +338,10 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow get, list: if isAdmin() || (
-          let jobData = jobDataFor(jobId);
-          jobData != null && jobParticipantFromData(jobData)
+          jobDataFor(jobId) != null && jobParticipantFromData(jobDataFor(jobId))
         );
         allow create: if isSignedIn() && (
-          let jobData = jobDataFor(jobId);
-          jobData != null && jobMessageCreateValid(jobId, jobData)
+          jobDataFor(jobId) != null && jobMessageCreateValid(jobId, jobDataFor(jobId))
         );
         allow update: if isSignedIn() && jobMessageUpdateValid(resource.data, request.resource.data);
         allow delete: if isAdmin();

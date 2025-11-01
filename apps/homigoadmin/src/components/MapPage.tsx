@@ -1,209 +1,147 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
+  Avatar,
   Box,
   Card,
-  Typography,
-  Paper,
   Chip,
-  Avatar,
-  Rating,
-  Tooltip,
   CircularProgress,
-  Alert,
-  Fab,
+  Divider,
   Drawer,
+  Fab,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
-  Divider,
+  Paper,
+  Rating,
+  Tooltip,
+  Typography,
 } from '@mui/material';
 import {
-  Refresh as RefreshIcon,
+  Email as EmailIcon,
   Fullscreen as FullscreenIcon,
   FullscreenExit as FullscreenExitIcon,
+  LocationOn as LocationIcon,
   Person as PersonIcon,
   Phone as PhoneIcon,
-  Email as EmailIcon,
-  LocationOn as LocationIcon,
+  Refresh as RefreshIcon,
 } from '@mui/icons-material';
-import { Wrapper, Status } from '@googlemaps/react-wrapper';
-import { ProviderService, type Provider } from '@/services/userService';
+import dynamic from 'next/dynamic';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { db, checkDemoMode } from '@/lib/firebase';
 
-// Google Maps API Key - In production, this should come from environment variables
-const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || 'YOUR_API_KEY_HERE';
+const LiveLeafletMap = dynamic(() => import('@/components/maps/LiveLeafletMap'), {
+  ssr: false,
+});
 
-// Demo provider locations (New York area)
-const demoProviderLocations = [
-  { id: 'provider-1', name: 'CleanPro Services', lat: 40.7128, lng: -74.0060, category: 'Cleaning' },
-  { id: 'provider-3', name: 'GreenThumb Landscaping', lat: 40.7589, lng: -73.9851, category: 'Gardening' },
-  { id: 'provider-5', name: 'FixIt Fast', lat: 40.6892, lng: -74.0445, category: 'Repair & Maintenance' },
-  { id: 'provider-7', name: 'MoveMasters', lat: 40.7505, lng: -73.9934, category: 'Moving' },
-  { id: 'provider-8', name: 'ElectroFix Pro', lat: 40.7282, lng: -73.7949, category: 'Repair & Maintenance' },
-  { id: 'provider-9', name: 'Sparkle Clean', lat: 40.6782, lng: -73.9442, category: 'Cleaning' },
+interface ProviderLocation {
+  latitude: number;
+  longitude: number;
+  formattedAddress?: string;
+}
+
+interface OnlineProvider {
+  id: string;
+  name: string;
+  serviceCategory?: string;
+  averageRating?: number;
+  email?: string;
+  phone?: string;
+  description?: string;
+  status: 'online' | 'offline' | 'busy';
+  presenceStatus?: string;
+  location?: ProviderLocation;
+  photoURL?: string;
+}
+
+const demoProviders: OnlineProvider[] = [
+  {
+    id: 'demo-1',
+    name: 'CleanPro Services',
+    serviceCategory: 'Cleaning',
+    averageRating: 4.8,
+    status: 'online',
+    email: 'team@cleanpro.demo',
+    phone: '+1-555-1001',
+    description: 'Premium residential cleaning services',
+    location: { latitude: 40.7128, longitude: -74.006 },
+  },
+  {
+    id: 'demo-2',
+    name: 'FixIt Fast',
+    serviceCategory: 'Maintenance',
+    averageRating: 4.7,
+    status: 'online',
+    email: 'hello@fixitfast.demo',
+    phone: '+1-555-1002',
+    description: 'On-demand handyman professionals',
+    location: { latitude: 40.758, longitude: -73.9855 },
+  },
+  {
+    id: 'demo-3',
+    name: 'Plumbing Plus',
+    serviceCategory: 'Plumbing',
+    averageRating: 4.9,
+    status: 'busy',
+    email: 'support@plumbingplus.demo',
+    phone: '+1-555-1003',
+    description: 'Certified master plumbers',
+    location: { latitude: 40.7306, longitude: -73.9352 },
+  },
 ];
 
-interface OnlineProvider extends Provider {
-  location?: {
-    lat: number;
-    lng: number;
-  };
+const mapCenterDefault = { lat: 40.7128, lng: -74.006 };
+
+interface ProviderMarker {
+  id: string;
+  name: string;
+  rating?: number;
+  serviceName?: string;
+  status?: string;
+  photoURL?: string;
+  location: ProviderLocation;
 }
 
-interface GoogleMapProps {
-  providers: OnlineProvider[];
-  onProviderSelect: (provider: OnlineProvider) => void;
-  center: { lat: number; lng: number };
-  zoom: number;
-}
-
-// Custom Google Maps Component
-const GoogleMap: React.FC<GoogleMapProps> = ({
-  providers,
-  onProviderSelect,
-  center,
-  zoom,
-}) => {
-  const [map, setMap] = useState<google.maps.Map | null>(null);
-  const [markers, setMarkers] = useState<google.maps.Marker[]>([]);
-
-  const mapRef = useCallback((node: HTMLDivElement) => {
-    if (node !== null && !map) {
-      const mapInstance = new google.maps.Map(node, {
-        center,
-        zoom,
-        styles: [
-          {
-            featureType: 'poi',
-            elementType: 'labels',
-            stylers: [{ visibility: 'off' }],
-          },
-        ],
-      });
-      setMap(mapInstance);
-    }
-  }, [map, center, zoom]);
-
-  useEffect(() => {
-    if (!map) return;
-
-    // Clear existing markers
-    markers.forEach(marker => marker.setMap(null));
-    setMarkers([]);
-
-    // Create new markers for online providers
-    const newMarkers = providers.map(provider => {
-      if (!provider.location) return null;
-
-      const marker = new google.maps.Marker({
-        position: provider.location,
-        map,
-        title: provider.name,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: provider.status === 'Active' ? '#4caf50' : '#ff9800',
-          fillOpacity: 0.8,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-        },
-      });
-
-      // Add click listener
-      marker.addListener('click', () => {
-        onProviderSelect(provider);
-      });
-
-      return marker;
-    }).filter(Boolean) as google.maps.Marker[];
-
-    setMarkers(newMarkers);
-  }, [map, providers, onProviderSelect, markers]);
-
-  return <div ref={mapRef} style={{ width: '100%', height: '100%' }} />;
-};
-
-// Loading component for Google Maps
-const MapLoadingComponent: React.FC<{ error?: Error }> = ({ error }) => {
-  if (error) {
-    return (
-      <Alert severity="error" sx={{ height: '100%', display: 'flex', alignItems: 'center' }}>
-        <Box>
-          <Typography variant="h6" gutterBottom>
-            Google Maps Load Error
-          </Typography>
-          <Typography variant="body2">
-            {GOOGLE_MAPS_API_KEY === 'YOUR_API_KEY_HERE' 
-              ? 'Please configure your Google Maps API key in environment variables.'
-              : `Error loading Google Maps: ${error.message}`
-            }
-          </Typography>
-        </Box>
-      </Alert>
-    );
-  }
-
-  return (
-    <Box 
-      sx={{ 
-        height: '100%', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        flexDirection: 'column',
-        gap: 2,
-      }}
-    >
-      <CircularProgress size={60} />
-      <Typography variant="h6" color="text.secondary">
-        Loading Google Maps...
-      </Typography>
-    </Box>
-  );
-};
-
-// Provider Info Drawer Component
 const ProviderInfoDrawer: React.FC<{
   provider: OnlineProvider | null;
   open: boolean;
   onClose: () => void;
 }> = ({ provider, open, onClose }) => {
-  if (!provider) return null;
+  if (!provider) {
+    return null;
+  }
 
   return (
     <Drawer
       anchor="right"
       open={open}
       onClose={onClose}
-      sx={{
-        '& .MuiDrawer-paper': {
-          width: 350,
-          p: 0,
-        },
-      }}
+      sx={{ '& .MuiDrawer-paper': { width: 360, p: 0 } }}
     >
       <Box sx={{ p: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
           <Avatar
-            sx={{ 
-              width: 60, 
-              height: 60, 
+            src={provider.photoURL}
+            sx={{
+              width: 60,
+              height: 60,
               mr: 2,
-              bgcolor: provider.status === 'Active' ? '#4caf50' : '#ff9800',
+              bgcolor: provider.status === 'online' ? 'success.main' : 'warning.main',
             }}
           >
             <PersonIcon fontSize="large" />
           </Avatar>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+            <Typography variant="h6" fontWeight="bold">
               {provider.name}
             </Typography>
             <Chip
-              label={`${provider.status} • Online`}
-              color={provider.status === 'Active' ? 'success' : 'warning'}
+              label={provider.status === 'online' ? 'Online' : provider.status === 'busy' ? 'Busy' : 'Offline'}
               size="small"
+              color={provider.status === 'online' ? 'success' : provider.status === 'busy' ? 'warning' : 'default'}
               sx={{ mt: 0.5 }}
             />
           </Box>
@@ -212,42 +150,40 @@ const ProviderInfoDrawer: React.FC<{
         <Divider sx={{ mb: 3 }} />
 
         <List sx={{ p: 0 }}>
-          <ListItem sx={{ px: 0 }}>
-            <ListItemIcon>
-              <LocationIcon />
-            </ListItemIcon>
-            <ListItemText
-              primary="Service Category"
-              secondary={provider.serviceCategory}
-            />
-          </ListItem>
+          {provider.serviceCategory && (
+            <ListItem sx={{ px: 0 }}>
+              <ListItemIcon>
+                <LocationIcon />
+              </ListItemIcon>
+              <ListItemText primary="Service Category" secondary={provider.serviceCategory} />
+            </ListItem>
+          )}
 
-          <ListItem sx={{ px: 0 }}>
-            <ListItemIcon>
-              <PersonIcon />
-            </ListItemIcon>
-            <ListItemText
-              primary="Rating"
-              secondary={
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Rating value={provider.averageRating} readOnly size="small" />
-                  <Typography variant="body2" color="text.secondary">
-                    ({provider.averageRating.toFixed(1)})
-                  </Typography>
-                </Box>
-              }
-            />
-          </ListItem>
+          {typeof provider.averageRating === 'number' && (
+            <ListItem sx={{ px: 0 }}>
+              <ListItemIcon>
+                <PersonIcon />
+              </ListItemIcon>
+              <ListItemText
+                primary="Rating"
+                secondary={
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Rating value={provider.averageRating} precision={0.1} readOnly size="small" />
+                    <Typography variant="body2" color="text.secondary">
+                      ({provider.averageRating.toFixed(1)})
+                    </Typography>
+                  </Box>
+                }
+              />
+            </ListItem>
+          )}
 
           {provider.email && (
             <ListItem sx={{ px: 0 }}>
               <ListItemIcon>
                 <EmailIcon />
               </ListItemIcon>
-              <ListItemText
-                primary="Email"
-                secondary={provider.email}
-              />
+              <ListItemText primary="Email" secondary={provider.email} />
             </ListItem>
           )}
 
@@ -256,10 +192,7 @@ const ProviderInfoDrawer: React.FC<{
               <ListItemIcon>
                 <PhoneIcon />
               </ListItemIcon>
-              <ListItemText
-                primary="Phone"
-                secondary={provider.phone}
-              />
+              <ListItemText primary="Phone" secondary={provider.phone} />
             </ListItem>
           )}
 
@@ -268,26 +201,21 @@ const ProviderInfoDrawer: React.FC<{
               <ListItemIcon>
                 <PersonIcon />
               </ListItemIcon>
-              <ListItemText
-                primary="Description"
-                secondary={provider.description}
-              />
+              <ListItemText primary="Description" secondary={provider.description} />
             </ListItem>
           )}
 
-          <ListItem sx={{ px: 0 }}>
-            <ListItemIcon>
-              <LocationIcon />
-            </ListItemIcon>
-            <ListItemText
-              primary="Location"
-              secondary={
-                provider.location 
-                  ? `${provider.location.lat.toFixed(4)}, ${provider.location.lng.toFixed(4)}`
-                  : 'Location not available'
-              }
-            />
-          </ListItem>
+          {provider.location && (
+            <ListItem sx={{ px: 0 }}>
+              <ListItemIcon>
+                <LocationIcon />
+              </ListItemIcon>
+              <ListItemText
+                primary="Coordinates"
+                secondary={`${provider.location.latitude.toFixed(4)}, ${provider.location.longitude.toFixed(4)}`}
+              />
+            </ListItem>
+          )}
         </List>
       </Box>
     </Drawer>
@@ -296,110 +224,125 @@ const ProviderInfoDrawer: React.FC<{
 
 const MapPage: React.FC = () => {
   const [providers, setProviders] = useState<OnlineProvider[]>([]);
-  const [selectedProvider, setSelectedProvider] = useState<OnlineProvider | null>(null);
   const [loading, setLoading] = useState(true);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<OnlineProvider | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-
-  // New York City center coordinates
-  const [mapCenter] = useState({ lat: 40.7128, lng: -74.0060 });
-  const [mapZoom] = useState(11);
-
-  const fetchOnlineProviders = useCallback(async () => {
-    try {
-      setLoading(true);
-      const allProviders = await ProviderService.getAllProviders();
-      
-      // Check if demo mode
-      const demoCheck = allProviders.some(provider => provider.id.startsWith('provider-'));
-      setIsDemoMode(demoCheck);
-
-      // Filter online providers and add demo locations
-      const onlineProviders = allProviders
-        .filter(provider => provider.status === 'Active')
-        .map(provider => {
-          // In demo mode, add random locations from our demo data
-          if (demoCheck) {
-            const demoLocation = demoProviderLocations.find(loc => loc.id === provider.id);
-            if (demoLocation) {
-              return {
-                ...provider,
-                location: {
-                  lat: demoLocation.lat,
-                  lng: demoLocation.lng,
-                },
-              };
-            }
-          }
-          
-          // In real mode, providers would have actual location data
-          return {
-            ...provider,
-            location: undefined, // This would come from Firestore in real implementation
-          };
-        })
-        .filter(provider => provider.location); // Only show providers with locations
-
-      setProviders(onlineProviders);
-    } catch (error) {
-      console.error('Error fetching online providers:', error);
-      setIsDemoMode(true);
-      
-      // Fallback to demo data
-      const demoProviders: OnlineProvider[] = demoProviderLocations.map(loc => ({
-        id: loc.id,
-        name: loc.name,
-        serviceCategory: loc.category,
-        averageRating: 4.0 + Math.random(),
-        status: 'Active' as const,
-        email: `${loc.name.toLowerCase().replace(/\s+/g, '')}@example.com`,
-        phone: `+1-555-${Math.floor(Math.random() * 9000) + 1000}`,
-        description: `Professional ${loc.category.toLowerCase()} services`,
-        joinDate: new Date(),
-        location: {
-          lat: loc.lat,
-          lng: loc.lng,
-        },
-      }));
-      
-      setProviders(demoProviders);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [center, setCenter] = useState(mapCenterDefault);
 
   useEffect(() => {
-    fetchOnlineProviders();
-    
-    // Refresh every 30 seconds in demo mode to simulate real-time updates
-    const interval = setInterval(() => {
-      if (isDemoMode) {
-        fetchOnlineProviders();
-      }
-    }, 30000);
+    if (!db || checkDemoMode()) {
+      setIsDemoMode(true);
+      setProviders(demoProviders);
+      setLoading(false);
+      return;
+    }
 
-    return () => clearInterval(interval);
-  }, [fetchOnlineProviders, isDemoMode]);
+    const providersQuery = query(
+      collection(db, 'users'),
+      where('role', '==', 'provider'),
+      where('isActive', '==', true),
+    );
 
-  const handleProviderSelect = (provider: OnlineProvider) => {
-    setSelectedProvider(provider);
-    setDrawerOpen(true);
+    const unsubscribe = onSnapshot(
+      providersQuery,
+      (snapshot) => {
+        const nextProviders: OnlineProvider[] = [];
+
+        snapshot.forEach((docSnapshot) => {
+          const data = docSnapshot.data();
+          if (!data.location || typeof data.location.latitude !== 'number' || typeof data.location.longitude !== 'number') {
+            return;
+          }
+
+          nextProviders.push({
+            id: docSnapshot.id,
+            name: data.name || 'Provider',
+            serviceCategory: Array.isArray(data.providerDetails?.serviceCategories)
+              ? data.providerDetails.serviceCategories[0]
+              : data.providerDetails?.primaryCategory,
+            averageRating: data.providerDetails?.averageRating ?? data.providerDetails?.rating,
+            email: data.email,
+            phone: data.phone,
+            description: data.providerDetails?.businessDescription,
+            status: data.presenceStatus || 'online',
+            presenceStatus: data.presenceStatus,
+            location: {
+              latitude: data.location.latitude,
+              longitude: data.location.longitude,
+              formattedAddress: data.location.formattedAddress,
+            },
+            photoURL: data.profileImage,
+          });
+        });
+
+        setProviders(nextProviders);
+        if (nextProviders.length > 0) {
+          const first = nextProviders[0];
+          if (first.location) {
+            setCenter({ lat: first.location.latitude, lng: first.location.longitude });
+          }
+        } else {
+          setCenter(mapCenterDefault);
+        }
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Failed to subscribe to providers:', error);
+        setIsDemoMode(true);
+        setProviders(demoProviders);
+        setCenter(mapCenterDefault);
+        setLoading(false);
+      },
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  const providerMarkers = useMemo<ProviderMarker[]>(
+    () =>
+      providers
+        .filter((provider): provider is OnlineProvider & { location: ProviderLocation } =>
+          Boolean(provider.location),
+        )
+        .map((provider) => ({
+          id: provider.id,
+          name: provider.name,
+          rating: provider.averageRating,
+          serviceName: provider.serviceCategory,
+          status: provider.status,
+          photoURL: provider.photoURL,
+          location: provider.location,
+        })),
+    [providers],
+  );
+
+  const handleRefresh = () => {
+    if (isDemoMode) {
+      setProviders((prev) => [...prev]);
+      return;
+    }
+
+    setLoading(true);
+    setTimeout(() => setLoading(false), 500);
   };
+
+  const handleProviderSelect = useCallback(
+    (marker: ProviderMarker) => {
+      const provider = providers.find((item) => item.id === marker.id) ?? null;
+      setSelectedProvider(provider);
+      setDrawerOpen(Boolean(provider));
+    },
+    [providers],
+  );
 
   const toggleFullscreen = () => {
-    setIsFullscreen(!isFullscreen);
-  };
-
-  const render = (status: Status) => {
-    if (status === Status.LOADING) return <MapLoadingComponent />;
-    if (status === Status.FAILURE) return <MapLoadingComponent error={new Error('Failed to load Google Maps')} />;
-    return <MapLoadingComponent />;
+    setIsFullscreen((prev) => !prev);
   };
 
   return (
     <Box sx={{ height: isFullscreen ? '100vh' : 'calc(100vh - 100px)', position: 'relative' }}>
-      {/* Demo Mode Banner */}
       {isDemoMode && !isFullscreen && (
         <Paper
           elevation={2}
@@ -412,49 +355,42 @@ const MapPage: React.FC = () => {
             textAlign: 'center',
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1 }}>
-            🗺️ Real-Time Provider Map (Demo Mode)
+          <Typography variant="h6" fontWeight="bold" mb={1}>
+            🗺️ Provider Map (Demo Mode)
           </Typography>
           <Typography variant="body2" sx={{ opacity: 0.9 }}>
-            Showing {providers.length} online providers in the New York area with simulated real-time locations.
+            Showing {providers.length} simulated providers around New York City.
           </Typography>
         </Paper>
       )}
 
-      {/* Map Container */}
-      <Card 
-        elevation={3} 
-        sx={{ 
+      <Card
+        elevation={3}
+        sx={{
           height: isDemoMode && !isFullscreen ? 'calc(100% - 120px)' : '100%',
           position: 'relative',
           overflow: 'hidden',
         }}
       >
-        {GOOGLE_MAPS_API_KEY === 'YOUR_API_KEY_HERE' ? (
-          <Box sx={{ p: 3, textAlign: 'center', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Alert severity="warning" sx={{ maxWidth: 500 }}>
-              <Typography variant="h6" gutterBottom>
-                Google Maps API Key Required
-              </Typography>
-              <Typography variant="body2">
-                To enable the real-time provider map, please add your Google Maps API key to the environment variables as NEXT_PUBLIC_GOOGLE_MAPS_API_KEY.
-                <br /><br />
-                Get your API key from the Google Cloud Console and enable the Maps JavaScript API.
-              </Typography>
+        {loading ? (
+          <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <CircularProgress size={60} />
+          </Box>
+        ) : providerMarkers.length === 0 ? (
+          <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Alert severity="info" sx={{ maxWidth: 420 }}>
+              No providers with location data are currently online. Invite providers to enable live tracking.
             </Alert>
           </Box>
         ) : (
-          <Wrapper apiKey={GOOGLE_MAPS_API_KEY} render={render}>
-            <GoogleMap
-              providers={providers}
-              onProviderSelect={handleProviderSelect}
-              center={mapCenter}
-              zoom={mapZoom}
-            />
-          </Wrapper>
+          <LiveLeafletMap
+            center={[center.lat, center.lng]}
+            providers={providerMarkers}
+            jobs={[]}
+            onProviderClick={handleProviderSelect}
+          />
         )}
 
-        {/* Map Controls */}
         <Box
           sx={{
             position: 'absolute',
@@ -468,7 +404,7 @@ const MapPage: React.FC = () => {
           <Tooltip title="Refresh Provider Locations">
             <Fab
               size="small"
-              onClick={fetchOnlineProviders}
+              onClick={handleRefresh}
               disabled={loading}
               sx={{ bgcolor: 'white', '&:hover': { bgcolor: 'grey.100' } }}
             >
@@ -487,8 +423,7 @@ const MapPage: React.FC = () => {
           </Tooltip>
         </Box>
 
-        {/* Map Legend */}
-        {!isFullscreen && (
+        {!isFullscreen && providerMarkers.length > 0 && (
           <Card
             sx={{
               position: 'absolute',
@@ -498,40 +433,26 @@ const MapPage: React.FC = () => {
               minWidth: 200,
             }}
           >
-            <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
+            <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
               Legend
             </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Box
                 sx={{
                   width: 12,
                   height: 12,
                   borderRadius: '50%',
-                  bgcolor: '#4caf50',
+                  bgcolor: 'primary.main',
                   mr: 1,
                   border: '2px solid white',
                 }}
               />
-              <Typography variant="body2">Active Provider</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-              <Box
-                sx={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: '50%',
-                  bgcolor: '#ff9800',
-                  mr: 1,
-                  border: '2px solid white',
-                }}
-              />
-              <Typography variant="body2">Provider (Other Status)</Typography>
+              <Typography variant="body2">Online Provider</Typography>
             </Box>
           </Card>
         )}
       </Card>
 
-      {/* Provider Info Drawer */}
       <ProviderInfoDrawer
         provider={selectedProvider}
         open={drawerOpen}

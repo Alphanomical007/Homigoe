@@ -42,7 +42,11 @@ import {
   Update as UpdateIcon,
 } from '@mui/icons-material';
 import { format } from 'date-fns';
-import { GoogleMap, LoadScript, Marker } from '@react-google-maps/api';
+import dynamic from 'next/dynamic';
+
+const SingleLocationMap = dynamic(() => import('@/components/maps/SingleLocationMap'), {
+  ssr: false,
+});
 
 interface Booking {
   id: string;
@@ -104,12 +108,6 @@ interface BookingDetailDrawerProps {
   onAddNote: (bookingId: string, note: string) => Promise<void>;
   onResolveDispute: (bookingId: string, resolution: string) => Promise<void>;
 }
-
-const mapContainerStyle = {
-  width: '100%',
-  height: '250px',
-  borderRadius: '8px',
-};
 
 const statusOptions = ['Pending', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'];
 
@@ -378,23 +376,15 @@ export default function BookingDetailDrawer({
             <Typography variant="body2" color="text.secondary" gutterBottom>
               {booking.location.address}
             </Typography>
-            <LoadScript googleMapsApiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ''}>
-              <GoogleMap
-                mapContainerStyle={mapContainerStyle}
+            <Box sx={{ width: '100%', height: 250 }}>
+              <SingleLocationMap
                 center={{
                   lat: booking.location.latitude,
                   lng: booking.location.longitude,
                 }}
-                zoom={14}
-              >
-                <Marker
-                  position={{
-                    lat: booking.location.latitude,
-                    lng: booking.location.longitude,
-                  }}
-                />
-              </GoogleMap>
-            </LoadScript>
+                height={250}
+              />
+            </Box>
           </CardContent>
         </Card>
 

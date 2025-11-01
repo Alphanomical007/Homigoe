@@ -1,4 +1,11 @@
 import * as admin from 'firebase-admin';
+
+// Initialize Firebase Admin as early as possible so other modules that import
+// this file (or sibling modules) don't attempt to use admin services before
+// the default app exists. This prevents "The default Firebase app does not
+// exist" runtime errors when compiled modules are loaded in the emulator.
+admin.initializeApp();
+
 import { stripeWebhook } from './stripe/webhook';
 import { createPaymentIntent } from './stripe/paymentIntent';
 import { sendBookingNotification } from './notifications/bookingNotifications';
@@ -29,8 +36,8 @@ import {
 // Firebase compiler handles it correctly. Casting keeps the exported symbol typed for consumers.
 const { adminProxy } = require('./adminProxy') as { adminProxy: HttpsFunction };
 
-// Initialize Firebase Admin
-admin.initializeApp();
+// NOTE: admin.initializeApp() is called near the top of this file to ensure
+// the default app is available to all imported modules.
 
 // Export Cloud Functions
 export {

@@ -12,6 +12,16 @@ admin.initializeApp({
 
 const db = admin.firestore();
 
+// Predefined provider geo-coordinates around NYC for demo realism
+const providerLocations = {
+    P1: { latitude: 40.7128, longitude: -74.0060, address: '123 Main Street, New York, NY 10001' },
+    P2: { latitude: 40.7580, longitude: -73.9855, address: '200 Broadway, New York, NY 10007' },
+    P3: { latitude: 40.7484, longitude: -73.9857, address: '350 5th Ave, New York, NY 10118' },
+    P4: { latitude: 40.7306, longitude: -73.9352, address: '45 Queens Blvd, Queens, NY 11373' },
+    P5: { latitude: 40.7060, longitude: -74.0086, address: '11 Wall Street, New York, NY 10005' },
+    P6: { latitude: 40.6782, longitude: -73.9442, address: '800 Flatbush Ave, Brooklyn, NY 11226' },
+};
+
 // ============================================================================
 // STEP 1: DELETE ALL COLLECTIONS
 // ============================================================================
@@ -72,7 +82,9 @@ async function importUsers() {
     for (const user of usersData) {
         const docRef = db.collection('users').doc(user.uid || user.id);
 
-        batch.set(docRef, {
+        const providerLocation = providerLocations[user.uid || user.id];
+
+        const baseData = {
             id: user.uid || user.id,
             name: user.displayName || user.name,
             email: user.email,
@@ -83,21 +95,43 @@ async function importUsers() {
             isActive: user.isActive !== false,
             createdAt: new Date(user.createdAt || new Date()),
             updatedAt: new Date(user.updatedAt || new Date()),
-            ...(user.role === 'provider' && {
-                providerDetails: {
-                    businessName: (user.providerDetails && user.providerDetails.businessName) || user.name || user.displayName,
-                    businessDescription: (user.providerDetails && user.providerDetails.businessDescription) || '',
-                    bankDetails: (user.providerDetails && user.providerDetails.bankDetails) || {},
-                    verificationStatus: (user.providerDetails && user.providerDetails.verificationStatus) || 'pending',
-                    linkedServices: (user.providerDetails && user.providerDetails.linkedServices) || [],
-                    documents: (user.providerDetails && user.providerDetails.documents) || []
-                }
-            }),
-            ...(user.role === 'customer' && {
-                savedAddresses: user.savedAddresses || [],
-                favoriteProviders: user.favoriteProviders || []
-            })
-        });
+        };
+
+        if (user.role === 'provider') {
+            baseData.presenceStatus = 'online';
+            baseData.lastSeenAt = new Date();
+            if (providerLocation) {
+                baseData.location = {
+                    latitude: providerLocation.latitude,
+                    longitude: providerLocation.longitude,
+                    formattedAddress: providerLocation.address,
+                };
+            }
+
+            baseData.providerDetails = {
+                businessName: (user.providerDetails && user.providerDetails.businessName) || user.name || user.displayName,
+                businessDescription: (user.providerDetails && user.providerDetails.businessDescription) || '',
+                bankDetails: (user.providerDetails && user.providerDetails.bankDetails) || {},
+                verificationStatus: (user.providerDetails && user.providerDetails.verificationStatus) || 'pending',
+                linkedServices: (user.providerDetails && user.providerDetails.linkedServices) || [],
+                documents: (user.providerDetails && user.providerDetails.documents) || [],
+                serviceCategories: [],
+                serviceArea: providerLocation
+                    ? {
+                          center: {
+                              latitude: providerLocation.latitude,
+                              longitude: providerLocation.longitude,
+                          },
+                          radiusKm: 25,
+                      }
+                    : null,
+            };
+        } else {
+            baseData.savedAddresses = user.savedAddresses || [];
+            baseData.favoriteProviders = user.favoriteProviders || [];
+        }
+
+        batch.set(docRef, baseData);
 
         if (user.role === 'provider') {
             providerCount++;
@@ -168,28 +202,42 @@ async function linkServicesToProviders() {
     const servicesData = JSON.parse(fs.readFileSync(servicesPath, 'utf8'));
 
     const providerServices = {};
+    const providerCategories = {};
     for (const service of servicesData) {
         if (!providerServices[service.providerId]) {
             providerServices[service.providerId] = [];
         }
         providerServices[service.providerId].push(service.id);
-    }
 
-    const updateBatch = db.batch();
-    for (const [providerId, serviceIds] of Object.entries(providerServices)) {
-        const providerDoc = await db.collection('users').doc(providerId).get();
-        if (providerDoc.exists) {
-            const providerRef = db.collection('users').doc(providerId);
-            updateBatch.update(providerRef, {
-                'providerDetails.linkedServices': serviceIds
-            });
-        } else {
-            console.log(`   ⚠️  Provider ${providerId} not found, skipping linkedServices update`);
+        if (!providerCategories[service.providerId]) {
+            providerCategories[service.providerId] = new Set();
+        }
+        if (service.category) {
+            providerCategories[service.providerId].add(service.category);
         }
     }
 
-    await updateBatch.commit();
-    console.log(`   ✅ Updated ${Object.keys(providerServices).length} providers with linked services`);
+    let updatedCount = 0;
+    for (const [providerId, serviceIds] of Object.entries(providerServices)) {
+        try {
+            const providerDoc = await db.collection('users').doc(providerId).get();
+            if (providerDoc.exists) {
+                await db.collection('users').doc(providerId).update({
+                    'providerDetails.linkedServices': serviceIds,
+                    'providerDetails.serviceCategories': Array.from(
+                        providerCategories[providerId] || []
+                    ),
+                });
+                updatedCount++;
+            } else {
+                console.log(`   ⚠️  Provider ${providerId} not found in users collection, skipping linkedServices update`);
+            }
+        } catch (error) {
+            console.log(`   ⚠️  Error updating provider ${providerId}: ${error.message}`);
+        }
+    }
+
+    console.log(`   ✅ Updated ${updatedCount} providers with linked services`);
 }
 
 // ============================================================================
@@ -227,6 +275,7 @@ async function importOrders() {
             scheduledTimeSlot: booking.scheduledTimeSlot,
             completedAt: booking.completedAt ? new Date(booking.completedAt) : null,
             address: booking.address,
+            location: booking.location,
             pricing: booking.pricing,
             requirements: booking.requirements || '',
             requirementImages: booking.requirementImages || [],
@@ -234,7 +283,8 @@ async function importOrders() {
             rating: booking.rating || null,
             review: booking.review || null,
             createdAt: new Date(booking.createdAt),
-            updatedAt: new Date(booking.updatedAt)
+            updatedAt: new Date(booking.updatedAt),
+            totalPrice: booking.totalPrice,
         });
 
         switch (booking.status) {
@@ -357,6 +407,7 @@ async function importDisputes() {
 // HELPER: GENERATE DIVERSE BOOKINGS
 // ============================================================================
 function generateDiverseBookings() {
+    const defaultCenter = { latitude: 40.7128, longitude: -74.0060 };
     const customers = [{
             id: 'C1',
             name: 'John Smith',
@@ -437,6 +488,14 @@ function generateDiverseBookings() {
 
             if (!provider) continue;
 
+            const providerLocation = providerLocations[provider.id] || {
+                latitude: defaultCenter.latitude,
+                longitude: defaultCenter.longitude,
+            };
+
+            const jitterLat = (Math.random() - 0.5) * 0.02;
+            const jitterLng = (Math.random() - 0.5) * 0.02;
+
             let scheduledDate, completedAt, createdAt;
 
             if (dist.status === 'completed') {
@@ -501,6 +560,11 @@ function generateDiverseBookings() {
                 scheduledTimeSlot: timeSlot,
                 completedAt: completedAt ? completedAt.toISOString() : null,
                 address: customer.address,
+                location: {
+                    latitude: providerLocation.latitude + jitterLat,
+                    longitude: providerLocation.longitude + jitterLng,
+                    formattedAddress: `${customer.address.street}, ${customer.address.city}, ${customer.address.state} ${customer.address.zipCode}`,
+                },
                 pricing: {
                     basePrice: service.price,
                     subtotal: service.price,
@@ -519,7 +583,8 @@ function generateDiverseBookings() {
                     createdAt: completedAt ? new Date(new Date(completedAt).getTime() + 3600000).toISOString() : null
                 } : null,
                 createdAt: createdAt.toISOString(),
-                updatedAt: completedAt || now.toISOString()
+                updatedAt: completedAt || now.toISOString(),
+                totalPrice: Math.round(service.price * 1.08 * 100) / 100,
             });
 
             bookingId++;
@@ -638,7 +703,7 @@ async function initializeDashboardStatsCache() {
 async function runFullReset() {
     console.log('🚀 HOMIGO FIRESTORE - FULL RESET & IMPORT\n');
     console.log('This will:');
-    console.log('  1. SKIP deletion (keeping existing data)');
+    console.log('  1. Delete all existing collections');
     console.log('  2. Import users (customers + providers)');
     console.log('  3. Import services linked to providers');
     console.log('  4. Import 60 diverse bookings (completed, pending, confirmed, in_progress, cancelled)');
@@ -646,7 +711,7 @@ async function runFullReset() {
     console.log('  6. Initialize dashboard statistics cache\n');
 
     try {
-        // await deleteAllCollections(); // SKIPPED - keeping existing data
+        await deleteAllCollections(); // Clean start
         await importUsers();
         await importServices();
         await linkServicesToProviders();

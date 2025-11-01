@@ -5,7 +5,7 @@ echo ========================================
 echo.
 
 echo [1/4] Starting Firebase Emulator...
-start "Firebase Emulator" cmd /k "cd /d %~dp0 && firebase emulators:start --project demo-homigo"
+start "Firebase Emulator" cmd /k "cd /d %~dp0firebase\ && firebase emulators:start --project homigo-admin --import=./saved --export-on-exit=./saved"
 timeout /t 15 /nobreak > nul
 
 echo [2/4] Starting Flutter Customer App (Android Emulator)...

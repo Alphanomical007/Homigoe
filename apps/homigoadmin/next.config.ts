@@ -49,6 +49,11 @@ const nextConfig: NextConfig = {
     
     // Pre-compile pages in development (disable lazy loading)
     webpackMemoryOptimizations: true,
+    
+    // Set turbopack root to silence workspace warning
+    turbopack: {
+      root: process.cwd(),
+    },
   },
   
   // Compiler options to force static generation where possible

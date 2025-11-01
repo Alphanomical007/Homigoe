@@ -1,408 +1,374 @@
-#!/usr/bin/env node
-
+"use strict";
 /**
- * Firebase Homigo MCP Server
- * Provides Firebase Emulator integration for local development
+ * MCP (Model Context Protocol) Server for Homigo Firebase Integration
+ * Provides secure access to Firebase services through MCP protocol
  */
-
-const { Server } = require('@modelcontextprotocol/sdk/server/index.js');
-const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
-const {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-} = require('@modelcontextprotocol/sdk/types.js');
-const admin = require('firebase-admin');
-
-class FirebaseHomigoServer {
-  constructor() {
-    this.server = new Server(
-      {
-        name: 'firebase-homigo',
-        version: '1.0.0',
-      },
-      {
-        capabilities: {
-          tools: {},
-        },
-      }
-    );
-
-    this.initializeFirebase();
-    this.setupToolHandlers();
-    
-    this.server.onerror = (error) => console.error('[MCP Error]', error);
-    process.on('SIGINT', async () => {
-      await this.server.close();
-      process.exit(0);
-    });
-  }
-
-  initializeFirebase() {
-    // Initialize Firebase Admin with emulator settings
-    if (!admin.apps.length) {
-      admin.initializeApp({
-        projectId: process.env.FIREBASE_PROJECT_ID || 'homigo-local',
-      });
-
-      // Connect to emulators
-      if (process.env.FIRESTORE_EMULATOR_HOST) {
-        process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST;
-      }
-      if (process.env.FIREBASE_AUTH_EMULATOR_HOST) {
-        process.env.FIREBASE_AUTH_EMULATOR_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-      }
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
     }
-
-    this.db = admin.firestore();
-    this.auth = admin.auth();
-    this.storage = admin.storage();
-  }
-
-  setupToolHandlers() {
-    this.server.setRequestHandler(ListToolsRequestSchema, async () => ({
-      tools: [
-        {
-          name: 'firestore_query',
-          description: 'Query Firestore collection',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              collection: {
-                type: 'string',
-                description: 'Collection name',
-              },
-              limit: {
-                type: 'number',
-                description: 'Limit number of results (default: 10)',
-              },
-              where: {
-                type: 'array',
-                description: 'Where clauses [field, operator, value]',
-              },
-            },
-            required: ['collection'],
-          },
-        },
-        {
-          name: 'firestore_get_document',
-          description: 'Get a specific Firestore document',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              collection: {
-                type: 'string',
-                description: 'Collection name',
-              },
-              documentId: {
-                type: 'string',
-                description: 'Document ID',
-              },
-            },
-            required: ['collection', 'documentId'],
-          },
-        },
-        {
-          name: 'firestore_create_document',
-          description: 'Create a new Firestore document',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              collection: {
-                type: 'string',
-                description: 'Collection name',
-              },
-              documentId: {
-                type: 'string',
-                description: 'Document ID (optional, auto-generated if not provided)',
-              },
-              data: {
-                type: 'object',
-                description: 'Document data',
-              },
-            },
-            required: ['collection', 'data'],
-          },
-        },
-        {
-          name: 'firestore_update_document',
-          description: 'Update an existing Firestore document',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              collection: {
-                type: 'string',
-                description: 'Collection name',
-              },
-              documentId: {
-                type: 'string',
-                description: 'Document ID',
-              },
-              data: {
-                type: 'object',
-                description: 'Data to update',
-              },
-            },
-            required: ['collection', 'documentId', 'data'],
-          },
-        },
-        {
-          name: 'auth_list_users',
-          description: 'List Firebase Auth users',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              limit: {
-                type: 'number',
-                description: 'Limit number of results (default: 10)',
-              },
-            },
-          },
-        },
-        {
-          name: 'auth_get_user',
-          description: 'Get Firebase Auth user by UID',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              uid: {
-                type: 'string',
-                description: 'User UID',
-              },
-            },
-            required: ['uid'],
-          },
-        },
-        {
-          name: 'get_emulator_status',
-          description: 'Check Firebase Emulator connection status',
-          inputSchema: {
-            type: 'object',
-            properties: {},
-          },
-        },
-      ],
-    }));
-
-    this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { name, arguments: args } = request.params;
-
-      try {
-        switch (name) {
-          case 'firestore_query':
-            return await this.firestoreQuery(args);
-          case 'firestore_get_document':
-            return await this.firestoreGetDocument(args);
-          case 'firestore_create_document':
-            return await this.firestoreCreateDocument(args);
-          case 'firestore_update_document':
-            return await this.firestoreUpdateDocument(args);
-          case 'auth_list_users':
-            return await this.authListUsers(args);
-          case 'auth_get_user':
-            return await this.authGetUser(args);
-          case 'get_emulator_status':
-            return await this.getEmulatorStatus(args);
-          default:
-            throw new Error(`Unknown tool: ${name}`);
-        }
-      } catch (error) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Error: ${error.message}`,
-            },
-          ],
-          isError: true,
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
         };
-      }
-    });
-  }
-
-  async firestoreQuery(args) {
-    let query = this.db.collection(args.collection);
-
-    if (args.where) {
-      for (const [field, operator, value] of args.where) {
-        query = query.where(field, operator, value);
-      }
-    }
-
-    const limit = args.limit || 10;
-    query = query.limit(limit);
-
-    const snapshot = await query.get();
-    const documents = [];
-
-    snapshot.forEach(doc => {
-      documents.push({
-        id: doc.id,
-        data: doc.data(),
-      });
-    });
-
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({
-            collection: args.collection,
-            count: documents.length,
-            documents,
-          }, null, 2),
-        },
-      ],
+        return ownKeys(o);
     };
-  }
-
-  async firestoreGetDocument(args) {
-    const doc = await this.db
-      .collection(args.collection)
-      .doc(args.documentId)
-      .get();
-
-    if (!doc.exists) {
-      throw new Error(`Document not found: ${args.collection}/${args.documentId}`);
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+const admin = __importStar(require("firebase-admin"));
+const index_js_1 = require("@modelcontextprotocol/sdk/server/index.js");
+const stdio_js_1 = require("@modelcontextprotocol/sdk/server/stdio.js");
+const types_js_1 = require("@modelcontextprotocol/sdk/types.js");
+// Initialize Firebase Admin
+const initializeFirebase = () => {
+    if (!admin.apps.length) {
+        admin.initializeApp({
+            projectId: process.env.FIREBASE_PROJECT_ID || 'homigo-local',
+        });
     }
-
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({
+    return admin;
+};
+// MCP Server Setup
+class HomigoMCPServer {
+    constructor() {
+        this.server = new index_js_1.Server({
+            name: 'homigo-firebase-mcp',
+            version: '1.0.0',
+        }, {
+            capabilities: {
+                tools: {},
+                resources: {},
+            },
+        });
+        this.firebaseAdmin = initializeFirebase();
+        this.setupHandlers();
+    }
+    setupHandlers() {
+        // List available tools
+        this.server.setRequestHandler(types_js_1.ListToolsRequestSchema, async () => ({
+            tools: [
+                {
+                    name: 'firestore_query',
+                    description: 'Query Firestore collections with filters',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            collection: { type: 'string', description: 'Collection path' },
+                            filters: {
+                                type: 'array',
+                                items: {
+                                    type: 'object',
+                                    properties: {
+                                        field: { type: 'string' },
+                                        operator: { type: 'string', enum: ['==', '!=', '<', '<=', '>', '>=', 'in', 'array-contains'] },
+                                        value: {},
+                                    },
+                                },
+                            },
+                            limit: { type: 'number', default: 100 },
+                        },
+                        required: ['collection'],
+                    },
+                },
+                {
+                    name: 'firestore_write',
+                    description: 'Write or update documents in Firestore',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            collection: { type: 'string' },
+                            documentId: { type: 'string' },
+                            data: { type: 'object' },
+                            merge: { type: 'boolean', default: true },
+                        },
+                        required: ['collection', 'data'],
+                    },
+                },
+                {
+                    name: 'firestore_delete',
+                    description: 'Delete documents from Firestore',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            collection: { type: 'string' },
+                            documentId: { type: 'string' },
+                        },
+                        required: ['collection', 'documentId'],
+                    },
+                },
+                {
+                    name: 'auth_list_users',
+                    description: 'List Firebase Auth users',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            maxResults: { type: 'number', default: 100 },
+                            pageToken: { type: 'string' },
+                        },
+                    },
+                },
+                {
+                    name: 'auth_get_user',
+                    description: 'Get user by UID or email',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            uid: { type: 'string' },
+                            email: { type: 'string' },
+                        },
+                    },
+                },
+                {
+                    name: 'storage_list',
+                    description: 'List files in Firebase Storage',
+                    inputSchema: {
+                        type: 'object',
+                        properties: {
+                            path: { type: 'string', default: '' },
+                            maxResults: { type: 'number', default: 100 },
+                        },
+                    },
+                },
+                {
+                    name: 'get_emulator_status',
+                    description: 'Check Firebase Emulator status',
+                    inputSchema: { type: 'object', properties: {} },
+                },
+            ],
+        }));
+        // Handle tool calls
+        this.server.setRequestHandler(types_js_1.CallToolRequestSchema, async (request) => {
+            const { name, arguments: args } = request.params;
+            try {
+                switch (name) {
+                    case 'firestore_query':
+                        return await this.handleFirestoreQuery(args);
+                    case 'firestore_write':
+                        return await this.handleFirestoreWrite(args);
+                    case 'firestore_delete':
+                        return await this.handleFirestoreDelete(args);
+                    case 'auth_list_users':
+                        return await this.handleAuthListUsers(args);
+                    case 'auth_get_user':
+                        return await this.handleAuthGetUser(args);
+                    case 'storage_list':
+                        return await this.handleStorageList(args);
+                    case 'get_emulator_status':
+                        return await this.handleEmulatorStatus();
+                    default:
+                        throw new Error(`Unknown tool: ${name}`);
+                }
+            }
+            catch (error) {
+                return {
+                    content: [
+                        {
+                            type: 'text',
+                            text: `Error: ${error instanceof Error ? error.message : String(error)}`,
+                        },
+                    ],
+                    isError: true,
+                };
+            }
+        });
+        // List resources
+        this.server.setRequestHandler(types_js_1.ListResourcesRequestSchema, async () => ({
+            resources: [
+                {
+                    uri: 'firebase://firestore/collections',
+                    name: 'Firestore Collections',
+                    mimeType: 'application/json',
+                },
+                {
+                    uri: 'firebase://auth/users',
+                    name: 'Auth Users',
+                    mimeType: 'application/json',
+                },
+                {
+                    uri: 'firebase://storage/files',
+                    name: 'Storage Files',
+                    mimeType: 'application/json',
+                },
+            ],
+        }));
+    }
+    // Tool Handlers
+    async handleFirestoreQuery(args) {
+        const { collection, filters = [], limit = 100 } = args;
+        const db = this.firebaseAdmin.firestore();
+        let query = db.collection(collection);
+        // Apply filters
+        for (const filter of filters) {
+            query = query.where(filter.field, filter.operator, filter.value);
+        }
+        query = query.limit(limit);
+        const snapshot = await query.get();
+        const docs = snapshot.docs.map((doc) => ({
             id: doc.id,
             data: doc.data(),
-          }, null, 2),
-        },
-      ],
-    };
-  }
-
-  async firestoreCreateDocument(args) {
-    const collectionRef = this.db.collection(args.collection);
-    let docRef;
-
-    if (args.documentId) {
-      docRef = collectionRef.doc(args.documentId);
-      await docRef.set(args.data);
-    } else {
-      docRef = await collectionRef.add(args.data);
+        }));
+        return {
+            content: [
+                {
+                    type: 'text',
+                    text: JSON.stringify(docs, null, 2),
+                },
+            ],
+        };
     }
-
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({
-            success: true,
-            documentId: docRef.id,
-            collection: args.collection,
-          }, null, 2),
-        },
-      ],
-    };
-  }
-
-  async firestoreUpdateDocument(args) {
-    await this.db
-      .collection(args.collection)
-      .doc(args.documentId)
-      .update(args.data);
-
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({
-            success: true,
-            documentId: args.documentId,
-            collection: args.collection,
-          }, null, 2),
-        },
-      ],
-    };
-  }
-
-  async authListUsers(args) {
-    const limit = args.limit || 10;
-    const listResult = await this.auth.listUsers(limit);
-
-    const users = listResult.users.map(user => ({
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      disabled: user.disabled,
-      metadata: {
-        creationTime: user.metadata.creationTime,
-        lastSignInTime: user.metadata.lastSignInTime,
-      },
-    }));
-
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({
-            count: users.length,
-            users,
-          }, null, 2),
-        },
-      ],
-    };
-  }
-
-  async authGetUser(args) {
-    const user = await this.auth.getUser(args.uid);
-
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({
-            uid: user.uid,
-            email: user.email,
-            displayName: user.displayName,
-            phoneNumber: user.phoneNumber,
-            disabled: user.disabled,
-            customClaims: user.customClaims,
-            metadata: {
-              creationTime: user.metadata.creationTime,
-              lastSignInTime: user.metadata.lastSignInTime,
-            },
-          }, null, 2),
-        },
-      ],
-    };
-  }
-
-  async getEmulatorStatus() {
-    const status = {
-      projectId: process.env.FIREBASE_PROJECT_ID || 'homigo-local',
-      emulators: {
-        firestore: process.env.FIRESTORE_EMULATOR_HOST || 'not configured',
-        auth: process.env.FIREBASE_AUTH_EMULATOR_HOST || 'not configured',
-        storage: process.env.FIREBASE_STORAGE_EMULATOR_HOST || 'not configured',
-        functions: process.env.FUNCTIONS_EMULATOR_HOST || 'not configured',
-      },
-      connected: true,
-    };
-
-    return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify(status, null, 2),
-        },
-      ],
-    };
-  }
-
-  async run() {
-    const transport = new StdioServerTransport();
-    await this.server.connect(transport);
-    console.error('Firebase Homigo MCP server running on stdio');
-  }
+    async handleFirestoreWrite(args) {
+        const { collection, documentId, data, merge = true } = args;
+        const db = this.firebaseAdmin.firestore();
+        const collectionRef = db.collection(collection);
+        if (documentId) {
+            await collectionRef.doc(documentId).set(data, { merge });
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: `Document ${documentId} written to ${collection}`,
+                    },
+                ],
+            };
+        }
+        else {
+            const docRef = await collectionRef.add(data);
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: `Document created with ID: ${docRef.id}`,
+                    },
+                ],
+            };
+        }
+    }
+    async handleFirestoreDelete(args) {
+        const { collection, documentId } = args;
+        const db = this.firebaseAdmin.firestore();
+        await db.collection(collection).doc(documentId).delete();
+        return {
+            content: [
+                {
+                    type: 'text',
+                    text: `Document ${documentId} deleted from ${collection}`,
+                },
+            ],
+        };
+    }
+    async handleAuthListUsers(args) {
+        const { maxResults = 100, pageToken } = args;
+        const result = await this.firebaseAdmin.auth().listUsers(maxResults, pageToken);
+        return {
+            content: [
+                {
+                    type: 'text',
+                    text: JSON.stringify({
+                        users: result.users.map((u) => ({
+                            uid: u.uid,
+                            email: u.email,
+                            displayName: u.displayName,
+                            phoneNumber: u.phoneNumber,
+                            disabled: u.disabled,
+                        })),
+                        pageToken: result.pageToken,
+                    }, null, 2),
+                },
+            ],
+        };
+    }
+    async handleAuthGetUser(args) {
+        const { uid, email } = args;
+        let user;
+        if (uid) {
+            user = await this.firebaseAdmin.auth().getUser(uid);
+        }
+        else if (email) {
+            user = await this.firebaseAdmin.auth().getUserByEmail(email);
+        }
+        else {
+            throw new Error('Either uid or email must be provided');
+        }
+        return {
+            content: [
+                {
+                    type: 'text',
+                    text: JSON.stringify(user.toJSON(), null, 2),
+                },
+            ],
+        };
+    }
+    async handleStorageList(args) {
+        const { path = '', maxResults = 100 } = args;
+        const bucket = this.firebaseAdmin.storage().bucket();
+        const [files] = await bucket.getFiles({
+            prefix: path,
+            maxResults,
+        });
+        return {
+            content: [
+                {
+                    type: 'text',
+                    text: JSON.stringify(files.map((f) => ({
+                        name: f.name,
+                        size: f.metadata.size,
+                        contentType: f.metadata.contentType,
+                        updated: f.metadata.updated,
+                    })), null, 2),
+                },
+            ],
+        };
+    }
+    async handleEmulatorStatus() {
+        const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
+        const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+        const storageHost = process.env.FIREBASE_STORAGE_EMULATOR_HOST;
+        return {
+            content: [
+                {
+                    type: 'text',
+                    text: JSON.stringify({
+                        status: 'running',
+                        emulators: {
+                            firestore: emulatorHost || 'not configured',
+                            auth: authHost || 'not configured',
+                            storage: storageHost || 'not configured',
+                        },
+                        projectId: process.env.FIREBASE_PROJECT_ID,
+                    }, null, 2),
+                },
+            ],
+        };
+    }
+    async run() {
+        const transport = new stdio_js_1.StdioServerTransport();
+        await this.server.connect(transport);
+        console.error('Homigo MCP Server running on stdio');
+    }
 }
-
-const server = new FirebaseHomigoServer();
+// Start server
+const server = new HomigoMCPServer();
 server.run().catch(console.error);
+//# sourceMappingURL=mcp-server.js.map
