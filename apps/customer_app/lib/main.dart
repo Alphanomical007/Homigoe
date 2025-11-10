@@ -9,7 +9,7 @@ import 'shared/theme/homigo_scroll_behavior.dart';
 import 'core/services/app_initialization_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'features/shell/presentation/pages/app_shell.dart';
-import 'features/location/presentation/pages/location_loading_screen.dart';
+import 'screens/decrypt_splash.dart';
 import 'core/config/firebase_emulator_config.dart';
 
 // Demo mode configuration - set to true to skip login
@@ -107,7 +107,13 @@ class _MyAppState extends ConsumerState<MyApp> {
       title: 'Homigo Customer',
       theme: AppTheme.getAppTheme(),
       scrollBehavior: const HomigoScrollBehavior(),
-      home: const LocationLoadingScreen(), // Start with location screen
+      home: Builder(
+        builder: (context) => DecryptSplash(
+          text: 'HOMIGOE',
+          onComplete: () =>
+              Navigator.of(context).pushReplacementNamed('/home'),
+        ),
+      ),
       routes: {
         '/home': (context) => const AppShell(), // Home route after location fetch
       },

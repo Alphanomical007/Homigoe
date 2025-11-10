@@ -14,6 +14,7 @@ import 'features/shell/presentation/pages/provider_app_shell.dart';
 import 'shared/navigation/app_navigator.dart';
 import 'shared/notifications/push_notification_service.dart';
 import 'shared/theme/homigo_scroll_behavior.dart';
+import 'screens/decrypt_splash.dart';
 
 // Demo mode configuration - set to true to skip onboarding
 const bool kDemoMode = true;
@@ -90,7 +91,13 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.getAppTheme(),
       scrollBehavior: const HomigoScrollBehavior(),
       navigatorKey: AppNavigator.navigatorKey,
-      home: const ProviderAppShell(), // Skip onboarding in demo mode
+      home: Builder(
+        builder: (context) => DecryptSplash(
+          text: 'HOMIGOE',
+          onComplete: () => Navigator.of(context)
+              .pushReplacementNamed('/provider-shell'),
+        ),
+      ),
       routes: {
         ServicesManagementPage.routeName: (context) => const ServicesManagementPage(),
         SchedulePage.routeName: (context) => const SchedulePage(),
