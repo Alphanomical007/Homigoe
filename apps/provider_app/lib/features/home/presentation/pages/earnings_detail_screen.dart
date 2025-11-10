@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../shared/theme/theme.dart' show HomigoFrostedSurface, HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/widgets/cards/modern_card.dart';
+import '../../../../shared/widgets/states/empty_state_card_v2.dart';
 import '../../domain/models/provider_job.dart';
 
 /// Detailed earnings record screen showing all completed jobs and earnings breakdown.
@@ -85,8 +87,9 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
             // Summary Cards
             Padding(
               padding: const EdgeInsets.all(20),
-              child: HomigoFrostedSurface(
+              child: ModernCard(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                margin: EdgeInsets.zero,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -173,21 +176,10 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
             if (_filteredJobs.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(40),
-                child: Column(
-                  children: <Widget>[
-                    Icon(
-                      Icons.trending_up,
-                      size: 48,
-                      color: colorScheme.outline.withOpacity(0.5),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No earnings in this period',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                child: EmptyStateCardV2(
+                  icon: Icons.trending_up,
+                  title: 'No Earnings Yet',
+                  message: 'Complete jobs to see your earnings in this period. Your financial journey starts here!',
                 ),
               )
             else
@@ -304,18 +296,14 @@ class _EarningsRecordTile extends StatelessWidget {
     final textTheme = theme.textTheme;
     final date = job.completedAt ?? job.scheduledDate;
 
-    return Card(
-      elevation: 0,
+    return ModernCard(
+      padding: const EdgeInsets.all(16),
       margin: EdgeInsets.zero,
-      color: colorScheme.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 // Service Icon
                 Container(
@@ -369,9 +357,9 @@ class _EarningsRecordTile extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            // Date and Time details
-            Container(
+          const SizedBox(height: 16),
+          // Date and Time details
+          Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
@@ -427,34 +415,33 @@ class _EarningsRecordTile extends StatelessWidget {
                 ],
               ),
             ),
-            // Location
-            if (job.address.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(
-                    Icons.location_on_outlined,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      job.address,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
-                      ),
+          // Location
+          if (job.address.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    job.address,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

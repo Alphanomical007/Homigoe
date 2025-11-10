@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/widgets/cards/modern_card.dart' as modern;
+import '../../../../shared/widgets/states/empty_state_card_v2.dart';
 import '../widgets/status_header.dart';
 import '../widgets/earnings_chart.dart';
-import '../widgets/stat_card.dart';
 import '../widgets/job_queue_card.dart';
 import '../../domain/models/job_request.dart';
 import '../providers/dashboard_providers.dart';
@@ -63,19 +64,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 20,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
+                child: modern.ModernCard(
                   padding: const EdgeInsets.all(24),
+                  margin: EdgeInsets.zero,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -172,26 +163,27 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                     childAspectRatio: 1.1,
                   ),
                   delegate: SliverChildListDelegate([
-                    StatCard(
-                      title: 'Earnings Today',
+                    modern.StatCard(
+                      label: 'Earnings Today',
                       value: '₹${stats.earningsToday.toStringAsFixed(0)}',
                       icon: Icons.account_balance_wallet,
                       color: const Color(0xFF2563EB),
-                      trend: stats.earningsTrend,
+                      trend: stats.earningsTrend > 0 ? '+${stats.earningsTrend.toStringAsFixed(1)}%' : null,
+                      isPositiveTrend: stats.earningsTrend >= 0,
                     ),
-                    StatCard(
-                      title: 'Jobs Done',
+                    modern.StatCard(
+                      label: 'Jobs Done',
                       value: '${stats.jobsCompleted}',
                       icon: Icons.check_circle,
                       color: const Color(0xFF10B981),
-                      trend: stats.jobsTrend,
+                      trend: stats.jobsTrend > 0 ? '+${stats.jobsTrend.toStringAsFixed(1)}%' : null,
+                      isPositiveTrend: stats.jobsTrend >= 0,
                     ),
-                    StatCard(
-                      title: 'Rating',
+                    modern.StatCard(
+                      label: 'Rating',
                       value: stats.currentRating.toStringAsFixed(1),
                       icon: Icons.star,
                       color: const Color(0xFFF59E0B),
-                      showTrend: false,
                     ),
                   ]),
                 ),
@@ -255,25 +247,15 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
             jobQueue.when(
               data: (jobs) {
                 if (jobs.isEmpty) {
-                  return const SliverFillRemaining(
+                  return SliverFillRemaining(
                     child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.inbox_outlined,
-                            size: 64,
-                            color: Colors.grey,
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'No jobs in queue',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: EmptyStateCardV2(
+                          icon: Icons.inbox_outlined,
+                          title: 'No Jobs in Queue',
+                          message: 'When customers request your services, they will appear here. Make sure you are online to receive job requests!',
+                        ),
                       ),
                     ),
                   );

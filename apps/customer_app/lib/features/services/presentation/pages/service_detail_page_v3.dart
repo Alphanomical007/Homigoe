@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../shared/widgets/buttons/primary_button_v2.dart';
+import '../../../../shared/widgets/cards/modern_card.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/service_variant.dart';
 
@@ -160,12 +162,8 @@ class _ServiceDetailPageV3State extends State<ServiceDetailPageV3> {
                   SizedBox(height: AppSpacing.lg),
 
                   // Rating & Reviews
-                  Container(
+                  ModernCard(
                     padding: EdgeInsets.all(AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
@@ -345,34 +343,41 @@ class _ServiceDetailPageV3State extends State<ServiceDetailPageV3> {
                   SizedBox(height: AppSpacing.xl),
 
                   // What's Included
-                  Text(
-                    "What's Included",
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  ModernCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "What's Included",
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: AppSpacing.md),
+                        ...widget.service.includes.map((item) {
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.check_circle,
+                                  size: 20,
+                                  color: colorScheme.primary,
+                                ),
+                                SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Text(
+                                    item,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
                     ),
                   ),
-                  SizedBox(height: AppSpacing.md),
-                  ...widget.service.includes.map((item) {
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.check_circle,
-                            size: 20,
-                            color: colorScheme.primary,
-                          ),
-                          SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Text(
-                              item,
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
                   SizedBox(height: AppSpacing.xl),
                 ],
               ),
@@ -409,9 +414,10 @@ class _ServiceDetailPageV3State extends State<ServiceDetailPageV3> {
             ),
             SizedBox(width: AppSpacing.lg),
             Expanded(
-              child: ElevatedButton(
-                onPressed: widget.onAddToCart,
-                child: const Text('Add to Cart'),
+              child: PrimaryButtonV2(
+                label: 'Add to Cart',
+                onPressed: widget.onAddToCart ?? () {},
+                fullWidth: true,
               ),
             ),
           ],

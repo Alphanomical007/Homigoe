@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:customer_app/shared/widgets/buttons/primary_button_v2.dart';
+import 'package:customer_app/shared/widgets/cards/modern_card.dart';
+import 'package:customer_app/shared/widgets/states/empty_state_card_v2.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 
 class ActivityPage extends StatelessWidget {
@@ -80,8 +83,9 @@ class _ActivitySection extends StatelessWidget {
                       Text(title, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                       const Spacer(),
                       if (activities.isNotEmpty)
-                        IconButton(
-                          icon: const Icon(Icons.filter_list_rounded),
+                        TextButtonV2(
+                          label: 'Filter',
+                          icon: Icons.filter_list_rounded,
                           onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('Filtering $title coming soon')),
                           ),
@@ -93,11 +97,12 @@ class _ActivitySection extends StatelessWidget {
                 if (activities.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(
-                      emptyMessage,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
-                      ),
+                    child: EmptyStateCardV2(
+                      icon: title == 'Today' 
+                        ? Icons.event_available_outlined 
+                        : Icons.calendar_month_outlined,
+                      title: title == 'Today' ? 'No activity today' : 'No upcoming bookings',
+                      message: emptyMessage,
                     ),
                   )
                 else
@@ -170,8 +175,7 @@ class ActivityDetailPage extends StatelessWidget {
               subtitle: Text(activity.subtitle),
             ),
             const SizedBox(height: 16),
-            Card(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ModernCard(
               child: Column(
                 children: <Widget>[
                   ListTile(
@@ -194,11 +198,11 @@ class ActivityDetailPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            FilledButton(
+            PrimaryButtonV2(
+              label: activity.primaryActionLabel,
               onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('${activity.primaryActionLabel} coming soon')),
               ),
-              child: Text(activity.primaryActionLabel),
             ),
           ],
         ),

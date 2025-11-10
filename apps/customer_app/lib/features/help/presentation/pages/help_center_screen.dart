@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/widgets/states/empty_state_card_v2.dart';
 
 /// Help Center screen with FAQs and support options
 class HelpCenterScreen extends ConsumerStatefulWidget {
@@ -107,22 +108,13 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
 
     if (filteredFAQs.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.search_off,
-              size: 64,
-              color: colorScheme.onSurface.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No results found',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: EmptyStateCardV2(
+            icon: Icons.search_off,
+            title: 'No Results Found',
+            message: 'We couldn\'t find any FAQs matching "$_searchQuery". Try different keywords or browse all topics.',
+          ),
         ),
       );
     }

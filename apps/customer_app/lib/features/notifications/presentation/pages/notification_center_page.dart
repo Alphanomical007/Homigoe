@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../shared/widgets/states/empty_state_card_v2.dart';
+import '../../../../shared/widgets/states/error_card_v2.dart';
 import '../../domain/models/notification_model.dart';
 import '../providers/notification_providers.dart';
 import '../widgets/notification_card.dart';
@@ -164,22 +166,10 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
           error: (error, stackTrace) => Center(
             child: Padding(
               padding: EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline_rounded, size: 48, color: colorScheme.error),
-                  SizedBox(height: AppSpacing.md),
-                  Text(
-                    'Failed to load notifications',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.error),
-                  ),
-                  SizedBox(height: AppSpacing.sm),
-                  Text(
-                    error.toString(),
-                    style: theme.textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+              child: ErrorCardV2(
+                title: 'Failed to Load Notifications',
+                description: 'Unable to fetch your notifications. Please check your connection and try again.',
+                onRetry: () => ref.invalidate(notificationStateProvider),
               ),
             ),
           ),
@@ -188,21 +178,10 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
               return Center(
                 child: Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.notifications_none_rounded, size: 64, color: colorScheme.outline),
-                      SizedBox(height: AppSpacing.md),
-                      Text(
-                        'No notifications yet',
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      SizedBox(height: AppSpacing.sm),
-                      Text(
-                        'When you get updates, they\'ll show up here',
-                        style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-                      ),
-                    ],
+                  child: EmptyStateCardV2(
+                    icon: Icons.notifications_none_rounded,
+                    title: 'No Notifications Yet',
+                    message: 'When you get updates, they\'ll show up here. Stay tuned for booking updates and special offers!',
                   ),
                 ),
               );

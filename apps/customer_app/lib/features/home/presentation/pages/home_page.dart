@@ -4,6 +4,8 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../../shared/widgets/floating_search_button.dart';
+import '../../../../shared/widgets/states/empty_state_card_v2.dart';
+import '../../../../shared/widgets/buttons/primary_button_v2.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
@@ -248,10 +250,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                       ],
                     ),
-                    TextButton.icon(
+                    TextButtonV2(
                       onPressed: () => _openSearch(context),
-                      icon: const Icon(Icons.tune, size: 20),
-                      label: const Text('Filter'),
+                      icon: Icons.tune,
+                      label: 'Filter',
                     ),
                   ],
                 ),
@@ -262,13 +264,15 @@ class _HomePageState extends ConsumerState<HomePage> {
             if (orderedCategories.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(
-                  child: Text(
-                    'Categories coming soon.',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: colorScheme.onSurface.withValues(alpha: 0.6),
-                    ),
-                  ),
+                child: EmptyStateCardV2(
+                  icon: Icons.category_outlined,
+                  title: 'No Services Yet',
+                  message: 'We\'re working hard to bring you amazing services. Check back soon!',
+                  actionLabel: 'Refresh',
+                  onAction: () {
+                    // Refresh categories
+                    ref.invalidate(mainCategoriesProvider);
+                  },
                 ),
               )
             else
@@ -309,9 +313,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      TextButton(
+                      TextButtonV2(
                         onPressed: () => _openPopularServices(context),
-                        child: const Text('View all'),
+                        label: 'View all',
                       ),
                     ],
                   ),
