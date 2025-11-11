@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../domain/app_user.dart';
 import '../auth_controller.dart';
 import 'signup_page.dart';
 
@@ -15,10 +16,22 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isLoading = false;
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listen(authControllerProvider, (previous, next) {
+      next.whenOrNull(
+        error: (message) {
+          _showErrorMessage(message);
+          ref.read(authControllerProvider.notifier).clearError();
+        },
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -29,20 +42,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Listen to auth state changes for error handling
-    ref.listen(authControllerProvider, (previous, next) {
-      next.whenOrNull(
-        error: (message) => _showErrorMessage(message),
-        authenticated: (user) {
-          // Clear any loading state
-          if (_isLoading) {
-            setState(() {
-              _isLoading = false;
-            });
-          }
-        },
-      );
-    });
+    final AuthState state = ref.watch(authControllerProvider);
+    final bool isLoading = state.mapOrNull(loading: (_) => true) ?? false;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -101,8 +102,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 // Login Button
                 PrimaryButton(
                   title: 'Sign In',
-                  isLoading: _isLoading,
-                  onPressed: _handleEmailLogin,
+                  isLoading: isLoading,
+                  onPressed: isLoading ? null : _handleEmailLogin,
                 ),
                 
                 const SizedBox(height: 24),
@@ -113,7 +114,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 const SizedBox(height: 24),
                 
                 // Google Sign In Button
-                _buildGoogleSignInButton(),
+                _buildGoogleSignInButton(isLoading),
                 
                 const SizedBox(height: 48),
                 
@@ -243,11 +244,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  Widget _buildGoogleSignInButton() {
+  Widget _buildGoogleSignInButton(bool isLoading) {
     return SizedBox(
       height: 50,
       child: OutlinedButton.icon(
-        onPressed: _isLoading ? null : _handleGoogleSignIn,
+        onPressed: isLoading ? null : _handleGoogleSignIn,
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: AppColors.border, width: 1.5),
           shape: RoundedRectangleBorder(
@@ -255,7 +256,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
-        icon: _isLoading
+        icon: isLoading
             ? const SizedBox(
                 width: 20,
                 height: 20,
@@ -329,62 +330,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     return null;
   }
 
-  void _handleEmailLogin() async {
+  Future<void> _handleEmailLogin() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      await ref.read(authControllerProvider.notifier).signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
-      
-      // Check if there's an error state
-      final authState = ref.read(authControllerProvider);
-      authState.whenOrNull(
-        error: (message) => _showErrorMessage(message),
-      );
-    } catch (e) {
-      _showErrorMessage(e.toString());
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
+    await ref.read(authControllerProvider.notifier).signInWithEmailAndPassword(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
   }
 
-  void _handleGoogleSignIn() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      await ref.read(authControllerProvider.notifier).signInWithGoogle();
-      
-      // Check if there's an error state
-      final authState = ref.read(authControllerProvider);
-      authState.whenOrNull(
-        error: (message) => _showErrorMessage(message),
-      );
-    } catch (e) {
-      _showErrorMessage(e.toString());
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
+  Future<void> _handleGoogleSignIn() async {
+    await ref.read(authControllerProvider.notifier).signInWithGoogle();
   }
 
-  void _handleForgotPassword() {
+  Future<void> _handleForgotPassword() async {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
       _showErrorMessage('Please enter your email address first');
@@ -396,8 +356,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       return;
     }
 
-    // TODO: Implement password reset
-    _showSuccessMessage('Password reset email sent to $email');
+    try {
+      await ref.read(authControllerProvider.notifier).sendPasswordResetEmail(email);
+      _showSuccessMessage('Password reset email sent to $email');
+    } catch (error) {
+      _showErrorMessage(error.toString());
+    }
   }
 
   void _showErrorMessage(String message) {
