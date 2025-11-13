@@ -45,6 +45,7 @@ dependencies:
   firebase_messaging: ^16.0.2
   flutter_local_notifications: ^19.5.0
   fl_chart: ^1.1.1
+  image_picker: ^1.2.0
   
   # State Management
   flutter_riverpod: ^2.6.1

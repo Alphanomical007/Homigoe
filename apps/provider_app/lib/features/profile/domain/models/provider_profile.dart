@@ -22,6 +22,53 @@ class ProviderProfile {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  // Personal & Contact Information
+  final DateTime? dateOfBirth;
+  final String? gender;
+  final String? alternatePhone;
+  final String? emergencyContactName;
+  final String? emergencyContactPhone;
+
+  // Business Information
+  final String? businessName;
+  final String? businessRegistrationNumber;
+  final String? gstNumber;
+  final String? panNumber;
+  final String? bankAccountNumber;
+  final String? ifscCode;
+  final String? bankAccountHolderName;
+  final List<String> certifications;
+  final int experienceYears;
+
+  // Preferences
+  final String? language;
+  final bool notificationsEnabled;
+  final bool emailNotifications;
+  final bool smsNotifications;
+  final String? workingRadius; // in km
+  final Map<String, bool> availability; // day of week: available
+  final String? preferredPaymentMethod;
+
+  // Statistics & Performance
+  final int completedJobs;
+  final int cancelledJobs;
+  final double totalEarned;
+  final double averageResponseTime; // in minutes
+  final int customerRetentionRate; // percentage
+  final DateTime? lastJobDate;
+
+  // Verification & Status
+  final bool isVerified;
+  final bool isActive;
+  final bool backgroundCheckCompleted;
+  final String? verificationDocuments; // comma-separated URLs or IDs
+
+  // Additional
+  final String? referralCode;
+  final String? referredBy;
+  final String? notes; // Admin notes
+  final List<String> specializations; // Specific skills/specializations
+
   const ProviderProfile({
     required this.id,
     required this.name,
@@ -39,6 +86,42 @@ class ProviderProfile {
     this.address,
     required this.createdAt,
     required this.updatedAt,
+    // New fields with defaults
+    this.dateOfBirth,
+    this.gender,
+    this.alternatePhone,
+    this.emergencyContactName,
+    this.emergencyContactPhone,
+    this.businessName,
+    this.businessRegistrationNumber,
+    this.gstNumber,
+    this.panNumber,
+    this.bankAccountNumber,
+    this.ifscCode,
+    this.bankAccountHolderName,
+    this.certifications = const <String>[],
+    this.experienceYears = 0,
+    this.language,
+    this.notificationsEnabled = true,
+    this.emailNotifications = true,
+    this.smsNotifications = false,
+    this.workingRadius,
+    this.availability = const <String, bool>{},
+    this.preferredPaymentMethod,
+    this.completedJobs = 0,
+    this.cancelledJobs = 0,
+    this.totalEarned = 0.0,
+    this.averageResponseTime = 0.0,
+    this.customerRetentionRate = 0,
+    this.lastJobDate,
+    this.isVerified = false,
+    this.isActive = true,
+    this.backgroundCheckCompleted = false,
+    this.verificationDocuments,
+    this.referralCode,
+    this.referredBy,
+    this.notes,
+    this.specializations = const <String>[],
   });
 
   /// Create a copy of this profile with updated fields
@@ -59,6 +142,41 @@ class ProviderProfile {
     String? address,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? dateOfBirth,
+    String? gender,
+    String? alternatePhone,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+    String? businessName,
+    String? businessRegistrationNumber,
+    String? gstNumber,
+    String? panNumber,
+    String? bankAccountNumber,
+    String? ifscCode,
+    String? bankAccountHolderName,
+    List<String>? certifications,
+    int? experienceYears,
+    String? language,
+    bool? notificationsEnabled,
+    bool? emailNotifications,
+    bool? smsNotifications,
+    String? workingRadius,
+    Map<String, bool>? availability,
+    String? preferredPaymentMethod,
+    int? completedJobs,
+    int? cancelledJobs,
+    double? totalEarned,
+    double? averageResponseTime,
+    int? customerRetentionRate,
+    DateTime? lastJobDate,
+    bool? isVerified,
+    bool? isActive,
+    bool? backgroundCheckCompleted,
+    String? verificationDocuments,
+    String? referralCode,
+    String? referredBy,
+    String? notes,
+    List<String>? specializations,
   }) {
     return ProviderProfile(
       id: id ?? this.id,
@@ -77,6 +195,41 @@ class ProviderProfile {
       address: address ?? this.address,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      gender: gender ?? this.gender,
+      alternatePhone: alternatePhone ?? this.alternatePhone,
+      emergencyContactName: emergencyContactName ?? this.emergencyContactName,
+      emergencyContactPhone: emergencyContactPhone ?? this.emergencyContactPhone,
+      businessName: businessName ?? this.businessName,
+      businessRegistrationNumber: businessRegistrationNumber ?? this.businessRegistrationNumber,
+      gstNumber: gstNumber ?? this.gstNumber,
+      panNumber: panNumber ?? this.panNumber,
+      bankAccountNumber: bankAccountNumber ?? this.bankAccountNumber,
+      ifscCode: ifscCode ?? this.ifscCode,
+      bankAccountHolderName: bankAccountHolderName ?? this.bankAccountHolderName,
+      certifications: certifications ?? this.certifications,
+      experienceYears: experienceYears ?? this.experienceYears,
+      language: language ?? this.language,
+      notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      emailNotifications: emailNotifications ?? this.emailNotifications,
+      smsNotifications: smsNotifications ?? this.smsNotifications,
+      workingRadius: workingRadius ?? this.workingRadius,
+      availability: availability ?? this.availability,
+      preferredPaymentMethod: preferredPaymentMethod ?? this.preferredPaymentMethod,
+      completedJobs: completedJobs ?? this.completedJobs,
+      cancelledJobs: cancelledJobs ?? this.cancelledJobs,
+      totalEarned: totalEarned ?? this.totalEarned,
+      averageResponseTime: averageResponseTime ?? this.averageResponseTime,
+      customerRetentionRate: customerRetentionRate ?? this.customerRetentionRate,
+      lastJobDate: lastJobDate ?? this.lastJobDate,
+      isVerified: isVerified ?? this.isVerified,
+      isActive: isActive ?? this.isActive,
+      backgroundCheckCompleted: backgroundCheckCompleted ?? this.backgroundCheckCompleted,
+      verificationDocuments: verificationDocuments ?? this.verificationDocuments,
+      referralCode: referralCode ?? this.referralCode,
+      referredBy: referredBy ?? this.referredBy,
+      notes: notes ?? this.notes,
+      specializations: specializations ?? this.specializations,
     );
   }
 
@@ -103,6 +256,41 @@ class ProviderProfile {
       'address': address,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
+      'dateOfBirth': dateOfBirth?.toIso8601String(),
+      'gender': gender,
+      'alternatePhone': alternatePhone,
+      'emergencyContactName': emergencyContactName,
+      'emergencyContactPhone': emergencyContactPhone,
+      'businessName': businessName,
+      'businessRegistrationNumber': businessRegistrationNumber,
+      'gstNumber': gstNumber,
+      'panNumber': panNumber,
+      'bankAccountNumber': bankAccountNumber,
+      'ifscCode': ifscCode,
+      'bankAccountHolderName': bankAccountHolderName,
+      'certifications': certifications,
+      'experienceYears': experienceYears,
+      'language': language,
+      'notificationsEnabled': notificationsEnabled,
+      'emailNotifications': emailNotifications,
+      'smsNotifications': smsNotifications,
+      'workingRadius': workingRadius,
+      'availability': availability,
+      'preferredPaymentMethod': preferredPaymentMethod,
+      'completedJobs': completedJobs,
+      'cancelledJobs': cancelledJobs,
+      'totalEarned': totalEarned,
+      'averageResponseTime': averageResponseTime,
+      'customerRetentionRate': customerRetentionRate,
+      'lastJobDate': lastJobDate?.toIso8601String(),
+      'isVerified': isVerified,
+      'isActive': isActive,
+      'backgroundCheckCompleted': backgroundCheckCompleted,
+      'verificationDocuments': verificationDocuments,
+      'referralCode': referralCode,
+      'referredBy': referredBy,
+      'notes': notes,
+      'specializations': specializations,
     };
   }
 
@@ -138,6 +326,42 @@ class ProviderProfile {
         'createdAt': Timestamp.fromDate(createdAt),
       if (includeTimestamps)
         'updatedAt': Timestamp.fromDate(updatedAt),
+      // New fields
+      if (dateOfBirth != null) 'dateOfBirth': Timestamp.fromDate(dateOfBirth!),
+      'gender': gender,
+      'alternatePhone': alternatePhone,
+      'emergencyContactName': emergencyContactName,
+      'emergencyContactPhone': emergencyContactPhone,
+      'businessName': businessName,
+      'businessRegistrationNumber': businessRegistrationNumber,
+      'gstNumber': gstNumber,
+      'panNumber': panNumber,
+      'bankAccountNumber': bankAccountNumber,
+      'ifscCode': ifscCode,
+      'bankAccountHolderName': bankAccountHolderName,
+      'certifications': certifications,
+      'experienceYears': experienceYears,
+      'language': language,
+      'notificationsEnabled': notificationsEnabled,
+      'emailNotifications': emailNotifications,
+      'smsNotifications': smsNotifications,
+      'workingRadius': workingRadius,
+      'availability': availability,
+      'preferredPaymentMethod': preferredPaymentMethod,
+      'completedJobs': completedJobs,
+      'cancelledJobs': cancelledJobs,
+      'totalEarned': totalEarned,
+      'averageResponseTime': averageResponseTime,
+      'customerRetentionRate': customerRetentionRate,
+      if (lastJobDate != null) 'lastJobDate': Timestamp.fromDate(lastJobDate!),
+      'isVerified': isVerified,
+      'isActive': isActive,
+      'backgroundCheckCompleted': backgroundCheckCompleted,
+      'verificationDocuments': verificationDocuments,
+      'referralCode': referralCode,
+      'referredBy': referredBy,
+      'notes': notes,
+      'specializations': specializations,
     };
   }
 
@@ -166,6 +390,42 @@ class ProviderProfile {
       address: json['address'],
       createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
       updatedAt: _parseDate(json['updatedAt']) ?? DateTime.now(),
+      // New fields
+      dateOfBirth: _parseDate(json['dateOfBirth']),
+      gender: json['gender'],
+      alternatePhone: json['alternatePhone'],
+      emergencyContactName: json['emergencyContactName'],
+      emergencyContactPhone: json['emergencyContactPhone'],
+      businessName: json['businessName'],
+      businessRegistrationNumber: json['businessRegistrationNumber'],
+      gstNumber: json['gstNumber'],
+      panNumber: json['panNumber'],
+      bankAccountNumber: json['bankAccountNumber'],
+      ifscCode: json['ifscCode'],
+      bankAccountHolderName: json['bankAccountHolderName'],
+      certifications: List<String>.from(json['certifications'] ?? const <String>[]),
+      experienceYears: json['experienceYears'] ?? 0,
+      language: json['language'],
+      notificationsEnabled: json['notificationsEnabled'] ?? true,
+      emailNotifications: json['emailNotifications'] ?? true,
+      smsNotifications: json['smsNotifications'] ?? false,
+      workingRadius: json['workingRadius'],
+      availability: Map<String, bool>.from(json['availability'] ?? const <String, bool>{}),
+      preferredPaymentMethod: json['preferredPaymentMethod'],
+      completedJobs: json['completedJobs'] ?? 0,
+      cancelledJobs: json['cancelledJobs'] ?? 0,
+      totalEarned: (json['totalEarned'] ?? 0.0).toDouble(),
+      averageResponseTime: (json['averageResponseTime'] ?? 0.0).toDouble(),
+      customerRetentionRate: json['customerRetentionRate'] ?? 0,
+      lastJobDate: _parseDate(json['lastJobDate']),
+      isVerified: json['isVerified'] ?? false,
+      isActive: json['isActive'] ?? true,
+      backgroundCheckCompleted: json['backgroundCheckCompleted'] ?? false,
+      verificationDocuments: json['verificationDocuments'],
+      referralCode: json['referralCode'],
+      referredBy: json['referredBy'],
+      notes: json['notes'],
+      specializations: List<String>.from(json['specializations'] ?? const <String>[]),
     );
   }
 
@@ -328,6 +588,48 @@ class ProviderProfile {
       address: addressText,
       createdAt: _parseDate(data['createdAt']) ?? DateTime.now(),
       updatedAt: _parseDate(data['updatedAt']) ?? DateTime.now(),
+      // New fields with safe parsing
+      dateOfBirth: _parseDate(data['dateOfBirth']),
+      gender: data['gender'] as String?,
+      alternatePhone: data['alternatePhone'] as String?,
+      emergencyContactName: data['emergencyContactName'] as String?,
+      emergencyContactPhone: data['emergencyContactPhone'] as String?,
+      businessName: data['businessName'] as String?,
+      businessRegistrationNumber: data['businessRegistrationNumber'] as String?,
+      gstNumber: data['gstNumber'] as String?,
+      panNumber: data['panNumber'] as String?,
+      bankAccountNumber: data['bankAccountNumber'] as String?,
+      ifscCode: data['ifscCode'] as String?,
+      bankAccountHolderName: data['bankAccountHolderName'] as String?,
+      certifications: data['certifications'] != null 
+          ? List<String>.from(data['certifications'] as List)
+          : const <String>[],
+      experienceYears: (data['experienceYears'] as num?)?.toInt() ?? 0,
+      language: data['language'] as String?,
+      notificationsEnabled: data['notificationsEnabled'] as bool? ?? true,
+      emailNotifications: data['emailNotifications'] as bool? ?? true,
+      smsNotifications: data['smsNotifications'] as bool? ?? false,
+      workingRadius: data['workingRadius'] as String?,
+      availability: data['availability'] != null
+          ? Map<String, bool>.from(data['availability'] as Map)
+          : const <String, bool>{},
+      preferredPaymentMethod: data['preferredPaymentMethod'] as String?,
+      completedJobs: (data['completedJobs'] as num?)?.toInt() ?? 0,
+      cancelledJobs: (data['cancelledJobs'] as num?)?.toInt() ?? 0,
+      totalEarned: (data['totalEarned'] as num?)?.toDouble() ?? 0.0,
+      averageResponseTime: (data['averageResponseTime'] as num?)?.toDouble() ?? 0.0,
+      customerRetentionRate: (data['customerRetentionRate'] as num?)?.toInt() ?? 0,
+      lastJobDate: _parseDate(data['lastJobDate']),
+      isVerified: data['isVerified'] as bool? ?? false,
+      isActive: data['isActive'] as bool? ?? true,
+      backgroundCheckCompleted: data['backgroundCheckCompleted'] as bool? ?? false,
+      verificationDocuments: data['verificationDocuments'] as String?,
+      referralCode: data['referralCode'] as String?,
+      referredBy: data['referredBy'] as String?,
+      notes: data['notes'] as String?,
+      specializations: data['specializations'] != null
+          ? List<String>.from(data['specializations'] as List)
+          : const <String>[],
     );
   }
 
