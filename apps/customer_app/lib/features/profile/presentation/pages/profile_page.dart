@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../../auth/domain/app_user.dart';
@@ -96,6 +97,91 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
   final String email;
   final String? userId;
 
+  /// Calculate profile completion percentage
+  double _calculateCompletion() {
+    int completed = 0;
+    int total = 18;
+
+    if (profile.displayName?.isNotEmpty ?? false) completed++;
+    if (profile.email.isNotEmpty) completed++;
+    if (profile.phoneNumber?.isNotEmpty ?? false) completed++;
+    if (profile.photoUrl?.isNotEmpty ?? false) completed++;
+    if (profile.dateOfBirth != null) completed++;
+    if (profile.gender?.isNotEmpty ?? false) completed++;
+    if (profile.alternatePhone?.isNotEmpty ?? false) completed++;
+    if (profile.emergencyContactName?.isNotEmpty ?? false) completed++;
+    if (profile.emergencyContactPhone?.isNotEmpty ?? false) completed++;
+    if (profile.addresses.isNotEmpty) completed++;
+    if (profile.preferredPaymentMethod?.isNotEmpty ?? false) completed++;
+    if (profile.gstNumber?.isNotEmpty ?? false) completed++;
+    if (profile.panNumber?.isNotEmpty ?? false) completed++;
+    if (profile.language?.isNotEmpty ?? false) completed++;
+    if (profile.preferredServiceTime?.isNotEmpty ?? false) completed++;
+    completed++; // notificationsEnabled
+    completed++; // isVerified
+    completed++; // isActive
+
+    return (completed / total) * 100;
+  }
+
+  /// Handle photo selection from gallery or camera
+  Future<void> _handlePhotoUpdate(BuildContext context, WidgetRef ref) async {
+    final picker = ImagePicker();
+    
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take a Photo'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null || !context.mounted) return;
+
+    try {
+      final image = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+
+      if (image != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Photo selected! Upload feature coming soon.'),
+            backgroundColor: Colors.blue,
+          ),
+        );
+        // TODO: Upload to Firebase Storage
+        // final photoUrl = await uploadToFirebaseStorage(image.path);
+        // await ref.read(profileControllerProvider.notifier)
+        //   .updatePersonalInfo(profile.displayName, profile.phoneNumber, photoUrl);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SingleChildScrollView(
@@ -104,8 +190,15 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header with avatar and name
-          _ProfileHeaderSection(profile: profile),
-          const SizedBox(height: 24),
+          _ProfileHeaderSection(
+            profile: profile,
+            onPhotoTap: () => _handlePhotoUpdate(context, ref),
+          ),
+          const SizedBox(height: 16),
+
+          // Profile Completion Indicator
+          _ProfileCompletionCard(completion: _calculateCompletion()),
+          const SizedBox(height: 16),
 
           // Loyalty & Membership
           if (profile.membershipTier != null || profile.loyaltyPoints > 0)
@@ -151,6 +244,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           _SectionTitle(
             title: 'Billing & Payment',
             icon: Icons.payment_outlined,
+            onEdit: () => _showEditBilling(context, ref, profile),
           ),
           const SizedBox(height: 12),
           _BillingInfoCard(profile: profile),
@@ -513,6 +607,100 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
     );
   }
 
+  static void _showEditBilling(BuildContext context, WidgetRef ref, CustomerProfile profile) {
+    final paymentMethodController = TextEditingController(
+      text: profile.preferredPaymentMethod ?? '',
+    );
+    final gstController = TextEditingController(text: profile.gstNumber ?? '');
+    final panController = TextEditingController(text: profile.panNumber ?? '');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Edit Billing Information',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 24),
+            TextField(
+              controller: paymentMethodController,
+              decoration: const InputDecoration(
+                labelText: 'Preferred Payment Method',
+                hintText: 'e.g., UPI, Card, Cash',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: gstController,
+              decoration: const InputDecoration(
+                labelText: 'GST Number (Optional)',
+                hintText: 'Enter 15-digit GST number',
+                border: OutlineInputBorder(),
+              ),
+              maxLength: 15,
+              textCapitalization: TextCapitalization.characters,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: panController,
+              decoration: const InputDecoration(
+                labelText: 'PAN Number (Optional)',
+                hintText: 'Enter 10-character PAN',
+                border: OutlineInputBorder(),
+              ),
+              maxLength: 10,
+              textCapitalization: TextCapitalization.characters,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () async {
+                final updatedProfile = profile.copyWith(
+                  preferredPaymentMethod: paymentMethodController.text.trim().isNotEmpty
+                      ? paymentMethodController.text.trim()
+                      : null,
+                  gstNumber: gstController.text.trim().isNotEmpty
+                      ? gstController.text.trim().toUpperCase()
+                      : null,
+                  panNumber: panController.text.trim().isNotEmpty
+                      ? panController.text.trim().toUpperCase()
+                      : null,
+                );
+
+                await ref
+                    .read(profileControllerProvider.notifier)
+                    .updateProfile(updatedProfile);
+
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Billing information updated!')),
+                  );
+                }
+              },
+              child: const Padding(
+                padding: EdgeInsets.all(12.0),
+                child: Text('Save Changes'),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   static void _showEditPreferences(BuildContext context, WidgetRef ref, CustomerProfile profile) {
     bool notificationsEnabled = profile.notificationsEnabled;
     bool emailNotifications = profile.emailNotifications;
@@ -642,11 +830,91 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
+/// Profile completion indicator card
+class _ProfileCompletionCard extends StatelessWidget {
+  const _ProfileCompletionCard({required this.completion});
+
+  final double completion;
+
+  Color _getColor() {
+    if (completion >= 80) return Colors.green;
+    if (completion >= 50) return Colors.orange;
+    return Colors.red;
+  }
+
+  String _getMessage() {
+    if (completion >= 90) return 'Your profile is almost complete!';
+    if (completion >= 70) return 'Great! Keep going to complete your profile.';
+    if (completion >= 50) return 'You\'re halfway there!';
+    return 'Complete your profile to unlock all features.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = _getColor();
+
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.analytics_outlined, color: color, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Profile Strength',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${completion.toInt()}%',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: completion / 100,
+                minHeight: 8,
+                backgroundColor: color.withOpacity(0.2),
+                valueColor: AlwaysStoppedAnimation<Color>(color),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _getMessage(),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Profile header with avatar and basic info
 class _ProfileHeaderSection extends StatelessWidget {
-  const _ProfileHeaderSection({required this.profile});
+  const _ProfileHeaderSection({
+    required this.profile,
+    this.onPhotoTap,
+  });
 
   final CustomerProfile profile;
+  final VoidCallback? onPhotoTap;
 
   @override
   Widget build(BuildContext context) {
@@ -661,24 +929,41 @@ class _ProfileHeaderSection extends StatelessWidget {
           children: [
             Stack(
               children: [
-                CircleAvatar(
-                  radius: 50,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  backgroundImage: profile.photoUrl != null && profile.photoUrl!.isNotEmpty
-                      ? NetworkImage(profile.photoUrl!)
-                      : null,
-                  child: profile.photoUrl == null || profile.photoUrl!.isEmpty
-                      ? Text(
-                          profile.displayName?.isNotEmpty == true
-                              ? profile.displayName![0].toUpperCase()
-                              : profile.email[0].toUpperCase(),
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        )
-                      : null,
+                GestureDetector(
+                  onTap: onPhotoTap,
+                  child: CircleAvatar(
+                    radius: 50,
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    backgroundImage: profile.photoUrl != null && profile.photoUrl!.isNotEmpty
+                        ? NetworkImage(profile.photoUrl!)
+                        : null,
+                    child: profile.photoUrl == null || profile.photoUrl!.isEmpty
+                        ? Text(
+                            profile.displayName?.isNotEmpty == true
+                                ? profile.displayName![0].toUpperCase()
+                                : profile.email[0].toUpperCase(),
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: theme.colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )
+                        : null,
+                  ),
                 ),
+                if (onPhotoTap != null)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
+                    ),
+                  ),
                 if (profile.isVerified)
                   Positioned(
                     bottom: 0,
@@ -1065,6 +1350,11 @@ class _BillingInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasAnyBilling = profile.preferredPaymentMethod != null || 
+                          profile.gstNumber != null || 
+                          profile.panNumber != null;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1075,6 +1365,7 @@ class _BillingInfoCard extends StatelessWidget {
                 icon: Icons.payment,
                 label: 'Preferred Payment',
                 value: profile.preferredPaymentMethod!,
+                iconColor: Colors.green,
               ),
             if (profile.gstNumber != null) ...[
               const Divider(),
@@ -1082,6 +1373,7 @@ class _BillingInfoCard extends StatelessWidget {
                 icon: Icons.receipt_outlined,
                 label: 'GST Number',
                 value: profile.gstNumber!,
+                iconColor: Colors.blue,
               ),
             ],
             if (profile.panNumber != null) ...[
@@ -1090,10 +1382,36 @@ class _BillingInfoCard extends StatelessWidget {
                 icon: Icons.badge_outlined,
                 label: 'PAN Number',
                 value: profile.panNumber!,
+                iconColor: Colors.orange,
               ),
             ],
-            if (profile.preferredPaymentMethod == null && profile.gstNumber == null && profile.panNumber == null)
-              const Text('No billing information'),
+            if (!hasAnyBilling)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.account_balance_wallet_outlined,
+                      size: 48,
+                      color: theme.colorScheme.outline,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No billing information added',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tap edit to add payment details',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -1302,6 +1620,7 @@ class _InfoRow extends StatelessWidget {
     required this.value,
     this.valueColor,
     this.trailing,
+    this.iconColor,
   });
 
   final IconData icon;
@@ -1309,12 +1628,13 @@ class _InfoRow extends StatelessWidget {
   final String value;
   final Color? valueColor;
   final Widget? trailing;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        Icon(icon, size: 20, color: iconColor ?? Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
