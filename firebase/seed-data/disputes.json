@@ -1,91 +1,226 @@
 [
   {
-    "id": "dispute_001",
-    "orderId": "order_001",
-    "reporterId": "customer_001",
+    "id": "dispute_kol_001",
+    "orderId": "order_kol_002",
+    "reporterId": "customer_002",
     "reporterRole": "customer",
-    "respondentId": "provider_profile_001",
+    "respondentId": "provider_001",
+    "respondentProfileId": "provider_profile_001",
     "respondentRole": "provider",
     "category": "service_quality",
     "priority": "medium",
     "status": "resolved",
-    "title": "Oven not cleaned properly",
-    "description": "The oven cleaning add-on was paid for but the oven was not cleaned thoroughly. There are still grease stains inside.",
+    "title": "Rangoli pigment left on marble floor",
+    "description": "The post-festive clean-up add-on for rangoli removal left faint colour stains on the living room marble despite the package covering it.",
     "evidenceImages": [
-      "https://picsum.photos/600/400?random=40",
-      "https://picsum.photos/600/400?random=41"
+      "https://picsum.photos/600/400?random=540",
+      "https://picsum.photos/600/400?random=541"
     ],
     "evidenceDocuments": [],
     "timeline": [
       {
         "action": "created",
-        "performedBy": "customer_001",
+        "performedBy": "customer_002",
         "performedByRole": "customer",
-        "timestamp": "2025-10-15T16:00:00Z",
-        "notes": "Dispute opened by customer"
+        "timestamp": "2025-10-24T09:30:00Z",
+        "notes": "Customer logged dispute after service crew left"
       },
       {
         "action": "provider_response",
         "performedBy": "provider_001",
         "performedByRole": "provider",
-        "timestamp": "2025-10-15T18:30:00Z",
-        "notes": "Provider acknowledged and offered to return for re-cleaning"
+        "timestamp": "2025-10-24T11:05:00Z",
+        "notes": "Provider acknowledged and scheduled stain neutralisation revisit"
       },
       {
         "action": "admin_review",
         "performedBy": "admin_001",
         "performedByRole": "admin",
-        "timestamp": "2025-10-16T09:00:00Z",
-        "notes": "Admin reviewed evidence and approved re-service"
+        "timestamp": "2025-10-24T12:20:00Z",
+        "notes": "Admin reviewed images and approved complimentary touch-up"
       },
       {
         "action": "resolved",
         "performedBy": "admin_001",
         "performedByRole": "admin",
-        "timestamp": "2025-10-17T14:00:00Z",
-        "notes": "Provider completed re-cleaning. Customer satisfied. No refund needed."
+        "timestamp": "2025-10-25T07:45:00Z",
+        "notes": "Revisit completed using marble-safe neutraliser; customer confirmed issue closed"
       }
     ],
     "messages": [
       {
-        "senderId": "customer_001",
+        "senderId": "customer_002",
         "senderRole": "customer",
-        "message": "I paid extra for oven cleaning but it wasn't done properly. See photos.",
-        "timestamp": "2025-10-15T16:00:00Z"
+        "message": "Colour streaks remain near the puja room even after the rangoli removal add-on. Sharing photos.",
+        "timestamp": "2025-10-24T09:30:00Z"
       },
       {
         "senderId": "provider_001",
         "senderRole": "provider",
-        "message": "I apologize for the oversight. I'd like to come back and finish the job properly at no extra charge. Would tomorrow morning work?",
-        "timestamp": "2025-10-15T18:30:00Z"
-      },
-      {
-        "senderId": "customer_001",
-        "senderRole": "customer",
-        "message": "Yes, tomorrow 10am works. Thank you.",
-        "timestamp": "2025-10-15T19:00:00Z"
+        "message": "Thank you for flagging this, Priya. We'll send a senior specialist by 1 PM with marble neutraliser.",
+        "timestamp": "2025-10-24T11:05:00Z"
       },
       {
         "senderId": "admin_001",
         "senderRole": "admin",
-        "message": "We've reviewed the case and approved the re-service. Provider will return tomorrow to complete the oven cleaning.",
-        "timestamp": "2025-10-16T09:00:00Z"
+        "message": "We've escalated the revisit. Please confirm once the touch-up is complete.",
+        "timestamp": "2025-10-24T12:20:00Z"
       },
       {
         "senderId": "provider_001",
         "senderRole": "provider",
-        "message": "Re-cleaning completed. Customer confirmed satisfaction. Thank you for your patience.",
-        "timestamp": "2025-10-17T12:00:00Z"
+        "message": "Touch-up finished at 7:10 PM. Applied neutraliser and buffed surface. Customer signed off on-site.",
+        "timestamp": "2025-10-24T13:40:00Z"
+      },
+      {
+        "senderId": "customer_002",
+        "senderRole": "customer",
+        "message": "Looks perfect now, thanks for the quick turnaround.",
+        "timestamp": "2025-10-24T14:05:00Z"
       }
     ],
     "resolution": {
       "type": "re_service",
       "refundAmount": 0,
-      "summary": "Provider returned and completed oven cleaning to customer's satisfaction. No refund issued.",
+      "summary": "Provider completed complimentary marble touch-up within 24 hours; customer satisfied.",
       "resolvedBy": "admin_001",
-      "resolvedAt": "2025-10-17T14:00:00Z"
+      "resolvedAt": "2025-10-25T07:45:00Z"
     },
-    "createdAt": "2025-10-15T16:00:00Z",
-    "updatedAt": "2025-10-17T14:00:00Z"
+    "createdAt": "2025-10-24T09:30:00Z",
+    "updatedAt": "2025-10-25T07:45:00Z"
+  },
+  {
+    "id": "dispute_kol_002",
+    "orderId": "order_kol_003",
+    "reporterId": "customer_003",
+    "reporterRole": "customer",
+    "respondentId": "provider_002",
+    "respondentProfileId": "provider_profile_002",
+    "respondentRole": "provider",
+    "category": "service_delay",
+    "priority": "high",
+    "status": "in_review",
+    "title": "Emergency pump repair awaiting booster valve",
+    "description": "Customer reported that the booster pump leak persisted overnight because the crew did not have a compatible valve for the 18th floor riser.",
+    "evidenceImages": [
+      "https://picsum.photos/600/400?random=542"
+    ],
+    "evidenceDocuments": [
+      "https://example.in/docs/newtown-booster-leak-report.pdf"
+    ],
+    "timeline": [
+      {
+        "action": "created",
+        "performedBy": "customer_003",
+        "performedByRole": "customer",
+        "timestamp": "2025-10-25T06:50:00Z",
+        "notes": "Leak reappeared within 4 hours of crew leaving"
+      },
+      {
+        "action": "provider_response",
+        "performedBy": "provider_002",
+        "performedByRole": "provider",
+        "timestamp": "2025-10-25T07:35:00Z",
+        "notes": "Replacement valve requested from warehouse; senior plumber dispatched for evening slot"
+      },
+      {
+        "action": "admin_review",
+        "performedBy": "admin_001",
+        "performedByRole": "admin",
+        "timestamp": "2025-10-25T08:15:00Z",
+        "notes": "Admin escalated for same-day resolution; awaiting completion confirmation"
+      }
+    ],
+    "messages": [
+      {
+        "senderId": "customer_003",
+        "senderRole": "customer",
+        "message": "Water seepage restarted on the 18th floor landing. Need a fix before evening peak hours.",
+        "timestamp": "2025-10-25T06:50:00Z"
+      },
+      {
+        "senderId": "provider_002",
+        "senderRole": "provider",
+        "message": "Team sourcing correct booster valve now; senior plumber Arindam will be onsite by 6 PM.",
+        "timestamp": "2025-10-25T07:35:00Z"
+      },
+      {
+        "senderId": "admin_001",
+        "senderRole": "admin",
+        "message": "Please keep the maintenance office updated once the replacement is done tonight.",
+        "timestamp": "2025-10-25T08:15:00Z"
+      }
+    ],
+    "resolution": null,
+    "createdAt": "2025-10-25T06:50:00Z",
+    "updatedAt": "2025-10-25T08:15:00Z"
+  },
+  {
+    "id": "dispute_kol_003",
+    "orderId": "order_kol_005",
+    "reporterId": "provider_005",
+    "reporterRole": "provider",
+    "respondentId": "customer_005",
+    "respondentProfileId": "customer_005",
+    "respondentRole": "customer",
+    "category": "cancellation_policy",
+    "priority": "low",
+    "status": "refund_initiated",
+    "title": "Late cancellation fee waiver request",
+    "description": "Provider requested confirmation that the late cancellation fee would be reimbursed after customer cancelled split AC servicing 18 hours before slot.",
+    "evidenceImages": [],
+    "evidenceDocuments": [],
+    "timeline": [
+      {
+        "action": "created",
+        "performedBy": "provider_005",
+        "performedByRole": "provider",
+        "timestamp": "2025-10-18T11:35:00Z",
+        "notes": "Provider filed dispute after customer cancellation"
+      },
+      {
+        "action": "customer_response",
+        "performedBy": "customer_005",
+        "performedByRole": "customer",
+        "timestamp": "2025-10-18T12:10:00Z",
+        "notes": "Customer shared proof of emergency travel leading to cancellation"
+      },
+      {
+        "action": "admin_review",
+        "performedBy": "admin_001",
+        "performedByRole": "admin",
+        "timestamp": "2025-10-18T13:00:00Z",
+        "notes": "Admin approved partial waiver and initiated refund processing"
+      }
+    ],
+    "messages": [
+      {
+        "senderId": "provider_005",
+        "senderRole": "provider",
+        "message": "Customer cancelled within 24 hours. Requesting confirmation that ₹300 dispatch fee will still be paid.",
+        "timestamp": "2025-10-18T11:35:00Z"
+      },
+      {
+        "senderId": "customer_005",
+        "senderRole": "customer",
+        "message": "Sharing flight ticket screenshot. Appreciate a waiver of the dispatch fee if possible.",
+        "timestamp": "2025-10-18T12:10:00Z"
+      },
+      {
+        "senderId": "admin_001",
+        "senderRole": "admin",
+        "message": "Dispatch fee waived; ₹300 goodwill credit issued to provider wallet. Refund to customer underway.",
+        "timestamp": "2025-10-18T13:00:00Z"
+      }
+    ],
+    "resolution": {
+      "type": "partial_refund",
+      "refundAmount": 300,
+      "summary": "Dispatch fee waived and credited to provider wallet; refund issued to customer for cancelled visit.",
+      "resolvedBy": "admin_001",
+      "resolvedAt": "2025-10-18T13:05:00Z"
+    },
+    "createdAt": "2025-10-18T11:35:00Z",
+    "updatedAt": "2025-10-18T13:05:00Z"
   }
 ]

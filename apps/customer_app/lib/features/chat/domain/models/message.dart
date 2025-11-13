@@ -61,15 +61,21 @@ class Message {
 
   /// Convert Message model to Firestore document format
   Map<String, dynamic> toFirestore() {
-    return {
+    final map = <String, dynamic>{
       'chatId': chatId,
       'senderId': senderId,
       'senderName': senderName,
       'text': text,
       'timestamp': Timestamp.fromDate(timestamp),
       'read': read,
-      'imageUrl': imageUrl,
     };
+    
+    // Only include optional fields if they're not null
+    if (imageUrl != null) {
+      map['imageUrl'] = imageUrl!;
+    }
+    
+    return map;
   }
 
   @override

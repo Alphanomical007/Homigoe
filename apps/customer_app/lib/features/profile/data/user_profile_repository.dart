@@ -49,15 +49,47 @@ class UserProfileRepository {
     }
 
     debugPrint('🔧 UserProfileRepository: Real mode, connecting to Firestore');
+    debugPrint('🔍 UserProfileRepository: Fetching profile for user: ${user.uid}');
     final DocumentReference<Map<String, dynamic>> docRef = _collection.doc(user.uid);
     final DocumentSnapshot<Map<String, dynamic>> snapshot = await docRef.get();
     if (snapshot.exists) {
-      return CustomerProfile.fromFirestore(snapshot);
+      debugPrint('✅ UserProfileRepository: Found existing profile in users collection');
+      final profile = CustomerProfile.fromFirestore(snapshot);
+      debugPrint('📦 Customer: ${profile.displayName} (${profile.email})');
+      return profile;
     }
 
+    debugPrint('⚠️ UserProfileRepository: No profile found, creating new one');
     final CustomerProfile profile = CustomerProfile.fromAuthUser(user);
     await docRef.set(profile.toFirestore());
     return profile;
+  }
+
+  /// Listens for real-time updates to the customer's profile document.
+  Stream<CustomerProfile?> watchProfile(AppUser user) {
+    if (kDemoMode) {
+      return Stream<CustomerProfile?>.value(
+        CustomerProfile(
+          uid: user.uid,
+          email: user.email,
+          displayName: user.displayName ?? 'Demo User',
+          phoneNumber: user.phoneNumber ?? '+1234567890',
+          photoUrl: user.photoUrl,
+          addresses: const <SavedAddress>[],
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+    }
+
+    final DocumentReference<Map<String, dynamic>> docRef = _collection.doc(user.uid);
+
+    return docRef.snapshots().map((DocumentSnapshot<Map<String, dynamic>> snapshot) {
+      if (!snapshot.exists) {
+        return CustomerProfile.fromAuthUser(user);
+      }
+      return CustomerProfile.fromFirestore(snapshot);
+    });
   }
 
   Future<CustomerProfile?> fetchProfile(String uid) async {

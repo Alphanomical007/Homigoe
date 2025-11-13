@@ -1,17 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../auth/presentation/auth_controller.dart';
+import '../../../../main.dart' show kDemoMode;
 import '../../domain/models/notification_model.dart';
 import '../../data/repositories/notification_repository.dart';
 
-/// Provider for the currently authenticated user ID
-/// (This should be connected to your auth system)
-final currentUserIdProvider = StateProvider<String?>((ref) {
-  // In production, get from auth provider
-  return null;
+/// Resolves the active customer UID for notification streams.
+///
+/// - Returns the authenticated Firebase UID when available.
+/// - Falls back to a deterministic demo identifier if demo mode is enabled.
+final notificationUserIdProvider = Provider<String?>((ref) {
+  if (kDemoMode) {
+    return 'demo-customer';
+  }
+
+  final authState = ref.watch(authControllerProvider);
+  return authState.maybeWhen(
+    authenticated: (user) => user.uid,
+    orElse: () => null,
+  );
 });
 
 /// Stream provider for unread notifications
 final unreadNotificationsProvider = StreamProvider.autoDispose<List<HomigoNotification>>((ref) {
-  final userId = ref.watch(currentUserIdProvider);
+  final userId = ref.watch(notificationUserIdProvider);
   if (userId == null) {
     return Stream.value([]);
   }
@@ -22,7 +34,7 @@ final unreadNotificationsProvider = StreamProvider.autoDispose<List<HomigoNotifi
 
 /// Stream provider for all notifications
 final allNotificationsProvider = StreamProvider.autoDispose<List<HomigoNotification>>((ref) {
-  final userId = ref.watch(currentUserIdProvider);
+  final userId = ref.watch(notificationUserIdProvider);
   if (userId == null) {
     return Stream.value([]);
   }
@@ -63,7 +75,7 @@ class NotificationStateNotifier extends AutoDisposeAsyncNotifier<void> {
   Future<void> build() async {}
 
   Future<void> markAsRead(String notificationId) async {
-    final userId = ref.read(currentUserIdProvider);
+    final userId = ref.read(notificationUserIdProvider);
     if (userId == null) return;
 
     final repository = ref.read(notificationRepositoryProvider);
@@ -71,7 +83,7 @@ class NotificationStateNotifier extends AutoDisposeAsyncNotifier<void> {
   }
 
   Future<void> markAllAsRead() async {
-    final userId = ref.read(currentUserIdProvider);
+    final userId = ref.read(notificationUserIdProvider);
     if (userId == null) return;
 
     final repository = ref.read(notificationRepositoryProvider);
@@ -79,7 +91,7 @@ class NotificationStateNotifier extends AutoDisposeAsyncNotifier<void> {
   }
 
   Future<void> deleteNotification(String notificationId) async {
-    final userId = ref.read(currentUserIdProvider);
+    final userId = ref.read(notificationUserIdProvider);
     if (userId == null) return;
 
     final repository = ref.read(notificationRepositoryProvider);
@@ -87,7 +99,7 @@ class NotificationStateNotifier extends AutoDisposeAsyncNotifier<void> {
   }
 
   Future<void> clearAll() async {
-    final userId = ref.read(currentUserIdProvider);
+    final userId = ref.read(notificationUserIdProvider);
     if (userId == null) return;
 
     final repository = ref.read(notificationRepositoryProvider);
@@ -99,7 +111,7 @@ class NotificationStateNotifier extends AutoDisposeAsyncNotifier<void> {
     required String body,
     required NotificationType type,
   }) async {
-    final userId = ref.read(currentUserIdProvider);
+    final userId = ref.read(notificationUserIdProvider);
     if (userId == null) return;
 
     final repository = ref.read(notificationRepositoryProvider);

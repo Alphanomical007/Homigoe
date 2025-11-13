@@ -278,6 +278,10 @@ class AppTheme {
           borderRadius: AppSpacing.radiusSm,
         ),
         behavior: SnackBarBehavior.floating,
+        elevation: 6,
+        actionTextColor: AppColors.accent,
+        // Add bottom margin to avoid overlapping with bottom navigation bar
+        insetPadding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
       ),
 
       dividerTheme: DividerThemeData(

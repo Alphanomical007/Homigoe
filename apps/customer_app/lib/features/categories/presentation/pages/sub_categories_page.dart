@@ -6,7 +6,7 @@ import '../../domain/models/main_category.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
 import '../widgets/sub_category_card.dart';
-import 'services_listing_page.dart';
+import 'services_listing_wrapper.dart';
 
 class SubCategoriesPage extends StatelessWidget {
   final MainCategory mainCategory;
@@ -22,9 +22,9 @@ class SubCategoriesPage extends StatelessWidget {
     final subCategories = List<SubCategory>.from(mainCategory.subCategories)
       ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
-  const bottomPadding = AppSpacing.xxl + AppSpacing.lg;
+    const bottomPadding = AppSpacing.xxl + AppSpacing.lg;
 
-  return Scaffold(
+    return Scaffold(
       backgroundColor: colorScheme.surface,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -156,7 +156,7 @@ class SubCategoriesPage extends StatelessWidget {
     HomigoHaptics.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingPage(
+        builder: (_) => ServicesListingWrapper(
           mainCategory: mainCategory,
           subCategory: subCategory,
         ),

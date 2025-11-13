@@ -1,14 +1,37 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+
 import '../../../home/domain/models/provider_job.dart';
 
 /// Service for managing job-related Firestore operations
 class JobFirestoreService {
-  static final JobFirestoreService _instance = JobFirestoreService._internal();
-  factory JobFirestoreService() => _instance;
-  JobFirestoreService._internal();
+  JobFirestoreService._internal({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  static JobFirestoreService? _testInstance;
+  static final JobFirestoreService _instance = JobFirestoreService._internal();
+
+  factory JobFirestoreService({FirebaseFirestore? firestore}) {
+    if (_testInstance != null) {
+      return _testInstance!;
+    }
+    if (firestore != null) {
+      return JobFirestoreService._internal(firestore: firestore);
+    }
+    return _instance;
+  }
+
+  @visibleForTesting
+  static void debugOverride(JobFirestoreService instance) {
+    _testInstance = instance;
+  }
+
+  @visibleForTesting
+  static void resetDebugOverride() {
+    _testInstance = null;
+  }
+
+  final FirebaseFirestore _firestore;
 
   /// Collection reference for bookings
   CollectionReference<Map<String, dynamic>> get _bookingsCollection =>
@@ -17,10 +40,14 @@ class JobFirestoreService {
   /// Update job status in Firestore
   Future<void> updateJobStatus(String jobId, JobStatus status) async {
     try {
-      final DocumentReference<Map<String, dynamic>> docRef = _bookingsCollection.doc(jobId);
+      final DocumentReference<Map<String, dynamic>> docRef = _bookingsCollection
+          .doc(jobId);
 
-      final bool shouldNotifyCustomer = await _firestore.runTransaction<bool>((transaction) async {
-        final DocumentSnapshot<Map<String, dynamic>> snapshot = await transaction.get(docRef);
+      final bool shouldNotifyCustomer = await _firestore.runTransaction<bool>((
+        transaction,
+      ) async {
+        final DocumentSnapshot<Map<String, dynamic>> snapshot =
+            await transaction.get(docRef);
         if (!snapshot.exists) {
           throw Exception('Job not found');
         }
@@ -28,12 +55,17 @@ class JobFirestoreService {
         final data = snapshot.data() ?? <String, dynamic>{};
         final String currentStatus = data['status'] as String? ?? 'pending';
         final bool isTransitionToCompleted =
-            status == JobStatus.completed && currentStatus != _statusToString(JobStatus.completed);
+            status == JobStatus.completed &&
+            currentStatus != _statusToString(JobStatus.completed);
 
         final Map<String, dynamic> updateData = <String, dynamic>{
           'status': _statusToString(status),
           'updatedAt': FieldValue.serverTimestamp(),
         };
+
+        if (status == JobStatus.confirmed) {
+          updateData['providerAcceptedAt'] = FieldValue.serverTimestamp();
+        }
 
         if (status == JobStatus.completed) {
           updateData['completedAt'] = FieldValue.serverTimestamp();
@@ -52,12 +84,97 @@ class JobFirestoreService {
     }
   }
 
+  /// Accept a job assignment for the current provider
+  Future<void> acceptJob({
+    required String jobId,
+    required String providerId,
+  }) async {
+    try {
+      final DocumentReference<Map<String, dynamic>> docRef =
+          _bookingsCollection.doc(jobId);
+
+      await _firestore.runTransaction<void>((transaction) async {
+        final DocumentSnapshot<Map<String, dynamic>> snapshot =
+            await transaction.get(docRef);
+        if (!snapshot.exists) {
+          throw Exception('Job not found');
+        }
+
+        final Map<String, dynamic> data = snapshot.data() ?? <String, dynamic>{};
+        final String? assignedProviderId = data['providerId'] as String?;
+        if (assignedProviderId != null &&
+            assignedProviderId.isNotEmpty &&
+            assignedProviderId != providerId) {
+          throw Exception('Job is no longer assigned to this provider');
+        }
+
+        final FieldValue now = FieldValue.serverTimestamp();
+        transaction.update(docRef, <String, dynamic>{
+          'status': _statusToString(JobStatus.confirmed),
+          'updatedAt': now,
+          'providerAcceptedAt': now,
+        });
+      });
+    } catch (e) {
+      throw Exception('Failed to accept job: $e');
+    }
+  }
+
+  /// Decline a job and release it back into the assignment pool
+  Future<void> declineJob({
+    required String jobId,
+    required String providerId,
+    String reason = 'Provider declined the job',
+  }) async {
+    try {
+      final DocumentReference<Map<String, dynamic>> docRef =
+          _bookingsCollection.doc(jobId);
+
+      await _firestore.runTransaction<void>((transaction) async {
+        final DocumentSnapshot<Map<String, dynamic>> snapshot =
+            await transaction.get(docRef);
+        if (!snapshot.exists) {
+          throw Exception('Job not found');
+        }
+
+        final Map<String, dynamic> data = snapshot.data() ?? <String, dynamic>{};
+        final String? assignedProviderId = data['providerId'] as String?;
+        if (assignedProviderId != null &&
+            assignedProviderId.isNotEmpty &&
+            assignedProviderId != providerId) {
+          throw Exception('Job is no longer assigned to this provider');
+        }
+
+        final FieldValue now = FieldValue.serverTimestamp();
+        transaction.update(docRef, <String, dynamic>{
+          'status': 'pending',
+          'updatedAt': now,
+          'providerDeclinedAt': now,
+          'declineReason': reason,
+          'providerId': FieldValue.delete(),
+          'providerName': FieldValue.delete(),
+          'providerPhone': FieldValue.delete(),
+          'providerPhoto': FieldValue.delete(),
+          'providerRating': FieldValue.delete(),
+          'providerServices': FieldValue.delete(),
+          'providerServiceKeys': FieldValue.delete(),
+          'providerMatchedServiceKey': FieldValue.delete(),
+          'providerMatchStrategy': FieldValue.delete(),
+          'providerAssignedAt': FieldValue.delete(),
+          'providerAcceptedAt': FieldValue.delete(),
+        });
+      });
+    } catch (e) {
+      throw Exception('Failed to decline job: $e');
+    }
+  }
+
   /// Get job by ID from Firestore
   Future<ProviderJob?> getJobById(String jobId) async {
     try {
       final doc = await _bookingsCollection.doc(jobId).get();
       if (doc.exists) {
-          final data = doc.data();
+        final data = doc.data();
         if (data == null) {
           return null;
         }
@@ -70,39 +187,54 @@ class JobFirestoreService {
     }
   }
 
+  /// Stream job updates by ID for real-time UI sync
+  Stream<ProviderJob?> watchJobById(String jobId) {
+    return _bookingsCollection.doc(jobId).snapshots().map((snapshot) {
+      if (!snapshot.exists) {
+        return null;
+      }
+      final data = snapshot.data();
+      if (data == null) {
+        return null;
+      }
+      data['id'] = snapshot.id;
+      return ProviderJob.fromJson(data);
+    });
+  }
+
   /// Get all jobs for a provider
   Stream<List<ProviderJob>> getProviderJobs(String providerId) {
+    debugPrint('🔍 JobFirestoreService: Setting up provider jobs stream for: $providerId');
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
         .orderBy('scheduledDate', descending: false)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
-          .map((doc) {
+          debugPrint('✅ JobFirestoreService: Received ${snapshot.docs.length} total jobs for provider $providerId');
+          return snapshot.docs.map((doc) {
             final data = doc.data();
             data['id'] = doc.id;
             return ProviderJob.fromJson(data);
-          })
-          .toList();
-    });
+          }).toList();
+        });
   }
 
   /// Get upcoming jobs for a provider
   Stream<List<ProviderJob>> getUpcomingJobs(String providerId) {
+    debugPrint('🔍 JobFirestoreService: Fetching upcoming jobs for provider: $providerId');
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
-        .where('status', whereIn: ['pending', 'confirmed', 'inProgress'])
+        .where('status', whereIn: ['pending', 'confirmed', 'in_progress'])
         .orderBy('scheduledDate', descending: false)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
-          .map((doc) {
+          debugPrint('✅ JobFirestoreService: Received ${snapshot.docs.length} upcoming jobs');
+          return snapshot.docs.map((doc) {
             final data = doc.data();
             data['id'] = doc.id; // Ensure the document ID is included
             return ProviderJob.fromJson(data);
-          })
-          .toList();
-    });
+          }).toList();
+        });
   }
 
   /// Get completed jobs for a provider
@@ -113,14 +245,12 @@ class JobFirestoreService {
         .orderBy('completedAt', descending: true)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
-          .map((doc) {
+          return snapshot.docs.map((doc) {
             final data = doc.data();
             data['id'] = doc.id; // Ensure the document ID is included
             return ProviderJob.fromJson(data);
-          })
-          .toList();
-    });
+          }).toList();
+        });
   }
 
   /// Create a new job booking
@@ -161,11 +291,12 @@ class JobFirestoreService {
   Future<void> _triggerCustomerRatingNotification(String jobId) async {
     try {
       // Get job details to get customer ID
-    final DocumentSnapshot<Map<String, dynamic>> jobDoc = await _bookingsCollection.doc(jobId).get();
+      final DocumentSnapshot<Map<String, dynamic>> jobDoc =
+          await _bookingsCollection.doc(jobId).get();
       if (!jobDoc.exists) return;
 
-    final jobData = jobDoc.data();
-    if (jobData == null) return;
+      final jobData = jobDoc.data();
+      if (jobData == null) return;
       final customerId = jobData['customerId'] as String?;
 
       if (customerId == null) return;
@@ -175,7 +306,8 @@ class JobFirestoreService {
         'userId': customerId,
         'type': 'job_completed',
         'title': 'Job Completed - Rate Your Service',
-        'message': 'Your service has been completed. Please rate your experience.',
+        'message':
+            'Your service has been completed. Please rate your experience.',
         'jobId': jobId,
         'createdAt': FieldValue.serverTimestamp(),
         'read': false,
@@ -205,6 +337,4 @@ class JobFirestoreService {
         return 'cancelled';
     }
   }
-
-
 }

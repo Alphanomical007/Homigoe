@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useThemeMode } from '@/contexts/ThemeContext';
 import {
   Box,
@@ -34,6 +35,7 @@ import {
   Phone as PhoneIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
+  ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 
 interface TabPanelProps {
@@ -58,6 +60,7 @@ function TabPanel(props: TabPanelProps) {
 }
 
 export default function SettingsPage() {
+  const router = useRouter();
   const { mode, setMode } = useThemeMode();
   const [tabValue, setTabValue] = useState(0);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -81,6 +84,14 @@ export default function SettingsPage() {
   // Appearance Settings - connected to theme context
   const [language, setLanguage] = useState('English');
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push('/dashboard');
+    }
+  };
+
   // Sync dark mode state with theme context
   useEffect(() => {
     // This effect ensures the switch reflects the current theme mode
@@ -102,10 +113,28 @@ export default function SettingsPage() {
 
   return (
     <Box sx={{ p: 3 }}>
-      <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="h4" sx={{ fontWeight: 600 }}>
-          Settings
-        </Typography>
+      <Box
+        sx={{
+          mb: 3,
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          justifyContent: 'space-between',
+          gap: 2,
+        }}
+      >
+        <Stack direction="row" spacing={2} alignItems="center">
+          <Button
+            variant="outlined"
+            startIcon={<ArrowBackIcon />}
+            onClick={handleBack}
+          >
+            Back
+          </Button>
+          <Typography variant="h4" sx={{ fontWeight: 600 }}>
+            Settings
+          </Typography>
+        </Stack>
         <Button
           variant="contained"
           startIcon={<SaveIcon />}
@@ -468,8 +497,6 @@ export default function SettingsPage() {
                   }}
                 >
                   <option value="INR">₹ INR (Rupee)</option>
-                  <option value="USD">$ USD (Dollar)</option>
-                  <option value="EUR">€ EUR (Euro)</option>
                 </TextField>
                 <TextField
                   fullWidth

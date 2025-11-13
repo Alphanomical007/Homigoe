@@ -120,29 +120,39 @@ const DashboardPage: React.FC = () => {
       setLoading(true);
       setError(null);
 
-      const authToken = token || (await refreshToken());
-      if (!authToken) {
-        throw new Error('Authentication required');
-      }
+      const performFetch = async (refreshAuthToken: boolean): Promise<void> => {
+        const resolvedToken = refreshAuthToken ? await refreshToken() : token || (await refreshToken());
+        if (!resolvedToken) {
+          throw new Error('Authentication required');
+        }
 
-      const url = forceRefresh ? '/api/dashboard-stats?refresh=true' : '/api/dashboard-stats';
-      
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-          'Content-Type': 'application/json',
-        },
-      });
+        const url = forceRefresh ? '/api/dashboard-stats?refresh=true' : '/api/dashboard-stats';
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `Failed to fetch dashboard stats: ${response.status}`);
-      }
+        const response = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${resolvedToken}`,
+            'Content-Type': 'application/json',
+          },
+        });
 
-      const result = await response.json();
-      setStats(result.data);
-      setLastFetchTime(new Date());
-      console.log('✅ Dashboard stats loaded:', result.cached ? '(from cache)' : '(fresh)');
+        if (response.status === 401 && !refreshAuthToken) {
+          console.warn('🔁 Token rejected, attempting refresh...');
+          await performFetch(true);
+          return;
+        }
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Failed to fetch dashboard stats: ${response.status}`);
+        }
+
+        const result = await response.json();
+        setStats(result.data);
+        setLastFetchTime(new Date());
+        console.log('✅ Dashboard stats loaded:', result.cached ? '(from cache)' : '(fresh)');
+      };
+
+      await performFetch(false);
     } catch (err) {
       console.error('Error fetching dashboard stats:', err);
       setError(err instanceof Error ? err.message : 'Failed to load dashboard statistics');
@@ -164,9 +174,9 @@ const DashboardPage: React.FC = () => {
   }, [token]);
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'INR',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
@@ -224,7 +234,7 @@ const DashboardPage: React.FC = () => {
       <Stack direction="row" flexWrap="wrap" gap={3}>
         <MetricCard
           title="Total Revenue"
-          value={stats ? formatCurrency(stats.totalRevenue) : '$0'}
+          value={stats ? formatCurrency(stats.totalRevenue) : formatCurrency(0)}
           icon={TrendingUp}
           color="#34C759"
           loading={loading}

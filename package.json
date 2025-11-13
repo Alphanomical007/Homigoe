@@ -1,0 +1,10 @@
+{
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "shadcn": "^3.5.0"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "motion": "^12.23.24"
+  }
+}

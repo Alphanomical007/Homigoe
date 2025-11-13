@@ -1,36 +1,95 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/mock_category_repository.dart';
+import '../../data/firestore_category_repository.dart';
 import '../../domain/models/main_category.dart';
 import '../../domain/models/service.dart';
 import '../../domain/models/sub_category.dart';
 
-/// Provides access to the category repository (mock data for now).
-final categoryRepositoryProvider = Provider<MockCategoryRepository>((ref) {
-  return const MockCategoryRepository();
+typedef ServiceHierarchy = ({
+  MainCategory mainCategory,
+  SubCategory subCategory,
+  Service service,
 });
 
-/// All main categories.
-final mainCategoriesProvider = Provider<List<MainCategory>>((ref) {
-  return ref.watch(categoryRepositoryProvider).getMainCategories();
+final categoryRepositoryProvider = Provider<FirestoreCategoryRepository>((ref) {
+  return FirestoreCategoryRepository();
 });
 
-/// Fetches a main category by ID.
-final mainCategoryByIdProvider = Provider.family<MainCategory?, String>((ref, id) {
-  return ref.watch(categoryRepositoryProvider).getMainCategoryById(id);
+final mainCategoriesProvider = StreamProvider<List<MainCategory>>((ref) {
+  return ref.watch(categoryRepositoryProvider).watchMainCategories();
 });
 
-/// Fetches a sub-category by ID.
-final subCategoryByIdProvider = Provider.family<SubCategory?, String>((ref, id) {
-  return ref.watch(categoryRepositoryProvider).getSubCategoryById(id);
+final mainCategoryByIdProvider =
+    Provider.family<AsyncValue<MainCategory?>, String>((ref, id) {
+      return ref.watch(mainCategoriesProvider).whenData((categories) {
+        for (final category in categories) {
+          if (category.id == id) return category;
+        }
+        return null;
+      });
+    });
+
+final subCategoryByIdProvider =
+    Provider.family<AsyncValue<SubCategory?>, String>((ref, id) {
+      return ref.watch(mainCategoriesProvider).whenData((categories) {
+        for (final category in categories) {
+          for (final subCategory in category.subCategories) {
+            if (subCategory.id == id) return subCategory;
+          }
+        }
+        return null;
+      });
+    });
+
+final serviceByIdProvider = Provider.family<AsyncValue<Service?>, String>((
+  ref,
+  id,
+) {
+  return ref.watch(mainCategoriesProvider).whenData((categories) {
+    for (final category in categories) {
+      for (final subCategory in category.subCategories) {
+        for (final service in subCategory.services) {
+          if (service.id == id) return service;
+        }
+      }
+    }
+    return null;
+  });
 });
 
-/// Fetches a service by ID.
-final serviceByIdProvider = Provider.family<Service?, String>((ref, id) {
-  return ref.watch(categoryRepositoryProvider).getServiceById(id);
-});
+final serviceHierarchyProvider =
+    Provider.family<AsyncValue<ServiceHierarchy?>, String>((ref, id) {
+      return ref.watch(mainCategoriesProvider).whenData((categories) {
+        for (final category in categories) {
+          for (final subCategory in category.subCategories) {
+            for (final service in subCategory.services) {
+              if (service.id == id) {
+                return (
+                  mainCategory: category,
+                  subCategory: subCategory,
+                  service: service,
+                );
+              }
+            }
+          }
+        }
+        return null;
+      });
+    });
 
-/// Popular services shown for quick discovery.
-final popularServicesProvider = Provider<List<Service>>((ref) {
-  return ref.watch(categoryRepositoryProvider).getPopularServices();
+final popularServicesProvider = Provider<AsyncValue<List<Service>>>((ref) {
+  return ref.watch(mainCategoriesProvider).whenData((categories) {
+    final popular = <Service>[];
+    for (final category in categories) {
+      for (final subCategory in category.subCategories) {
+        for (final service in subCategory.services) {
+          if (service.isPopular) {
+            popular.add(service);
+          }
+        }
+      }
+    }
+    popular.sort((a, b) => b.rating.compareTo(a.rating));
+    return popular;
+  });
 });

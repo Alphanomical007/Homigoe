@@ -9,9 +9,9 @@ import '../../../../shared/widgets/buttons/primary_button_v2.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
-import '../../../categories/presentation/pages/service_overview_page.dart';
-import '../../../categories/presentation/pages/services_listing_page.dart';
-import '../../../categories/presentation/pages/sub_categories_page.dart';
+import '../../../categories/presentation/pages/service_overview_wrapper.dart';
+import '../../../categories/presentation/pages/services_listing_wrapper.dart';
+import '../../../categories/presentation/pages/sub_categories_wrapper.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
@@ -47,12 +47,19 @@ class _HomePageState extends ConsumerState<HomePage> {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
 
-    // Get demo data (in production, this would come from Firestore)
-    final categories = ref.watch(mainCategoriesProvider);
+    final categoriesAsync = ref.watch(mainCategoriesProvider);
+    final categories = categoriesAsync.maybeWhen(
+      data: (value) => value,
+      orElse: () => const <MainCategory>[],
+    );
     final List<MainCategory> orderedCategories = List<MainCategory>.from(
       categories,
     )..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
-    final popularServices = ref.watch(popularServicesProvider);
+    final popularServicesAsync = ref.watch(popularServicesProvider);
+    final popularServices = popularServicesAsync.maybeWhen(
+      data: (value) => value,
+      orElse: () => const <Service>[],
+    );
     final promotionalBanners =
         PromotionalBannerData.demoBanners
             .where((banner) => banner.isCurrentlyActive)
@@ -264,15 +271,24 @@ class _HomePageState extends ConsumerState<HomePage> {
             if (orderedCategories.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: EmptyStateCardV2(
-                  icon: Icons.category_outlined,
-                  title: 'No Services Yet',
-                  message: 'We\'re working hard to bring you amazing services. Check back soon!',
-                  actionLabel: 'Refresh',
-                  onAction: () {
-                    // Refresh categories
-                    ref.invalidate(mainCategoriesProvider);
-                  },
+                child: categoriesAsync.when(
+                  data: (_) => EmptyStateCardV2(
+                    icon: Icons.category_outlined,
+                    title: 'No Services Yet',
+                    message:
+                        "We're working hard to bring you amazing services. Check back soon!",
+                    actionLabel: 'Refresh',
+                    onAction: () => ref.invalidate(mainCategoriesProvider),
+                  ),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator.adaptive()),
+                  error: (error, _) => EmptyStateCardV2(
+                    icon: Icons.wifi_tethering_error_rounded,
+                    title: 'Unable to load services',
+                    message: error.toString(),
+                    actionLabel: 'Retry',
+                    onAction: () => ref.invalidate(mainCategoriesProvider),
+                  ),
                 ),
               )
             else
@@ -394,7 +410,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: category),
+        builder: (_) => SubCategoriesWrapper(mainCategory: category),
       ),
     );
   }
@@ -458,9 +474,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       return;
     }
 
-    messenger.showSnackBar(
-      SnackBar(content: Text('Opening: ${banner.title}')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text('Opening: ${banner.title}')));
   }
 
   MainCategory? _findMainCategory(List<MainCategory> categories, String id) {
@@ -507,7 +521,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingPage(
+        builder: (_) => ServicesListingWrapper(
           mainCategory: mainCategory,
           subCategory: subCategory,
         ),
@@ -523,7 +537,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServiceOverviewPage(
+        builder: (_) => ServiceOverviewWrapper(
           mainCategory: mainCategory,
           subCategory: subCategory,
           service: service,

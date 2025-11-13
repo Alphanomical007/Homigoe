@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 
 interface InvoiceData {
   bookingId: string;
@@ -114,7 +115,7 @@ export const generateInvoice = functions
         bookingId,
         customerId: booking!.customerId,
         providerId: booking!.providerId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
       });
 
       // TODO: Generate actual PDF and upload to Storage

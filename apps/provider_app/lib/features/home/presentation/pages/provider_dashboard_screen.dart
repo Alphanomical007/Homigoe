@@ -3,9 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../shared/theme/theme.dart'
-    show HomigoFrostedSurface, HomigoHaptics;
+import '../../../../main.dart' show kDemoMode;
+import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/widgets/buttons/primary_button_v2.dart'
+  show SecondaryButton;
+import '../../../../shared/widgets/cards/modern_card.dart' as modern;
+import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../jobs/data/services/job_firestore_service.dart';
+import '../../../jobs/data/services/job_service.dart' show demoCompletedJobs;
 import '../../../jobs/presentation/pages/active_job_details_screen.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
 import '../../../profile/domain/models/provider_profile.dart';
@@ -20,10 +26,12 @@ class ProviderDashboardScreen extends ConsumerStatefulWidget {
   const ProviderDashboardScreen({super.key});
 
   @override
-  ConsumerState<ProviderDashboardScreen> createState() => _ProviderDashboardScreenState();
+  ConsumerState<ProviderDashboardScreen> createState() =>
+      _ProviderDashboardScreenState();
 }
 
-class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScreen> {
+class _ProviderDashboardScreenState
+    extends ConsumerState<ProviderDashboardScreen> {
   final ProviderProfileService _profileService = ProviderProfileService();
   final JobAlertService _jobAlertService = JobAlertService();
   final JobFirestoreService _jobFirestoreService = JobFirestoreService();
@@ -33,6 +41,8 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
   List<ProviderJob> _jobs = const <ProviderJob>[];
   StreamSubscription<ProviderJob>? _jobAlertSubscription;
   StreamSubscription<List<ProviderJob>>? _jobsStreamSubscription;
+  StreamSubscription<ProviderProfile?>? _profileSubscription;
+  bool _usingDemoJobs = false;
 
   String get _greetingName {
     final String? fullName = _profile?.name;
@@ -55,14 +65,18 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
     final DateTime now = DateTime.now();
     return _jobs
         .where((ProviderJob job) => _shouldCountRevenue(job))
-        .where((ProviderJob job) => _isSameMonth(_effectiveRevenueDate(job), now))
+        .where(
+          (ProviderJob job) => _isSameMonth(_effectiveRevenueDate(job), now),
+        )
         .fold(0, (double total, ProviderJob job) => total + job.price);
   }
 
   @override
   void initState() {
     super.initState();
-    _jobAlertSubscription = _jobAlertService.jobAlerts.listen(_handleIncomingJob);
+    _jobAlertSubscription = _jobAlertService.jobAlerts.listen(
+      _handleIncomingJob,
+    );
     _loadData();
   }
 
@@ -70,6 +84,7 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
   void dispose() {
     _jobAlertSubscription?.cancel();
     _jobsStreamSubscription?.cancel();
+    _profileSubscription?.cancel();
     _jobAlertService.detachContext();
     super.dispose();
   }
@@ -78,43 +93,100 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
     if (mounted) {
       setState(() => _isLoading = true);
     }
+
+    final String providerUid = ref.read(currentProviderIdProvider);
+
+    if (kDemoMode || providerUid.isEmpty) {
+      _applyDemoFallback();
+      return;
+    }
+
     try {
-      final ProviderProfile? profile = await _profileService.getCurrentProfile();
+      ProviderProfile? profile = await _profileService.getProfileByUserId(providerUid);
+
+      profile ??= await _profileService.getCurrentProfile(
+        providerId: providerUid,
+        userId: providerUid,
+      );
+
       if (!mounted) return;
 
-      if (profile != null) {
-        await _jobAlertService.initialize(context: context, providerId: profile.id);
-        await _jobsStreamSubscription?.cancel();
-        _jobsStreamSubscription = _jobFirestoreService
-            .getUpcomingJobs(profile.id)
-            .listen((List<ProviderJob> jobs) {
-          if (!mounted) return;
-          setState(() {
-            _jobs = List<ProviderJob>.from(jobs)
-              ..sort((ProviderJob a, ProviderJob b) => a.scheduledDate.compareTo(b.scheduledDate));
-          });
-        });
+      if (profile == null) {
+        _applyDemoFallback();
+        return;
       }
+
+      _profileSubscription?.cancel();
+      _profileSubscription = _profileService
+          .watchProfile(providerId: profile.id)
+          .listen((ProviderProfile? updated) {
+        if (!mounted || updated == null) {
+          return;
+        }
+        setState(() {
+          _profile = updated;
+        });
+      });
+
+      await _jobAlertService.initialize(
+        context: context,
+        providerId: profile.id,
+      );
+
+      debugPrint('🔍 ProviderDashboard: Setting up jobs stream for provider: ${profile.id}');
+      await _jobsStreamSubscription?.cancel();
+      _jobsStreamSubscription = _jobFirestoreService
+          .getProviderJobs(profile.id)
+          .listen((List<ProviderJob> jobs) {
+        if (!mounted) return;
+        debugPrint('✅ ProviderDashboard: Received ${jobs.length} jobs for dashboard');
+        setState(() {
+          _jobs = List<ProviderJob>.from(jobs)
+            ..sort(
+              (ProviderJob a, ProviderJob b) =>
+                  a.scheduledDate.compareTo(b.scheduledDate),
+            );
+          _usingDemoJobs = false;
+          _isLoading = false;
+        });
+      }, onError: (error) {
+        debugPrint('❌ ProviderDashboard: Error loading jobs: $error');
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+      });
 
       if (!mounted) return;
       setState(() {
         _profile = profile;
+        _usingDemoJobs = false;
         _isLoading = false;
       });
 
-      if (profile != null) {
-        ref.read(providerStatusProvider.notifier).initializeFromProfile(profile.isOnline);
-      }
+      ref
+          .read(providerStatusProvider.notifier)
+          .initializeFromProfile(profile.isOnline);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
+      _applyDemoFallback();
     }
   }
 
   void _handleIncomingJob(ProviderJob job) {
-    if (!mounted) return;
+    if (!mounted || _usingDemoJobs) return;
     setState(() {
-      _jobs = <ProviderJob>[job, ..._jobs];
+      final List<ProviderJob> updated = List<ProviderJob>.from(_jobs);
+      final int existingIndex =
+          updated.indexWhere((ProviderJob element) => element.id == job.id);
+      if (existingIndex == -1) {
+        updated.add(job);
+      } else {
+        updated[existingIndex] = job;
+      }
+      updated.sort(
+        (ProviderJob a, ProviderJob b) =>
+            a.scheduledDate.compareTo(b.scheduledDate),
+      );
+      _jobs = updated;
     });
   }
 
@@ -124,10 +196,14 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
 
     await HomigoHaptics.toggleChanged(nextOnline);
 
-    final bool success = await ref.read(providerStatusProvider.notifier).updateStatus(nextOnline);
+    final bool success = await ref
+        .read(providerStatusProvider.notifier)
+        .updateStatus(nextOnline);
 
     if (!success && mounted) {
-      await _showErrorDialog('Unable to update your availability. Please try again.');
+      await _showErrorDialog(
+        'Unable to update your availability. Please try again.',
+      );
     }
   }
 
@@ -150,17 +226,19 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
   }
 
   List<ProviderJob> get _todayJobs {
-    return _jobs
-        .where((ProviderJob job) => job.isToday)
-        .toList()
-      ..sort((ProviderJob a, ProviderJob b) => a.scheduledDate.compareTo(b.scheduledDate));
+    return _jobs.where((ProviderJob job) => job.isToday).toList()..sort(
+      (ProviderJob a, ProviderJob b) =>
+          a.scheduledDate.compareTo(b.scheduledDate),
+    );
   }
 
   List<ProviderJob> get _incomingRequests {
     return _jobs
         .where((ProviderJob job) => job.status == JobStatus.pending)
         .toList()
-      ..sort((ProviderJob a, ProviderJob b) => a.createdAt.compareTo(b.createdAt));
+      ..sort(
+        (ProviderJob a, ProviderJob b) => a.createdAt.compareTo(b.createdAt),
+      );
   }
 
   @override
@@ -168,34 +246,30 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
     final bool isOnline = ref.watch(providerStatusProvider);
 
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: Text('Hi, $_greetingName'),
         actions: <Widget>[
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: EdgeInsets.only(right: DesignTokens.spacing12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
                   isOnline ? 'Online' : 'Offline',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isOnline
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.outline,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    color: isOnline
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.outline,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                const SizedBox(width: 12),
-                Switch(
-                  value: isOnline,
-                  onChanged: _handleStatusChange,
-                ),
+                SizedBox(width: DesignTokens.spacing12),
+                Switch(value: isOnline, onChanged: _handleStatusChange),
               ],
             ),
           ),
@@ -207,7 +281,7 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           children: <Widget>[
-            const SizedBox(height: 16),
+            SizedBox(height: DesignTokens.spacing16),
             _buildStatusBanner(context, isOnline),
             _buildJobsSection(
               context,
@@ -233,16 +307,26 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
     final TextTheme textTheme = theme.textTheme;
-    final Color statusColor = isOnline ? colorScheme.primary : colorScheme.outline;
-    final IconData statusIcon = isOnline ? Icons.wifi_tethering : Icons.pause_circle_filled;
+    final Color statusColor = isOnline
+        ? colorScheme.primary
+        : colorScheme.outline;
+    final IconData statusIcon = isOnline
+        ? Icons.wifi_tethering
+        : Icons.pause_circle_filled;
     final String supporting = isOnline
         ? 'Stay ready—new requests will appear here instantly.'
         : "Go online when you're ready to receive bookings.";
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: HomigoFrostedSurface(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      padding: EdgeInsets.symmetric(horizontal: DesignTokens.spacing20),
+      child: modern.ModernCard(
+        margin: EdgeInsets.zero,
+        padding: EdgeInsets.fromLTRB(
+          DesignTokens.spacing20,
+          DesignTokens.spacing20,
+          DesignTokens.spacing20,
+          DesignTokens.spacing24,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -250,31 +334,27 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
                     color: statusColor.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                    boxShadow: <BoxShadow>[
-                      BoxShadow(
-                        color: statusColor.withValues(alpha: 0.12),
-                        blurRadius: 14,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
                   ),
-                  child: Icon(statusIcon, color: statusColor, size: 22),
+                  child: Icon(statusIcon, color: statusColor, size: 26),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(width: DesignTokens.spacing16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
                         isOnline ? "You're online" : "You're offline",
-                        style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colorScheme.onSurface,
+                        ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: DesignTokens.spacing4),
                       Text(
                         supporting,
                         style: textTheme.bodyMedium?.copyWith(
@@ -287,13 +367,15 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: DesignTokens.spacing20),
             Row(
               children: <Widget>[
                 Expanded(
-                  child: GestureDetector(
+                  child: _RevenueMetricCard(
+                    label: 'Revenue today',
+                    value: _formatCurrency(_todayRevenue),
                     onTap: () {
-                      HomigoHaptics.selectionChanged();
+                      unawaited(HomigoHaptics.selectionChanged());
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (BuildContext routeContext) =>
@@ -304,17 +386,15 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
                         ),
                       );
                     },
-                    child: _RevenueMetricCard(
-                      label: 'Revenue today',
-                      value: _formatCurrency(_todayRevenue),
-                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: DesignTokens.spacing12),
                 Expanded(
-                  child: GestureDetector(
+                  child: _RevenueMetricCard(
+                    label: 'Revenue this month',
+                    value: _formatCurrency(_monthRevenue),
                     onTap: () {
-                      HomigoHaptics.selectionChanged();
+                      unawaited(HomigoHaptics.selectionChanged());
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (BuildContext routeContext) =>
@@ -325,10 +405,6 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
                         ),
                       );
                     },
-                    child: _RevenueMetricCard(
-                      label: 'Revenue this month',
-                      value: _formatCurrency(_monthRevenue),
-                    ),
                   ),
                 ),
               ],
@@ -350,41 +426,89 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
     final TextTheme textTheme = theme.textTheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      padding: EdgeInsets.fromLTRB(
+        DesignTokens.spacing20,
+        DesignTokens.spacing20,
+        DesignTokens.spacing20,
+        0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             title,
-            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.onSurface,
+            ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: DesignTokens.spacing12),
           if (jobs.isEmpty)
-            Card(
+            modern.ModernCard(
               margin: EdgeInsets.zero,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-              child: ListTile(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                leading: Icon(
-                  isRequestSection ? Icons.inbox_outlined : Icons.event_busy,
-                  color: theme.colorScheme.outline,
-                ),
-                title: Text(emptyLabel),
+              padding: EdgeInsets.symmetric(
+                horizontal: DesignTokens.spacing16,
+                vertical: DesignTokens.spacing20,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary
+                          .withValues(alpha: 0.1),
+                      borderRadius:
+                          BorderRadius.circular(DesignTokens.radiusMd),
+                    ),
+                    child: Icon(
+                      isRequestSection
+                          ? Icons.inbox_outlined
+                          : Icons.event_busy,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  SizedBox(width: DesignTokens.spacing16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          emptyLabel,
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        SizedBox(height: DesignTokens.spacing8),
+                        Text(
+                          isRequestSection
+                              ? 'Stay online to receive new booking requests.'
+                              : 'Confirmed jobs will appear here once customers schedule your services.',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             )
           else
-            ...jobs
-                .map(
-                  (ProviderJob job) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _JobListTile(
-                      job: job,
-                      isRequest: isRequestSection,
-                      onTap: () => _handleJobTap(job),
-                    ),
-                  ),
-                )
-                ,
+            ...jobs.map(
+              (ProviderJob job) => Padding(
+                padding: EdgeInsets.only(
+                  bottom: DesignTokens.spacing12,
+                ),
+                child: _JobListTile(
+                  job: job,
+                  isRequest: isRequestSection,
+                  onTap: () => _handleJobTap(job),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -393,44 +517,67 @@ class _ProviderDashboardScreenState extends ConsumerState<ProviderDashboardScree
   Future<void> _handleJobTap(ProviderJob job) async {
     final bool? didComplete = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (BuildContext routeContext) => ActiveJobDetailsScreen(job: job),
+        builder: (BuildContext routeContext) =>
+            ActiveJobDetailsScreen(job: job),
       ),
     );
 
-    if (didComplete == true && mounted) {
+    if (didComplete == true && mounted && _usingDemoJobs) {
       setState(() {
         _jobs = _jobs
-            .map((ProviderJob existing) => existing.id == job.id
-                ? existing.copyWith(
-                    status: JobStatus.completed,
-                    completedAt: DateTime.now(),
-                    requiresRating: true,
-                  )
-                : existing)
+            .map(
+              (ProviderJob existing) => existing.id == job.id
+                  ? existing.copyWith(
+                      status: JobStatus.completed,
+                      completedAt: DateTime.now(),
+                      requiresRating: true,
+                    )
+                  : existing,
+            )
             .toList();
       });
     }
   }
 
+  void _applyDemoFallback() {
+    if (!mounted) return;
+    _jobsStreamSubscription?.cancel();
+    _profileSubscription?.cancel();
+    _jobsStreamSubscription = null;
+    _profileSubscription = null;
+    setState(() {
+      _profile = _profile ?? ProviderProfile.demo();
+      _jobs = <ProviderJob>[...demoUpcomingJobs, ...demoCompletedJobs]
+        ..sort(
+          (ProviderJob a, ProviderJob b) =>
+              a.scheduledDate.compareTo(b.scheduledDate),
+        );
+      _usingDemoJobs = true;
+      _isLoading = false;
+    });
+  }
+
   Widget _buildFooterActions(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-      child: FilledButton.tonal(
-        onPressed: () async {
-          await HomigoHaptics.selectionChanged();
+      padding: EdgeInsets.fromLTRB(
+        DesignTokens.spacing20,
+        DesignTokens.spacing24,
+        DesignTokens.spacing20,
+        DesignTokens.spacing24,
+      ),
+      child: SecondaryButton(
+        label: 'Open Jobs Board',
+        onPressed: () {
+          unawaited(HomigoHaptics.selectionChanged());
           ProviderShellController.tabIndex.value = 1;
         },
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-        child: const Text('Open Jobs Board'),
       ),
     );
   }
 
   bool _shouldCountRevenue(ProviderJob job) {
-    return job.status == JobStatus.completed || job.status == JobStatus.confirmed;
+    return job.status == JobStatus.completed ||
+        job.status == JobStatus.confirmed;
   }
 
   DateTime _effectiveRevenueDate(ProviderJob job) {
@@ -477,57 +624,78 @@ class _JobListTile extends StatelessWidget {
         ? '${job.serviceName} • ${job.formattedDate}'
         : '${job.timeSlot} • ${job.customerName}';
     final String trailing = job.formattedPrice;
+    final List<Widget> chips = _buildMatchChips(theme, job);
 
-    return Card(
-      elevation: 0,
+    return modern.ModernCard(
       margin: EdgeInsets.zero,
-      color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        leading: _JobGlyph(icon: job.serviceIconData),
-        title: Text(
-          job.serviceName,
-          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              subtitle,
-              style: textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            if (_buildMatchChips(theme, job).isNotEmpty) ...<Widget>[
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: _buildMatchChips(theme, job),
-              ),
-            ],
-          ],
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              trailing,
-              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
-            Icon(Icons.chevron_right, color: theme.colorScheme.outline, size: 20),
-          ],
-        ),
-        onTap: () async {
-          await HomigoHaptics.selectionChanged();
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        onTap: () {
+          unawaited(HomigoHaptics.selectionChanged());
           onTap();
         },
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: DesignTokens.spacing16,
+            vertical: DesignTokens.spacing16,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _JobGlyph(icon: job.serviceIconData),
+              SizedBox(width: DesignTokens.spacing12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      job.serviceName,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: DesignTokens.spacing8),
+                    Text(
+                      subtitle,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    if (chips.isNotEmpty) ...<Widget>[
+                      SizedBox(height: DesignTokens.spacing8),
+                      Wrap(
+                        spacing: DesignTokens.spacing8,
+                        runSpacing: DesignTokens.spacing8,
+                        children: chips,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SizedBox(width: DesignTokens.spacing12),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(
+                    trailing,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: DesignTokens.spacing8),
+                  Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.outline,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -561,10 +729,11 @@ class _JobListTile extends StatelessWidget {
       );
     }
 
-    final Iterable<String> additionalKeys = (job.providerServiceKeys ?? const <String>[])
-        .where((String key) => key.isNotEmpty)
-        .where((String key) => key != matchedServiceKey)
-        .take(4);
+    final Iterable<String> additionalKeys =
+        (job.providerServiceKeys ?? const <String>[])
+            .where((String key) => key.isNotEmpty)
+            .where((String key) => key != matchedServiceKey)
+            .take(4);
 
     for (final String key in additionalKeys) {
       chips.add(
@@ -574,8 +743,10 @@ class _JobListTile extends StatelessWidget {
           label: _formatServiceKey(key),
           color: colorScheme.outline,
           textColor: colorScheme.onSurfaceVariant,
-          backgroundColor: colorScheme.surfaceContainerHighest.withOpacity(0.35),
-          borderColor: colorScheme.outline.withOpacity(0.35),
+          backgroundColor: colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.35,
+          ),
+          borderColor: colorScheme.outline.withValues(alpha: 0.35),
         ),
       );
     }
@@ -623,7 +794,9 @@ class _JobListTile extends StatelessWidget {
     return raw
         .split(RegExp(r'[-_\s]+'))
         .where((String segment) => segment.isNotEmpty)
-        .map((String segment) => segment[0].toUpperCase() + segment.substring(1))
+        .map(
+          (String segment) => segment[0].toUpperCase() + segment.substring(1),
+        )
         .join(' ');
   }
 
@@ -646,21 +819,26 @@ class _JobListTile extends StatelessWidget {
   }) {
     final TextStyle? baseStyle = theme.textTheme.labelSmall;
     final Color resolvedTextColor = textColor ?? color;
-    final Color resolvedBackgroundColor = backgroundColor ?? color.withOpacity(0.12);
-    final Color resolvedBorderColor = borderColor ?? color.withOpacity(0.2);
+    final Color resolvedBackgroundColor =
+        backgroundColor ?? color.withValues(alpha: 0.12);
+    final Color resolvedBorderColor =
+        borderColor ?? color.withValues(alpha: 0.2);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.spacing12,
+        vertical: DesignTokens.spacing4,
+      ),
       decoration: BoxDecoration(
         color: resolvedBackgroundColor,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
         border: Border.all(color: resolvedBorderColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(icon, size: 14, color: resolvedTextColor),
-          const SizedBox(width: 6),
+          SizedBox(width: DesignTokens.spacing4),
           Text(
             label,
             style: baseStyle?.copyWith(
@@ -684,52 +862,47 @@ class _JobGlyph extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color tint = Theme.of(context).colorScheme.primary;
     return Container(
-      width: 42,
-      height: 42,
+      width: DesignTokens.spacing48,
+      height: DesignTokens.spacing48,
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(12),
+        color: tint.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: tint.withValues(alpha: 0.12),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Icon(icon, color: tint, size: 22),
+      child: Icon(icon, color: tint, size: 24),
     );
   }
 }
 
 class _RevenueMetricCard extends StatelessWidget {
-  const _RevenueMetricCard({required this.label, required this.value});
+  const _RevenueMetricCard({
+    required this.label,
+    required this.value,
+    this.onTap,
+  });
 
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final TextTheme textTheme = theme.textTheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.35),
-          width: 0.8,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: theme.colorScheme.shadow.withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+    return modern.ModernCard(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.spacing16,
+        vertical: DesignTokens.spacing20,
       ),
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -740,10 +913,12 @@ class _RevenueMetricCard extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: DesignTokens.spacing12),
           Text(
             value,
-            style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+            style: textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),

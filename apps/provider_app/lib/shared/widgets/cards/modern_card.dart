@@ -22,28 +22,27 @@ class ModernCard extends StatelessWidget {
   
   @override
   Widget build(BuildContext context) {
-    final card = Card(
+    final content = Padding(
+      padding: padding ?? EdgeInsets.all(DesignTokens.spacing16),
+      child: child,
+    );
+
+    return Card(
       elevation: elevation ?? 2,
       margin: margin ?? EdgeInsets.all(DesignTokens.spacing12),
       color: color ?? DesignTokens.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
       ),
-      child: Padding(
-        padding: padding ?? EdgeInsets.all(DesignTokens.spacing16),
-        child: child,
-      ),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? content
+          : InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+              child: content,
+            ),
     );
-    
-    if (onTap != null) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        child: card,
-      );
-    }
-    
-    return card;
   }
 }
 
@@ -122,6 +121,7 @@ class StatCard extends StatelessWidget {
   final Color? color;
   final String? trend;
   final bool isPositiveTrend;
+  final VoidCallback? onTap;
   
   const StatCard({
     super.key,
@@ -131,6 +131,7 @@ class StatCard extends StatelessWidget {
     this.color,
     this.trend,
     this.isPositiveTrend = true,
+    this.onTap,
   });
   
   @override
@@ -138,13 +139,13 @@ class StatCard extends StatelessWidget {
     final cardColor = color ?? DesignTokens.primary;
     
     return ModernCard(
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final iconBadge = Container(
                 padding: EdgeInsets.all(DesignTokens.spacing8),
                 decoration: BoxDecoration(
                   color: cardColor.withValues(alpha: 0.1),
@@ -155,37 +156,65 @@ class StatCard extends StatelessWidget {
                   color: cardColor,
                   size: 20,
                 ),
-              ),
-              if (trend != null)
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: DesignTokens.spacing8,
-                    vertical: DesignTokens.spacing4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (isPositiveTrend ? DesignTokens.success : DesignTokens.error)
-                        .withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        isPositiveTrend ? Icons.trending_up : Icons.trending_down,
-                        size: 14,
-                        color: isPositiveTrend ? DesignTokens.success : DesignTokens.error,
+              );
+
+              final trendBadge = trend == null
+                  ? null
+                  : Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: DesignTokens.spacing8,
+                        vertical: DesignTokens.spacing4,
                       ),
-                      SizedBox(width: DesignTokens.spacing4),
-                      Text(
-                        trend!,
-                        style: DesignTokens.caption.copyWith(
-                          color: isPositiveTrend ? DesignTokens.success : DesignTokens.error,
-                          fontWeight: FontWeight.w600,
+                      decoration: BoxDecoration(
+                        color: (isPositiveTrend ? DesignTokens.success : DesignTokens.error)
+                            .withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                      ),
+                      child: Text.rich(
+                        TextSpan(
+                          style: DesignTokens.caption.copyWith(
+                            color: isPositiveTrend
+                                ? DesignTokens.success
+                                : DesignTokens.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          children: [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Icon(
+                                isPositiveTrend
+                                    ? Icons.trending_up
+                                    : Icons.trending_down,
+                                size: 14,
+                                color: isPositiveTrend
+                                    ? DesignTokens.success
+                                    : DesignTokens.error,
+                              ),
+                            ),
+                            WidgetSpan(
+                              child: SizedBox(width: DesignTokens.spacing4),
+                            ),
+                            TextSpan(text: trend!),
+                          ],
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                       ),
-                    ],
-                  ),
-                ),
-            ],
+                    );
+
+              return Wrap(
+                spacing: DesignTokens.spacing12,
+                runSpacing: DesignTokens.spacing8,
+                alignment: WrapAlignment.start,
+                runAlignment: WrapAlignment.start,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  iconBadge,
+                  if (trendBadge != null) trendBadge,
+                ],
+              );
+            },
           ),
           SizedBox(height: DesignTokens.spacing16),
           Text(

@@ -234,7 +234,12 @@ void main() {
       );
 
       // Assert
-      expect(find.text('+12%'), findsOneWidget);
+        final richTrendFinder = find.byWidgetPredicate(
+          (widget) =>
+              widget is RichText &&
+              widget.text.toPlainText().trim().contains('+12%'),
+        );
+        expect(richTrendFinder, findsOneWidget);
     });
 
     testWidgets('shows icon', (WidgetTester tester) async {

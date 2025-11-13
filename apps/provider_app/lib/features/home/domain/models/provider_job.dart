@@ -91,7 +91,11 @@ class ProviderJob {
   }
 
   /// Get formatted price
-  String get formattedPrice => '₹${price.toStringAsFixed(0)}';
+  String get formattedPrice {
+    final isWhole = price.truncateToDouble() == price;
+    final value = isWhole ? price.toStringAsFixed(0) : price.toStringAsFixed(2);
+    return '₹$value';
+  }
 
   /// Get status display text
   String get statusText {
@@ -252,38 +256,154 @@ class ProviderJob {
     }
 
     double parsePrice(Map<String, dynamic> source) {
-      final dynamic value = source['price'] ?? source['totalAmount'];
+      dynamic value = source['price'] ??
+          source['amount'] ??
+          source['totalAmount'] ??
+          source['totalPrice'] ??
+          source['finalAmount'];
+
+      if (value is Map) {
+        final nested = value['total'] ?? value['value'] ?? value['amount'];
+        if (nested != null) {
+          value = nested;
+        }
+      }
+
+      if (value == null) {
+        final pricing = source['pricing'];
+        if (pricing is Map) {
+          value = pricing['total'] ??
+              pricing['totalPrice'] ??
+              pricing['subtotal'] ??
+              pricing['basePrice'];
+        }
+      }
+
       if (value is num) {
         return value.toDouble();
       }
       if (value is String) {
-        return double.tryParse(value) ?? 0;
+        final sanitized = value.replaceAll(RegExp(r'[^0-9\.-]+'), '');
+        return double.tryParse(sanitized) ?? 0;
       }
+
       return 0;
+    }
+
+    String parseTimeSlot(dynamic value) {
+      if (value == null) {
+        return '';
+      }
+      if (value is String) {
+        return value.trim();
+      }
+      if (value is Map) {
+        final label = value['label'] ?? value['display'];
+        final start = value['start'] ?? value['from'];
+        final end = value['end'] ?? value['to'];
+        if (label is String && label.trim().isNotEmpty) {
+          return label.trim();
+        }
+        if (start != null && end != null) {
+          return '${start.toString()} - ${end.toString()}';
+        }
+        if (start != null) {
+          return start.toString();
+        }
+        if (end != null) {
+          return end.toString();
+        }
+      }
+      if (value is Iterable) {
+        return value.map((item) => item.toString()).join(' - ');
+      }
+      return value.toString();
+    }
+
+    String parseAddress(dynamic value) {
+      if (value == null) {
+        return '';
+      }
+      if (value is String) {
+        return value.trim();
+      }
+      if (value is Map) {
+        final parts = <String>[];
+        void addPart(dynamic input) {
+          if (input == null) return;
+          final text = input.toString().trim();
+          if (text.isNotEmpty) {
+            parts.add(text);
+          }
+        }
+
+        addPart(value['street']);
+        addPart(value['line1']);
+        addPart(value['line2']);
+        addPart(value['neighborhood']);
+        addPart(value['city']);
+        addPart(value['state']);
+        addPart(value['zipCode'] ?? value['postalCode']);
+        addPart(value['country']);
+
+        if (parts.isEmpty && value['formattedAddress'] != null) {
+          return value['formattedAddress'].toString();
+        }
+
+        return parts.join(', ');
+      }
+      if (value is Iterable) {
+        return value.map((item) => item.toString()).join(', ');
+      }
+      return value.toString();
     }
 
     return ProviderJob(
       id: json['id'] ?? '',
       customerId: json['customerId'] ?? '',
-      customerName: json['customerName'] ?? '',
-      customerPhone: json['customerPhone'] ?? '',
-      customerPhoto: json['customerPhoto'],
-      serviceName: json['serviceName'] ?? '',
-      serviceDescription: json['serviceDescription'] ?? '',
-      serviceIcon: json['serviceIcon'] ?? 'home_repair_service',
+      customerName: json['customerName'] ?? json['customerFullName'] ?? '',
+      customerPhone: json['customerPhone'] ??
+          json['customerContact'] ??
+          json['contactNumber'] ??
+          '',
+      customerPhoto: json['customerPhoto'] ?? json['customerAvatar'],
+      serviceName: json['serviceName'] ?? json['serviceTitle'] ?? '',
+      serviceDescription: json['serviceDescription'] ??
+          json['serviceDetails'] ??
+          '',
+      serviceIcon: json['serviceIcon'] ??
+          json['icon'] ??
+          json['serviceIconName'] ??
+          _iconForCategory(json['serviceCategory']),
       serviceCategory: json['serviceCategory'] as String?,
       serviceCategoryKey: json['serviceCategoryKey'] as String?,
-  scheduledDate: parseDate(json['scheduledDate'] ?? json['scheduledAt']),
-      timeSlot: json['timeSlot'] ?? '',
-      address: json['address'] ?? '',
-  price: parsePrice(json),
+      scheduledDate: parseDate(
+        json['scheduledDate'] ??
+            json['scheduledAt'] ??
+            json['serviceDate'] ??
+            json['slotDate'],
+      ),
+      timeSlot: parseTimeSlot(
+        json['timeSlot'] ??
+            json['scheduledTimeSlot'] ??
+            json['slot'] ??
+            json['timeWindow'],
+      ),
+      address: parseAddress(json['address'] ?? json['serviceAddress']),
+      price: parsePrice(json),
       status: parseStatus(json['status']),
-      instructions: json['instructions'],
+      instructions: json['instructions'] ?? json['specialInstructions'],
       createdAt: parseDate(json['createdAt'], fallback: DateTime.now()),
       completedAt: json['completedAt'] != null ? parseDate(json['completedAt']) : null,
-      requiresRating: json['requiresRating'] as bool? ?? false,
-      providerMatchStrategy: json['providerMatchStrategy'] as String?,
-      providerMatchedServiceKey: json['providerMatchedServiceKey'] as String?,
+      requiresRating:
+          json['requiresRating'] as bool? ??
+          json['requiresProviderRating'] as bool? ??
+          false,
+      providerMatchStrategy: json['providerMatchStrategy'] as String? ??
+          json['matchingStrategy'] as String?,
+      providerMatchedServiceKey:
+          json['providerMatchedServiceKey'] as String? ??
+          json['assignedServiceKey'] as String?,
       providerServices: _readStringList(json['providerServices']),
       providerServiceKeys: _readStringList(json['providerServiceKeys']),
     );
@@ -296,10 +416,61 @@ class ProviderJob {
     if (value is Iterable) {
       return value.whereType<String>().toList(growable: false);
     }
+    if (value is Map) {
+      final results = <String>[];
+      value.forEach((key, val) {
+        if (val is bool) {
+          if (val) {
+            results.add(key.toString());
+          }
+          return;
+        }
+        if (val is String) {
+          results.add(val);
+          return;
+        }
+        final text = val?.toString().trim();
+        if (text != null && text.isNotEmpty) {
+          results.add(text);
+          return;
+        }
+        final keyText = key.toString().trim();
+        if (keyText.isNotEmpty) {
+          results.add(keyText);
+        }
+      });
+      return results.isEmpty ? null : results;
+    }
     if (value is String) {
       return <String>[value];
     }
     return null;
+  }
+
+  static String _iconForCategory(dynamic category) {
+    if (category == null) {
+      return 'home_repair_service';
+    }
+    final normalized = category.toString().toLowerCase();
+    if (normalized.contains('clean')) {
+      return 'cleaning_services';
+    }
+    if (normalized.contains('plumb')) {
+      return 'plumbing';
+    }
+    if (normalized.contains('electric')) {
+      return 'electrical_services';
+    }
+    if (normalized.contains('paint')) {
+      return 'format_paint';
+    }
+    if (normalized.contains('smart')) {
+      return 'home';
+    }
+    if (normalized.contains('ac')) {
+      return 'ac_unit';
+    }
+    return 'home_repair_service';
   }
 }
 

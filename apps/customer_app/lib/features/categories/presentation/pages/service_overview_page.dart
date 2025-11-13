@@ -10,8 +10,8 @@ import '../../domain/models/service.dart';
 import '../../domain/models/service_variant.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
-import 'services_listing_page.dart';
-import 'sub_categories_page.dart';
+import 'services_listing_wrapper.dart';
+import 'sub_categories_wrapper.dart';
 
 class ServiceOverviewPage extends ConsumerStatefulWidget {
   final MainCategory mainCategory;
@@ -295,7 +295,7 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
     navigator.popUntil((route) => route.isFirst);
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: widget.mainCategory),
+        builder: (_) => SubCategoriesWrapper(mainCategory: widget.mainCategory),
       ),
     );
   }
@@ -305,12 +305,12 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
     navigator.popUntil((route) => route.isFirst);
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: widget.mainCategory),
+        builder: (_) => SubCategoriesWrapper(mainCategory: widget.mainCategory),
       ),
     );
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingPage(
+        builder: (_) => ServicesListingWrapper(
           mainCategory: widget.mainCategory,
           subCategory: widget.subCategory,
         ),

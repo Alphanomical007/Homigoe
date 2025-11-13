@@ -3,7 +3,7 @@ import 'package:flutter/cupertino.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../../shared/widgets/demo_banner.dart';
 import '../../../../main.dart' show kDemoMode;
-import '../../../home/presentation/pages/provider_dashboard_screen.dart';
+import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
 import '../../../jobs/presentation/pages/my_jobs_screen.dart';
 import '../../../profile/presentation/pages/provider_profile_tab.dart';
 import '../controllers/provider_shell_controller.dart';
@@ -27,7 +27,7 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
     _controller.addListener(_handleInternalTabChange);
 
     _tabs = [
-      (_) => const ProviderDashboardScreen(),
+      (_) => const ProviderDashboardPage(),
       (_) => const MyJobsScreen(),
       (_) => const ProviderProfileTab(),
     ];

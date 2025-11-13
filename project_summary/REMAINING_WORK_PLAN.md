@@ -10,7 +10,7 @@ Comprehensive, sequential plan for finishing the OpenStreetMap migration, unifyi
    - Command: `node firebase/reset-and-import.js`.
    - Expected: users, services, orders, disputes, and dashboard cache populated (per script logs).
 2. **Launch All Services**
-   - Command: `powershell -File start-all.ps1` (spawns emulator, both Flutter apps, and admin panel).
+   - Command: `powershell -ExecutionPolicy Bypass -File .\start-all.ps1` (now checks `node`, `npm`, `firebase`, `flutter` before launching, then spawns emulator + both apps + admin panel).
    - Confirm: Admin at `http://localhost:3000`; Firebase Emulator UI at `http://localhost:4000`.
 3. **Snapshot Current Issues**
    - Lint: `cd apps/homigoadmin && npm run lint`.

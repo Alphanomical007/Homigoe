@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Header displaying provider online/offline status with toggle
 class StatusHeader extends StatelessWidget {
@@ -6,13 +7,18 @@ class StatusHeader extends StatelessWidget {
     super.key,
     required this.isOnline,
     required this.onStatusChanged,
+    this.unreadCount,
+    this.onNotificationsTap,
   });
 
   final bool isOnline;
   final ValueChanged<bool> onStatusChanged;
+  final int? unreadCount;
+  final VoidCallback? onNotificationsTap;
 
   @override
   Widget build(BuildContext context) {
+    final bool showNotificationsButton = onNotificationsTap != null;
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 60, 20, 24),
       decoration: BoxDecoration(
@@ -21,17 +27,17 @@ class StatusHeader extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: isOnline
               ? [
-                  const Color(0xFF2563EB),
-                  const Color(0xFF3B82F6),
+                  DesignTokens.primaryDark,
+                  DesignTokens.primary,
                 ]
               : [
-                  const Color(0xFF6B7280),
-                  const Color(0xFF9CA3AF),
+                  DesignTokens.textMuted,
+                  DesignTokens.textDisabled,
                 ],
         ),
         boxShadow: [
           BoxShadow(
-            color: (isOnline ? const Color(0xFF2563EB) : Colors.grey)
+            color: (isOnline ? DesignTokens.primary : DesignTokens.textMuted)
                 .withValues(alpha: 0.3),
             blurRadius: 20,
             offset: const Offset(0, 4),
@@ -53,7 +59,7 @@ class StatusHeader extends StatelessWidget {
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.white.withValues(alpha: 0.5),
+                        color: DesignTokens.textOnPrimary.withValues(alpha: 0.5),
                         blurRadius: 20,
                         spreadRadius: 5,
                       ),
@@ -65,7 +71,7 @@ class StatusHeader extends StatelessWidget {
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: DesignTokens.surface,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -76,7 +82,7 @@ class StatusHeader extends StatelessWidget {
                 ),
                 child: Icon(
                   isOnline ? Icons.power_rounded : Icons.power_off_rounded,
-                  color: isOnline ? const Color(0xFF10B981) : Colors.grey,
+                  color: isOnline ? DesignTokens.success : DesignTokens.textMuted,
                   size: 28,
                 ),
               ),
@@ -91,11 +97,8 @@ class StatusHeader extends StatelessWidget {
               children: [
                 Text(
                   isOnline ? 'You are Online' : 'You are Offline',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+                  style: DesignTokens.titleLarge.copyWith(
+                    color: DesignTokens.textOnPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -104,7 +107,7 @@ class StatusHeader extends StatelessWidget {
                       ? 'Ready to receive job requests'
                       : 'Toggle to start accepting jobs',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: DesignTokens.textOnPrimary.withValues(alpha: 0.9),
                     fontSize: 14,
                   ),
                 ),
@@ -112,20 +115,92 @@ class StatusHeader extends StatelessWidget {
             ),
           ),
 
+          if (showNotificationsButton)
+            _NotificationButton(
+              onPressed: onNotificationsTap,
+              badgeCount: unreadCount ?? 0,
+              isLoading: unreadCount == null,
+            ),
+
           // Status Toggle Switch
           Transform.scale(
             scale: 1.2,
             child: Switch(
               value: isOnline,
               onChanged: onStatusChanged,
-              activeThumbColor: const Color(0xFF10B981),
-              activeTrackColor: Colors.white,
-              inactiveThumbColor: Colors.grey[400],
-              inactiveTrackColor: Colors.grey[300],
+              activeThumbColor: DesignTokens.success,
+              activeTrackColor: DesignTokens.surface,
+              inactiveThumbColor: DesignTokens.textDisabled,
+              inactiveTrackColor: DesignTokens.surfaceMuted,
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _NotificationButton extends StatelessWidget {
+  const _NotificationButton({
+    this.onPressed,
+    required this.badgeCount,
+    this.isLoading = false,
+  });
+
+  final VoidCallback? onPressed;
+  final int badgeCount;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasBadge = badgeCount > 0;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        IconButton(
+          onPressed: onPressed,
+          icon: const Icon(Icons.notifications_none_rounded),
+          color: DesignTokens.textOnPrimary,
+          splashRadius: 24,
+          tooltip: 'Open notifications',
+        ),
+        if (isLoading)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: const AlwaysStoppedAnimation<Color>(DesignTokens.textOnPrimary),
+                    backgroundColor: DesignTokens.textOnPrimary.withValues(alpha: 0.2),
+                  ),
+                ),
+              ),
+            ),
+          )
+        else if (hasBadge)
+          Positioned(
+            right: 8,
+            top: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: DesignTokens.error,
+                borderRadius: BorderRadius.circular(DesignTokens.radiusFull),
+              ),
+              child: Text(
+                badgeCount > 9 ? '9+' : badgeCount.toString(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

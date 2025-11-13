@@ -18,22 +18,30 @@ class DesignTokens {
   /// Primary light for hover/pressed states
   static const Color primaryLight = Color(0xFF60A5FA);
   
+  /// Secondary accent for informational highlights
+  static const Color info = Color(0xFF3B82F6);
+  
+  /// Supporting accent for schedules/in-progress states
+  static const Color accentPurple = Color(0xFF8B5CF6);
+  
   /// Background colors
   static const Color background = Color(0xFFF9FAFB);
   static const Color surface = Colors.white;
   static const Color surfaceElevated = Color(0xFFFFFFFF);
+  static const Color surfaceMuted = Color(0xFFF3F4F6);
   
   /// Text colors
   static const Color textHigh = Color(0xFF111827);
   static const Color textMedium = Color(0xFF374151);
   static const Color textMuted = Color(0xFF6B7280);
   static const Color textDisabled = Color(0xFF9CA3AF);
+  static const Color textOnPrimary = Colors.white;
   
   /// Semantic colors
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
   static const Color error = Color(0xFFEF4444);
-  static const Color info = Color(0xFF3B82F6);
+  static const Color borderSubtle = Color(0xFFE5E7EB);
   
   // ============================================
   // SPACING

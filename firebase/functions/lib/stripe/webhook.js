@@ -39,6 +39,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.stripeWebhook = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
+const firestore_1 = require("firebase-admin/firestore");
 const stripe_1 = __importDefault(require("stripe"));
 const stripeSecret = functions.config().stripe?.secret || '';
 const webhookSecret = functions.config().stripe?.webhook || '';
@@ -103,8 +104,8 @@ async function handlePaymentSuccess(paymentIntent) {
         const paymentRef = paymentsQuery.docs[0].ref;
         batch.update(paymentRef, {
             status: 'completed',
-            completedAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            completedAt: firestore_1.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
     }
     // Update booking status
@@ -112,8 +113,8 @@ async function handlePaymentSuccess(paymentIntent) {
     batch.update(bookingRef, {
         paymentStatus: 'paid',
         status: 'confirmed',
-        paidAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        paidAt: firestore_1.FieldValue.serverTimestamp(),
+        updatedAt: firestore_1.FieldValue.serverTimestamp(),
     });
     await batch.commit();
     functions.logger.log(`Payment succeeded for booking: ${bookingId}`);
@@ -137,14 +138,14 @@ async function handlePaymentFailure(paymentIntent) {
         batch.update(paymentRef, {
             status: 'failed',
             failureReason: paymentIntent.last_payment_error?.message || 'Unknown error',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
     }
     // Update booking status
     const bookingRef = db.collection('bookings').doc(bookingId);
     batch.update(bookingRef, {
         paymentStatus: 'failed',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: firestore_1.FieldValue.serverTimestamp(),
     });
     await batch.commit();
     functions.logger.log(`Payment failed for booking: ${bookingId}`);
@@ -165,7 +166,7 @@ async function handlePaymentCanceled(paymentIntent) {
     if (!paymentsQuery.empty) {
         await paymentsQuery.docs[0].ref.update({
             status: 'canceled',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
     }
     functions.logger.log(`Payment canceled for booking: ${bookingId}`);

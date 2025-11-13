@@ -72,6 +72,10 @@ void main() {
     });
 
     test('fromFirestore deserializes correctly', () {
+      // Mock Firestore Timestamp
+      final mockTimestamp = _MockTimestamp(now);
+      final mockCompletedTimestamp = _MockTimestamp(now.add(const Duration(seconds: 30)));
+      
       final firestoreData = {
         'id': 'txn_123',
         'userId': 'user_1',
@@ -80,8 +84,8 @@ void main() {
         'currency': 'INR',
         'status': 'completed',
         'paymentMethod': 'razorpay',
-        'createdAt': now,  // DateTime works directly
-        'completedAt': now.add(const Duration(seconds: 30)),
+        'createdAt': mockTimestamp,
+        'completedAt': mockCompletedTimestamp,
         'paymentGatewayId': 'order_123',
         'failureReason': null,
         'metadata': {'serviceName': 'AC Repair'},
@@ -135,4 +139,13 @@ void main() {
       expect(PaymentCurrency.aud.code, 'AUD');
     });
   });
+}
+
+// Mock Firestore Timestamp
+class _MockTimestamp {
+  final DateTime _dateTime;
+
+  _MockTimestamp(this._dateTime);
+
+  DateTime toDate() => _dateTime;
 }

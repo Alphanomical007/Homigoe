@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/theme/design_tokens.dart';
+
 /// Extended color palette with status colors, gradients, and semantic colors.
 ///
 /// Use these tokens alongside `Theme.of(context).colorScheme` to keep the
@@ -12,7 +14,7 @@ class AppColors {
   // ============================================
 
   /// Primary brand color - Refined Homigo blue
-  static const Color primary = Color(0xFF2B5BFF);
+  static const Color primary = DesignTokens.primary;
 
   /// Secondary accent - Energetic aqua
   static const Color secondary = Color(0xFF00B8D9);
@@ -21,7 +23,7 @@ class AppColors {
   static const Color tertiary = Color(0xFFFFB661);
 
   /// Error color - Functional red
-  static const Color error = Color(0xFFEF4444);
+  static const Color error = DesignTokens.error;
 
   /// Containers to soften primary surfaces
   static const Color primaryContainer = Color(0xFFE8EEFF);
@@ -38,13 +40,13 @@ class AppColors {
   // ============================================
 
   /// Warning color - Amber
-  static const Color warning = Color(0xFFF79009);
+  static const Color warning = DesignTokens.warning;
 
   /// Success color - Green
-  static const Color success = Color(0xFF16A34A);
+  static const Color success = DesignTokens.success;
 
   /// Info color - Sky blue
-  static const Color info = Color(0xFF0BA5EC);
+  static const Color info = DesignTokens.info;
 
   /// Containers for semantic feedback surfaces
   static const Color warningContainer = Color(0xFFFFF4E0);
@@ -56,7 +58,7 @@ class AppColors {
   // ============================================
 
   /// Status: Pending/Waiting - Amber
-  static const Color statusPending = Color(0xFFFACC15);
+  static const Color statusPending = warning;
 
   /// Status: Active/In Progress - Primary blue
   static const Color statusActive = primary;
@@ -65,7 +67,7 @@ class AppColors {
   static const Color statusCompleted = success;
 
   /// Status: Cancelled/Failed - Red
-  static const Color statusCancelled = Color(0xFFDC2626);
+  static const Color statusCancelled = error;
 
   /// Status: On Hold - Orange
   static const Color statusOnHold = warning;
@@ -110,11 +112,7 @@ class AppColors {
 
   /// Shimmer gradient - For loading states
   static const LinearGradient shimmerGradient = LinearGradient(
-    colors: [
-      Color(0xFFF4F6FB),
-      Color(0xFFFDFEFF),
-      Color(0xFFF4F6FB),
-    ],
+    colors: [Color(0xFFF4F6FB), Color(0xFFFDFEFF), Color(0xFFF4F6FB)],
     stops: [0.1, 0.3, 0.4],
     begin: Alignment(-1.0, -0.3),
     end: Alignment(1.0, 0.3),
@@ -142,16 +140,16 @@ class AppColors {
   // ============================================
 
   /// Background color - Light neutral
-  static const Color background = Color(0xFFF5F7FF);
+  static const Color background = DesignTokens.background;
 
   /// Surface/Card background - White
-  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surface = DesignTokens.surface;
   static const Color cardBackground = Color(0xFFFFFFFF);
 
   /// Text colors
-  static const Color textPrimary = Color(0xFF101828);
-  static const Color textSecondary = Color(0xFF475467);
-  static const Color textDisabled = Color(0xFF98A2B3);
+  static const Color textPrimary = DesignTokens.textHigh;
+  static const Color textSecondary = DesignTokens.textMedium;
+  static const Color textDisabled = DesignTokens.textDisabled;
   static const Color textOnPrimary = Color(0xFFFFFFFF);
   static const Color textOnAccent = Color(0xFF0F172A);
 

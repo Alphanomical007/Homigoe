@@ -13,6 +13,7 @@
 
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 const db = admin.firestore();
 
@@ -153,7 +154,7 @@ export const createOrder = functions.https.onCall(async (data, context) => {
       status: 'pending',
       paymentStatus: 'pending',
       
-      scheduledDate: admin.firestore.Timestamp.fromDate(new Date(data.scheduledDate)),
+  scheduledDate: Timestamp.fromDate(new Date(data.scheduledDate)),
       scheduledTimeSlot: data.scheduledTimeSlot || null,
       
       address: {
@@ -180,8 +181,8 @@ export const createOrder = functions.https.onCall(async (data, context) => {
       
       specialInstructions: data.specialInstructions || '',
       
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  createdAt: FieldValue.serverTimestamp(),
+  updatedAt: FieldValue.serverTimestamp(),
     };
 
     const orderRef = await db.collection('orders').add(orderData);
@@ -197,7 +198,7 @@ export const createOrder = functions.https.onCall(async (data, context) => {
         customerId: auth.uid,
       },
       isRead: false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  createdAt: FieldValue.serverTimestamp(),
     });
 
     return successResponse({
@@ -305,12 +306,12 @@ export const updateOrderStatus = functions.https.onCall(async (data, context) =>
     // Update order
     await orderRef.update({
       status: data.status,
-      statusHistory: admin.firestore.FieldValue.arrayUnion({
+  statusHistory: FieldValue.arrayUnion({
         status: data.status,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+  timestamp: FieldValue.serverTimestamp(),
         updatedBy: auth.uid,
       }),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  updatedAt: FieldValue.serverTimestamp(),
       ...(data.estimatedArrival && { estimatedArrival: data.estimatedArrival }),
       ...(data.notes && { providerNotes: data.notes }),
     });
@@ -326,7 +327,7 @@ export const updateOrderStatus = functions.https.onCall(async (data, context) =>
         status: data.status,
       },
       isRead: false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  createdAt: FieldValue.serverTimestamp(),
     });
 
     return successResponse({ orderId: data.orderId, status: data.status }, 'Order status updated');
@@ -371,8 +372,8 @@ export const cancelOrder = functions.https.onCall(async (data, context) => {
       status: 'cancelled',
       cancellationReason: data.reason,
       cancelledBy: auth.uid,
-      cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  cancelledAt: FieldValue.serverTimestamp(),
+  updatedAt: FieldValue.serverTimestamp(),
     });
 
     // Notify the other party
@@ -387,7 +388,7 @@ export const cancelOrder = functions.https.onCall(async (data, context) => {
         reason: data.reason,
       },
       isRead: false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  createdAt: FieldValue.serverTimestamp(),
     });
 
     return successResponse({ orderId: data.orderId }, 'Order cancelled successfully');
@@ -582,7 +583,7 @@ export const updateProviderAvailability = functions.https.onCall(async (data, co
     const providerDoc = providersSnapshot.docs[0];
     await providerDoc.ref.update({
       isAvailable: data.isAvailable,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  updatedAt: FieldValue.serverTimestamp(),
     });
 
     return successResponse({

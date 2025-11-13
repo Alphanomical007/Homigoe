@@ -16,9 +16,9 @@ class ServicesRepository {
     FirebaseFirestore? firestore,
     MockCategoryRepository? fallbackRepository,
   }) : _firestore = firestore ?? _tryGetFirestoreInstance(),
-       _fallbackServices = _buildFallbackServices(
-         fallbackRepository ?? const MockCategoryRepository(),
-       );
+       _fallbackServices = fallbackRepository != null
+           ? _buildFallbackServices(fallbackRepository)
+           : const <ServiceModel>[];
 
   final FirebaseFirestore? _firestore;
   final List<ServiceModel> _fallbackServices;
@@ -27,19 +27,38 @@ class ServicesRepository {
   Stream<List<ServiceModel>> getActiveServices() {
     final firestore = _firestore;
     if (firestore == null) {
+      debugPrint('⚠️ ServicesRepository: Firestore is null, returning fallback services');
       return Stream<List<ServiceModel>>.value(
         List<ServiceModel>.from(_fallbackServices),
       );
     }
+    debugPrint('🔍 ServicesRepository: Querying all services from Firestore (will filter for active)');
     return firestore
         .collection('services')
-        .where('isActive', isEqualTo: true)
         .snapshots()
         .map(
-          (snapshot) => snapshot.docs
-              .map((doc) => ServiceModel.fromFirestore(doc, null))
-              .toList(growable: false),
-        );
+          (snapshot) {
+            debugPrint('✅ ServicesRepository: Received ${snapshot.docs.length} services from Firestore');
+            final services = snapshot.docs
+                .map((doc) {
+                  try {
+                    return ServiceModel.fromFirestore(doc, null);
+                  } catch (e, stack) {
+                    debugPrint('❌ ServicesRepository: Error parsing service ${doc.id}: $e');
+                    debugPrint('Stack: $stack');
+                    return null;
+                  }
+                })
+                .whereType<ServiceModel>()
+                .where((service) => service.isActive) // Filter for active services in-app
+                .toList(growable: false);
+            debugPrint('📦 ServicesRepository: Returning ${services.length} active services after filtering');
+            return services;
+          },
+        ).handleError((error, stackTrace) {
+          debugPrint('❌ ServicesRepository: Stream error: $error');
+          debugPrint('Stack: $stackTrace');
+        });
   }
 
   /// Get services by category
@@ -49,7 +68,8 @@ class ServicesRepository {
       final filtered = _fallbackServices
           .where(
             (service) =>
-                service.category.toLowerCase() == category.toLowerCase(),
+                service.category.toLowerCase() == category.toLowerCase() &&
+                service.isActive,
           )
           .toList(growable: false);
       return Stream<List<ServiceModel>>.value(filtered);
@@ -57,11 +77,11 @@ class ServicesRepository {
     return firestore
         .collection('services')
         .where('category', isEqualTo: category)
-        .where('isActive', isEqualTo: true)
         .snapshots()
         .map(
           (snapshot) => snapshot.docs
               .map((doc) => ServiceModel.fromFirestore(doc, null))
+              .where((service) => service.isActive) // Filter for active services in-app
               .toList(growable: false),
         );
   }
@@ -129,8 +149,9 @@ class ServicesRepository {
       throw StateError('Firestore is not available for this build.');
     }
     Query<Map<String, dynamic>> firestoreQuery = firestore
-        .collection('services')
-        .where('isActive', isEqualTo: true);
+        .collection('services');
+    // Note: Not filtering by isActive in Firestore query because many services
+    // don't have this field set. We filter in-app instead via _mapSnapshot.
 
     final tokens = <String>{...query.tokenizedText};
     if (query.hasText) {
@@ -240,6 +261,10 @@ class ServicesRepository {
           return model;
         })
         .where((service) {
+          // Filter out inactive services
+          if (!service.isActive) return false;
+          
+          // Filter by distance if location-based search
           final distance = service.distanceKm;
           if (center != null && radiusKm > 0 && distance != null) {
             return distance <= radiusKm + 0.1;
@@ -826,7 +851,7 @@ class ServicesRepository {
 
 /// Provider for services repository
 final servicesRepositoryProvider = Provider<ServicesRepository>((ref) {
-  return ServicesRepository(fallbackRepository: const MockCategoryRepository());
+  return ServicesRepository();
 });
 
 /// Provider for active services stream

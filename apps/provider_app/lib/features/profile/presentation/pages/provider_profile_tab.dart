@@ -1,65 +1,110 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_profile.dart';
 import 'provider_profile_page.dart';
 
 /// Adapter tab that fetches the current provider profile and renders the rich profile page
-class ProviderProfileTab extends StatefulWidget {
+class ProviderProfileTab extends ConsumerWidget {
   const ProviderProfileTab({super.key});
 
   @override
-  State<ProviderProfileTab> createState() => _ProviderProfileTabState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final providerId = ref.watch(currentProviderIdProvider);
+    final service = ProviderProfileService();
+    
+    // If we don't have a provider ID yet, show loading
+    if (providerId.isEmpty) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
-class _ProviderProfileTabState extends State<ProviderProfileTab> {
-  final _service = ProviderProfileService();
-  late final Stream<ProviderProfile?> _profileStream = _service.getProfileStream();
-
-  @override
-  Widget build(BuildContext context) {
     return StreamBuilder<ProviderProfile?>(
-      stream: _profileStream,
+      stream: service.watchProfile(providerId: providerId),
       builder: (context, snapshot) {
-        if (!snapshot.hasData || snapshot.data == null) {
-          return const Scaffold(
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+          return Scaffold(
             backgroundColor: AppColors.background,
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Loading your profile...',
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Provider ID: $providerId',
+                    style: TextStyle(
+                      color: Colors.grey[400],
+                      fontSize: 12,
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         }
 
-        final p = snapshot.data!;
-        final data = ProviderProfileData(
-          id: p.id,
-          name: p.name,
-          email: p.email,
-          phone: p.phone,
-          bio: 'Experienced professional ready to serve. Passionate about quality and customer satisfaction.',
-          profileImageUrl: p.profileImageUrl ?? '',
-          services: p.services,
-          hourlyRate: 499, // demo rate
-          experienceYears: DateTime.now().year - p.createdAt.year,
-          jobsCompleted: p.totalJobs,
-          rating: p.rating,
-          reviewCount: p.totalJobs, // demo
-          certifications: const [],
-          workSampleUrls: const [],
-          isVerified: p.totalJobs > 25,
-          joinedDate: p.createdAt,
-          address: p.address ?? '—',
-          availability: const {
-            'Mon': true,
-            'Tue': true,
-            'Wed': true,
-            'Thu': true,
-            'Fri': true,
-            'Sat': false,
-            'Sun': false,
-          },
-        );
+        if (snapshot.hasError) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text('Error loading profile: ${snapshot.error}'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () {
+                      // Force rebuild to retry
+                      (context as Element).markNeedsBuild();
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final ProviderProfile? profile = snapshot.data;
+
+        if (profile == null) {
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.person_off, size: 48, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  const Text('No profile found'),
+                  const SizedBox(height: 8),
+                  Text('Provider ID: $providerId', 
+                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+          );
+        }
 
         return ProviderProfilePage(
-          providerData: data,
+          profile: profile,
+          service: service,
           isOwnProfile: true,
         );
       },

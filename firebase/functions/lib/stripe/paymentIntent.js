@@ -39,6 +39,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.createPaymentIntent = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
+const firestore_1 = require("firebase-admin/firestore");
 const stripe_1 = __importDefault(require("stripe"));
 const stripeSecret = functions.config().stripe?.secret || '';
 const stripe = new stripe_1.default(stripeSecret, {
@@ -92,14 +93,14 @@ exports.createPaymentIntent = functions
             currency,
             stripePaymentIntentId: paymentIntent.id,
             status: 'pending',
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: firestore_1.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
         // Update booking with payment intent
         await bookingRef.update({
             paymentIntentId: paymentIntent.id,
             paymentStatus: 'pending',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
         return {
             clientSecret: paymentIntent.client_secret,

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
 import '../../../../shared/providers/location_provider.dart';
+import '../../services/location_service.dart';
 
 /// A stateful widget that displays a loading screen while fetching user's location.
 /// 
@@ -27,6 +26,7 @@ class LocationLoadingScreen extends ConsumerStatefulWidget {
 class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen> {
   String _statusMessage = 'Fetching your location...';
   bool _hasError = false;
+  bool _showSuccessIndicator = false;
 
   @override
   void initState() {
@@ -38,161 +38,60 @@ class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen> {
   }
 
   /// Main method to fetch location and convert to address
-  Future<void> _fetchLocation() async {
-    try {
-      // Update loading state
-      if (mounted) {
-        ref.read(locationLoadingProvider.notifier).state = true;
-        ref.read(locationErrorProvider.notifier).state = null;
-      }
-
-      // Step 1: Check if location services are enabled
+  Future<void> _fetchLocation({bool forceRefresh = true}) async {
+    if (mounted) {
       setState(() {
+        _hasError = false;
+        _showSuccessIndicator = false;
         _statusMessage = 'Checking location services...';
       });
+    }
 
-      final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        _handleError('Location services are disabled. Please enable them in settings.');
-        return;
-      }
+    final LocationService service = ref.read(locationServiceProvider);
 
-      // Step 2: Check and request location permissions
+    final LocationFetchResult result = await service.fetchCurrentAddress(
+      forceRefresh: forceRefresh,
+      onStatus: (String message) {
+        if (!mounted) return;
+        setState(() {
+          _statusMessage = message;
+          _hasError = false;
+          _showSuccessIndicator = false;
+        });
+      },
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    if (result.success) {
       setState(() {
-        _statusMessage = 'Requesting location permission...';
-      });
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          _handleError('Location permission denied. Please grant permission to continue.');
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        _handleError(
-          'Location permissions are permanently denied. Please enable them in app settings.',
-        );
-        return;
-      }
-
-      // Step 3: Get current position
-      setState(() {
-        _statusMessage = 'Getting your coordinates...';
-      });
-
-      final Position position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: 10,
-        ),
-      );
-
-      // Step 4: Convert coordinates to address using geocoding
-      setState(() {
-        _statusMessage = 'Converting to address...';
-      });
-
-      final List<Placemark> placemarks = await placemarkFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-
-      if (placemarks.isEmpty) {
-        _handleError('Could not determine your address. Please try again.');
-        return;
-      }
-
-      // Step 5: Format the address
-      final Placemark place = placemarks.first;
-      final String address = _formatAddress(place);
-
-      // Step 6: Store address in global state provider
-      if (mounted) {
-        ref.read(currentAddressProvider.notifier).state = address;
-      }
-
-      // Success!
-      setState(() {
-        _statusMessage = 'Location found!';
         _hasError = false;
+        _showSuccessIndicator = true;
+        _statusMessage = result.fromCache
+            ? 'Using saved location'
+            : 'Location found!';
       });
 
-      debugPrint('✅ Location fetched successfully: $address');
-      debugPrint('📍 Coordinates: ${position.latitude}, ${position.longitude}');
+      final Duration delay = result.fromCache
+          ? const Duration(milliseconds: 160)
+          : const Duration(milliseconds: 240);
+      await Future.delayed(delay);
 
-      // Navigate to home page after a brief delay
-      await Future.delayed(const Duration(milliseconds: 800));
       if (mounted) {
         Navigator.of(context).pushReplacementNamed('/home');
       }
-      
-    } on PermissionDeniedException catch (e) {
-      _handleError('Permission denied: ${e.toString()}');
-    } on LocationServiceDisabledException catch (e) {
-      _handleError('Location service disabled: ${e.toString()}');
-    } catch (e) {
-      _handleError('Failed to fetch location: ${e.toString()}');
-    } finally {
-      // Update loading state
-      if (mounted) {
-        ref.read(locationLoadingProvider.notifier).state = false;
+    } else {
+      setState(() {
+        _hasError = true;
+        _statusMessage = result.error ?? 'Failed to fetch location.';
+        _showSuccessIndicator = false;
+      });
+      if (result.error != null) {
+        debugPrint('❌ Location error: ${result.error}');
       }
     }
-  }
-
-  /// Formats a Placemark into a readable address string
-  String _formatAddress(Placemark place) {
-    final List<String> addressParts = [];
-
-    // Add street number and name
-    if (place.street != null && place.street!.isNotEmpty) {
-      addressParts.add(place.street!);
-    }
-
-    // Add sublocality (neighborhood)
-    if (place.subLocality != null && place.subLocality!.isNotEmpty) {
-      addressParts.add(place.subLocality!);
-    }
-
-    // Add locality (city)
-    if (place.locality != null && place.locality!.isNotEmpty) {
-      addressParts.add(place.locality!);
-    }
-
-    // Add administrative area (state/province)
-    if (place.administrativeArea != null && place.administrativeArea!.isNotEmpty) {
-      addressParts.add(place.administrativeArea!);
-    }
-
-    // Add postal code
-    if (place.postalCode != null && place.postalCode!.isNotEmpty) {
-      addressParts.add(place.postalCode!);
-    }
-
-    // Add country
-    if (place.country != null && place.country!.isNotEmpty) {
-      addressParts.add(place.country!);
-    }
-
-    // Join with commas, or return a fallback
-    return addressParts.isNotEmpty 
-        ? addressParts.join(', ') 
-        : 'Unknown location';
-  }
-
-  /// Handles errors gracefully by updating state and UI
-  void _handleError(String message) {
-    setState(() {
-      _statusMessage = message;
-      _hasError = true;
-    });
-    if (mounted) {
-      ref.read(locationErrorProvider.notifier).state = message;
-    }
-    debugPrint('❌ Location error: $message');
   }
 
   /// Retry button handler
@@ -201,7 +100,7 @@ class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen> {
       _hasError = false;
       _statusMessage = 'Fetching your location...';
     });
-    await _fetchLocation();
+    await _fetchLocation(forceRefresh: true);
   }
 
   @override
@@ -249,16 +148,42 @@ class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen> {
                 // Loading indicator or error icon
                 if (!_hasError) ...[
                   const SizedBox(height: 24),
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        theme.colorScheme.primary,
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    child: _showSuccessIndicator
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            key: const ValueKey('success-icon'),
+                            size: 44,
+                            color: theme.colorScheme.primary,
+                          )
+                        : SizedBox(
+                            key: const ValueKey('progress-indicator'),
+                            width: 40,
+                            height: 40,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                theme.colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                  ),
+                  if (_showSuccessIndicator)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        'Personalizing nearby services...'.toUpperCase(),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                  ),
                 ] else ...[
                   const SizedBox(height: 8),
                   Icon(

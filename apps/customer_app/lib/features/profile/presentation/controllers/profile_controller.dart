@@ -16,23 +16,22 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     if (user == null) {
       state = const AsyncValue.data(null);
     } else {
-      _loadProfile(user, keepPrevious: false);
+      _attachProfileStream(user);
     }
   }
 
   final Ref _ref;
   String? _currentUid;
-  bool _isLoadingProfile = false;
+  StreamSubscription<CustomerProfile?>? _profileSubscription;
 
   void handleAuthState(AsyncValue<AppUser?> authValue) {
     authValue.when(
       data: (AppUser? user) {
         if (user == null) {
-          _currentUid = null;
-          state = const AsyncValue.data(null);
+          _clearProfileState();
         } else {
           if (user.uid != _currentUid || state.hasError) {
-            _loadProfile(user, keepPrevious: true);
+            _attachProfileStream(user);
           }
         }
       },
@@ -46,17 +45,19 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
   }
 
   Future<void> refresh() async {
-    final String? uid = _currentUid;
-    if (uid == null) {
-      state = const AsyncValue.data(null);
-      return;
-    }
     final AppUser? user = _ref.read(currentUserProvider);
     if (user == null) {
       state = const AsyncValue.data(null);
       return;
     }
-    await _loadProfile(user, keepPrevious: true);
+    state = const AsyncValue<CustomerProfile?>.loading();
+    try {
+      await _ref
+          .read(userProfileRepositoryProvider)
+          .ensureUserProfile(user);
+    } on Object catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+    }
   }
 
   Future<void> updatePersonalInfo({
@@ -173,34 +174,43 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     });
   }
 
-  Future<void> _loadProfile(AppUser user, {required bool keepPrevious}) async {
-    if (_isLoadingProfile) {
-      return;
-    }
-    _isLoadingProfile = true;
+  Future<void> _attachProfileStream(AppUser user) async {
     _currentUid = user.uid;
     state = const AsyncValue<CustomerProfile?>.loading();
 
+    await _profileSubscription?.cancel();
+
+    final UserProfileRepository repository =
+        _ref.read(userProfileRepositoryProvider);
+
     try {
-      state = await AsyncValue.guard<CustomerProfile?>(() async {
-        final UserProfileRepository repository = _ref.read(
-          userProfileRepositoryProvider,
-        );
-        // Add timeout to prevent infinite loading
-        final CustomerProfile profile = await repository
-            .ensureUserProfile(user)
-            .timeout(
-              const Duration(seconds: 10),
-              onTimeout: () {
-                throw TimeoutException('Profile loading timed out');
-              },
-            );
-        return profile;
-      });
-    } finally {
-      // Always reset the loading flag, even on error
-      _isLoadingProfile = false;
+      await repository.ensureUserProfile(user);
+    } on Object catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+      return;
     }
+
+    _profileSubscription = repository.watchProfile(user).listen(
+      (CustomerProfile? profile) {
+        if (!mounted) {
+          return;
+        }
+        state = AsyncValue.data(profile);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) {
+          return;
+        }
+        state = AsyncValue.error(error, stackTrace);
+      },
+    );
+  }
+
+  void _clearProfileState() {
+    _currentUid = null;
+    state = const AsyncValue.data(null);
+    _profileSubscription?.cancel();
+    _profileSubscription = null;
   }
 
   String _generateId() {
@@ -210,6 +220,12 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
       20,
       (int _) => chars[random.nextInt(chars.length)],
     ).join();
+  }
+
+  @override
+  void dispose() {
+    _profileSubscription?.cancel();
+    super.dispose();
   }
 }
 

@@ -1,0 +1,25 @@
+# Deprecated files heuristic report
+
+- Search patterns used:
+  - `*_v1.dart`, `*_old*.dart`, `*legacy*.dart`, `demo_*`, `*_backup*`
+  - assets directories: `apps/*/assets/old*`, `apps/*/ss/`, `apps/*/assets/backup*`
+- Please review the list below before confirming deletes:
+  - Matching files (code):
+    - `apps/customer_app/lib/features/demo/demo_home_page.dart`
+    - `apps/customer_app/lib/features/chat/presentation/pages/demo_chat_screen.dart`
+    - `apps/customer_app/lib/shared/widgets/demo_banner.dart`
+    - `apps/provider_app/lib/shared/widgets/demo_banner.dart`
+    - `apps/customer_app/lib/features/services/presentation/pages/service_detail_page.dart` (contains `_LegacyServiceDetailView` widget)
+    - `apps/customer_app/lib/features/categories/presentation/pages/services_listing_wrapper.dart` (contains multiple `_Legacy*` widgets)
+    - `apps/customer_app/lib/features/search/presentation/pages/search_page.dart` (Legacy API entrypoint)
+    - `apps/customer_app/lib/core/constants/app_colors.dart` (`LEGACY` color constants section)
+    - `apps/provider_app/lib/core/constants/app_colors.dart` (`LEGACY` color constants section)
+    - `apps/provider_app/lib/features/profile/data/services/provider_profile_service.dart` (legacy accessor comment)
+  - Matching files (static assets):
+    - `ss/Screenshot_1761604355.png`
+    - `ss/Screenshot_1761604362.png`
+    - `ss/Screenshot_1761604366.png`
+- Notes:
+  - Generated plugin files also include `legacy` terminology (Cloud Firestore Windows bindings) and are excluded from this list.
+  - Timestamps embedded in filenames could not be parsed; review manually for age > 2024-01-01.
+  - Confirm with feature owners before deleting or migrating any legacy toggle-backed widgets.

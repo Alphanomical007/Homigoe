@@ -1,515 +1,431 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Centralized theme configuration for the Homigo Customer app.
-/// 
-/// This class provides a consistent Material 3 design system with:
-/// - Official Homigo color scheme
-/// - Poppins typography
-/// - Comprehensive component themes
-/// - Accessibility-focused design
+import '../../shared/theme/homigo_shadows.dart';
+import '../constants/app_colors.dart';
+import '../constants/app_spacing.dart';
+
+/// Centralized theme configuration for the Homigo Provider app.
+///
+/// Wires Material 3 surfaces to the shared design tokens so colors, spacing,
+/// and typography remain consistent with the customer experience.
 class AppTheme {
   AppTheme._();
 
-  /// Primary brand color - Vibrant blue
-  static const Color primaryColor = Color(0xFF2196F3);
-  
-  /// Secondary brand color - Complementary teal
-  static const Color secondaryColor = Color(0xFF00BCD4);
-  
-  /// Tertiary accent color
-  static const Color tertiaryColor = Color(0xFF4CAF50);
-  
-  /// Error color
-  static const Color errorColor = Color(0xFFD32F2F);
-  
-  /// Surface colors
-  static const Color surfaceColor = Color(0xFFFAFAFA);
-  static const Color backgroundColor = Color(0xFFFFFFFF);
-  
-  /// Text colors
-  static const Color onPrimaryColor = Color(0xFFFFFFFF);
-  static const Color onSurfaceColor = Color(0xFF212121);
-  static const Color onBackgroundColor = Color(0xFF212121);
-
-  /// Returns the complete light theme configuration
+  /// Returns the complete light theme configuration aligned with the provider brand.
   static ThemeData getAppTheme() {
-    final ColorScheme colorScheme = ColorScheme.light(
-      primary: primaryColor,
-      onPrimary: onPrimaryColor,
-      primaryContainer: primaryColor.withValues(alpha: 0.12),
-      onPrimaryContainer: primaryColor,
-      
-      secondary: secondaryColor,
-      onSecondary: onPrimaryColor,
-      secondaryContainer: secondaryColor.withValues(alpha: 0.12),
-      onSecondaryContainer: secondaryColor,
-      
-      tertiary: tertiaryColor,
-      onTertiary: onPrimaryColor,
-      tertiaryContainer: tertiaryColor.withValues(alpha: 0.12),
-      onTertiaryContainer: tertiaryColor,
-      
-      error: errorColor,
-      onError: onPrimaryColor,
-      errorContainer: errorColor.withValues(alpha: 0.12),
-      onErrorContainer: errorColor,
-      
-      surface: surfaceColor,
-      onSurface: onSurfaceColor,
-      
-      outline: const Color(0xFFBDBDBD),
-      outlineVariant: const Color(0xFFE0E0E0),
-      
-      shadow: Colors.black.withValues(alpha: 0.12),
-      scrim: Colors.black.withValues(alpha: 0.5),
-      
-      inverseSurface: const Color(0xFF303030),
-      onInverseSurface: const Color(0xFFFAFAFA),
-      inversePrimary: const Color(0xFF90CAF9),
+    final Color primaryContainer = AppColors.primary.withValues(alpha: 0.16);
+    final Color secondaryContainer = AppColors.secondary.withValues(
+      alpha: 0.18,
     );
+    final Color tertiaryContainer = AppColors.tertiary.withValues(alpha: 0.18);
+    final Color errorContainer = AppColors.error.withValues(alpha: 0.18);
+    final Color onErrorContainer = AppColors.textOnAccent;
+
+    final ColorScheme colorScheme = ColorScheme.light(
+      primary: AppColors.primary,
+      onPrimary: AppColors.textOnPrimary,
+      primaryContainer: primaryContainer,
+      onPrimaryContainer: AppColors.textOnAccent,
+      secondary: AppColors.secondary,
+      onSecondary: AppColors.textOnPrimary,
+      secondaryContainer: secondaryContainer,
+      onSecondaryContainer: AppColors.textOnAccent,
+      tertiary: AppColors.tertiary,
+      onTertiary: AppColors.textOnPrimary,
+      tertiaryContainer: tertiaryContainer,
+      onTertiaryContainer: AppColors.textOnAccent,
+      error: AppColors.error,
+      onError: AppColors.textOnPrimary,
+      errorContainer: errorContainer,
+      onErrorContainer: onErrorContainer,
+      surface: AppColors.surface,
+      onSurface: AppColors.textPrimary,
+      outline: AppColors.border,
+      outlineVariant: AppColors.divider,
+      shadow: Colors.black.withValues(alpha: 0.12),
+      scrim: AppColors.overlay,
+      inverseSurface: AppColors.greyDark,
+      onInverseSurface: AppColors.white,
+      inversePrimary: AppColors.primaryLight,
+      surfaceTint: AppColors.primary,
+    );
+
+    final TextTheme typography = _buildTextTheme(colorScheme);
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      
-      // Typography using Poppins font family
-      textTheme: _buildTextTheme(colorScheme),
-      
-      // Primary text theme for components
-      primaryTextTheme: _buildTextTheme(colorScheme),
-      
-      // AppBar theme
+      textTheme: typography,
+      primaryTextTheme: typography,
+      scaffoldBackgroundColor: AppColors.background,
+      extensions: [HomigoShadows.light],
       appBarTheme: AppBarTheme(
-        backgroundColor: backgroundColor,
-        foregroundColor: onSurfaceColor,
+        backgroundColor: AppColors.surface,
+        foregroundColor: colorScheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 2,
         centerTitle: true,
         titleTextStyle: GoogleFonts.poppins(
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: onSurfaceColor,
+          color: colorScheme.onSurface,
           letterSpacing: 0.15,
         ),
-        iconTheme: const IconThemeData(
-          color: onSurfaceColor,
-          size: 24,
-        ),
+        iconTheme: IconThemeData(color: colorScheme.onSurface, size: 24),
       ),
-      
-      // Card theme
       cardTheme: CardThemeData(
-        elevation: 2,
+        elevation: 1.5,
         shadowColor: Colors.black.withValues(alpha: 0.08),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusLg),
         clipBehavior: Clip.antiAlias,
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        color: backgroundColor,
+        margin: AppSpacing.cardMargin,
+        color: AppColors.surface,
       ),
-      
-      // Elevated button theme
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          elevation: 2,
-          shadowColor: primaryColor.withValues(alpha: 0.3),
-          backgroundColor: primaryColor,
-          foregroundColor: onPrimaryColor,
-          disabledBackgroundColor: Colors.grey.shade300,
-          disabledForegroundColor: Colors.grey.shade500,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
+          disabledBackgroundColor: AppColors.greyLight,
+          disabledForegroundColor: AppColors.textDisabled,
+          padding: AppSpacing.buttonLarge,
+          shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusXl),
           textStyle: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
           ),
-          minimumSize: const Size(88, 48),
+          minimumSize: const Size(96, 48),
         ),
       ),
-      
-      // Text button theme
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primaryColor,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          foregroundColor: colorScheme.primary,
+          padding: AppSpacing.buttonMedium,
+          shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusLg),
           textStyle: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
+            letterSpacing: 0.4,
           ),
         ),
       ),
-      
-      // Outlined button theme
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryColor,
-          side: BorderSide(color: primaryColor, width: 1.5),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          foregroundColor: colorScheme.primary,
+          side: BorderSide(color: colorScheme.primary, width: 1.5),
+          padding: AppSpacing.buttonLarge,
+          shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusXl),
           textStyle: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
           ),
-          minimumSize: const Size(88, 48),
+          minimumSize: const Size(96, 48),
         ),
       ),
-      
-      // Floating action button theme
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: primaryColor,
-        foregroundColor: onPrimaryColor,
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
+        elevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusXl),
       ),
-      
-      // Input decoration theme
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surfaceColor,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        
-        // Border styles
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outline),
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outlineVariant),
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: primaryColor, width: 2),
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: errorColor, width: 1.5),
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(color: colorScheme.error, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: errorColor, width: 2),
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(color: colorScheme.error, width: 1.5),
         ),
         disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(
+            color: AppColors.border.withValues(alpha: 0.4),
+          ),
         ),
-        
-        // Label and hint styles
         labelStyle: GoogleFonts.poppins(
-          fontSize: 16,
-          fontWeight: FontWeight.w400,
-          color: onSurfaceColor.withValues(alpha: 0.7),
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textSecondary,
         ),
         floatingLabelStyle: GoogleFonts.poppins(
           fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: primaryColor,
+          fontWeight: FontWeight.w600,
+          color: colorScheme.primary,
         ),
         hintStyle: GoogleFonts.poppins(
-          fontSize: 16,
+          fontSize: 14,
           fontWeight: FontWeight.w400,
-          color: onSurfaceColor.withValues(alpha: 0.5),
+          color: AppColors.textSecondary.withValues(alpha: 0.7),
         ),
         errorStyle: GoogleFonts.poppins(
           fontSize: 12,
-          fontWeight: FontWeight.w400,
-          color: errorColor,
+          fontWeight: FontWeight.w500,
+          color: colorScheme.error,
         ),
         helperStyle: GoogleFonts.poppins(
           fontSize: 12,
           fontWeight: FontWeight.w400,
-          color: onSurfaceColor.withValues(alpha: 0.6),
+          color: AppColors.textSecondary,
         ),
-        
-        // Icon theme
-        prefixIconColor: onSurfaceColor.withValues(alpha: 0.6),
-        suffixIconColor: onSurfaceColor.withValues(alpha: 0.6),
+        prefixIconColor: AppColors.textSecondary,
+        suffixIconColor: AppColors.textSecondary,
       ),
-      
-      // Chip theme
       chipTheme: ChipThemeData(
-        backgroundColor: surfaceColor,
-        deleteIconColor: onSurfaceColor,
-        disabledColor: Colors.grey.shade200,
-        selectedColor: primaryColor.withValues(alpha: 0.2),
-        secondarySelectedColor: secondaryColor.withValues(alpha: 0.2),
+        backgroundColor: primaryContainer,
+        deleteIconColor: colorScheme.onSurface,
+        disabledColor: AppColors.greyLight,
+        selectedColor: primaryContainer,
+        secondarySelectedColor: secondaryContainer,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         labelStyle: GoogleFonts.poppins(
           fontSize: 14,
           fontWeight: FontWeight.w500,
-          color: onSurfaceColor,
+          color: colorScheme.onSurface,
         ),
         secondaryLabelStyle: GoogleFonts.poppins(
           fontSize: 14,
           fontWeight: FontWeight.w500,
-          color: onSurfaceColor,
+          color: colorScheme.onSurface,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusSm),
+        side: BorderSide(color: AppColors.border),
         elevation: 0,
       ),
-      
-      // Bottom navigation bar theme
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: backgroundColor,
-        selectedItemColor: primaryColor,
-        unselectedItemColor: onSurfaceColor.withValues(alpha: 0.6),
+        backgroundColor: AppColors.surface,
+        selectedItemColor: colorScheme.primary,
+        unselectedItemColor: AppColors.textSecondary,
         selectedLabelStyle: GoogleFonts.poppins(
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
         unselectedLabelStyle: GoogleFonts.poppins(
           fontSize: 12,
-          fontWeight: FontWeight.w400,
+          fontWeight: FontWeight.w500,
         ),
         type: BottomNavigationBarType.fixed,
         elevation: 8,
       ),
-      
-      // Bottom app bar theme
       bottomAppBarTheme: const BottomAppBarThemeData(
-        color: backgroundColor,
+        color: AppColors.surface,
         elevation: 8,
         shape: CircularNotchedRectangle(),
       ),
-      
-      // Dialog theme
       dialogTheme: DialogThemeData(
-        backgroundColor: backgroundColor,
-        elevation: 24,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        backgroundColor: AppColors.surface,
+        elevation: 18,
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusXxl),
         titleTextStyle: GoogleFonts.poppins(
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: onSurfaceColor,
+          color: colorScheme.onSurface,
           letterSpacing: 0.15,
         ),
         contentTextStyle: GoogleFonts.poppins(
           fontSize: 16,
           fontWeight: FontWeight.w400,
-          color: onSurfaceColor.withValues(alpha: 0.87),
+          color: AppColors.textSecondary,
           height: 1.5,
         ),
       ),
-      
-      // Snackbar theme
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF323232),
+        backgroundColor: AppColors.textPrimary,
         contentTextStyle: GoogleFonts.poppins(
           fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: Colors.white,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textOnPrimary,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusSm),
         behavior: SnackBarBehavior.floating,
+        elevation: 6,
+        actionTextColor: AppColors.accent,
+        // Add bottom margin to avoid overlapping with bottom navigation bar
+        insetPadding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
       ),
-      
-      // Divider theme
       dividerTheme: DividerThemeData(
-        color: colorScheme.outlineVariant,
+        color: AppColors.divider,
         thickness: 1,
         space: 1,
       ),
-      
-      // Icon theme
-      iconTheme: IconThemeData(
-        color: onSurfaceColor,
-        size: 24,
-      ),
-      
-      // List tile theme
+      iconTheme: IconThemeData(color: AppColors.textSecondary, size: 24),
       listTileTheme: ListTileThemeData(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
         titleTextStyle: GoogleFonts.poppins(
           fontSize: 16,
-          fontWeight: FontWeight.w500,
-          color: onSurfaceColor,
+          fontWeight: FontWeight.w600,
+          color: colorScheme.onSurface,
         ),
         subtitleTextStyle: GoogleFonts.poppins(
           fontSize: 14,
           fontWeight: FontWeight.w400,
-          color: onSurfaceColor.withValues(alpha: 0.7),
+          color: AppColors.textSecondary,
         ),
         leadingAndTrailingTextStyle: GoogleFonts.poppins(
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: onSurfaceColor.withValues(alpha: 0.6),
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textSecondary,
         ),
       ),
-      
-      // Switch theme
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return primaryColor;
+            return colorScheme.primary;
           }
-          return Colors.grey.shade400;
+          return AppColors.greyMedium;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return primaryColor.withValues(alpha: 0.5);
+            return colorScheme.primary.withValues(alpha: 0.45);
           }
-          return Colors.grey.shade300;
+          return AppColors.greyLight;
         }),
       ),
-      
-      // Checkbox theme
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return primaryColor;
+            return colorScheme.primary;
           }
           return Colors.transparent;
         }),
-        checkColor: WidgetStateProperty.all(onPrimaryColor),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-        ),
+        checkColor: WidgetStateProperty.all(colorScheme.onPrimary),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        side: BorderSide(color: AppColors.border),
       ),
-      
-      // Radio theme
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return primaryColor;
+            return colorScheme.primary;
           }
-          return Colors.grey.shade600;
+          return AppColors.grey;
         }),
       ),
-      
-      // Progress indicator theme
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: primaryColor,
-        linearTrackColor: primaryColor.withValues(alpha: 0.2),
-        circularTrackColor: primaryColor.withValues(alpha: 0.2),
+        color: colorScheme.primary,
+        linearTrackColor: colorScheme.primary.withValues(alpha: 0.18),
+        circularTrackColor: colorScheme.primary.withValues(alpha: 0.18),
       ),
-      
-      // Scaffold background
-      scaffoldBackgroundColor: surfaceColor,
-      
-      // Visual density
       visualDensity: VisualDensity.adaptivePlatformDensity,
     );
   }
 
-  /// Builds the text theme using Poppins font family
   static TextTheme _buildTextTheme(ColorScheme colorScheme) {
+    final Color primaryText = colorScheme.onSurface;
+    final Color secondaryText = AppColors.textSecondary;
+
     return TextTheme(
-      // Display styles - largest text
       displayLarge: GoogleFonts.poppins(
         fontSize: 57,
         fontWeight: FontWeight.w400,
         letterSpacing: -0.25,
-        color: onSurfaceColor,
+        color: primaryText,
       ),
       displayMedium: GoogleFonts.poppins(
         fontSize: 45,
-        fontWeight: FontWeight.w400,
-        color: onSurfaceColor,
+        fontWeight: FontWeight.w500,
+        color: primaryText,
       ),
       displaySmall: GoogleFonts.poppins(
         fontSize: 36,
-        fontWeight: FontWeight.w400,
-        color: onSurfaceColor,
+        fontWeight: FontWeight.w500,
+        color: primaryText,
       ),
-      
-      // Headline styles
       headlineLarge: GoogleFonts.poppins(
         fontSize: 32,
         fontWeight: FontWeight.w600,
-        color: onSurfaceColor,
+        color: primaryText,
       ),
       headlineMedium: GoogleFonts.poppins(
         fontSize: 28,
         fontWeight: FontWeight.w600,
-        color: onSurfaceColor,
+        color: primaryText,
       ),
       headlineSmall: GoogleFonts.poppins(
         fontSize: 24,
         fontWeight: FontWeight.w600,
-        color: onSurfaceColor,
+        color: primaryText,
       ),
-      
-      // Title styles
       titleLarge: GoogleFonts.poppins(
         fontSize: 22,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.15,
-        color: onSurfaceColor,
+        color: primaryText,
       ),
       titleMedium: GoogleFonts.poppins(
         fontSize: 16,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.15,
-        color: onSurfaceColor,
+        letterSpacing: 0.1,
+        color: primaryText,
       ),
       titleSmall: GoogleFonts.poppins(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
-        color: onSurfaceColor,
+        color: primaryText,
       ),
-      
-      // Body styles - main content
       bodyLarge: GoogleFonts.poppins(
         fontSize: 16,
         fontWeight: FontWeight.w400,
-        letterSpacing: 0.5,
-        color: onSurfaceColor,
+        letterSpacing: 0.25,
         height: 1.5,
+        color: primaryText,
       ),
       bodyMedium: GoogleFonts.poppins(
         fontSize: 14,
         fontWeight: FontWeight.w400,
-        letterSpacing: 0.25,
-        color: onSurfaceColor,
-        height: 1.43,
+        letterSpacing: 0.2,
+        height: 1.5,
+        color: secondaryText,
       ),
       bodySmall: GoogleFonts.poppins(
         fontSize: 12,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.4,
-        color: onSurfaceColor.withValues(alpha: 0.87),
-        height: 1.33,
+        height: 1.4,
+        color: secondaryText,
       ),
-      
-      // Label styles - buttons, tabs
       labelLarge: GoogleFonts.poppins(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.5,
-        color: onSurfaceColor,
+        letterSpacing: 0.4,
+        color: primaryText,
       ),
       labelMedium: GoogleFonts.poppins(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.5,
-        color: onSurfaceColor,
+        letterSpacing: 0.4,
+        color: primaryText,
       ),
       labelSmall: GoogleFonts.poppins(
         fontSize: 11,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.5,
-        color: onSurfaceColor.withValues(alpha: 0.87),
+        color: secondaryText,
       ),
     );
   }

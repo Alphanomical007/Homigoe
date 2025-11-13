@@ -77,6 +77,16 @@ const ServicesPage: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [updatingServiceId, setUpdatingServiceId] = useState<string | null>(null);
 
+  const formatCurrency = (value?: number | string) => {
+    const numericValue = typeof value === 'string' ? Number(value) : value ?? 0;
+    const safeValue = Number.isFinite(numericValue) ? numericValue : 0;
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(safeValue);
+  };
+
   // Fetch services from API
   useEffect(() => {
     fetchServices();
@@ -701,7 +711,9 @@ const ServicesPage: React.FC = () => {
                           Base Price
                         </Typography>
                         <Typography variant="h5" sx={{ fontWeight: 700, mt: 0.5 }}>
-                          ${selectedService.pricing.basePrice || selectedService.basePrice || 0}
+                          {formatCurrency(
+                            selectedService.pricing.basePrice ?? selectedService.basePrice ?? 0,
+                          )}
                         </Typography>
                       </Grid>
                       {/* @ts-expect-error - MUI Grid type issue */}
@@ -710,7 +722,7 @@ const ServicesPage: React.FC = () => {
                           Currency
                         </Typography>
                         <Typography variant="body1" sx={{ fontWeight: 600, mt: 0.5 }}>
-                          {selectedService.pricing.currency || 'USD'}
+                          {selectedService.pricing.currency || 'INR'}
                         </Typography>
                       </Grid>
                     </Grid>
@@ -720,12 +732,17 @@ const ServicesPage: React.FC = () => {
                         <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.6)' }}>
                           Price Breakdown
                         </Typography>
-                        {Object.entries(selectedService.pricing.priceBreakdown).map(([key, value]) => (
-                          <Box key={key} sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-                            <Typography variant="body2">{key}</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>${value}</Typography>
-                          </Box>
-                        ))}
+                        {Object.entries(selectedService.pricing.priceBreakdown).map(([key, value]) => {
+                          const amount = typeof value === 'string' ? Number(value) : value;
+                          return (
+                            <Box key={key} sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                              <Typography variant="body2">{key}</Typography>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                {formatCurrency(amount ?? 0)}
+                              </Typography>
+                            </Box>
+                          );
+                        })}
                       </Box>
                     )}
 
@@ -737,7 +754,9 @@ const ServicesPage: React.FC = () => {
                         {selectedService.pricing.addOns.map((addon, index) => (
                           <Box key={index} sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
                             <Typography variant="body2">{addon.name}</Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>${addon.price}</Typography>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                              {formatCurrency(addon.price)}
+                            </Typography>
                           </Box>
                         ))}
                       </Box>

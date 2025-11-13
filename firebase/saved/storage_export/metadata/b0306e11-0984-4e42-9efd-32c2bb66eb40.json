@@ -1,0 +1,16 @@
+{
+  "name": "temp/test_upload.txt",
+  "bucket": "demo-homigo.appspot.com",
+  "metageneration": 1,
+  "generation": 1762987153889,
+  "contentType": "text/plain",
+  "storageClass": "STANDARD",
+  "downloadTokens": [],
+  "etag": "vGqrAP1+IpqHMvnOSDDTpTCH9L0",
+  "customMetadata": {},
+  "timeCreated": "2025-11-12T22:39:13.889Z",
+  "updated": "2025-11-12T22:39:13.889Z",
+  "size": 45,
+  "md5Hash": "/a/pmpTmu//VvQ/P+KS/Og==",
+  "crc32c": "1587433632"
+}

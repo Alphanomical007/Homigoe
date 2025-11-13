@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../authentication/domain/providers/auth_providers.dart';
 import '../providers/earnings_provider.dart';
 import '../widgets/earnings_overview_card.dart';
 import '../widgets/earnings_chart.dart';
@@ -28,55 +30,43 @@ class EarningsDashboardScreen extends ConsumerStatefulWidget {
 
 class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScreen> {
   bool _showChart = true;
-  
-  // In a real app, get this from auth provider
-  final String providerId = 'current_provider_id';
 
   @override
   Widget build(BuildContext context) {
+    final authState = ref.watch(authControllerProvider);
+    final String providerId = ref.watch(currentProviderIdProvider);
+
+    final bool isAuthLoading = authState.maybeWhen(
+      initial: () => true,
+      loading: () => true,
+      orElse: () => false,
+    );
+
+    if (isAuthLoading) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: _buildAppBar(enableActions: false, providerId: providerId),
+        body: const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+
+    if (providerId.isEmpty) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: _buildAppBar(enableActions: false, providerId: providerId),
+        body: const _AuthRequiredView(),
+      );
+    }
+
     final earningsAsync = ref.watch(earningsStreamProvider(providerId));
     final summaryAsync = ref.watch(earningsSummaryProvider(providerId));
     final performanceAsync = ref.watch(performanceMetricsProvider(providerId));
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(
-          'Earnings Dashboard',
-          style: AppTextStyles.h5.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: Icon(
-              _showChart ? Icons.view_list : Icons.show_chart,
-              color: AppColors.primary,
-            ),
-            onPressed: () {
-              setState(() {
-                _showChart = !_showChart;
-              });
-            },
-            tooltip: _showChart ? 'Show List View' : 'Show Chart View',
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.refresh,
-              color: AppColors.primary,
-            ),
-            onPressed: () {
-              ref.invalidate(earningsStreamProvider(providerId));
-              ref.invalidate(earningsSummaryProvider(providerId));
-              ref.invalidate(performanceMetricsProvider(providerId));
-            },
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
+      appBar: _buildAppBar(enableActions: true, providerId: providerId),
       body: SafeArea(
         top: false,
         child: RefreshIndicator(
@@ -170,6 +160,48 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
         icon: const Icon(Icons.account_balance_wallet),
         label: const Text('Withdraw'),
       ),
+    );
+  }
+
+  AppBar _buildAppBar({required bool enableActions, required String providerId}) {
+    return AppBar(
+      title: Text(
+        'Earnings Dashboard',
+        style: AppTextStyles.h5.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      backgroundColor: AppColors.surface,
+      elevation: 0,
+      actions: enableActions
+          ? [
+              IconButton(
+                icon: Icon(
+                  _showChart ? Icons.view_list : Icons.show_chart,
+                  color: AppColors.primary,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _showChart = !_showChart;
+                  });
+                },
+                tooltip: _showChart ? 'Show List View' : 'Show Chart View',
+              ),
+              IconButton(
+                icon: const Icon(
+                  Icons.refresh,
+                  color: AppColors.primary,
+                ),
+                onPressed: () {
+                  ref.invalidate(earningsStreamProvider(providerId));
+                  ref.invalidate(earningsSummaryProvider(providerId));
+                  ref.invalidate(performanceMetricsProvider(providerId));
+                },
+                tooltip: 'Refresh',
+              ),
+            ]
+          : null,
     );
   }
 
@@ -315,6 +347,41 @@ class _ErrorCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AuthRequiredView extends StatelessWidget {
+  const _AuthRequiredView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.lock_outline,
+              color: AppColors.textSecondary,
+              size: 48,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Sign in to view earnings',
+              style: AppTextStyles.h6.copyWith(color: AppColors.textPrimary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'We will show your latest earnings, performance metrics, and withdrawals once you are logged in.',
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

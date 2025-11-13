@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 
 /**
  * Updates provider statistics when bookings are completed
@@ -33,9 +34,9 @@ export const updateProviderStats = functions
 
       // Update provider's total completed jobs and revenue
       await providerRef.update({
-        'stats.completedJobs': admin.firestore.FieldValue.increment(1),
-        'stats.totalRevenue': admin.firestore.FieldValue.increment(totalPrice),
-        'stats.lastJobDate': admin.firestore.FieldValue.serverTimestamp(),
+        'stats.completedJobs': FieldValue.increment(1),
+        'stats.totalRevenue': FieldValue.increment(totalPrice),
+        'stats.lastJobDate': FieldValue.serverTimestamp(),
       });
 
       // Update detailed analytics
@@ -61,9 +62,9 @@ export const updateProviderStats = functions
       await statsRef.set({
         providerId,
         monthly: monthlyData,
-        totalCompletedJobs: admin.firestore.FieldValue.increment(1),
-        totalRevenue: admin.firestore.FieldValue.increment(totalPrice),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        totalCompletedJobs: FieldValue.increment(1),
+        totalRevenue: FieldValue.increment(totalPrice),
+        updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
 
       functions.logger.log(`Updated stats for provider: ${providerId}`);

@@ -11,7 +11,7 @@ enum RevealDirection { centerOut, leftToRight, rightToLeft }
 class DecryptSplash extends StatefulWidget {
   const DecryptSplash({
     super.key,
-    this.text = 'HOMIGOE',
+    this.text = 'HOMIGO',
     this.onComplete,
     this.dropDuration = const Duration(milliseconds: 700),
     this.bounceDuration = const Duration(milliseconds: 180),
@@ -21,8 +21,8 @@ class DecryptSplash extends StatefulWidget {
     this.backgroundColor = const Color(0xFFFFFFFF),
     this.pillColor = const Color(0xFF1590FF),
     this.pillHighlightColor = const Color(0xFF49A9FF),
-    this.textColor = const Color(0xFF0E1632),
-    this.scrambleColor = const Color(0xFF8B95A1),
+    this.textColor = const ui.Color.fromARGB(255, 48, 89, 235),
+    this.scrambleColor = const ui.Color.fromARGB(255, 43, 129, 233),
     this.holdDuration = const Duration(milliseconds: 200),
     this.enableHaptics = true,
     this.dropDistance = 120,
@@ -50,8 +50,7 @@ class DecryptSplash extends StatefulWidget {
 
 class _DecryptSplashState extends State<DecryptSplash>
     with TickerProviderStateMixin {
-  static const _glyphPool =
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  static const _glyphPool = 'HOMIGO';
   static const Duration _settleDuration = Duration(milliseconds: 250);
   static const Duration _fallbackTimeout = Duration(seconds: 6);
   static const Duration _scrambleLeadIn = Duration(milliseconds: 320);
@@ -89,7 +88,7 @@ class _DecryptSplashState extends State<DecryptSplash>
   void initState() {
     super.initState();
 
-  _resolvedGlyphs = widget.text.split('');
+    _resolvedGlyphs = widget.text.split('');
     _currentGlyphs = List<String>.filled(widget.text.length, '');
     _revealed = List<bool>.filled(widget.text.length, false);
     _glyphChurn = List<int>.filled(widget.text.length, 0);
@@ -222,14 +221,14 @@ class _DecryptSplashState extends State<DecryptSplash>
       return;
     }
 
-  final bucket = elapsed.inMilliseconds ~/ 40;
+    final bucket = elapsed.inMilliseconds ~/ 40;
     var needsRebuild = false;
 
     final revealThresholdMs = widget.scrambleInterval.inMilliseconds;
     while (_nextRevealIndex < _revealOrder.length &&
-    elapsed.inMilliseconds >=
-      _scrambleLeadIn.inMilliseconds +
-        (_nextRevealIndex + 1) * revealThresholdMs) {
+        elapsed.inMilliseconds >=
+            _scrambleLeadIn.inMilliseconds +
+                (_nextRevealIndex + 1) * revealThresholdMs) {
       final targetIndex = _revealOrder[_nextRevealIndex];
       if (!_revealed[targetIndex]) {
         _revealed[targetIndex] = true;
@@ -368,12 +367,9 @@ class _DecryptSplashState extends State<DecryptSplash>
         ? ui.lerpDouble(0.05, 0.25, dropValue) ?? 0.25
         : ui.lerpDouble(0.25, 0.18, bounceValue) ?? 0.18;
   final normalizedShadow = (shadowScale - 0.8).clamp(0.0, 1.0);
-  final shadowBlur = ui.lerpDouble(
-      _shadowBaseBlur,
-      _shadowMaxBlur,
-      normalizedShadow,
-    ) ??
-    _shadowBaseBlur;
+  final shadowBlur =
+    ui.lerpDouble(_shadowBaseBlur, _shadowMaxBlur, normalizedShadow) ??
+      _shadowBaseBlur;
 
     final pillOpacity = 1 - Curves.easeOut.transform(morphProgress.clamp(0, 1));
     final textOpacity = Curves.easeIn.transform(morphProgress.clamp(0, 1));
@@ -412,6 +408,7 @@ class _DecryptSplashState extends State<DecryptSplash>
                           child: _ScrambledGlyphs(
                             glyphs: _currentGlyphs,
                             resolvedGlyphs: _resolvedGlyphs,
+                            revealed: _revealed,
                             resolvedStyle: textStyle,
                             scrambleStyle: scrambleStyle,
                             settled: settled,
@@ -521,6 +518,7 @@ class _ScrambledGlyphs extends StatelessWidget {
   const _ScrambledGlyphs({
     required this.glyphs,
     required this.resolvedGlyphs,
+    required this.revealed,
     required this.resolvedStyle,
     required this.scrambleStyle,
     required this.settled,
@@ -528,6 +526,7 @@ class _ScrambledGlyphs extends StatelessWidget {
 
   final List<String> glyphs;
   final List<String> resolvedGlyphs;
+  final List<bool> revealed;
   final TextStyle resolvedStyle;
   final TextStyle scrambleStyle;
   final bool settled;
@@ -546,11 +545,13 @@ class _ScrambledGlyphs extends StatelessWidget {
             for (var i = 0; i < glyphs.length; i++)
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 160),
-                style: glyphs[i] == resolvedGlyphs[i]
+                style: (revealed[i] || settled)
                     ? resolvedStyle
                     : scrambleStyle,
                 curve: Curves.easeOut,
-                child: Text(glyphs[i]),
+                child: Text((revealed[i] || settled)
+                    ? resolvedGlyphs[i]
+                    : glyphs[i]),
               ),
           ],
         ),

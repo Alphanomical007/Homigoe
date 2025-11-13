@@ -1,0 +1,16 @@
+{
+  "name": "profiles/providers/provider_profile_001/logo.jpg",
+  "bucket": "demo-homigo.appspot.com",
+  "metageneration": 1,
+  "generation": 1762987134936,
+  "contentType": "image/jpeg",
+  "storageClass": "STANDARD",
+  "downloadTokens": [],
+  "etag": "Xh54P5/0DYlorfdx1r9s2Ykr26Y",
+  "customMetadata": {},
+  "timeCreated": "2025-11-12T22:38:54.936Z",
+  "updated": "2025-11-12T22:38:54.936Z",
+  "size": 20852,
+  "md5Hash": "XNKhMia8yh2QKGTLEGTNYA==",
+  "crc32c": "3465191832"
+}

@@ -1,6 +1,9 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+
 import '../../../core/services/push_notification_service.dart';
+import '../../../main.dart' show kUseMockAuth;
 import '../domain/app_user.dart';
+import '../data/mock_session_manager.dart';
 import 'auth_providers.dart';
 import '../../profile/data/user_profile_repository.dart';
 
@@ -9,8 +12,16 @@ part 'auth_controller.g.dart';
 /// Controller for authentication operations
 @riverpod
 class AuthController extends _$AuthController {
+  MockSessionManager? _mockSession;
+
   @override
   AuthState build() {
+    if (kUseMockAuth) {
+      _mockSession = ref.read(mockSessionManagerProvider);
+      _initializeMockSession();
+      return const AuthState.unauthenticated();
+    }
+
     // Listen to auth state changes
     ref.listen(authStateChangesProvider, (previous, next) {
       if (next.hasValue) {
@@ -44,6 +55,20 @@ class AuthController extends _$AuthController {
     required String email,
     required String password,
   }) async {
+    if (kUseMockAuth) {
+      state = const AuthState.loading();
+      final result = await _mockSession!.signIn(email: email, password: password);
+      await result.when(
+        success: (user) async {
+          state = AuthState.authenticated(user);
+        },
+        failure: (message) async {
+          state = AuthState.error(message);
+        },
+      );
+      return;
+    }
+
     state = const AuthState.loading();
     
     final authRepository = ref.read(authRepositoryProvider);
@@ -71,6 +96,20 @@ class AuthController extends _$AuthController {
     required String email,
     required String password,
   }) async {
+    if (kUseMockAuth) {
+      state = const AuthState.loading();
+      final result = await _mockSession!.register(email: email, password: password);
+      await result.when(
+        success: (user) async {
+          state = AuthState.authenticated(user);
+        },
+        failure: (message) async {
+          state = AuthState.error(message);
+        },
+      );
+      return;
+    }
+
     state = const AuthState.loading();
     
     final authRepository = ref.read(authRepositoryProvider);
@@ -95,6 +134,11 @@ class AuthController extends _$AuthController {
 
   /// Sign in with Google
   Future<void> signInWithGoogle() async {
+    if (kUseMockAuth) {
+      state = const AuthState.error('Google sign in is unavailable in mock mode.');
+      return;
+    }
+
     state = const AuthState.loading();
     
     final authRepository = ref.read(authRepositoryProvider);
@@ -116,6 +160,12 @@ class AuthController extends _$AuthController {
 
   /// Sign out
   Future<void> signOut() async {
+    if (kUseMockAuth) {
+      await _mockSession!.signOut();
+      state = const AuthState.unauthenticated();
+      return;
+    }
+
     final authRepository = ref.read(authRepositoryProvider);
     final current = ref.read(currentUserProvider);
     if (current != null) {
@@ -127,6 +177,11 @@ class AuthController extends _$AuthController {
 
   /// Send password reset email
   Future<void> sendPasswordResetEmail(String email) async {
+    if (kUseMockAuth) {
+      state = const AuthState.error('Password reset is disabled in mock mode.');
+      return;
+    }
+
     try {
       final authRepository = ref.read(authRepositoryProvider);
       await authRepository.sendPasswordResetEmail(email);
@@ -139,6 +194,14 @@ class AuthController extends _$AuthController {
   void clearError() {
     state.whenOrNull(
       error: (message) {
+        if (kUseMockAuth) {
+          if (_mockSession?.isAuthenticated ?? false) {
+            state = AuthState.authenticated(_mockSession!.currentUser!);
+          } else {
+            state = const AuthState.unauthenticated();
+          }
+          return;
+        }
         final currentUser = ref.read(currentUserProvider);
         if (currentUser != null) {
           state = AuthState.authenticated(currentUser);
@@ -147,5 +210,15 @@ class AuthController extends _$AuthController {
         }
       },
     );
+  }
+
+  Future<void> _initializeMockSession() async {
+    await _mockSession!.ensureInitialized();
+    final AppUser? cachedUser = _mockSession!.currentUser;
+    if (cachedUser != null) {
+      state = AuthState.authenticated(cachedUser);
+    } else {
+      state = const AuthState.unauthenticated();
+    }
   }
 }

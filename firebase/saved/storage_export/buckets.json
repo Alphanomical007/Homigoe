@@ -2,6 +2,9 @@
   "buckets": [
     {
       "id": "homigo-admin.appspot.com"
+    },
+    {
+      "id": "demo-homigo.appspot.com"
     }
   ]
 }

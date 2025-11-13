@@ -6,12 +6,23 @@ class EarningsChart extends StatelessWidget {
   const EarningsChart({
     super.key,
     required this.earningsData,
+    this.onTap,
   });
 
   final List<double> earningsData;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    // Ensure we have exactly 7 data points
+    final List<double> chartData = earningsData.length == 7
+        ? earningsData
+        : List<double>.filled(7, 0);
+
+    // Debug: Print earnings data
+    debugPrint('EarningsChart: data = $chartData');
+    debugPrint('EarningsChart: maxY = ${_calculateMaxY(chartData)}');
+
     return SizedBox(
       height: 220,
       child: LineChart(
@@ -19,7 +30,7 @@ class EarningsChart extends StatelessWidget {
           gridData: FlGridData(
             show: true,
             drawVerticalLine: false,
-            horizontalInterval: _calculateInterval(),
+            horizontalInterval: _calculateInterval(chartData),
             getDrawingHorizontalLine: (value) {
               return FlLine(
                 color: Colors.grey[200]!,
@@ -62,7 +73,7 @@ class EarningsChart extends StatelessWidget {
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                interval: _calculateInterval(),
+                interval: _calculateInterval(chartData),
                 reservedSize: 50,
                 getTitlesWidget: (value, meta) {
                   return Text(
@@ -83,10 +94,10 @@ class EarningsChart extends StatelessWidget {
           minX: 0,
           maxX: 6,
           minY: 0,
-          maxY: _calculateMaxY(),
+          maxY: _calculateMaxY(chartData),
           lineBarsData: [
             LineChartBarData(
-              spots: _generateSpots(),
+              spots: _generateSpots(chartData),
               isCurved: true,
               gradient: const LinearGradient(
                 colors: [
@@ -142,6 +153,11 @@ class EarningsChart extends StatelessWidget {
             ),
             handleBuiltInTouches: true,
             getTouchLineStart: (data, index) => 0,
+            touchCallback: (event, response) {
+              if (event is FlTapUpEvent) {
+                onTap?.call();
+              }
+            },
           ),
         ),
         duration: const Duration(milliseconds: 250),
@@ -149,21 +165,23 @@ class EarningsChart extends StatelessWidget {
     );
   }
 
-  List<FlSpot> _generateSpots() {
+  List<FlSpot> _generateSpots(List<double> data) {
     return List.generate(
-      earningsData.length,
-      (index) => FlSpot(index.toDouble(), earningsData[index]),
+      data.length,
+      (index) => FlSpot(index.toDouble(), data[index]),
     );
   }
 
-  double _calculateMaxY() {
-    if (earningsData.isEmpty) return 1000;
-    final max = earningsData.reduce((a, b) => a > b ? a : b);
+  double _calculateMaxY(List<double> data) {
+    if (data.isEmpty) return 1000;
+    final max = data.reduce((a, b) => a > b ? a : b);
+    if (max == 0) return 1000;
     return (max * 1.2).ceilToDouble();
   }
 
-  double _calculateInterval() {
-    final maxY = _calculateMaxY();
-    return (maxY / 4).ceilToDouble();
+  double _calculateInterval(List<double> data) {
+    final maxY = _calculateMaxY(data);
+    final interval = (maxY / 4).ceilToDouble();
+    return interval > 0 ? interval : 250;
   }
 }

@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../main.dart' show kUseMockAuth;
+import '../../domain/app_user.dart';
+import '../../domain/demo_credentials.dart';
 import '../auth_controller.dart';
 
 /// Signup page for creating new accounts
@@ -20,9 +23,33 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   final _confirmPasswordController = TextEditingController();
   bool _isLoading = false;
   bool _acceptTerms = false;
+  ProviderSubscription<AuthState>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    if (kUseMockAuth) {
+          _emailController.text = demoCustomerEmail;
+          _passwordController.text = demoCustomerPassword;
+          _confirmPasswordController.text = demoCustomerPassword;
+      _acceptTerms = true;
+    }
+  _authSubscription = ref.listenManual<AuthState>(authControllerProvider, (previous, next) {
+      next.whenOrNull(
+        authenticated: (user) {
+          if (!mounted) {
+            return;
+          }
+          Navigator.of(context).pushReplacementNamed('/home');
+        },
+        error: (message) => _showErrorMessage(message),
+      );
+    });
+  }
 
   @override
   void dispose() {
+    _authSubscription?.close();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -108,7 +135,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 PrimaryButton(
                   title: 'Create Account',
                   isLoading: _isLoading,
-                  onPressed: _acceptTerms ? _handleEmailSignUp : null,
+                  onPressed:
+                      _acceptTerms && !_isLoading ? _handleEmailSignUp : null,
                 ),
                 
                 const SizedBox(height: 24),
@@ -118,8 +146,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 
                 const SizedBox(height: 24),
                 
-                // Google Sign Up Button
-                _buildGoogleSignUpButton(),
+                if (!kUseMockAuth)
+                  _buildGoogleSignUpButton()
+                else
+                  _buildMockModeNotice(),
                 
                 const SizedBox(height: 48),
                 
@@ -271,6 +301,46 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     );
   }
 
+  Widget _buildMockModeNotice() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Demo mode enabled',
+            style: AppTextStyles.labelLarge.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+              Text(
+                'Email: $demoCustomerEmail',
+            style:
+                AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+          ),
+              Text(
+                'Password: $demoCustomerPassword',
+            style:
+                AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'We pre-filled the form with demo credentials and saved your session. Update the values to create a fresh mock account if needed.',
+            style:
+                AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSignInLink() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -352,15 +422,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-      
-      // Check if there's an error state
-      final authState = ref.read(authControllerProvider);
-      authState.whenOrNull(
-        error: (message) => _showErrorMessage(message),
-        authenticated: (user) => _showSuccessMessage(
-          'Account created successfully! ${user.isEmailVerified ? '' : 'Please check your email for verification.'}',
-        ),
-      );
     } catch (e) {
       _showErrorMessage(e.toString());
     } finally {
@@ -377,23 +438,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       _isLoading = true;
     });
 
-    try {
-      await ref.read(authControllerProvider.notifier).signInWithGoogle();
-      
-      // Check if there's an error state
-      final authState = ref.read(authControllerProvider);
-      authState.whenOrNull(
-        error: (message) => _showErrorMessage(message),
-        authenticated: (user) => _showSuccessMessage('Google sign up successful!'),
-      );
-    } catch (e) {
-      _showErrorMessage(e.toString());
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+    _showErrorMessage('Google sign up is disabled in mock mode.');
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -402,20 +451,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       SnackBar(
         content: Text(message),
         backgroundColor: AppColors.error,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        margin: const EdgeInsets.all(16),
-      ),
-    );
-  }
-
-  void _showSuccessMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),

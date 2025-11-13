@@ -25,6 +25,8 @@ mixin _$DashboardStats {
   double get weeklyGrowth => throw _privateConstructorUsedError;
   List<double> get dailyEarnings => throw _privateConstructorUsedError;
   double get earningsToday => throw _privateConstructorUsedError;
+  double get monthlyEarnings => throw _privateConstructorUsedError;
+  double get allTimeEarnings => throw _privateConstructorUsedError;
   int get jobsCompleted => throw _privateConstructorUsedError;
   double get currentRating => throw _privateConstructorUsedError;
   double get earningsTrend => throw _privateConstructorUsedError;
@@ -52,6 +54,8 @@ abstract class $DashboardStatsCopyWith<$Res> {
     double weeklyGrowth,
     List<double> dailyEarnings,
     double earningsToday,
+    double monthlyEarnings,
+    double allTimeEarnings,
     int jobsCompleted,
     double currentRating,
     double earningsTrend,
@@ -78,6 +82,8 @@ class _$DashboardStatsCopyWithImpl<$Res, $Val extends DashboardStats>
     Object? weeklyGrowth = null,
     Object? dailyEarnings = null,
     Object? earningsToday = null,
+    Object? monthlyEarnings = null,
+    Object? allTimeEarnings = null,
     Object? jobsCompleted = null,
     Object? currentRating = null,
     Object? earningsTrend = null,
@@ -100,6 +106,14 @@ class _$DashboardStatsCopyWithImpl<$Res, $Val extends DashboardStats>
             earningsToday: null == earningsToday
                 ? _value.earningsToday
                 : earningsToday // ignore: cast_nullable_to_non_nullable
+                      as double,
+            monthlyEarnings: null == monthlyEarnings
+                ? _value.monthlyEarnings
+                : monthlyEarnings // ignore: cast_nullable_to_non_nullable
+                      as double,
+            allTimeEarnings: null == allTimeEarnings
+                ? _value.allTimeEarnings
+                : allTimeEarnings // ignore: cast_nullable_to_non_nullable
                       as double,
             jobsCompleted: null == jobsCompleted
                 ? _value.jobsCompleted
@@ -137,6 +151,8 @@ abstract class _$$DashboardStatsImplCopyWith<$Res>
     double weeklyGrowth,
     List<double> dailyEarnings,
     double earningsToday,
+    double monthlyEarnings,
+    double allTimeEarnings,
     int jobsCompleted,
     double currentRating,
     double earningsTrend,
@@ -162,6 +178,8 @@ class __$$DashboardStatsImplCopyWithImpl<$Res>
     Object? weeklyGrowth = null,
     Object? dailyEarnings = null,
     Object? earningsToday = null,
+    Object? monthlyEarnings = null,
+    Object? allTimeEarnings = null,
     Object? jobsCompleted = null,
     Object? currentRating = null,
     Object? earningsTrend = null,
@@ -184,6 +202,14 @@ class __$$DashboardStatsImplCopyWithImpl<$Res>
         earningsToday: null == earningsToday
             ? _value.earningsToday
             : earningsToday // ignore: cast_nullable_to_non_nullable
+                  as double,
+        monthlyEarnings: null == monthlyEarnings
+            ? _value.monthlyEarnings
+            : monthlyEarnings // ignore: cast_nullable_to_non_nullable
+                  as double,
+        allTimeEarnings: null == allTimeEarnings
+            ? _value.allTimeEarnings
+            : allTimeEarnings // ignore: cast_nullable_to_non_nullable
                   as double,
         jobsCompleted: null == jobsCompleted
             ? _value.jobsCompleted
@@ -214,6 +240,8 @@ class _$DashboardStatsImpl implements _DashboardStats {
     required this.weeklyGrowth,
     required final List<double> dailyEarnings,
     required this.earningsToday,
+    required this.monthlyEarnings,
+    required this.allTimeEarnings,
     required this.jobsCompleted,
     required this.currentRating,
     required this.earningsTrend,
@@ -238,6 +266,10 @@ class _$DashboardStatsImpl implements _DashboardStats {
   @override
   final double earningsToday;
   @override
+  final double monthlyEarnings;
+  @override
+  final double allTimeEarnings;
+  @override
   final int jobsCompleted;
   @override
   final double currentRating;
@@ -248,7 +280,7 @@ class _$DashboardStatsImpl implements _DashboardStats {
 
   @override
   String toString() {
-    return 'DashboardStats(weeklyEarnings: $weeklyEarnings, weeklyGrowth: $weeklyGrowth, dailyEarnings: $dailyEarnings, earningsToday: $earningsToday, jobsCompleted: $jobsCompleted, currentRating: $currentRating, earningsTrend: $earningsTrend, jobsTrend: $jobsTrend)';
+    return 'DashboardStats(weeklyEarnings: $weeklyEarnings, weeklyGrowth: $weeklyGrowth, dailyEarnings: $dailyEarnings, earningsToday: $earningsToday, monthlyEarnings: $monthlyEarnings, allTimeEarnings: $allTimeEarnings, jobsCompleted: $jobsCompleted, currentRating: $currentRating, earningsTrend: $earningsTrend, jobsTrend: $jobsTrend)';
   }
 
   @override
@@ -266,6 +298,10 @@ class _$DashboardStatsImpl implements _DashboardStats {
             ) &&
             (identical(other.earningsToday, earningsToday) ||
                 other.earningsToday == earningsToday) &&
+            (identical(other.monthlyEarnings, monthlyEarnings) ||
+                other.monthlyEarnings == monthlyEarnings) &&
+            (identical(other.allTimeEarnings, allTimeEarnings) ||
+                other.allTimeEarnings == allTimeEarnings) &&
             (identical(other.jobsCompleted, jobsCompleted) ||
                 other.jobsCompleted == jobsCompleted) &&
             (identical(other.currentRating, currentRating) ||
@@ -284,6 +320,8 @@ class _$DashboardStatsImpl implements _DashboardStats {
     weeklyGrowth,
     const DeepCollectionEquality().hash(_dailyEarnings),
     earningsToday,
+    monthlyEarnings,
+    allTimeEarnings,
     jobsCompleted,
     currentRating,
     earningsTrend,
@@ -313,6 +351,8 @@ abstract class _DashboardStats implements DashboardStats {
     required final double weeklyGrowth,
     required final List<double> dailyEarnings,
     required final double earningsToday,
+    required final double monthlyEarnings,
+    required final double allTimeEarnings,
     required final int jobsCompleted,
     required final double currentRating,
     required final double earningsTrend,
@@ -330,6 +370,10 @@ abstract class _DashboardStats implements DashboardStats {
   List<double> get dailyEarnings;
   @override
   double get earningsToday;
+  @override
+  double get monthlyEarnings;
+  @override
+  double get allTimeEarnings;
   @override
   int get jobsCompleted;
   @override

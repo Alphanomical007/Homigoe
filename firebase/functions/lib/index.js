@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.sendBookingNotification = exports.createPaymentIntent = exports.stripeWebhook = void 0;
+exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.fanOutNotification = exports.sendBookingNotification = exports.createPaymentIntent = exports.stripeWebhook = void 0;
 const admin = __importStar(require("firebase-admin"));
 // Initialize Firebase Admin as early as possible so other modules that import
 // this file (or sibling modules) don't attempt to use admin services before
@@ -48,6 +48,8 @@ const bookingNotifications_1 = require("./notifications/bookingNotifications");
 Object.defineProperty(exports, "sendBookingNotification", { enumerable: true, get: function () { return bookingNotifications_1.sendBookingNotification; } });
 const invoiceGenerator_1 = require("./documents/invoiceGenerator");
 Object.defineProperty(exports, "generateInvoice", { enumerable: true, get: function () { return invoiceGenerator_1.generateInvoice; } });
+const fanOutNotifications_1 = require("./notifications/processors/fanOutNotifications");
+Object.defineProperty(exports, "fanOutNotification", { enumerable: true, get: function () { return fanOutNotifications_1.fanOutNotification; } });
 const providerStats_1 = require("./analytics/providerStats");
 Object.defineProperty(exports, "updateProviderStats", { enumerable: true, get: function () { return providerStats_1.updateProviderStats; } });
 // Import new API functions

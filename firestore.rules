@@ -277,8 +277,8 @@ service cloud.firestore {
     }
 
     match /providers/{providerId} {
-      allow get: if isAdmin() || (isSelf(providerId) && isProvider());
-      allow list: if isAdmin();
+      allow get: if isAdmin() || isSignedIn();
+      allow list: if isAdmin() || isSignedIn();
       allow create: if isSelf(providerId) && isProvider() && providerWriteIsValid(request.resource.data, null, providerId, false);
       allow update: if isAdmin() || (isSelf(providerId) && isProvider() && providerWriteIsValid(request.resource.data, resource.data, providerId, false));
       allow delete: if isAdmin();
@@ -301,6 +301,22 @@ service cloud.firestore {
     }
 
     match /services/{serviceId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /serviceCategories/{categoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+
+      match /headings/{headingId} {
+        allow get, list: if true;
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    // Collection group rules for headings subcollection
+    match /{path=**}/headings/{headingId} {
       allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
@@ -356,6 +372,28 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(resource.data.keys()) &&
         (!mapHasKey(request.resource.data, 'read') || request.resource.data.read == true) &&
         (!mapHasKey(request.resource.data, 'readAt') || request.resource.data.readAt is timestamp));
+      allow delete: if isAdmin();
+    }
+
+    match /notificationFeeds/{userId} {
+      allow get: if isAdmin() || isSelf(userId);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+
+      match /items/{itemId} {
+        allow get, list: if isAdmin() || isSelf(userId);
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    match /notificationInbox/{userId} {
+      allow get: if isAdmin() || isSelf(userId);
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (isSelf(userId) && 
+        request.resource.data.keys().hasOnly(resource.data.keys()) &&
+        (!mapHasKey(request.resource.data, 'unreadCount') || request.resource.data.unreadCount is number) &&
+        (!mapHasKey(request.resource.data, 'lastUpdated') || request.resource.data.lastUpdated is timestamp));
       allow delete: if isAdmin();
     }
 

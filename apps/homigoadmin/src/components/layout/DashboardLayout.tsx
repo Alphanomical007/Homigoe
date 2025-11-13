@@ -56,6 +56,7 @@ const menuItems = [
   { text: 'Providers', icon: <PersonIcon />, path: '/providers' },
   { text: 'Bookings', icon: <AssignmentIcon />, path: '/bookings' },
   { text: 'Services', icon: <BuildIcon />, path: '/services' },
+  { text: 'Notifications', icon: <NotificationsIcon />, path: '/admin/notifications' },
   { text: 'Disputes', icon: <ReportProblemIcon />, path: '/disputes' },
   { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
 ];

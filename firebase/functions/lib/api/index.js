@@ -48,6 +48,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.api = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
+const firestore_1 = require("firebase-admin/firestore");
 const db = admin.firestore();
 // ============================================================================
 // HELPER FUNCTIONS
@@ -147,7 +148,7 @@ exports.createOrder = functions.https.onCall(async (data, context) => {
             serviceCategory: service?.category || '',
             status: 'pending',
             paymentStatus: 'pending',
-            scheduledDate: admin.firestore.Timestamp.fromDate(new Date(data.scheduledDate)),
+            scheduledDate: firestore_1.Timestamp.fromDate(new Date(data.scheduledDate)),
             scheduledTimeSlot: data.scheduledTimeSlot || null,
             address: {
                 street: data.address.street,
@@ -169,8 +170,8 @@ exports.createOrder = functions.https.onCall(async (data, context) => {
             requirements: data.requirements || '',
             requirementImages: data.requirementImages || [],
             specialInstructions: data.specialInstructions || '',
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: firestore_1.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         };
         const orderRef = await db.collection('orders').add(orderData);
         // Send notification to provider
@@ -184,7 +185,7 @@ exports.createOrder = functions.https.onCall(async (data, context) => {
                 customerId: auth.uid,
             },
             isRead: false,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: firestore_1.FieldValue.serverTimestamp(),
         });
         return successResponse({
             orderId: orderRef.id,
@@ -275,12 +276,12 @@ exports.updateOrderStatus = functions.https.onCall(async (data, context) => {
         // Update order
         await orderRef.update({
             status: data.status,
-            statusHistory: admin.firestore.FieldValue.arrayUnion({
+            statusHistory: firestore_1.FieldValue.arrayUnion({
                 status: data.status,
-                timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                timestamp: firestore_1.FieldValue.serverTimestamp(),
                 updatedBy: auth.uid,
             }),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
             ...(data.estimatedArrival && { estimatedArrival: data.estimatedArrival }),
             ...(data.notes && { providerNotes: data.notes }),
         });
@@ -295,7 +296,7 @@ exports.updateOrderStatus = functions.https.onCall(async (data, context) => {
                 status: data.status,
             },
             isRead: false,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: firestore_1.FieldValue.serverTimestamp(),
         });
         return successResponse({ orderId: data.orderId, status: data.status }, 'Order status updated');
     }
@@ -333,8 +334,8 @@ exports.cancelOrder = functions.https.onCall(async (data, context) => {
             status: 'cancelled',
             cancellationReason: data.reason,
             cancelledBy: auth.uid,
-            cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            cancelledAt: firestore_1.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
         // Notify the other party
         const notifyUserId = order?.customerId === auth.uid ? order?.providerId : order?.customerId;
@@ -348,7 +349,7 @@ exports.cancelOrder = functions.https.onCall(async (data, context) => {
                 reason: data.reason,
             },
             isRead: false,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: firestore_1.FieldValue.serverTimestamp(),
         });
         return successResponse({ orderId: data.orderId }, 'Order cancelled successfully');
     }
@@ -515,7 +516,7 @@ exports.updateProviderAvailability = functions.https.onCall(async (data, context
         const providerDoc = providersSnapshot.docs[0];
         await providerDoc.ref.update({
             isAvailable: data.isAvailable,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         });
         return successResponse({
             providerId: providerDoc.id,

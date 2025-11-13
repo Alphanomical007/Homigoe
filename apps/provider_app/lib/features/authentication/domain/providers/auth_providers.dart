@@ -1,11 +1,41 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Temporary provider for the current authenticated provider ID.
-///
-/// In production, this should be sourced from Firebase Auth or the chosen
-/// authentication mechanism. For now we rely on a demo identifier so the rest
-/// of the app can be wired with clean architecture patterns.
+import '../../data/firebase_auth_repository.dart';
+import '../../data/mock_session_manager.dart';
+import '../auth_repository.dart';
+import '../provider_user.dart';
+import '../../presentation/controllers/auth_controller.dart';
+
+/// Firebase-backed auth repository singleton.
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  return FirebaseAuthRepository();
+});
+
+/// Stream of Firebase auth state updates.
+final authStateChangesProvider = StreamProvider<ProviderUser?>((ref) {
+  final AuthRepository repository = ref.watch(authRepositoryProvider);
+  return repository.authStateChanges();
+});
+
+/// StateNotifier powering the app-wide auth state machine.
+final authControllerProvider =
+    StateNotifierProvider<AuthController, AuthState>((ref) {
+  return AuthController(ref);
+});
+
+/// Local session manager used when the app runs with mock authentication.
+final providerMockSessionManagerProvider =
+    Provider<ProviderMockSessionManager>((ref) {
+  return ProviderMockSessionManager();
+});
+
+/// Currently authenticated provider user, if any.
+final currentUserProvider = Provider<ProviderUser?>((ref) {
+  final AuthState state = ref.watch(authControllerProvider);
+  return state.maybeWhen(authenticated: (user) => user, orElse: () => null);
+});
+
+/// Convenience wrapper exposing just the provider UID for downstream features.
 final currentProviderIdProvider = Provider<String>((ref) {
-  // TODO: Replace with Firebase Auth user UID once authentication is implemented.
-  return const String.fromEnvironment('HOMIGO_PROVIDER_ID', defaultValue: 'demo-provider-001');
+  return ref.watch(currentUserProvider)?.uid ?? '';
 });

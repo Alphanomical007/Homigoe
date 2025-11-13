@@ -25,6 +25,9 @@ class ServiceModel {
   /// Pricing model type: 'fixed', 'hourly', 'per_item', or 'quote_based'
   final String priceModel;
   
+  /// ISO currency code for price formatting (e.g., INR, USD)
+  final String currency;
+  
   /// Additional pricing details or description
   final String priceDetails;
   
@@ -76,6 +79,7 @@ class ServiceModel {
     required this.description,
     required this.basePrice,
     required this.priceModel,
+    this.currency = 'INR',
     this.priceDetails = '',
     required this.icon,
     required this.category,
@@ -108,38 +112,95 @@ class ServiceModel {
 
   /// Creates a ServiceModel from JSON data
   factory ServiceModel.fromJson(Map<String, dynamic> json, {String? id}) {
+    final pricingRaw = json['pricing'];
+    final Map<String, dynamic>? pricing = pricingRaw is Map
+      ? Map<String, dynamic>.from(pricingRaw as Map)
+      : null;
+
+    final durationRaw = json['duration'];
+    final Map<String, dynamic>? duration = durationRaw is Map
+      ? Map<String, dynamic>.from(durationRaw as Map)
+      : null;
+
+    final String resolvedId = id ?? _readString(json['id']) ?? '';
+    final String serviceName =
+      _readString(json['serviceName']) ?? _readString(json['name']) ?? '';
+    final String description =
+      _readString(json['description']) ??
+      _readString(json['detailedDescription']) ??
+      '';
+
+    final int basePrice = _readPrice(json['basePrice']) ??
+      _readPrice(pricing?['basePrice']) ??
+      0;
+
+    final String priceModel = (_readString(json['priceModel']) ??
+        _readString(pricing?['model']) ??
+        'fixed')
+      .toLowerCase();
+
+    final String currency = (_readString(json['currency']) ??
+        _readString(pricing?['currency']) ??
+        'INR')
+      .toUpperCase();
+
+    final String priceDetails = _readString(json['priceDetails']) ??
+      _readString(pricing?['priceDetails']) ??
+      _buildPriceDetails(pricing, currency, basePrice);
+
+    final String category = _readString(json['category']) ??
+      _readString(json['categoryName']) ??
+      'General';
+
+    final double averageRating = _readDouble(json['averageRating']) ??
+      _readDouble(json['rating']) ??
+      0.0;
+
+    final int totalBookings = _readInt(json['totalBookings']) ??
+      _readInt(json['bookingCount']) ??
+      _readInt(json['reviewCount']) ??
+      0;
+
+    final int estimatedDurationMinutes =
+      _readInt(json['estimatedDurationMinutes']) ??
+      _deriveDurationMinutes(duration) ??
+      60;
+
+    final List<String> requiredSkills =
+      _readStringList(json['requiredSkills']) ??
+      _readStringList(json['requirements']) ??
+      const <String>[];
+
+    final List<String> searchTokens =
+      _readStringList(json['searchTokens']) ??
+      _readStringList(json['tags']) ??
+      const <String>[];
+
+    final List<String> ratingBands =
+      _readStringList(json['ratingBands']) ??
+      _ratingBandsFor(averageRating);
+
     return ServiceModel(
-      id: id ?? json['id'] ?? '',
-      serviceName: json['serviceName'] ?? '',
-      description: json['description'] ?? '',
-      basePrice: (json['basePrice'] ?? 0) is int 
-          ? json['basePrice'] 
-          : (json['basePrice'] as num).toInt(),
-      priceModel: json['priceModel'] ?? 'fixed',
-      priceDetails: json['priceDetails'] ?? '',
-      icon: json['icon'] ?? 'build',
-      category: json['category'] ?? 'General',
-      isActive: json['isActive'] ?? true,
-      averageRating: (json['averageRating'] ?? 0.0) is double 
-          ? json['averageRating'] 
-          : (json['averageRating'] as num).toDouble(),
-      totalBookings: (json['totalBookings'] ?? 0) is int 
-          ? json['totalBookings'] 
-          : (json['totalBookings'] as num).toInt(),
-      estimatedDurationMinutes: (json['estimatedDurationMinutes'] ?? 60) is int 
-          ? json['estimatedDurationMinutes'] 
-          : (json['estimatedDurationMinutes'] as num).toInt(),
-      requiredSkills: List<String>.from(json['requiredSkills'] ?? []),
-      createdAt: json['createdAt'] != null 
-          ? (json['createdAt'] as Timestamp).toDate()
-          : DateTime.now(),
-      updatedAt: json['updatedAt'] != null 
-          ? (json['updatedAt'] as Timestamp).toDate()
-      : DateTime.now(),
-    location: json['location'] is GeoPoint ? json['location'] as GeoPoint : null,
-    geohash: json['geohash'] as String?,
-    searchTokens: List<String>.from(json['searchTokens'] ?? const <String>[]),
-    ratingBands: List<String>.from(json['ratingBands'] ?? const <String>[]),
+      id: resolvedId,
+      serviceName: serviceName,
+      description: description,
+      basePrice: basePrice,
+      priceModel: priceModel,
+      currency: currency,
+      priceDetails: priceDetails,
+      icon: _readString(json['icon']) ?? _iconForCategory(category),
+      category: category,
+      isActive: _readBool(json['isActive']) ?? true,
+      averageRating: averageRating,
+      totalBookings: totalBookings,
+      estimatedDurationMinutes: estimatedDurationMinutes,
+      requiredSkills: requiredSkills,
+      createdAt: _readDateTime(json['createdAt']) ?? DateTime.now(),
+      updatedAt: _readDateTime(json['updatedAt']) ?? DateTime.now(),
+      location: json['location'] is GeoPoint ? json['location'] as GeoPoint : null,
+      geohash: _readString(json['geohash']) ?? _readString(json['geoHash']),
+      searchTokens: searchTokens,
+      ratingBands: ratingBands,
     );
   }
 
@@ -150,6 +211,7 @@ class ServiceModel {
       'description': description,
       'basePrice': basePrice,
       'priceModel': priceModel,
+      'currency': currency,
       'priceDetails': priceDetails,
       'icon': icon,
       'category': category,
@@ -179,6 +241,7 @@ class ServiceModel {
     String? description,
     int? basePrice,
     String? priceModel,
+    String? currency,
     String? priceDetails,
     String? icon,
     String? category,
@@ -201,6 +264,7 @@ class ServiceModel {
       description: description ?? this.description,
       basePrice: basePrice ?? this.basePrice,
       priceModel: priceModel ?? this.priceModel,
+      currency: currency ?? this.currency,
       priceDetails: priceDetails ?? this.priceDetails,
       icon: icon ?? this.icon,
       category: category ?? this.category,
@@ -222,19 +286,34 @@ class ServiceModel {
   /// Gets the base price in dollars (from cents)
   double get basePriceInDollars => basePrice / 100.0;
 
+  /// Currency symbol helper derived from ISO code.
+  String get currencySymbol {
+    return _symbolForCurrency(currency);
+  }
+
   /// Gets a formatted price string
   String get formattedBasePrice {
     final price = basePriceInDollars;
+    final priceText = price.truncateToDouble() == price
+        ? price.toStringAsFixed(0)
+        : price.toStringAsFixed(2);
+    final symbol = currencySymbol;
+
     switch (priceModel) {
       case 'hourly':
-        return '\$${price.toStringAsFixed(2)}/hr';
+        return '$symbol$priceText/hr';
       case 'per_item':
-        return '\$${price.toStringAsFixed(2)}/item';
+        return '$symbol$priceText/item';
       case 'quote_based':
         return 'Get Quote';
+      case 'subscription':
+      case 'package':
+      case 'project':
+      case 'flat-rate':
+      case 'visit-based':
       case 'fixed':
       default:
-        return '\$${price.toStringAsFixed(2)}';
+        return '$symbol$priceText';
     }
   }
 
@@ -289,6 +368,7 @@ class ServiceModel {
         other.description == description &&
         other.basePrice == basePrice &&
         other.priceModel == priceModel &&
+        other.currency == currency &&
         other.icon == icon &&
         other.category == category &&
         other.isActive == isActive &&
@@ -312,6 +392,7 @@ class ServiceModel {
       description,
       basePrice,
       priceModel,
+      currency,
       icon,
       category,
       isActive,
@@ -331,6 +412,242 @@ class ServiceModel {
   @override
   String toString() {
     return 'ServiceModel(id: $id, serviceName: $serviceName, category: $category, basePrice: $basePrice, priceModel: $priceModel)';
+  }
+
+  static String? _readString(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is String) {
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+    return value.toString();
+  }
+
+  static double? _readDouble(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is double) {
+      return value;
+    }
+    if (value is int) {
+      return value.toDouble();
+    }
+    if (value is num) {
+      return value.toDouble();
+    }
+    if (value is String) {
+      final sanitized = value.replaceAll(RegExp(r'[^0-9\-\.]+'), '');
+      if (sanitized.isEmpty) {
+        return null;
+      }
+      return double.tryParse(sanitized);
+    }
+    return null;
+  }
+
+  static int? _readInt(dynamic value) {
+    final parsed = _readDouble(value);
+    if (parsed == null) {
+      return null;
+    }
+    return parsed.round();
+  }
+
+  static bool? _readBool(dynamic value) {
+    if (value is bool) {
+      return value;
+    }
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      if (normalized == 'true' || normalized == 'yes' || normalized == '1') {
+        return true;
+      }
+      if (normalized == 'false' || normalized == 'no' || normalized == '0') {
+        return false;
+      }
+    }
+    if (value is num) {
+      if (value == 1) return true;
+      if (value == 0) return false;
+    }
+    return null;
+  }
+
+  static int? _readPrice(dynamic value) {
+    final parsed = _readDouble(value);
+    if (parsed == null) {
+      return null;
+    }
+    final magnitude = parsed.abs();
+    if (magnitude >= 100000) {
+      return parsed.round();
+    }
+    return (parsed * 100).round();
+  }
+
+  static DateTime? _readDateTime(dynamic value) {
+    if (value is Timestamp) {
+      return value.toDate();
+    }
+    if (value is DateTime) {
+      return value;
+    }
+    if (value is String) {
+      return DateTime.tryParse(value);
+    }
+    return null;
+  }
+
+  static List<String>? _readStringList(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is Iterable) {
+      final list = value
+          .map(_readString)
+          .whereType<String>()
+          .where((item) => item.isNotEmpty)
+          .toList(growable: false);
+      return list.isEmpty ? null : list;
+    }
+    if (value is Map) {
+      final list = value.values
+          .map(_readString)
+          .whereType<String>()
+          .where((item) => item.isNotEmpty)
+          .toList(growable: false);
+      return list.isEmpty ? null : list;
+    }
+    final single = _readString(value);
+    if (single == null || single.isEmpty) {
+      return null;
+    }
+    return <String>[single];
+  }
+
+  static String _buildPriceDetails(
+    Map<String, dynamic>? pricing,
+    String currency,
+    int basePrice,
+  ) {
+    final symbol = _symbolForCurrency(currency);
+    if (pricing == null) {
+      if (basePrice <= 0) {
+        return '';
+      }
+      return 'From $symbol${_formatMinorUnits(basePrice)}';
+    }
+
+    final frequency = _readString(pricing['frequency']);
+    if (frequency != null && basePrice > 0) {
+      return '$symbol${_formatMinorUnits(basePrice)} / $frequency';
+    }
+
+    final breakdown = pricing['priceBreakdown'];
+    if (breakdown is Map && breakdown.isNotEmpty) {
+      final parts = <String>[];
+      breakdown.forEach((key, value) {
+        final amount = _readPrice(value);
+        if (amount != null && amount > 0) {
+          parts.add('$key $symbol${_formatMinorUnits(amount)}');
+        }
+      });
+      if (parts.isNotEmpty) {
+        return parts.join(' · ');
+      }
+    }
+
+    if (basePrice > 0) {
+      return 'From $symbol${_formatMinorUnits(basePrice)}';
+    }
+
+    final label = _readString(pricing['priceDetails']);
+    return label ?? '';
+  }
+
+  static String _formatMinorUnits(int amount) {
+    final value = amount / 100.0;
+    return value.truncateToDouble() == value
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(2);
+  }
+
+  static String _symbolForCurrency(String currencyCode) {
+    switch (currencyCode.toUpperCase()) {
+      case 'INR':
+        return '₹';
+      case 'USD':
+        return '\$';
+      case 'EUR':
+        return '€';
+      case 'GBP':
+        return '£';
+      case 'AUD':
+        return 'A\$';
+      default:
+        return '${currencyCode.toUpperCase()} ';
+    }
+  }
+
+  static int? _deriveDurationMinutes(Map<String, dynamic>? duration) {
+    if (duration == null || duration.isEmpty) {
+      return null;
+    }
+    final min = _readDouble(duration['min']);
+    final max = _readDouble(duration['max']);
+    if (min == null && max == null) {
+      return null;
+    }
+    final average =
+        max == null ? min! : min == null ? max : (min + max) / 2;
+    final unit = _readString(duration['unit'])?.toLowerCase();
+    if (unit == 'hour' || unit == 'hours') {
+      return (average * 60).round();
+    }
+    return average.round();
+  }
+
+  static List<String> _ratingBandsFor(double rating) {
+    const thresholds = <double>[3.0, 3.5, 4.0, 4.5, 4.8];
+    return thresholds
+        .where((value) => rating >= value)
+        .map((value) => '${value.toStringAsFixed(1)}+')
+        .toList(growable: false);
+  }
+
+  static String _iconForCategory(String category) {
+    final normalized = category.toLowerCase();
+    if (normalized.contains('clean')) {
+      return 'cleaning_services';
+    }
+    if (normalized.contains('plumb')) {
+      return 'plumbing';
+    }
+    if (normalized.contains('electric')) {
+      return 'electrical_services';
+    }
+    if (normalized.contains('beauty') || normalized.contains('groom')) {
+      return 'content_cut';
+    }
+    if (normalized.contains('smart') || normalized.contains('home')) {
+      return 'home';
+    }
+    if (normalized.contains('water')) {
+      return 'water_damage';
+    }
+    if (normalized.contains('tech') || normalized.contains('computer')) {
+      return 'computer';
+    }
+    if (normalized.contains('moving') || normalized.contains('delivery')) {
+      return 'local_shipping';
+    }
+    if (normalized.contains('education') || normalized.contains('tutor')) {
+      return 'school';
+    }
+    return 'miscellaneous_services';
   }
 }
 

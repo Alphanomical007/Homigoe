@@ -57,6 +57,15 @@ import {
   UpdateDisputePayload,
 } from '@/services/userService';
 
+const formatCurrency = (value?: number | null) => {
+  const amount = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(amount);
+};
+
 const statusOptions: Array<{ label: string; value: DisputeStatus | 'all' }> = [
   { label: 'All statuses', value: 'all' },
   { label: 'Pending', value: 'Pending' },
@@ -309,8 +318,8 @@ const DisputesPage: React.FC = () => {
       headerAlign: 'right',
       align: 'right',
       valueFormatter: ({ value }: { value: unknown }) => {
-        const amount = Number(value);
-        return Number.isNaN(amount) || !Number.isFinite(amount) ? '—' : `$${amount.toFixed(2)}`;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? formatCurrency(amount) : '—';
       },
     },
     {
@@ -644,11 +653,11 @@ const DisputesPage: React.FC = () => {
                       Financials
                     </Typography>
                     <Typography variant="body2">
-                      Booking Amount: <strong>${activeDispute.totalAmount.toFixed(2)}</strong>
+                      Booking Amount: <strong>{formatCurrency(activeDispute.totalAmount)}</strong>
                     </Typography>
                     {typeof activeDispute.refundAmount === 'number' && (
                       <Typography variant="body2">
-                        Refund Issued: <strong>${activeDispute.refundAmount.toFixed(2)}</strong>
+                        Refund Issued: <strong>{formatCurrency(activeDispute.refundAmount)}</strong>
                       </Typography>
                     )}
                   </Stack>
@@ -745,7 +754,7 @@ const DisputesPage: React.FC = () => {
                 type="number"
                 value={refundAmount}
                 onChange={(event: React.ChangeEvent<HTMLInputElement>) => setRefundAmount(event.target.value)}
-                InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment> }}
+                InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment> }}
                 autoFocus
               />
               <TextField

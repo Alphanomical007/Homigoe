@@ -36,8 +36,9 @@ function readJsonFile(filename) {
 /**
  * Create or update a Firebase Auth user
  */
+const DEFAULT_PASSWORD = 'password123'; // Default password for emulator users
+
 async function createAuthUser(userData) {
-    const defaultPassword = 'password123'; // Default password for emulator
 
     try {
         // Check if user already exists
@@ -52,6 +53,7 @@ async function createAuthUser(userData) {
                 displayName: userData.displayName,
                 phoneNumber: userData.phoneNumber || undefined,
                 emailVerified: true,
+                password: DEFAULT_PASSWORD,
             });
             console.log(`  ✓ Updated: ${userData.email}`);
         } catch (error) {
@@ -60,12 +62,12 @@ async function createAuthUser(userData) {
                 user = await auth.createUser({
                     uid: userData.uid,
                     email: userData.email,
-                    password: defaultPassword,
+                    password: DEFAULT_PASSWORD,
                     displayName: userData.displayName,
                     phoneNumber: userData.phoneNumber || undefined,
                     emailVerified: true,
                 });
-                console.log(`  ✓ Created: ${userData.email} (password: ${defaultPassword})`);
+                console.log(`  ✓ Created: ${userData.email} (password: ${DEFAULT_PASSWORD})`);
             } else {
                 throw error;
             }
@@ -147,14 +149,16 @@ async function main() {
             });
         }
 
-        console.log('\n🔑 Login Credentials (for emulator):');
-        console.log('  Email: admin@homigo.com');
-        console.log('  Password: password123');
+    const primaryAdminEmail = adminUsers[0]?.email || 'admin@homigo.in';
+
+    console.log('\n🔑 Login Credentials (for emulator):');
+    console.log(`  Email: ${primaryAdminEmail}`);
+    console.log(`  Password: ${DEFAULT_PASSWORD}`);
         console.log('\n  Or any user email with password: password123');
 
         console.log('\n💡 Verify in emulator:');
         console.log('  • Auth UI: http://localhost:4000/auth');
-        console.log('  • Check custom claims in user details');
+    console.log('  • Check custom claims in user details');
 
     } catch (error) {
         console.error('\n❌ Error:', error.message);

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
+import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/widgets/cards/modern_card.dart' as modern;
 import '../../domain/models/job_request.dart';
 
 /// Interactive card displaying a job in the queue
@@ -15,162 +18,131 @@ class JobQueueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: Colors.grey[200]!,
-              width: 1,
-            ),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
+    final statusColor = _getStatusColor();
+    final cardBackground = Color.lerp(
+      statusColor,
+      DesignTokens.surface,
+      0.92,
+    )!;
+    final statusTint = Color.lerp(
+      statusColor,
+      DesignTokens.surface,
+      0.7,
+    )!;
+
+    return modern.ModernCard(
+      onTap: onTap,
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.all(DesignTokens.spacing16),
+      color: cardBackground,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  // Service Icon
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: _getStatusColor().withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      _getServiceIcon(),
-                      color: _getStatusColor(),
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  
-                  // Service Details
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          job.serviceName,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          job.customerName,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  // Status Badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _getStatusColor().withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      _getStatusText(),
-                      style: TextStyle(
-                        color: _getStatusColor(),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: statusTint,
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                ),
+                child: Icon(
+                  _getServiceIcon(),
+                  color: statusColor,
+                  size: 24,
+                ),
               ),
-              const SizedBox(height: 12),
-              
-              // Time and Location
-              Row(
-                children: [
-                  Icon(
-                    Icons.access_time,
-                    size: 16,
-                    color: Colors.grey[400],
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    DateFormat('MMM dd, hh:mm a').format(job.scheduledAt),
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Icon(
-                    Icons.location_on,
-                    size: 16,
-                    color: Colors.grey[400],
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      job.address,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey[600],
+              SizedBox(width: DesignTokens.spacing12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      job.serviceName,
+                      style: DesignTokens.titleMedium.copyWith(
+                        color: DesignTokens.textHigh,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              
-              // Amount
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.currency_rupee,
-                      size: 16,
-                      color: Color(0xFF10B981),
-                    ),
-                    const SizedBox(width: 4),
+                    SizedBox(height: DesignTokens.spacing4),
                     Text(
-                      job.amount.toStringAsFixed(0),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF10B981),
+                      job.customerName,
+                      style: DesignTokens.bodyMedium.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                   ],
                 ),
               ),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: DesignTokens.spacing12,
+                  vertical: DesignTokens.spacing8 * 0.75,
+                ),
+                decoration: BoxDecoration(
+                  color: statusTint,
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                ),
+                child: Text(
+                  _getStatusText(),
+                  style: DesignTokens.caption.copyWith(
+                    color: statusColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           ),
-        ),
+          SizedBox(height: DesignTokens.spacing12),
+          Wrap(
+            spacing: DesignTokens.spacing16,
+            runSpacing: DesignTokens.spacing8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _MetaItem(
+                icon: Icons.access_time,
+                label: DateFormat('MMM dd, hh:mm a').format(job.scheduledAt),
+              ),
+              _MetaItem(
+                icon: Icons.location_on,
+                label: job.address,
+                maxLines: 1,
+              ),
+            ],
+          ),
+          SizedBox(height: DesignTokens.spacing12),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: DesignTokens.spacing12,
+              vertical: DesignTokens.spacing8,
+            ),
+            decoration: BoxDecoration(
+              color: DesignTokens.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.currency_rupee,
+                  size: 16,
+                  color: DesignTokens.primary,
+                ),
+                SizedBox(width: DesignTokens.spacing4),
+                Text(
+                  job.amount.toStringAsFixed(0),
+                  style: DesignTokens.body.copyWith(
+                    color: DesignTokens.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -180,11 +152,11 @@ class JobQueueCard extends StatelessWidget {
       case JobStatus.pending:
         return Icons.schedule;
       case JobStatus.accepted:
-        return Icons.check_circle;
+        return Icons.handshake;
       case JobStatus.inProgress:
-        return Icons.work;
+        return Icons.work_history;
       case JobStatus.completed:
-        return Icons.done_all;
+        return Icons.verified;
       default:
         return Icons.home_repair_service;
     }
@@ -193,15 +165,15 @@ class JobQueueCard extends StatelessWidget {
   Color _getStatusColor() {
     switch (job.status) {
       case JobStatus.pending:
-        return const Color(0xFFF59E0B);
+        return DesignTokens.warning;
       case JobStatus.accepted:
-        return const Color(0xFF3B82F6);
+        return DesignTokens.primary;
       case JobStatus.inProgress:
-        return const Color(0xFF8B5CF6);
+        return DesignTokens.info;
       case JobStatus.completed:
-        return const Color(0xFF10B981);
+        return DesignTokens.success;
       default:
-        return Colors.grey;
+        return DesignTokens.textMuted;
     }
   }
 
@@ -218,5 +190,46 @@ class JobQueueCard extends StatelessWidget {
       default:
         return 'Unknown';
     }
+  }
+}
+
+class _MetaItem extends StatelessWidget {
+  const _MetaItem({
+    required this.icon,
+    required this.label,
+    this.maxLines,
+  });
+
+  final IconData icon;
+  final String label;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 220),
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: 16,
+            color: DesignTokens.textDisabled,
+          ),
+          SizedBox(width: DesignTokens.spacing4),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: maxLines ?? 2,
+              overflow: TextOverflow.ellipsis,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../core/constants/route_constants.dart';
+import '../../../../shared/widgets/states/empty_state_card_v2.dart';
 import '../../../chat/presentation/pages/chat_room_page.dart';
 import '../../../chat/models/chat_message.dart';
 import '../../../reviews/presentation/widgets/rating_review_bottom_sheet.dart';
@@ -45,14 +46,10 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
 
   List<Booking> _filteredBookings(List<Booking> allBookings) {
     if (_tabController.index == 0) {
-      return allBookings
-          .where((booking) => booking.isUpcoming)
-          .toList()
+      return allBookings.where((booking) => booking.isUpcoming).toList()
         ..sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
     }
-    return allBookings
-        .where((booking) => booking.isPast)
-        .toList()
+    return allBookings.where((booking) => booking.isPast).toList()
       ..sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
   }
 
@@ -60,11 +57,14 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   Widget build(BuildContext context) {
     final bookingsState = ref.watch(userBookingsProvider);
 
-  bookingsState.whenData(_checkForUnratedBookings);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    bookingsState.whenData(_checkForUnratedBookings);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: _buildAppBar(),
+      backgroundColor: colorScheme.surface,
+      appBar: _buildAppBar(theme),
       body: bookingsState.when(
         data: (bookings) => Column(
           children: [
@@ -81,9 +81,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
               tabController: _tabController,
               onTabChanged: (index) => setState(() {}),
             ),
-            const Expanded(
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            const Expanded(child: Center(child: CircularProgressIndicator())),
           ],
         ),
         error: (error, stackTrace) => _buildErrorState(error),
@@ -92,23 +90,22 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   }
 
   /// Build the app bar
-  PreferredSizeWidget _buildAppBar() {
+  PreferredSizeWidget _buildAppBar(ThemeData theme) {
+    final colorScheme = theme.colorScheme;
+
     return AppBar(
-      backgroundColor: AppColors.surface,
+      backgroundColor: colorScheme.surface,
       elevation: 0,
       title: Text(
         'My Bookings',
-        style: AppTextStyles.h3.copyWith(
+        style: theme.textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.bold,
         ),
       ),
       centerTitle: false,
       actions: [
         IconButton(
-          icon: Icon(
-            Icons.search,
-            color: AppColors.textPrimary,
-          ),
+          icon: Icon(Icons.search, color: colorScheme.onSurface),
           onPressed: () {
             // TODO: Implement search functionality
             ScaffoldMessenger.of(context).showSnackBar(
@@ -119,26 +116,18 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
           },
         ),
         IconButton(
-          icon: Icon(
-            Icons.filter_list,
-            color: AppColors.textPrimary,
-          ),
+          icon: Icon(Icons.filter_list, color: colorScheme.onSurface),
           onPressed: () {
             // TODO: Implement filter options
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Filter options coming soon!'),
-              ),
+              const SnackBar(content: Text('Filter options coming soon!')),
             );
           },
         ),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
-        child: Container(
-          height: 1,
-          color: AppColors.border,
-        ),
+        child: Container(height: 1, color: colorScheme.outlineVariant),
       ),
     );
   }
@@ -146,17 +135,14 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   /// Build the bookings list
   Widget _buildBookingsList(List<Booking> allBookings) {
     final bookings = _filteredBookings(allBookings);
-    
+
     if (bookings.isEmpty) {
       return _buildEmptyState();
     }
 
     return RefreshIndicator(
-      color: AppColors.primary,
-      onRefresh: () async {
-        ref.invalidate(userBookingsProvider);
-        await ref.read(userBookingsProvider.future);
-      },
+      color: Theme.of(context).colorScheme.primary,
+      onRefresh: _refreshBookings,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: bookings.length,
@@ -167,11 +153,19 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
             child: EnhancedBookingCard(
               booking: booking,
               onTap: () => _handleViewDetails(booking),
-              onCall: booking.providerPhone != null ? () => _handleCall(booking) : null,
-              onChat: booking.providerId != null ? () => _handleChat(booking) : null,
-              onReschedule: booking.isUpcoming ? () => _handleReschedule(booking) : null,
+              onCall: booking.providerPhone != null
+                  ? () => _handleCall(booking)
+                  : null,
+              onChat: booking.providerId != null
+                  ? () => _handleChat(booking)
+                  : null,
+              onReschedule: booking.isUpcoming
+                  ? () => _handleReschedule(booking)
+                  : null,
               onNeedHelp: () => _handleNeedHelp(booking),
-              onRate: booking.status == BookingStatus.completed ? () => _handleRate(booking) : null,
+              onRate: booking.status == BookingStatus.completed
+                  ? () => _handleRate(booking)
+                  : null,
             ),
           );
         },
@@ -186,7 +180,11 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.cloud_off, size: 56, color: AppColors.textSecondary.withValues(alpha: 0.4)),
+            Icon(
+              Icons.cloud_off,
+              size: 56,
+              color: AppColors.textSecondary.withValues(alpha: 0.4),
+            ),
             const SizedBox(height: 16),
             Text(
               'Unable to load your bookings',
@@ -195,7 +193,9 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
             const SizedBox(height: 8),
             Text(
               '$error',
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
@@ -214,70 +214,26 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   /// Build empty state widget
   Widget _buildEmptyState() {
     final isUpcoming = _tabController.index == 0;
-    
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              isUpcoming ? Icons.event_available : Icons.history,
-              size: 80,
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
-            ),
-            
-            const SizedBox(height: 24),
-            
-            Text(
-              isUpcoming ? 'No Upcoming Bookings' : 'No Past Bookings',
-              style: AppTextStyles.h4.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            
-            const SizedBox(height: 12),
-            
-            Text(
-              isUpcoming
-                  ? 'Book a service to see your upcoming appointments here'
-                  : 'Your completed bookings will appear here',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            
-            if (isUpcoming) ...[
-              const SizedBox(height: 32),
-              
-              ElevatedButton(
-                onPressed: () {
-                  // Navigate back to home to book a service
-                  Navigator.of(context).pop();
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.textOnPrimary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 16,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Book a Service',
-                  style: AppTextStyles.buttonMedium.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+
+    return RefreshIndicator(
+      color: Theme.of(context).colorScheme.primary,
+      onRefresh: _refreshBookings,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        children: [
+          const SizedBox(height: 72),
+          EmptyStateCardV2(
+            icon: isUpcoming ? Icons.event_available : Icons.history,
+            title: isUpcoming ? 'No Upcoming Bookings' : 'No Past Bookings',
+            message: isUpcoming
+                ? 'Browse Homigo services and schedule your next visit in a tap.'
+                : 'Wrap up a service and it will appear here for easy rebooking.',
+            actionLabel: isUpcoming ? 'Explore services' : null,
+            onAction: isUpcoming ? _navigateToHome : null,
+          ),
+          const SizedBox(height: 72),
+        ],
       ),
     );
   }
@@ -315,9 +271,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   void _handleChat(Booking booking) {
     if (booking.providerId == null || booking.providerName == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Provider information not available'),
-        ),
+        const SnackBar(content: Text('Provider information not available')),
       );
       return;
     }
@@ -351,9 +305,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   void _handleCall(Booking booking) {
     if (booking.providerPhone == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Provider phone number not available'),
-        ),
+        const SnackBar(content: Text('Provider phone number not available')),
       );
       return;
     }
@@ -370,10 +322,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
             const SizedBox(height: 8),
             SelectableText(
               booking.providerPhone!,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -410,11 +359,10 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   void _onReviewSubmitted(Review review) async {
     try {
       await _reviewService.submitReview(review);
-      
+
       // Show success message is already handled in the bottom sheet
       // Optionally refresh the bookings to update any UI
       setState(() {});
-      
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -452,5 +400,15 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
       });
       break;
     }
+  }
+
+  Future<void> _refreshBookings() async {
+    ref.invalidate(userBookingsProvider);
+    await ref.read(userBookingsProvider.future);
+  }
+
+  void _navigateToHome() {
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(RouteConstants.home);
   }
 }

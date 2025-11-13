@@ -10,6 +10,7 @@ import { stripeWebhook } from './stripe/webhook';
 import { createPaymentIntent } from './stripe/paymentIntent';
 import { sendBookingNotification } from './notifications/bookingNotifications';
 import { generateInvoice } from './documents/invoiceGenerator';
+import { fanOutNotification } from './notifications/processors/fanOutNotifications';
 import { updateProviderStats } from './analytics/providerStats';
 import type { HttpsFunction } from 'firebase-functions';
 
@@ -47,6 +48,7 @@ export {
 	
 	// Notification functions
 	sendBookingNotification,
+	fanOutNotification,
 	
 	// Document functions
 	generateInvoice,

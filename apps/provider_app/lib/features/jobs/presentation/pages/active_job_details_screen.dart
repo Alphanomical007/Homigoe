@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import '../../../home/domain/models/provider_job.dart';
-import '../../../../shared/widgets/primary_button.dart';
+
+import '../../../../main.dart' show kDemoMode;
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/widgets/primary_button.dart';
+import '../../../home/domain/models/provider_job.dart';
 import '../widgets/job_completion_dialog.dart';
 import '../../data/services/job_firestore_service.dart';
 
@@ -23,11 +27,34 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
   bool _isUpdatingStatus = false;
   final JobFirestoreService _jobService = JobFirestoreService();
   late ProviderJob _currentJob;
+  StreamSubscription<ProviderJob?>? _jobSubscription;
 
   @override
   void initState() {
     super.initState();
     _currentJob = widget.job;
+    _subscribeToJobUpdates();
+  }
+
+  @override
+  void dispose() {
+    _jobSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _subscribeToJobUpdates() {
+    if (kDemoMode) {
+      return;
+    }
+    _jobSubscription?.cancel();
+    _jobSubscription = _jobService.watchJobById(widget.job.id).listen((job) {
+      if (!mounted || job == null) {
+        return;
+      }
+      setState(() {
+        _currentJob = job;
+      });
+    });
   }
 
   @override

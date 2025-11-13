@@ -1,0 +1,44 @@
+[
+  {
+    "path": "apps/customer_app/lib/shared/widgets/buttons/primary_button_v2.dart",
+    "classNames": ["PrimaryButtonV2", "TextButtonV2"],
+    "likelyLegacyPaths": [
+      "apps/customer_app/lib/shared/widgets/buttons/primary_button.dart"
+    ]
+  },
+  {
+    "path": "apps/customer_app/lib/shared/widgets/states/error_card_v2.dart",
+    "classNames": ["ErrorCardV2"],
+    "likelyLegacyPaths": [
+      "apps/customer_app/lib/shared/widgets/states/error_card.dart"
+    ]
+  },
+  {
+    "path": "apps/customer_app/lib/shared/widgets/states/empty_state_card_v2.dart",
+    "classNames": ["EmptyStateCardV2"],
+    "likelyLegacyPaths": [
+      "apps/customer_app/lib/shared/widgets/states/empty_state_card.dart"
+    ]
+  },
+  {
+    "path": "apps/provider_app/lib/shared/widgets/buttons/primary_button_v2.dart",
+    "classNames": ["PrimaryButtonV2", "TextButtonV2"],
+    "likelyLegacyPaths": [
+      "apps/provider_app/lib/shared/widgets/buttons/primary_button.dart"
+    ]
+  },
+  {
+    "path": "apps/provider_app/lib/shared/widgets/states/error_card_v2.dart",
+    "classNames": ["ErrorCardV2"],
+    "likelyLegacyPaths": [
+      "apps/provider_app/lib/shared/widgets/states/error_card.dart"
+    ]
+  },
+  {
+    "path": "apps/provider_app/lib/shared/widgets/states/empty_state_card_v2.dart",
+    "classNames": ["EmptyStateCardV2"],
+    "likelyLegacyPaths": [
+      "apps/provider_app/lib/shared/widgets/states/empty_state_card.dart"
+    ]
+  }
+]

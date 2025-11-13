@@ -1,0 +1,16 @@
+{
+  "name": "providers/provider_profile_001/documents/insurance.pdf",
+  "bucket": "demo-homigo.appspot.com",
+  "metageneration": 1,
+  "generation": 1762987147125,
+  "contentType": "application/pdf",
+  "storageClass": "STANDARD",
+  "downloadTokens": [],
+  "etag": "oZS8GUqGgXlaVdKrgfTRyvoq2Nk",
+  "customMetadata": {},
+  "timeCreated": "2025-11-12T22:39:07.125Z",
+  "updated": "2025-11-12T22:39:07.125Z",
+  "size": 551,
+  "md5Hash": "+/LoNjgKzwaTJyrBa+lm8Q==",
+  "crc32c": "2203698862"
+}

@@ -1,3 +1,31 @@
 
 # YoYo AI version control directory
 .yoyo/
+node_modules
+
+# Flutter & Dart build artifacts
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/pubspec.lock
+
+# VS Code & IDE
+.vscode/
+*.iml
+.idea/
+.next/
+
+# Firebase emulator/debug output
+firestore-debug.log
+firebase-debug.log
+.firebase/
+
+# Logs & temp files
+*.log
+*.tmp
+*.swp
+
+# Generated JS build output
+firebase/functions/lib/

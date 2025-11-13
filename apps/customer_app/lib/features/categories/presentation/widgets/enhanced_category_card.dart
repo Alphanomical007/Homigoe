@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../domain/models/main_category.dart';
-import '../pages/sub_categories_page.dart';
+import '../pages/sub_categories_wrapper.dart';
 
 /// Enhanced modern category card with glassmorphism effect
 class EnhancedCategoryCard extends StatefulWidget {
@@ -52,7 +52,7 @@ class _EnhancedCategoryCardState extends State<EnhancedCategoryCard>
   void _openSubCategories(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: widget.category),
+        builder: (_) => SubCategoriesWrapper(mainCategory: widget.category),
       ),
     );
   }

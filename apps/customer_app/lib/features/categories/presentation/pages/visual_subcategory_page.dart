@@ -10,7 +10,7 @@ import '../../domain/models/main_category.dart';
 import '../../domain/models/service.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
-import 'service_overview_page.dart';
+import 'service_overview_wrapper.dart';
 
 /// Visually rich subcategory browsing experience with AI-generated imagery
 /// and seamless two-way navigation between subcategories and services.
@@ -300,7 +300,7 @@ class _VisualSubcategoryPageState extends ConsumerState<VisualSubcategoryPage> {
     HomigoHaptics.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServiceOverviewPage(
+        builder: (_) => ServiceOverviewWrapper(
           mainCategory: widget.mainCategory,
           subCategory: subcategory,
           service: service,
@@ -840,35 +840,48 @@ class _EnhancedServiceCardState extends State<_EnhancedServiceCard>
                         
                         SizedBox(height: AppSpacing.sm),
                         
-                        // Price and duration row
-                        Row(
+                        // Price and duration information stacked to avoid overflow on narrow layouts
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.currency_rupee,
-                              size: 14,
-                              color: widget.colorScheme.primary,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.currency_rupee,
+                                  size: 14,
+                                  color: widget.colorScheme.primary,
+                                ),
+                                SizedBox(width: AppSpacing.xs / 2),
+                                Text(
+                                  widget.service.basePrice.toStringAsFixed(0),
+                                  style: widget.textTheme.titleSmall?.copyWith(
+                                    color: widget.colorScheme.primary,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              widget.service.basePrice.toStringAsFixed(0),
-                              style: widget.textTheme.titleSmall?.copyWith(
-                                color: widget.colorScheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            
-                            SizedBox(width: AppSpacing.md),
-                            
-                            Icon(
-                              Icons.access_time,
-                              size: 14,
-                              color: widget.colorScheme.secondary,
-                            ),
-                            SizedBox(width: AppSpacing.xs / 2),
-                            Text(
-                              widget.service.formattedDuration,
-                              style: widget.textTheme.bodySmall?.copyWith(
-                                color: widget.colorScheme.onSurfaceVariant,
-                              ),
+                            SizedBox(height: AppSpacing.xs / 2),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.access_time,
+                                  size: 14,
+                                  color: widget.colorScheme.secondary,
+                                ),
+                                SizedBox(width: AppSpacing.xs / 2),
+                                Expanded(
+                                  child: Text(
+                                    widget.service.formattedDuration,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: widget.textTheme.bodySmall?.copyWith(
+                                      color: widget.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

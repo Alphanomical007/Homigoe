@@ -10,7 +10,7 @@ import '../../domain/models/service.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
 import '../widgets/service_card.dart';
-import 'service_overview_page.dart';
+import 'service_overview_wrapper.dart';
 
 enum _ServiceSortOption { recommended, priceLowHigh, priceHighLow, duration }
 
@@ -238,7 +238,7 @@ class _ServicesListingPageState extends ConsumerState<ServicesListingPage> {
     final notifier = ref.read(cartProvider.notifier);
     final cartItem = service.toSubService();
     notifier.addItem(cartItem);
-  HomigoHaptics.lightImpact();
+    HomigoHaptics.lightImpact();
 
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
@@ -265,7 +265,7 @@ class _ServicesListingPageState extends ConsumerState<ServicesListingPage> {
     HomigoHaptics.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServiceOverviewPage(
+        builder: (_) => ServiceOverviewWrapper(
           mainCategory: widget.mainCategory,
           subCategory: widget.subCategory,
           service: service,

@@ -46,7 +46,9 @@ This document explains the Cloud Functions in `firebase/functions/src/` and how 
 
 - `createPaymentIntent` (`src/stripe/paymentIntent.ts`) — Creates Stripe PaymentIntents (used by client when initiating payments).
 
-- Notification & analytics functions (`src/notifications/*`, `src/analytics/*`) — Helper functions to emit notifications (push/FCM) and compute provider stats.
+- Notification & analytics functions (`src/notifications/*`, `src/analytics/*`) — Helper functions to emit notifications (push/FCM) and compute provider stats. Notable entries:
+  - `notifications/bookingNotifications.ts#sendBookingNotification` listens to booking writes and emits `notifications` documents for customers/providers.
+  - `notifications/processors/fanOutNotifications.ts#fanOutNotification` mirrors `notifications` documents into the materialised feed (`notificationFeeds/{uid}/items`) and inbox summary (`notificationInbox/{uid}`) collections.
 
 ## Build & run
 

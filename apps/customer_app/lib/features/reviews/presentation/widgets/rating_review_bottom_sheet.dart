@@ -34,18 +34,19 @@ class RatingReviewBottomSheet extends StatefulWidget {
   }
 
   @override
-  State<RatingReviewBottomSheet> createState() => _RatingReviewBottomSheetState();
+  State<RatingReviewBottomSheet> createState() =>
+      _RatingReviewBottomSheetState();
 }
 
 class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
     with SingleTickerProviderStateMixin {
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocusNode = FocusNode();
-  
+
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
   late Animation<double> _fadeAnimation;
-  
+
   int _rating = 5;
   bool _isSubmitting = false;
   bool _showCommentField = false;
@@ -53,31 +54,23 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
   @override
   void initState() {
     super.initState();
-    
+
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    
-    _slideAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
-    
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
-    
+
+    _slideAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+
     // Start animation
     _animationController.forward();
-    
+
     // Show comment field after rating animation
     Future.delayed(const Duration(milliseconds: 500), () {
       if (mounted) {
@@ -100,49 +93,50 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
     setState(() {
       _rating = rating;
     });
-    
+
     // Haptic feedback
     // HapticFeedback.selectionClick();
   }
 
   Future<void> _submitReview() async {
     if (_isSubmitting) return;
-    
+
     setState(() {
       _isSubmitting = true;
     });
-    
+
     // Create review
     final review = Review(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       bookingId: widget.booking.id,
       customerId: 'customer_demo_123', // TODO: Get from auth
-      providerId: 'provider_${widget.booking.id}', // Generate provider ID from booking
+      providerId:
+          'provider_${widget.booking.id}', // Generate provider ID from booking
       providerName: widget.booking.providerName ?? 'Service Provider',
       serviceName: widget.booking.serviceName,
       rating: _rating,
-      comment: _commentController.text.trim().isEmpty 
-          ? null 
+      comment: _commentController.text.trim().isEmpty
+          ? null
           : _commentController.text.trim(),
       createdAt: DateTime.now(),
     );
-    
+
     // Capture context before async operations
     final navigator = Navigator.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    
+
     // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
-    
+
     if (mounted) {
       // Close sheet with animation
       await _animationController.reverse();
-      
+
       navigator.pop();
-      
+
       // Submit review
       widget.onSubmitReview(review);
-      
+
       // Show success message
       scaffoldMessenger.showSnackBar(
         SnackBar(
@@ -150,15 +144,21 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
             children: [
               const Icon(Icons.check_circle, color: Colors.white),
               const SizedBox(width: 12),
-              Text('Review submitted! Thank you for your feedback.'),
+              Expanded(
+                child: Text(
+                  'Review submitted! Thank you for your feedback.',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
             ],
           ),
           backgroundColor: Colors.green,
           duration: const Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       );
     }
@@ -177,62 +177,73 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
       animation: _animationController,
       builder: (context, child) {
         return Transform.translate(
-          offset: Offset(0, MediaQuery.of(context).size.height * _slideAnimation.value),
+          offset: Offset(
+            0,
+            MediaQuery.of(context).size.height * _slideAnimation.value,
+          ),
           child: Opacity(
             opacity: _fadeAnimation.value,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
-              ),
-              child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Handle bar
-                      Container(
-                        margin: const EdgeInsets.only(top: 12),
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.textSecondary.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+            child: SafeArea(
+              top: false,
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(20),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.of(context).viewInsets.bottom,
+                    ),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Handle bar
+                          Container(
+                            margin: const EdgeInsets.only(top: 12),
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: AppColors.textSecondary.withValues(
+                                alpha: 0.3,
+                              ),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+
+                          const SizedBox(height: 24),
+
+                          // Header
+                          _buildHeader(),
+
+                          const SizedBox(height: 32),
+
+                          // Provider info
+                          _buildProviderInfo(),
+
+                          const SizedBox(height: 32),
+
+                          // Rating section
+                          _buildRatingSection(),
+
+                          const SizedBox(height: 32),
+
+                          // Comment section
+                          if (_showCommentField) _buildCommentSection(),
+
+                          const SizedBox(height: 32),
+
+                          // Action buttons
+                          _buildActionButtons(),
+
+                          const SizedBox(height: 24),
+                        ],
                       ),
-                      
-                      const SizedBox(height: 24),
-                      
-                      // Header
-                      _buildHeader(),
-                      
-                      const SizedBox(height: 32),
-                      
-                      // Provider info
-                      _buildProviderInfo(),
-                      
-                      const SizedBox(height: 32),
-                      
-                      // Rating section
-                      _buildRatingSection(),
-                      
-                      const SizedBox(height: 32),
-                      
-                      // Comment section
-                      if (_showCommentField) _buildCommentSection(),
-                      
-                      const SizedBox(height: 32),
-                      
-                      // Action buttons
-                      _buildActionButtons(),
-                      
-                      const SizedBox(height: 24),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -266,18 +277,16 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
               size: 30,
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           Text(
             'Rate Your Experience',
-            style: AppTextStyles.h4.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTextStyles.h4.copyWith(fontWeight: FontWeight.bold),
           ),
-          
+
           const SizedBox(height: 8),
-          
+
           Text(
             'How was your ${widget.booking.serviceName} service?',
             style: AppTextStyles.bodyMedium.copyWith(
@@ -297,9 +306,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.1),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
       ),
       child: Row(
         children: [
@@ -328,9 +335,9 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                   )
                 : _buildProviderAvatar(),
           ),
-          
+
           const SizedBox(width: 16),
-          
+
           // Provider details
           Expanded(
             child: Column(
@@ -338,13 +345,11 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
               children: [
                 Text(
                   widget.booking.providerName ?? 'Service Provider',
-                  style: AppTextStyles.h6.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600),
                 ),
-                
+
                 const SizedBox(height: 4),
-                
+
                 if (widget.booking.providerRating != null) ...[
                   DisplayStarRating(
                     rating: widget.booking.providerRating!,
@@ -354,10 +359,10 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  
+
                   const SizedBox(height: 4),
                 ],
-                
+
                 Text(
                   'Service Provider',
                   style: AppTextStyles.bodySmall.copyWith(
@@ -380,11 +385,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
         color: AppColors.primary.withValues(alpha: 0.1),
         shape: BoxShape.circle,
       ),
-      child: Icon(
-        Icons.person,
-        color: AppColors.primary,
-        size: 30,
-      ),
+      child: Icon(Icons.person, color: AppColors.primary, size: 30),
     );
   }
 
@@ -395,13 +396,11 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
         children: [
           Text(
             'Rate the service quality',
-            style: AppTextStyles.h6.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Star rating
           StarRating(
             rating: _rating,
@@ -410,9 +409,9 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
             activeColor: Colors.amber[600]!,
             inactiveColor: AppColors.textSecondary,
           ),
-          
+
           const SizedBox(height: 12),
-          
+
           // Rating description
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
@@ -445,13 +444,11 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
             children: [
               Text(
                 'Leave a comment (optional)',
-                style: AppTextStyles.h6.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600),
               ),
-              
+
               const SizedBox(height: 12),
-              
+
               Container(
                 decoration: BoxDecoration(
                   color: AppColors.background.withValues(alpha: 0.5),
@@ -526,9 +523,9 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                     ),
             ),
           ),
-          
+
           const SizedBox(height: 12),
-          
+
           // Skip button
           TextButton(
             onPressed: _isSubmitting ? null : _skipReview,

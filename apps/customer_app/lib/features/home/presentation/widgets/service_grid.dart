@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../data/models/service_model.dart';
 import '../../../services/presentation/providers/services_provider.dart';
-import '../../../services/presentation/pages/service_detail_page.dart';
+import '../../../services/presentation/pages/service_detail_wrapper.dart';
+import '../../../categories/domain/models/service.dart' as domain_service;
 
 /// A dynamic, visually appealing grid of services fetched from Firestore.
 /// 
@@ -84,11 +85,21 @@ class ServiceCard extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => ServiceDetailPage(
-                serviceName: service.serviceName,
-                serviceDescription: service.description,
-                serviceIcon: _getIconData(service.icon),
-                serviceGradient: _getServiceGradient(theme),
+              builder: (context) => ServiceDetailWrapper(
+                service: domain_service.Service(
+                  id: service.id,
+                  subCategoryId: service.category,
+                  name: service.serviceName,
+                  description: service.description,
+                  imageUrl: service.icon,
+                  basePrice: service.basePrice / 100.0,
+                  durationMinutes: service.estimatedDurationMinutes,
+                  includes: const [],
+                  badges: const [],
+                  variants: const [],
+                ),
+                legacyIcon: _getIconData(service.icon),
+                legacyGradient: _getServiceGradient(theme),
               ),
             ),
           );

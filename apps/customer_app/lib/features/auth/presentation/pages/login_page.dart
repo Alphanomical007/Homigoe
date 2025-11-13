@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../domain/app_user.dart';
 import '../auth_controller.dart';
 import 'signup_page.dart';
+import '../../domain/demo_credentials.dart';
 
 /// Login page for email/password and Google authentication
 class LoginPage extends ConsumerStatefulWidget {
@@ -19,12 +20,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  ProviderSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
-    ref.listen(authControllerProvider, (previous, next) {
+  _emailController.text = demoCustomerEmail;
+  _passwordController.text = demoCustomerPassword;
+  _authSubscription = ref.listenManual<AuthState>(authControllerProvider, (previous, next) {
       next.whenOrNull(
+        authenticated: (user) {
+          if (!mounted) {
+            return;
+          }
+          Navigator.of(context).pushReplacementNamed('/home');
+        },
         error: (message) {
           _showErrorMessage(message);
           ref.read(authControllerProvider.notifier).clearError();
@@ -35,6 +45,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   void dispose() {
+    _authSubscription?.close();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -110,13 +121,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 
                 // Divider
                 _buildDivider(),
-                
                 const SizedBox(height: 24),
                 
-                // Google Sign In Button
-                _buildGoogleSignInButton(isLoading),
+                // Demo credentials helper
+                _buildDemoCredentialsHint(),
                 
-                const SizedBox(height: 48),
+                const SizedBox(height: 32),
                 
                 // Sign Up Link
                 _buildSignUpLink(),
@@ -244,36 +254,39 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  Widget _buildGoogleSignInButton(bool isLoading) {
-    return SizedBox(
-      height: 50,
-      child: OutlinedButton.icon(
-        onPressed: isLoading ? null : _handleGoogleSignIn,
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: AppColors.border, width: 1.5),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+  Widget _buildDemoCredentialsHint() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Demo access',
+            style: AppTextStyles.labelLarge.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-        ),
-        icon: isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(
-                Icons.g_mobiledata, // Using built-in icon for now
-                color: Colors.red,
-                size: 24,
-              ),
-        label: Text(
-          'Continue with Google',
-          style: AppTextStyles.labelLarge.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w500,
+          const SizedBox(height: 8),
+          Text(
+            'Email: $demoCustomerEmail',
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
           ),
-        ),
+          Text(
+            'Password: $demoCustomerPassword',
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'You can update these values or create your own account with Sign Up. The app remembers your last successful login for next time.',
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
       ),
     );
   }
@@ -339,11 +352,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           password: _passwordController.text,
         );
   }
-
-  Future<void> _handleGoogleSignIn() async {
-    await ref.read(authControllerProvider.notifier).signInWithGoogle();
-  }
-
   Future<void> _handleForgotPassword() async {
     final email = _emailController.text.trim();
     if (email.isEmpty) {

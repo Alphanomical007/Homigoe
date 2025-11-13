@@ -82,7 +82,6 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
               child: TabBar(
                 tabs: [
                   Tab(
-                    text: 'All',
                     child: Consumer(
                       builder: (context, ref, _) {
                         final count = ref.watch(unreadCountProvider);

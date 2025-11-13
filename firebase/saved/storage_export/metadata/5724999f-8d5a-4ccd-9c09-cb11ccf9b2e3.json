@@ -1,0 +1,16 @@
+{
+  "name": "profiles/customers/user_001/avatar.jpg",
+  "bucket": "demo-homigo.appspot.com",
+  "metageneration": 1,
+  "generation": 1762987134623,
+  "contentType": "image/jpeg",
+  "storageClass": "STANDARD",
+  "downloadTokens": [],
+  "etag": "lRoqBnzggj6EJdk1ybeym7Xqack",
+  "customMetadata": {},
+  "timeCreated": "2025-11-12T22:38:54.623Z",
+  "updated": "2025-11-12T22:38:54.623Z",
+  "size": 13809,
+  "md5Hash": "r+pfsk7mPg1G5Dc1V2xC5g==",
+  "crc32c": "2775779335"
+}

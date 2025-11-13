@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.generateInvoice = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
+const firestore_1 = require("firebase-admin/firestore");
 /**
  * Generates invoice PDF for completed bookings
  * Called from client or triggered automatically
@@ -123,7 +124,7 @@ exports.generateInvoice = functions
             bookingId,
             customerId: booking.customerId,
             providerId: booking.providerId,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: firestore_1.FieldValue.serverTimestamp(),
         });
         // TODO: Generate actual PDF and upload to Storage
         // const pdfUrl = await generatePDF(invoiceData);

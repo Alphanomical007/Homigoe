@@ -84,6 +84,18 @@
             "env": {
                 "NODE_ENV": "production"
             }
+        },
+        "firebase-official": {
+            "command": "npx",
+            "args": [
+                "-y",
+                "firebase-tools@latest",
+                "mcp",
+                "--dir",
+                "${workspaceFolder}",
+                "--only",
+                "auth,firestore,storage,functions,hosting"
+            ]
         }
     },
     "files.exclude": {

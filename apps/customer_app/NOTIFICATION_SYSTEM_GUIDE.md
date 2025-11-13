@@ -170,11 +170,8 @@ AppBar(
 The system needs to know the current user ID. Connect to your auth system:
 
 ```dart
-// In your main.dart or app initialization
-ref.read(currentUserIdProvider.notifier).state = authUserId;
-
-// Or in any ConsumerWidget:
-ref.read(currentUserIdProvider.notifier).state = ref.watch(authProvider).userId;
+// The notification system now resolves the UID from Auth automatically.
+// Override `notificationUserIdProvider` inside tests when you need a fake ID.
 ```
 
 ### 3. **Create Notifications from Backend**
@@ -407,7 +404,7 @@ final demoNotifications = DemoNotifications.generateDemoNotifications(userId);
 ## 📋 Integration Checklist
 
 - [ ] Add `NotificationBadgeButton` to app shell
-- [ ] Connect `currentUserIdProvider` to auth system
+- [ ] Verify `notificationUserIdProvider` reads from the auth controller
 - [ ] Set up Firestore rules for notifications collection
 - [ ] Create Cloud Functions to send notifications
 - [ ] Test with demo notifications

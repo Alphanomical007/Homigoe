@@ -134,6 +134,13 @@ export default function BookingDetailDrawer({
     }
   }, [booking]);
 
+  const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 2,
+    }).format(Number.isFinite(amount) ? amount : 0);
+
   const handleAddNote = async () => {
     if (!booking || !newNote.trim()) return;
 
@@ -271,7 +278,7 @@ export default function BookingDetailDrawer({
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <MoneyIcon color="success" />
                   <Typography variant="h6" color="success.main">
-                    ${booking.totalAmount.toFixed(2)}
+                    {formatCurrency(booking.totalAmount)}
                   </Typography>
                 </Box>
               </Box>

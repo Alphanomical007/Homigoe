@@ -9,11 +9,19 @@ import 'shared/theme/homigo_scroll_behavior.dart';
 import 'core/services/app_initialization_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'features/shell/presentation/pages/app_shell.dart';
+import 'features/auth/presentation/pages/login_page.dart';
+import 'features/auth/presentation/auth_controller.dart';
 import 'screens/decrypt_splash.dart';
 import 'core/config/firebase_emulator_config.dart';
+import 'features/location/presentation/pages/location_loading_screen.dart';
+import 'shared/providers/location_provider.dart';
+import 'config/firebase_options.dart';
 
-// Demo mode configuration - set to true to skip login
-const bool kDemoMode = true;
+// Demo mode configuration - disable to use real backend data
+const bool kDemoMode = false;
+
+/// When true, the app uses the local mock auth pipeline with cached sessions.
+const bool kUseMockAuth = false;
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -33,38 +41,19 @@ Future<void> main() async {
     statusBarBrightness: Brightness.light,
   ));
   
-  // Step 3: Initialize Firebase and wait for completion before proceeding
-  // Step 3: Initialize Firebase and wait for completion before proceeding
   final bool emulatorEnabled = FirebaseEmulatorConfig.isEmulatorEnabled;
-  bool demoMode = false;
+  bool disableNetwork = false;
   try {
-    // Initializing Firebase...
-    
-    const options = FirebaseOptions(
-      apiKey: "your-api-key",
-      appId: "your-app-id",
-      messagingSenderId: "your-messaging-sender-id",
-      projectId: "homigo-demo",
-    );
-    
-    // CRITICAL: Await Firebase initialization to complete before any Firebase operations
-    await Firebase.initializeApp(options: options);
-    
-    // Configure Firebase Emulator (if enabled in debug mode)
+    await Firebase.initializeApp(options: homigoFirebaseOptions);
     await FirebaseEmulatorConfig.configureEmulators();
-    
-    // Register background message handler after Firebase is initialized
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    
-    // If placeholder options are in use, treat as demo mode and avoid network calls
-    final usingPlaceholder = options.apiKey == 'your-api-key' || options.appId == 'your-app-id';
-    demoMode = usingPlaceholder && !emulatorEnabled;
-  } catch (e) {
-    // Firebase initialization failed - fall back to demo mode only when emulator is disabled
-    demoMode = !emulatorEnabled;
+  } catch (error, stackTrace) {
+    debugPrint('Firebase initialization failed: $error');
+    debugPrint('$stackTrace');
+    disableNetwork = !emulatorEnabled;
   }
-  // Step 4: In demo mode, disable Firestore network to suppress backend errors
-  if (demoMode && !emulatorEnabled) {
+
+  if (disableNetwork && !emulatorEnabled) {
     try {
       await FirebaseFirestore.instance.disableNetwork();
     } catch (e) {
@@ -94,7 +83,11 @@ class _MyAppState extends ConsumerState<MyApp> {
     try {
       final initService = ref.read(appInitializationServiceProvider);
       await initService.initializeApp();
-      await ref.read(pushNotificationServiceProvider).initialize();
+      if (!FirebaseEmulatorConfig.isEmulatorEnabled) {
+        await ref.read(pushNotificationServiceProvider).initialize();
+      } else {
+        debugPrint('Push notifications skipped while using the emulator.');
+      }
     } catch (e) {
       debugPrint('App initialization failed: $e');
       // Continue with demo mode
@@ -107,11 +100,41 @@ class _MyAppState extends ConsumerState<MyApp> {
       title: 'Homigo Customer',
       theme: AppTheme.getAppTheme(),
       scrollBehavior: const HomigoScrollBehavior(),
-      home: Builder(
-        builder: (context) => DecryptSplash(
-          text: 'HOMIGOE',
-          onComplete: () =>
-              Navigator.of(context).pushReplacementNamed('/home'),
+      home: Consumer(
+        builder: (context, ref, _) => DecryptSplash(
+          text: 'HOMIGO',
+          onComplete: () {
+            final authState = ref.read(authControllerProvider);
+            final bool isAuthenticated =
+                authState.maybeWhen(authenticated: (_) => true, orElse: () => false);
+
+            if (!mounted) return;
+
+            final navigator = Navigator.of(context);
+
+            if (!isAuthenticated) {
+              navigator.pushReplacement(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LoginPage(),
+                ),
+              );
+              return;
+            }
+
+            final String address = ref.read(currentAddressProvider);
+            final bool needsLocation =
+                address.isEmpty || address == 'Location not available';
+
+            if (needsLocation) {
+              navigator.pushReplacement(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LocationLoadingScreen(),
+                ),
+              );
+            } else {
+              navigator.pushReplacementNamed('/home');
+            }
+          },
         ),
       ),
       routes: {

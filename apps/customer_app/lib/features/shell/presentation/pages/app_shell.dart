@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../activity/presentation/pages/activity_page.dart';
 import '../../../bookings/presentation/pages/my_bookings_page.dart';
@@ -9,12 +10,17 @@ import '../../../search/presentation/pages/search_screen.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../../../shared/widgets/demo_banner.dart';
 import '../../../../main.dart' show kDemoMode;
+import '../../../location/services/location_service.dart';
+import '../../../../shared/providers/location_provider.dart';
+import '../../../auth/presentation/pages/login_page.dart';
+import '../../../auth/presentation/auth_controller.dart';
+import '../../../auth/domain/app_user.dart';
 
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
 class _Destination {
@@ -29,7 +35,7 @@ class _Destination {
   final IconData selectedIcon;
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   static const List<_Destination> _destinations = <_Destination>[
     _Destination(
       label: 'Home',
@@ -61,6 +67,7 @@ class _AppShellState extends State<AppShell> {
   final PageStorageBucket _pageStorageBucket = PageStorageBucket();
 
   int _currentIndex = 0;
+  ProviderSubscription<AuthState>? _authSubscription;
 
   List<Widget> get _pages => const <Widget>[
         HomePage(key: PageStorageKey<String>('home')),
@@ -69,6 +76,47 @@ class _AppShellState extends State<AppShell> {
         ActivityPage(key: PageStorageKey<String>('activity')),
         CartPage(key: PageStorageKey<String>('cart')),
       ];
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = ref.listenManual<AuthState>(
+      authControllerProvider,
+      (previous, next) {
+        next.whenOrNull(
+          unauthenticated: () {
+            if (!mounted) {
+              return;
+            }
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute<void>(
+                builder: (_) => const LoginPage(),
+              ),
+              (route) => false,
+            );
+          },
+        );
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureLocation();
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.close();
+    super.dispose();
+  }
+
+  Future<void> _ensureLocation() async {
+    final String address = ref.read(currentAddressProvider);
+    if (address.isNotEmpty && address != 'Location not available') {
+      return;
+    }
+    final LocationService service = ref.read(locationServiceProvider);
+    await service.ensureAddress();
+  }
 
   @override
   Widget build(BuildContext context) {

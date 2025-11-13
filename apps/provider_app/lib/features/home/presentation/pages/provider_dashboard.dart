@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../shared/widgets/analytics_cards.dart';
+import '../../../notifications/presentation/pages/provider_notifications_page.dart';
 
 /// Enhanced provider dashboard using new interactive analytics components
 class ProviderDashboard extends ConsumerStatefulWidget {
@@ -324,9 +325,7 @@ class _ProviderDashboardState extends ConsumerState<ProviderDashboard> {
   }
 
   void _openNotifications(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Notifications - Coming soon')),
-    );
+    Navigator.of(context).pushNamed(ProviderNotificationsPage.routeName);
   }
 }
 

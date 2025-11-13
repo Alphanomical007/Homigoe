@@ -1,224 +1,313 @@
 [
   {
-    "id": "service_001",
+    "id": "service_kol_001",
     "providerId": "provider_profile_001",
-    "providerName": "CleanPro Services",
-    "name": "Standard House Cleaning",
-    "category": "cleaning",
-    "description": "Complete house cleaning service including dusting, vacuuming, mopping, kitchen and bathroom cleaning.",
-    "detailedDescription": "Our standard house cleaning covers all rooms, including thorough dusting, vacuuming of carpets and floors, mopping hard surfaces, kitchen countertops and appliances, and bathroom sanitization. We bring all supplies and equipment.",
+    "providerName": "Shuddhi Cleaners Kolkata",
+    "name": "Premium Apartment Deep Clean",
+    "category": "deep-cleaning",
+    "description": "Full-spectrum deep cleaning for Kolkata apartments with eco-friendly products and high-touch surface sanitisation.",
+    "detailedDescription": "Specialised Kolkata apartment service including steam sanitisation for washrooms, balcony glass detailing, modular kitchen degreasing, and HEPA vacuuming for upholstery. Crew carries BIS-certified disinfectants safe for pets and children.",
     "images": [
-      "https://picsum.photos/800/600?random=10",
-      "https://picsum.photos/800/600?random=11",
-      "https://picsum.photos/800/600?random=12"
+      "https://picsum.photos/800/600?random=410",
+      "https://picsum.photos/800/600?random=411"
     ],
     "pricing": {
       "model": "flat-rate",
-      "basePrice": 120,
-      "currency": "USD",
+      "basePrice": 3599,
+      "currency": "INR",
       "priceBreakdown": {
-        "1bedroom": 120,
-        "2bedroom": 150,
-        "3bedroom": 180,
-        "4bedroom": 210
+        "2bhk": 3599,
+        "3bhk": 4299,
+        "4bhk": 4999
       },
       "addOns": [
-        { "name": "Inside refrigerator", "price": 25 },
-        { "name": "Inside oven", "price": 30 },
-        { "name": "Laundry (per load)", "price": 15 },
-        { "name": "Window cleaning", "price": 40 }
+        { "name": "Balcony glass polish", "price": 499 },
+        { "name": "Mattress steam sanitisation", "price": 899 }
       ]
     },
     "duration": {
-      "min": 120,
-      "max": 240,
+      "min": 210,
+      "max": 360,
       "unit": "minutes"
     },
     "availability": {
       "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
-      "timeSlots": ["09:00-12:00", "13:00-16:00", "16:00-19:00"]
+      "timeSlots": ["08:30-12:30", "13:30-17:30"]
     },
-    "requirements": ["Access to water and electricity", "Parking space if available"],
-    "tags": ["cleaning", "house-cleaning", "residential", "eco-friendly"],
-    "rating": 4.8,
-    "reviewCount": 142,
-    "bookingCount": 340,
+    "requirements": ["Running water", "Power backup access for equipment"],
+    "tags": ["deep-cleaning", "kolkata", "apartment", "eco-friendly"],
+    "rating": 4.9,
+    "reviewCount": 188,
+    "bookingCount": 512,
     "isActive": true,
-    "cancellationPolicy": "Free cancellation up to 24 hours before scheduled time",
-    "createdAt": "2023-09-10T00:00:00Z",
-    "updatedAt": "2025-10-20T00:00:00Z"
+    "cancellationPolicy": "Free cancellation up to 24 hours before the slot; 30% charge within 12 hours.",
+    "createdAt": "2023-11-02T00:00:00Z",
+    "updatedAt": "2025-10-22T00:00:00Z"
   },
   {
-    "id": "service_002",
+    "id": "service_kol_002",
     "providerId": "provider_profile_001",
-    "providerName": "CleanPro Services",
-    "name": "Deep Cleaning Service",
-    "category": "deep-cleaning",
-    "description": "Intensive deep cleaning including baseboards, ceiling fans, inside cabinets, and hard-to-reach areas.",
-    "detailedDescription": "Our deep cleaning service goes beyond regular cleaning. We clean baseboards, door frames, light fixtures, ceiling fans, inside cabinets and drawers, behind appliances, grout lines, and all hard-to-reach areas. Perfect for move-in/move-out or seasonal cleaning.",
+    "providerName": "Shuddhi Cleaners Kolkata",
+    "name": "Post-Festive RESET Service",
+    "category": "housekeeping",
+    "description": "Accelerated festive clean-up covering rangoli removal, upholstery shampoo and brass polishing for Kolkata homes.",
+    "detailedDescription": "Designed for Durga Puja and Diwali aftermath, the service handles rangoli pigment removal, brass decor polish, sofa shampooing, and puja room smoke stains. Includes natural deodorising mist with jasmine oils.",
     "images": [
-      "https://picsum.photos/800/600?random=13",
-      "https://picsum.photos/800/600?random=14"
+      "https://picsum.photos/800/600?random=412",
+      "https://picsum.photos/800/600?random=413"
     ],
     "pricing": {
-      "model": "flat-rate",
-      "basePrice": 250,
-      "currency": "USD",
+      "model": "package",
+      "basePrice": 2899,
+      "currency": "INR",
       "priceBreakdown": {
-        "1bedroom": 250,
-        "2bedroom": 320,
-        "3bedroom": 390,
-        "4bedroom": 460
+        "compact-home": 2899,
+        "standard-home": 3499,
+        "large-home": 4199
       },
       "addOns": [
-        { "name": "Carpet deep cleaning", "price": 80 },
-        { "name": "Upholstery cleaning", "price": 60 }
+        { "name": "Carpet shampoo (up to 60 sq ft)", "price": 699 },
+        { "name": "Silver utensil polish", "price": 549 }
       ]
     },
     "duration": {
-      "min": 240,
-      "max": 480,
+      "min": 150,
+      "max": 300,
       "unit": "minutes"
     },
     "availability": {
-      "daysOfWeek": ["tuesday", "wednesday", "thursday", "friday"],
-      "timeSlots": ["08:00-14:00"]
+      "daysOfWeek": ["monday", "wednesday", "friday", "saturday"],
+      "timeSlots": ["09:00-12:00", "14:00-17:00"]
     },
-    "requirements": ["Full access to all areas", "Clear pathways"],
-    "tags": ["deep-cleaning", "move-in", "move-out", "thorough"],
-    "rating": 4.9,
-    "reviewCount": 89,
-    "bookingCount": 156,
+    "requirements": ["Access to balcony", "Dry storage space for cleaning kits"],
+    "tags": ["post-festive", "kolkata", "housekeeping"],
+    "rating": 4.8,
+    "reviewCount": 126,
+    "bookingCount": 274,
     "isActive": true,
-    "cancellationPolicy": "Free cancellation up to 48 hours before scheduled time",
-    "createdAt": "2023-09-10T00:00:00Z",
+    "cancellationPolicy": "Free cancellation up to 18 hours prior; 20% charge otherwise.",
+    "createdAt": "2024-09-24T00:00:00Z",
     "updatedAt": "2025-10-18T00:00:00Z"
   },
   {
-    "id": "service_003",
+    "id": "service_kol_003",
     "providerId": "provider_profile_002",
-    "providerName": "Sparkle Cleaning Co",
-    "name": "Office Cleaning",
-    "category": "office-cleaning",
-    "description": "Professional office cleaning including desks, floors, restrooms, and break rooms. Eco-friendly products only.",
-    "detailedDescription": "Complete office cleaning service using eco-friendly products. We clean and sanitize desks, chairs, floors, restrooms, break rooms, and common areas. Trash removal and recycling included. Available after business hours.",
+    "providerName": "JalSathi Plumbing & Water Care",
+    "name": "High-Rise Plumbing Emergency Response",
+    "category": "plumbing",
+    "description": "Rapid response plumbing team for leak isolation, riser repairs, and booster pump stabilisation in south Kolkata towers.",
+    "detailedDescription": "Includes on-site diagnostics, leak detection with thermography, emergency valve replacement, and booster pump recalibration for high-rise societies. Consumables billed at MRP with GST invoice.",
     "images": [
-      "https://picsum.photos/800/600?random=15",
-      "https://picsum.photos/800/600?random=16"
+      "https://picsum.photos/800/600?random=414",
+      "https://picsum.photos/800/600?random=415"
     ],
     "pricing": {
-      "model": "flat-rate",
-      "basePrice": 180,
-      "currency": "USD",
+      "model": "visit-based",
+      "basePrice": 1199,
+      "currency": "INR",
       "priceBreakdown": {
-        "small": 180,
-        "medium": 280,
-        "large": 420
+        "weekday": 1199,
+        "weekend": 1499,
+        "after-hours": 1899
       },
       "addOns": [
-        { "name": "Window cleaning", "price": 60 },
-        { "name": "Floor waxing", "price": 100 }
+        { "name": "Water quality lab test", "price": 1399 },
+        { "name": "Temporary bypass piping", "price": 999 }
+      ]
+    },
+    "duration": {
+      "min": 60,
+      "max": 150,
+      "unit": "minutes"
+    },
+    "availability": {
+      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+      "timeSlots": ["07:30-11:30", "12:30-16:30", "18:00-22:00"]
+    },
+    "requirements": ["Society gate pass", "Lift access for equipment"],
+    "tags": ["plumbing", "emergency", "kolkata", "high-rise"],
+    "rating": 4.7,
+    "reviewCount": 164,
+    "bookingCount": 398,
+    "isActive": true,
+    "cancellationPolicy": "₹500 standby charge if cancelled within 3 hours of slot.",
+    "createdAt": "2023-12-15T00:00:00Z",
+    "updatedAt": "2025-10-19T00:00:00Z"
+  },
+  {
+    "id": "service_kol_004",
+    "providerId": "provider_profile_002",
+    "providerName": "JalSathi Plumbing & Water Care",
+    "name": "RO Purifier AMC & Mineral Balancing",
+    "category": "water-purifier",
+    "description": "Annual maintenance contract for RO/UV purifiers with quarterly TDS balancing customised for Kolkata groundwater.",
+    "detailedDescription": "Includes four preventive visits, filter set replacement (sediment, carbon, RO membrane), UV lamp check, remineraliser calibration and post-service TDS report via email.",
+    "images": [
+      "https://picsum.photos/800/600?random=416",
+      "https://picsum.photos/800/600?random=417"
+    ],
+    "pricing": {
+      "model": "subscription",
+      "basePrice": 3299,
+      "currency": "INR",
+      "frequency": "annual",
+      "addOns": [
+        { "name": "Instant hot water module cleaning", "price": 599 },
+        { "name": "Extra mineral cartridge", "price": 499 }
+      ]
+    },
+    "duration": {
+      "min": 45,
+      "max": 70,
+      "unit": "minutes"
+    },
+    "availability": {
+      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+      "timeSlots": ["09:00-12:00", "14:00-18:00"]
+    },
+    "requirements": ["Access to kitchen sink", "Recent water bill for reference"],
+    "tags": ["water-purifier", "subscription", "kolkata"],
+    "rating": 4.8,
+    "reviewCount": 112,
+    "bookingCount": 246,
+    "isActive": true,
+    "cancellationPolicy": "AMC refundable within 7 days of purchase if first visit not consumed.",
+    "createdAt": "2024-04-04T00:00:00Z",
+    "updatedAt": "2025-10-16T00:00:00Z"
+  },
+  {
+    "id": "service_kol_005",
+    "providerId": "provider_profile_003",
+    "providerName": "Eastern Electric Works",
+    "name": "Smart Lighting Retrofit",
+    "category": "smart-home",
+    "description": "Smart lighting design, wiring optimisation and app setup for heritage and modern Kolkata homes.",
+    "detailedDescription": "Covers site load audit, dimmable LED installation, voice assistant integration (Hindi/Bengali commands) and post-install training. Includes BESCOM-approved wiring accessories.",
+    "images": [
+      "https://picsum.photos/800/600?random=418",
+      "https://picsum.photos/800/600?random=419"
+    ],
+    "pricing": {
+      "model": "project",
+      "basePrice": 4999,
+      "currency": "INR",
+      "priceBreakdown": {
+        "living-suite": 4999,
+        "3bhk-pack": 10999,
+        "bungalow-pack": 18999
+      },
+      "addOns": [
+        { "name": "Smart curtain automation", "price": 6999 },
+        { "name": "UPS integration", "price": 3599 }
       ]
     },
     "duration": {
       "min": 180,
-      "max": 360,
+      "max": 420,
       "unit": "minutes"
     },
     "availability": {
-      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday"],
-      "timeSlots": ["18:00-22:00", "22:00-06:00"]
+      "daysOfWeek": ["tuesday", "wednesday", "thursday", "friday", "saturday"],
+      "timeSlots": ["09:30-13:30", "14:30-18:30"]
     },
-    "requirements": ["Office key or access code", "Security contact"],
-    "tags": ["office-cleaning", "commercial", "eco-friendly", "after-hours"],
-    "rating": 4.9,
-    "reviewCount": 76,
-    "bookingCount": 203,
-    "isActive": true,
-    "cancellationPolicy": "Free cancellation up to 24 hours before scheduled time",
-    "createdAt": "2023-11-25T00:00:00Z",
-    "updatedAt": "2025-10-19T00:00:00Z"
-  },
-  {
-    "id": "service_004",
-    "providerId": "provider_profile_003",
-    "providerName": "Handy Helpers",
-    "name": "Plumbing Repair",
-    "category": "plumbing",
-    "description": "Professional plumbing services including leak repairs, drain cleaning, and fixture installation.",
-    "detailedDescription": "Licensed plumber for all your plumbing needs. We handle leak repairs, clogged drains, faucet installation, toilet repairs, garbage disposal installation, and more. Emergency service available.",
-    "images": [
-      "https://picsum.photos/800/600?random=17",
-      "https://picsum.photos/800/600?random=18"
-    ],
-    "pricing": {
-      "model": "hourly",
-      "basePrice": 95,
-      "currency": "USD",
-      "unit": "hour",
-      "addOns": [
-        { "name": "Emergency service (same day)", "price": 50 },
-        { "name": "After hours", "price": 40 }
-      ]
-    },
-    "duration": {
-      "min": 60,
-      "max": 240,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
-      "timeSlots": ["08:00-12:00", "13:00-17:00"]
-    },
-    "requirements": ["Access to plumbing area", "Water shut-off location"],
-    "tags": ["plumbing", "repair", "licensed", "emergency"],
-    "rating": 4.7,
-    "reviewCount": 54,
-    "bookingCount": 128,
-    "isActive": true,
-    "cancellationPolicy": "Free cancellation up to 12 hours before scheduled time. Emergency bookings non-refundable.",
-    "createdAt": "2024-02-20T00:00:00Z",
-    "updatedAt": "2025-10-21T00:00:00Z"
-  },
-  {
-    "id": "service_005",
-    "providerId": "provider_profile_003",
-    "providerName": "Handy Helpers",
-    "name": "Electrical Repairs",
-    "category": "electrical",
-    "description": "Licensed electrician for outlet installation, lighting, circuit repairs, and electrical troubleshooting.",
-    "detailedDescription": "Certified electrician for all electrical work. We install outlets and switches, repair circuits, upgrade lighting, install ceiling fans, and troubleshoot electrical issues. All work code-compliant.",
-    "images": [
-      "https://picsum.photos/800/600?random=19",
-      "https://picsum.photos/800/600?random=20"
-    ],
-    "pricing": {
-      "model": "hourly",
-      "basePrice": 110,
-      "currency": "USD",
-      "unit": "hour",
-      "addOns": [
-        { "name": "Permit fees", "price": 75 },
-        { "name": "Emergency service", "price": 60 }
-      ]
-    },
-    "duration": {
-      "min": 60,
-      "max": 360,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday"],
-      "timeSlots": ["08:00-12:00", "13:00-17:00"]
-    },
-    "requirements": ["Access to electrical panel", "Clear work area"],
-    "tags": ["electrical", "licensed", "certified", "repairs"],
+    "requirements": ["Electrical panel access", "Stable Wi-Fi network"],
+    "tags": ["smart-home", "lighting", "kolkata"],
     "rating": 4.8,
-    "reviewCount": 41,
-    "bookingCount": 95,
+    "reviewCount": 138,
+    "bookingCount": 312,
     "isActive": true,
-    "cancellationPolicy": "Free cancellation up to 12 hours before scheduled time",
-    "createdAt": "2024-02-20T00:00:00Z",
+    "cancellationPolicy": "10% design fee retained if cancelled after site survey.",
+    "createdAt": "2023-10-12T00:00:00Z",
+    "updatedAt": "2025-10-17T00:00:00Z"
+  },
+  {
+    "id": "service_kol_006",
+    "providerId": "provider_profile_004",
+    "providerName": "Heritage Painters Collective",
+    "name": "Heritage Lime Wash Revival",
+    "category": "painting",
+    "description": "Traditional lime wash treatment with natural pigments to preserve Kolkata heritage facades and interiors.",
+    "detailedDescription": "Three-coat lime wash with hand-burnished finish, bamboo scaffolding, surface plaster touch-ups and VOC-free pigments. Ideal for south Kolkata heritage bungalows and boutique cafes.",
+    "images": [
+      "https://picsum.photos/800/600?random=420",
+      "https://picsum.photos/800/600?random=421"
+    ],
+    "pricing": {
+      "model": "area-based",
+      "basePrice": 10499,
+      "currency": "INR",
+      "priceBreakdown": {
+        "500_sq_ft": 10499,
+        "1000_sq_ft": 19499,
+        "1500_sq_ft": 26999
+      },
+      "addOns": [
+        { "name": "Gold leaf stencil work", "price": 5499 },
+        { "name": "Moisture barrier coat", "price": 3199 }
+      ]
+    },
+    "duration": {
+      "min": 240,
+      "max": 720,
+      "unit": "minutes"
+    },
+    "availability": {
+      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+      "timeSlots": ["09:00-13:00", "14:00-18:00"]
+    },
+    "requirements": ["Dry weather window", "On-site water supply"],
+    "tags": ["painting", "heritage", "kolkata", "lime-wash"],
+    "rating": 4.6,
+    "reviewCount": 158,
+    "bookingCount": 204,
+    "isActive": true,
+    "cancellationPolicy": "15% mobilisation fee retained if cancelled within 48 hours of start date.",
+    "createdAt": "2023-07-22T00:00:00Z",
+    "updatedAt": "2025-10-16T00:00:00Z"
+  },
+  {
+    "id": "service_kol_007",
+    "providerId": "provider_profile_005",
+    "providerName": "MetroFix Appliance Care",
+    "name": "Split AC JetWash & Gas Check",
+    "category": "ac-service",
+    "description": "Comprehensive split AC service with coil jet-wash, blower sanitisation and R32 gas leak diagnostics.",
+    "detailedDescription": "Technicians perform high-pressure jet cleaning, anti-fungal blower treatment, drainage vacuum, and refrigerant pressure monitoring. Post-service report shared on WhatsApp within 30 minutes.",
+    "images": [
+      "https://picsum.photos/800/600?random=422",
+      "https://picsum.photos/800/600?random=423"
+    ],
+    "pricing": {
+      "model": "service-pack",
+      "basePrice": 1399,
+      "currency": "INR",
+      "priceBreakdown": {
+        "single-unit": 1399,
+        "dual-unit": 2599,
+        "triple-unit": 3699
+      },
+      "addOns": [
+        { "name": "Outdoor unit foam wash", "price": 499 },
+        { "name": "R32 top-up (per 100g)", "price": 349 }
+      ]
+    },
+    "duration": {
+      "min": 60,
+      "max": 120,
+      "unit": "minutes"
+    },
+    "availability": {
+      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+      "timeSlots": ["08:00-11:00", "12:00-15:00", "16:00-19:00"]
+    },
+    "requirements": ["Power supply", "Nearby water outlet"],
+    "tags": ["ac-service", "maintenance", "kolkata"],
+    "rating": 4.7,
+    "reviewCount": 176,
+    "bookingCount": 389,
+    "isActive": true,
+    "cancellationPolicy": "₹300 technician dispatch fee if cancelled within 2 hours of slot.",
+    "createdAt": "2024-03-29T00:00:00Z",
     "updatedAt": "2025-10-20T00:00:00Z"
   }
 ]

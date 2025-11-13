@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateProviderStats = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
+const firestore_1 = require("firebase-admin/firestore");
 /**
  * Updates provider statistics when bookings are completed
  * Triggered by Firestore write on bookings collection
@@ -62,9 +63,9 @@ exports.updateProviderStats = functions
         const statsRef = db.collection('analytics').doc(`provider_${providerId}`);
         // Update provider's total completed jobs and revenue
         await providerRef.update({
-            'stats.completedJobs': admin.firestore.FieldValue.increment(1),
-            'stats.totalRevenue': admin.firestore.FieldValue.increment(totalPrice),
-            'stats.lastJobDate': admin.firestore.FieldValue.serverTimestamp(),
+            'stats.completedJobs': firestore_1.FieldValue.increment(1),
+            'stats.totalRevenue': firestore_1.FieldValue.increment(totalPrice),
+            'stats.lastJobDate': firestore_1.FieldValue.serverTimestamp(),
         });
         // Update detailed analytics
         const month = scheduledDate?.toDate?.()?.toISOString().slice(0, 7) ||
@@ -85,9 +86,9 @@ exports.updateProviderStats = functions
         await statsRef.set({
             providerId,
             monthly: monthlyData,
-            totalCompletedJobs: admin.firestore.FieldValue.increment(1),
-            totalRevenue: admin.firestore.FieldValue.increment(totalPrice),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            totalCompletedJobs: firestore_1.FieldValue.increment(1),
+            totalRevenue: firestore_1.FieldValue.increment(totalPrice),
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
         }, { merge: true });
         functions.logger.log(`Updated stats for provider: ${providerId}`);
     }

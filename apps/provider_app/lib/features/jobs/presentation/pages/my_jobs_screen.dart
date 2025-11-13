@@ -1,80 +1,175 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../main.dart' show kDemoMode;
+import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/widgets/states/empty_state_card_v2.dart';
+import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../home/domain/models/provider_job.dart';
-import '../widgets/job_card.dart';
-import '../../data/services/job_service.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
-import 'active_job_details_screen.dart';
+import '../../../profile/data/services/provider_profile_service.dart';
+import '../../../profile/domain/models/provider_profile.dart';
 import '../../../services/presentation/pages/services_management_page.dart';
+import '../../data/services/job_firestore_service.dart';
+import '../../data/services/job_service.dart';
+import '../widgets/job_card.dart';
+import 'active_job_details_screen.dart';
 
 /// My Jobs screen with tabs for Upcoming and Completed jobs
-class MyJobsScreen extends StatefulWidget {
+class MyJobsScreen extends ConsumerStatefulWidget {
   const MyJobsScreen({super.key});
 
   @override
-  State<MyJobsScreen> createState() => _MyJobsScreenState();
+  ConsumerState<MyJobsScreen> createState() => _MyJobsScreenState();
 }
 
-class _MyJobsScreenState extends State<MyJobsScreen>
+class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final JobService _jobService = JobService();
+  final JobFirestoreService _jobStreamService = JobFirestoreService();
+  final ProviderProfileService _profileService = ProviderProfileService();
+  StreamSubscription<List<ProviderJob>>? _upcomingSubscription;
+  StreamSubscription<List<ProviderJob>>? _completedSubscription;
   
   List<ProviderJob> _upcomingJobs = [];
   List<ProviderJob> _completedJobs = [];
   bool _isLoading = true;
+  bool _usingDemoData = false;
+  String? _providerId;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _loadJobs();
+    _initializeJobStreams();
   }
 
   @override
   void dispose() {
+    _upcomingSubscription?.cancel();
+    _completedSubscription?.cancel();
     _tabController.dispose();
     super.dispose();
   }
 
-  /// Load jobs from service
-  Future<void> _loadJobs() async {
-    try {
-      final upcoming = await _jobService.getUpcomingJobs();
-      final completed = await _jobService.getCompletedJobs();
-      
-      if (mounted) {
-        setState(() {
-          _upcomingJobs = upcoming;
-          _completedJobs = completed;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load jobs')),
-        );
-      }
+  Future<void> _initializeJobStreams({bool showLoader = true}) async {
+    if (showLoader && mounted) {
+      setState(() => _isLoading = true);
     }
+
+    try {
+      final String authProviderUid = ref.read(currentProviderIdProvider);
+      ProviderProfile? profile;
+
+      if (authProviderUid.isNotEmpty) {
+        profile = await _profileService.getProfileByUserId(authProviderUid);
+        profile ??= await _profileService.getCurrentProfile(
+          providerId: authProviderUid,
+          userId: authProviderUid,
+        );
+      } else {
+        profile = await _profileService.getCurrentProfile();
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      final String? resolvedProfileId =
+          (profile?.id.isNotEmpty ?? false) ? profile!.id : null;
+      _providerId = resolvedProfileId ??
+          (authProviderUid.isNotEmpty ? authProviderUid : null);
+
+      if (kDemoMode || _providerId == null || _providerId!.isEmpty) {
+        setState(() {
+          _usingDemoData = true;
+          _upcomingJobs = List<ProviderJob>.from(demoUpcomingJobs);
+          _completedJobs = List<ProviderJob>.from(demoCompletedJobs);
+          _isLoading = false;
+        });
+        return;
+      }
+
+      await _upcomingSubscription?.cancel();
+      await _completedSubscription?.cancel();
+
+      setState(() {
+        _usingDemoData = false;
+      });
+
+      _upcomingSubscription =
+          _jobStreamService.getUpcomingJobs(_providerId!).listen((jobs) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _upcomingJobs = jobs;
+          _isLoading = false;
+        });
+      }, onError: (error) {
+        if (!mounted) {
+          return;
+        }
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to stream upcoming jobs')),
+        );
+      });
+
+      _completedSubscription =
+          _jobStreamService.getCompletedJobs(_providerId!).listen((jobs) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _completedJobs = jobs;
+          _isLoading = false;
+        });
+      }, onError: (error) {
+        if (!mounted) {
+          return;
+        }
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to stream completed jobs')),
+        );
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to load jobs')),
+      );
+    }
+  }
+
+  Future<void> _refreshDemoData() async {
+    final upcoming = await _jobService.getUpcomingJobs();
+    final completed = await _jobService.getCompletedJobs();
+    if (!mounted) return;
+    setState(() {
+      _upcomingJobs = upcoming;
+      _completedJobs = completed;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: DesignTokens.surface,
+        foregroundColor: DesignTokens.textHigh,
         elevation: 0,
         title: Text(
           'My Jobs',
-          style: AppTextStyles.h5.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.w700),
         ),
         centerTitle: false,
         actions: [
@@ -94,36 +189,34 @@ class _MyJobsScreenState extends State<MyJobsScreen>
           child: Column(
             children: [
               Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
+                margin: EdgeInsets.symmetric(horizontal: DesignTokens.spacing16),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(8),
+                  color: DesignTokens.surface,
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                   border: Border.all(
-                    color: AppColors.border.withValues(alpha: 0.3),
+                    color: DesignTokens.textMuted.withValues(alpha: 0.1),
                   ),
                 ),
                 child: TabBar(
                   controller: _tabController,
                   indicator: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(6),
+                    color: DesignTokens.primary,
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                   ),
                   indicatorSize: TabBarIndicatorSize.tab,
                   dividerColor: Colors.transparent,
                   dividerHeight: 0,
-                  labelColor: AppColors.white,
-                  unselectedLabelColor: AppColors.textSecondary,
-                  labelStyle: AppTextStyles.labelMedium.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  unselectedLabelStyle: AppTextStyles.labelMedium,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: DesignTokens.textMuted,
+                  labelStyle: DesignTokens.label,
+                  unselectedLabelStyle: DesignTokens.bodyMedium,
                   tabs: [
                     Tab(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const Icon(Icons.schedule, size: 16),
-                          const SizedBox(width: 8),
+                          SizedBox(width: DesignTokens.spacing8),
                           Text('Upcoming (${_upcomingJobs.length})'),
                         ],
                       ),
@@ -133,7 +226,7 @@ class _MyJobsScreenState extends State<MyJobsScreen>
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const Icon(Icons.check_circle_outline, size: 16),
-                          const SizedBox(width: 8),
+                          SizedBox(width: DesignTokens.spacing8),
                           Text('Completed (${_completedJobs.length})'),
                         ],
                       ),
@@ -141,7 +234,7 @@ class _MyJobsScreenState extends State<MyJobsScreen>
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: DesignTokens.spacing8),
             ],
           ),
         ),
@@ -178,12 +271,14 @@ class _MyJobsScreenState extends State<MyJobsScreen>
     return RefreshIndicator(
       onRefresh: _handleRefresh,
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(DesignTokens.spacing16),
         itemCount: _upcomingJobs.length,
         itemBuilder: (context, index) {
           final job = _upcomingJobs[index];
           return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.only(bottom: index == _upcomingJobs.length - 1
+                ? 0
+                : DesignTokens.spacing16),
             child: JobCard(
               job: job,
               isUpcoming: true,
@@ -218,12 +313,14 @@ class _MyJobsScreenState extends State<MyJobsScreen>
     return RefreshIndicator(
       onRefresh: _handleRefresh,
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(DesignTokens.spacing16),
         itemCount: _completedJobs.length,
         itemBuilder: (context, index) {
           final job = _completedJobs[index];
           return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: EdgeInsets.only(bottom: index == _completedJobs.length - 1
+                ? 0
+                : DesignTokens.spacing16),
             child: JobCard(
               job: job,
               isUpcoming: false,
@@ -246,49 +343,12 @@ class _MyJobsScreenState extends State<MyJobsScreen>
     String? actionText,
     VoidCallback? onAction,
   }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 80,
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              title,
-              style: AppTextStyles.h6.copyWith(
-                color: AppColors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            if (actionText != null && onAction != null) ...[
-              const SizedBox(height: 24),
-              TextButton(
-                onPressed: onAction,
-                child: Text(
-                  actionText,
-                  style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return EmptyStateCardV2(
+      icon: icon,
+      title: title,
+      message: subtitle,
+      actionLabel: actionText,
+      onAction: onAction,
     );
   }
 
@@ -299,7 +359,11 @@ class _MyJobsScreenState extends State<MyJobsScreen>
       SnackBar(
         content: const Text('Filter feature coming soon!'),
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.only(bottom: 80, left: 16, right: 16),
+        margin: EdgeInsets.only(
+          bottom: 80,
+          left: DesignTokens.spacing16,
+          right: DesignTokens.spacing16,
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -312,7 +376,11 @@ class _MyJobsScreenState extends State<MyJobsScreen>
       SnackBar(
         content: const Text('Search feature coming soon!'),
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.only(bottom: 80, left: 16, right: 16),
+        margin: EdgeInsets.only(
+          bottom: 80,
+          left: DesignTokens.spacing16,
+          right: DesignTokens.spacing16,
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -320,7 +388,16 @@ class _MyJobsScreenState extends State<MyJobsScreen>
 
   /// Handle refresh
   Future<void> _handleRefresh() async {
-    await _loadJobs();
+    if (_usingDemoData) {
+      await _refreshDemoData();
+      return;
+    }
+
+    if (_providerId?.isNotEmpty ?? false) {
+      await _initializeJobStreams(showLoader: false);
+    } else {
+      await _initializeJobStreams();
+    }
   }
 
   /// Handle start navigation for upcoming job
@@ -338,7 +415,11 @@ class _MyJobsScreenState extends State<MyJobsScreen>
       SnackBar(
         content: Text('Opening chat with ${job.customerName}'),
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.only(bottom: 80, left: 16, right: 16),
+        margin: EdgeInsets.only(
+          bottom: 80,
+          left: DesignTokens.spacing16,
+          right: DesignTokens.spacing16,
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -353,7 +434,9 @@ class _MyJobsScreenState extends State<MyJobsScreen>
     ).then((result) {
       // Refresh jobs if status was updated
       if (result == true) {
-        _loadJobs();
+        if (_usingDemoData) {
+          _refreshDemoData();
+        }
       }
     });
   }
@@ -362,7 +445,9 @@ class _MyJobsScreenState extends State<MyJobsScreen>
   Future<void> _handleUpdateJobStatus(ProviderJob job, JobStatus status) async {
     try {
       await _jobService.updateJobStatus(job.id, status);
-      await _loadJobs(); // Refresh the lists
+      if (_usingDemoData) {
+        await _refreshDemoData();
+      }
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -413,13 +498,13 @@ class _MyJobsScreenState extends State<MyJobsScreen>
   /// Handle update services action
   void _handleUpdateServices() {
     // TODO: Navigate to services management
-  Navigator.of(context).pushNamed(ServicesManagementPage.routeName);
+    Navigator.of(context).pushNamed(ServicesManagementPage.routeName);
   }
 
   /// Handle view services action
   void _handleViewServices() {
     // TODO: Navigate to services
-  Navigator.of(context).pushNamed(ServicesManagementPage.routeName);
+    Navigator.of(context).pushNamed(ServicesManagementPage.routeName);
   }
 }
 

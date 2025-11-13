@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
 
 const stripeSecret = functions.config().stripe?.secret || '';
@@ -80,15 +81,15 @@ export const createPaymentIntent = functions
         currency,
         stripePaymentIntentId: paymentIntent.id,
         status: 'pending',
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       // Update booking with payment intent
       await bookingRef.update({
         paymentIntentId: paymentIntent.id,
         paymentStatus: 'pending',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       return {

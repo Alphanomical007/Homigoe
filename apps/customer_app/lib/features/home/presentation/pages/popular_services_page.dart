@@ -5,7 +5,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
-import '../../../categories/presentation/pages/service_overview_page.dart';
+import '../../../categories/presentation/pages/service_overview_wrapper.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../categories/presentation/widgets/breadcrumb_navigation.dart';
 
@@ -16,38 +16,60 @@ class PopularServicesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final popularServices = ref.watch(popularServicesProvider);
-    final repository = ref.read(categoryRepositoryProvider);
+    final categoriesAsync = ref.watch(mainCategoriesProvider);
+    final popularServicesAsync = ref.watch(popularServicesProvider);
 
-    final resolved = <_ResolvedPopularService>[];
-    for (final service in popularServices) {
-      final hierarchy = repository.getServiceHierarchy(service.id);
-      if (hierarchy != null) {
-        resolved.add(
-          _ResolvedPopularService(
-            mainCategory: hierarchy.mainCategory,
-            subCategory: hierarchy.subCategory,
-            service: hierarchy.service,
-          ),
-        );
-      }
+    final categories = categoriesAsync.maybeWhen(
+      data: (value) => value,
+      orElse: () => const <MainCategory>[],
+    );
+    final popularServices = popularServicesAsync.maybeWhen(
+      data: (value) => value,
+      orElse: () => const <Service>[],
+    );
+    final resolved = _resolvePopularServices(categories, popularServices);
+
+    final bool showInitialLoader =
+        resolved.isEmpty &&
+        (categoriesAsync.isLoading || popularServicesAsync.isLoading);
+    Object? loadError = categoriesAsync.maybeWhen(
+      error: (error, _) => error,
+      orElse: () => null,
+    );
+    loadError ??= popularServicesAsync.maybeWhen(
+      error: (error, _) => error,
+      orElse: () => null,
+    );
+
+    if (showInitialLoader) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Popular right now')),
+        body: const Center(child: CircularProgressIndicator.adaptive()),
+      );
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Popular right now'),
-      ),
+      appBar: AppBar(title: const Text('Popular right now')),
       body: CustomScrollView(
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, AppSpacing.md),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
               child: BreadcrumbNavigation(
                 items: [
                   BreadcrumbItem(
                     label: 'Home',
-                    onTap: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                    onTap: () => Navigator.of(
+                      context,
+                    ).popUntil((route) => route.isFirst),
                   ),
                   const BreadcrumbItem(label: 'Popular right now'),
                 ],
@@ -63,15 +85,27 @@ class PopularServicesPage extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.celebration_outlined, size: 56, color: colorScheme.primary),
+                      Icon(
+                        loadError != null
+                            ? Icons.wifi_tethering_error_rounded
+                            : Icons.celebration_outlined,
+                        size: 56,
+                        color: colorScheme.primary,
+                      ),
                       const SizedBox(height: 16),
                       Text(
-                        'Fresh services coming soon',
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                        loadError != null
+                            ? 'Unable to load popular services'
+                            : 'Fresh services coming soon',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'We are curating popular services. Check back shortly!',
+                        loadError != null
+                            ? loadError.toString()
+                            : 'We are curating popular services. Check back shortly!',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
@@ -84,23 +118,25 @@ class PopularServicesPage extends ConsumerWidget {
             )
           else
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxl),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.xxl,
+              ),
               sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final item = resolved[index];
-                    return Padding(
-                      padding: EdgeInsets.only(
-                        bottom: index == resolved.length - 1 ? 0 : AppSpacing.md,
-                      ),
-                      child: _PopularServiceListTile(
-                        entry: item,
-                        onTap: () => _openService(context, item),
-                      ),
-                    );
-                  },
-                  childCount: resolved.length,
-                ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final item = resolved[index];
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index == resolved.length - 1 ? 0 : AppSpacing.md,
+                    ),
+                    child: _PopularServiceListTile(
+                      entry: item,
+                      onTap: () => _openService(context, item),
+                    ),
+                  );
+                }, childCount: resolved.length),
               ),
             ),
         ],
@@ -111,7 +147,7 @@ class PopularServicesPage extends ConsumerWidget {
   void _openService(BuildContext context, _ResolvedPopularService entry) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServiceOverviewPage(
+        builder: (_) => ServiceOverviewWrapper(
           mainCategory: entry.mainCategory,
           subCategory: entry.subCategory,
           service: entry.service,
@@ -119,13 +155,44 @@ class PopularServicesPage extends ConsumerWidget {
       ),
     );
   }
+
+  List<_ResolvedPopularService> _resolvePopularServices(
+    List<MainCategory> categories,
+    List<Service> services,
+  ) {
+    final resolved = <_ResolvedPopularService>[];
+    final seen = <String>{};
+
+    for (final service in services) {
+      if (!seen.add(service.id)) continue;
+      var found = false;
+      for (final mainCategory in categories) {
+        for (final subCategory in mainCategory.subCategories) {
+          for (final candidate in subCategory.services) {
+            if (candidate.id == service.id) {
+              resolved.add(
+                _ResolvedPopularService(
+                  mainCategory: mainCategory,
+                  subCategory: subCategory,
+                  service: candidate,
+                ),
+              );
+              found = true;
+              break;
+            }
+          }
+          if (found) break;
+        }
+        if (found) break;
+      }
+    }
+
+    return resolved;
+  }
 }
 
 class _PopularServiceListTile extends StatelessWidget {
-  const _PopularServiceListTile({
-    required this.entry,
-    required this.onTap,
-  });
+  const _PopularServiceListTile({required this.entry, required this.onTap});
 
   final _ResolvedPopularService entry;
   final VoidCallback onTap;
@@ -160,7 +227,10 @@ class _PopularServiceListTile extends StatelessWidget {
                     height: 100,
                     alignment: Alignment.center,
                     color: colorScheme.surfaceContainerHighest,
-                    child: Icon(Icons.image_not_supported_outlined, color: colorScheme.onSurfaceVariant),
+                    child: Icon(
+                      Icons.image_not_supported_outlined,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),
@@ -171,7 +241,9 @@ class _PopularServiceListTile extends StatelessWidget {
                   children: [
                     Text(
                       service.name,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     SizedBox(height: AppSpacing.xs),
                     Wrap(
@@ -183,22 +255,36 @@ class _PopularServiceListTile extends StatelessWidget {
                             color: badgeColor,
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           child: Text(
                             entry.subCategory.name,
-                            style: theme.textTheme.labelSmall?.copyWith(color: colorScheme.primary),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.primary,
+                            ),
                           ),
                         ),
                         Container(
                           decoration: BoxDecoration(
-                            color: colorScheme.secondary.withValues(alpha: 0.08),
+                            color: colorScheme.secondary.withValues(
+                              alpha: 0.08,
+                            ),
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.star_rounded, size: 14, color: Colors.amber[600]),
+                              Icon(
+                                Icons.star_rounded,
+                                size: 14,
+                                color: Colors.amber[600],
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 service.formattedRating,

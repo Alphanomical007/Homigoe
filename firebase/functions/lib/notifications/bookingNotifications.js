@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendBookingNotification = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
+const firestore_1 = require("firebase-admin/firestore");
 /**
  * Sends notifications when booking status changes
  * Triggered by Firestore write on bookings collection
@@ -143,8 +144,8 @@ async function handleStatusChange(bookingId, newStatus, oldStatus, customerId, p
 async function createNotification(data) {
     await admin.firestore().collection('notifications').add({
         ...data,
-        read: false,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        isRead: false,
+        createdAt: firestore_1.FieldValue.serverTimestamp(),
     });
 }
 //# sourceMappingURL=bookingNotifications.js.map

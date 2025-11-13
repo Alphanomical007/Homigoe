@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'provider_dashboard_screen.dart';
+import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
 
 /// Home page for the provider app
 /// Uses the enhanced ProviderDashboardScreen component with real-time analytics
@@ -86,7 +86,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildPage(int index) {
     switch (index) {
       case 0:
-        return const ProviderDashboardScreen();
+  return const ProviderDashboardPage();
       case 1:
         return _buildServicesPage();
       case 2:
@@ -96,7 +96,7 @@ class _HomePageState extends State<HomePage> {
       case 4:
         return _buildProfilePage();
       default:
-        return const ProviderDashboardScreen();
+  return const ProviderDashboardPage();
     }
   }
 

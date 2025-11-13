@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../home/domain/models/provider_job.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
-import '../../../../shared/widgets/primary_button.dart';
+import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/widgets/buttons/primary_button_v2.dart';
+import '../../../../shared/widgets/cards/modern_card.dart' as modern;
 
 /// Job card widget for displaying job information in the My Jobs screen
 class JobCard extends StatelessWidget {
@@ -31,26 +31,16 @@ class JobCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.15),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.06),
-            offset: const Offset(0, 3),
-            blurRadius: 12,
-          ),
-        ],
-      ),
+    final palette = _StatusPalette.from(job.statusColor);
+
+    return modern.ModernCard(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
+      color: DesignTokens.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
+          _buildHeader(palette),
           _buildJobDetails(),
           _buildCustomerInfo(),
           if (job.instructions?.isNotEmpty == true) _buildInstructions(),
@@ -60,20 +50,18 @@ class JobCard extends StatelessWidget {
     );
   }
 
-  /// Build job card header with status and price
-  Widget _buildHeader() {
+  Widget _buildHeader(_StatusPalette palette) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(DesignTokens.spacing16),
       decoration: BoxDecoration(
-        color: job.statusColor.withValues(alpha: 0.08),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(18),
-          topRight: Radius.circular(18),
+        color: palette.headerBackground,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(DesignTokens.radiusLg),
+          topRight: Radius.circular(DesignTokens.radiusLg),
         ),
         border: Border(
           bottom: BorderSide(
-            color: job.statusColor.withValues(alpha: 0.15),
-            width: 1,
+            color: palette.headerBorder,
           ),
         ),
       ),
@@ -81,95 +69,95 @@ class JobCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Service icon with enhanced styling
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: EdgeInsets.all(DesignTokens.spacing12),
                 decoration: BoxDecoration(
-                  color: job.statusColor.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
+                  color: palette.iconBackground,
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 ),
                 child: Icon(
                   job.serviceIconData,
-                  color: job.statusColor,
-                  size: 22,
+                  color: palette.iconColor,
+                  size: 24,
                 ),
               ),
-
-              const SizedBox(width: 12),
-
-              // Service name and status
+              SizedBox(width: DesignTokens.spacing12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       job.serviceName,
-                      style: AppTextStyles.h6.copyWith(
-                        fontWeight: FontWeight.w700,
+                      style: DesignTokens.titleMedium.copyWith(
+                        color: DesignTokens.textHigh,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: DesignTokens.spacing4),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: DesignTokens.spacing12,
+                        vertical: DesignTokens.spacing4,
+                      ),
                       decoration: BoxDecoration(
-                        color: job.statusColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
+                        color: palette.statusBadgeBackground,
+                        borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                       ),
                       child: Text(
                         job.statusText,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: job.statusColor,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
+                        style: DesignTokens.caption.copyWith(
+                          color: palette.statusTextColor,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.6,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-
-              // Price with better styling
+              SizedBox(width: DesignTokens.spacing12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: EdgeInsets.symmetric(
+                  horizontal: DesignTokens.spacing12,
+                  vertical: DesignTokens.spacing8,
+                ),
                 decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  color: DesignTokens.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                   border: Border.all(
-                    color: AppColors.success.withValues(alpha: 0.25),
-                    width: 1,
+                    color: DesignTokens.primary.withValues(alpha: 0.24),
                   ),
                 ),
                 child: Text(
                   job.formattedPrice,
-                  style: AppTextStyles.labelLarge.copyWith(
-                    color: AppColors.success,
-                    fontWeight: FontWeight.w800,
+                  style: DesignTokens.label.copyWith(
+                    color: DesignTokens.primaryDark,
                   ),
                 ),
               ),
             ],
           ),
           if (job.status == JobStatus.completed && job.requiresRating) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: DesignTokens.spacing12),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: EdgeInsets.all(DesignTokens.spacing12),
               decoration: BoxDecoration(
-                color: AppColors.warning.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+                color: DesignTokens.warning.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 border: Border.all(
-                  color: AppColors.warning.withValues(alpha: 0.3),
+                  color: DesignTokens.warning.withValues(alpha: 0.22),
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.star_rate_rounded, size: 18, color: AppColors.warning),
-                  const SizedBox(width: 8),
+                  Icon(Icons.star_rate_rounded, size: 18, color: DesignTokens.warning),
+                  SizedBox(width: DesignTokens.spacing8),
                   Expanded(
                     child: Text(
                       'Awaiting customer rating',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.warning,
+                      style: DesignTokens.bodyMedium.copyWith(
+                        color: DesignTokens.warning,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -183,25 +171,20 @@ class JobCard extends StatelessWidget {
     );
   }
 
-  /// Build job details section
   Widget _buildJobDetails() {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(DesignTokens.spacing16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Service description
           Text(
             job.serviceDescription,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
-              height: 1.4,
+            style: DesignTokens.body.copyWith(
+              color: DesignTokens.textMedium,
+              height: 1.45,
             ),
           ),
-          
-          const SizedBox(height: 14),
-          
-          // Date, time, and location with icons
+          SizedBox(height: DesignTokens.spacing16),
           Row(
             children: [
               Expanded(
@@ -211,7 +194,7 @@ class JobCard extends StatelessWidget {
                   value: job.formattedDate,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: DesignTokens.spacing12),
               Expanded(
                 child: _buildDetailItem(
                   icon: Icons.access_time_outlined,
@@ -221,9 +204,7 @@ class JobCard extends StatelessWidget {
               ),
             ],
           ),
-          
-          const SizedBox(height: 12),
-          
+          SizedBox(height: DesignTokens.spacing12),
           _buildDetailItem(
             icon: Icons.location_on_outlined,
             label: 'Location',
@@ -235,106 +216,102 @@ class JobCard extends StatelessWidget {
     );
   }
 
-  /// Build customer information section
   Widget _buildCustomerInfo() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.12),
-          width: 1,
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: DesignTokens.spacing16),
+      child: Container(
+        padding: EdgeInsets.all(DesignTokens.spacing12),
+        decoration: BoxDecoration(
+          color: DesignTokens.surfaceMuted,
+          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+          border: Border.all(
+            color: DesignTokens.borderSubtle,
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          // Customer avatar with enhanced styling
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.2),
-                width: 2,
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: DesignTokens.primary.withValues(alpha: 0.15),
+                  width: 2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: DesignTokens.primary.withValues(alpha: 0.1),
+                    blurRadius: 8,
+                  ),
+                ],
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                )
-              ],
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: DesignTokens.primary.withValues(alpha: 0.08),
+                backgroundImage: job.customerPhoto != null
+                    ? NetworkImage(job.customerPhoto!)
+                    : null,
+                child: job.customerPhoto == null
+                    ? Icon(
+                        Icons.person,
+                        color: DesignTokens.primaryDark,
+                        size: 22,
+                      )
+                    : null,
+              ),
             ),
-            child: CircleAvatar(
-              radius: 20,
-              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-              backgroundImage: job.customerPhoto != null 
-                  ? NetworkImage(job.customerPhoto!)
-                  : null,
-              child: job.customerPhoto == null
-                  ? Icon(
-                      Icons.person,
-                      color: AppColors.primary,
-                      size: 22,
-                    )
-                  : null,
-            ),
-          ),
-          
-          const SizedBox(width: 14),
-          
-          // Customer details
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  job.customerName,
-                  style: AppTextStyles.labelLarge.copyWith(
-                    fontWeight: FontWeight.w700,
+            SizedBox(width: DesignTokens.spacing12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    job.customerName,
+                    style: DesignTokens.label.copyWith(
+                      color: DesignTokens.textHigh,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  job.customerPhone,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
+                  SizedBox(height: DesignTokens.spacing4),
+                  Text(
+                    job.customerPhone,
+                    style: DesignTokens.bodyMedium.copyWith(
+                      color: DesignTokens.textMedium,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: onCallCustomer,
+              icon: const Icon(Icons.call_outlined),
+              style: IconButton.styleFrom(
+                backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
+                foregroundColor: DesignTokens.primaryDark,
+                minimumSize: const Size(40, 40),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 ),
-              ],
+              ),
+              tooltip: 'Call Customer',
             ),
-          ),
-          
-          // Call button
-          IconButton(
-            onPressed: onCallCustomer,
-            icon: const Icon(Icons.call_outlined),
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-              foregroundColor: AppColors.primary,
-              minimumSize: const Size(40, 40),
-            ),
-            tooltip: 'Call Customer',
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  /// Build instructions section
   Widget _buildInstructions() {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(DesignTokens.spacing16),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(DesignTokens.spacing12),
         decoration: BoxDecoration(
-          color: AppColors.warning.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(8),
+          color: DesignTokens.warning.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
           border: Border.all(
-            color: AppColors.warning.withValues(alpha: 0.3),
+            color: DesignTokens.warning.withValues(alpha: 0.3),
           ),
         ),
         child: Row(
@@ -342,26 +319,25 @@ class JobCard extends StatelessWidget {
           children: [
             Icon(
               Icons.info_outline,
-              color: AppColors.warning,
+              color: DesignTokens.warning,
               size: 20,
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: DesignTokens.spacing8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Instructions',
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.warning,
-                      fontWeight: FontWeight.w600,
+                    style: DesignTokens.label.copyWith(
+                      color: DesignTokens.warning,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: DesignTokens.spacing4),
                   Text(
                     job.instructions!,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                    style: DesignTokens.bodyMedium.copyWith(
+                      color: DesignTokens.textMedium,
                     ),
                   ),
                 ],
@@ -373,155 +349,110 @@ class JobCard extends StatelessWidget {
     );
   }
 
-  /// Build action buttons section
   Widget _buildActions() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(DesignTokens.spacing16),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(16),
-          bottomRight: Radius.circular(16),
+        color: DesignTokens.background,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(DesignTokens.radiusLg),
+          bottomRight: Radius.circular(DesignTokens.radiusLg),
         ),
       ),
       child: isUpcoming ? _buildUpcomingActions() : _buildCompletedActions(),
     );
   }
 
-  /// Build action buttons for upcoming jobs
   Widget _buildUpcomingActions() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Primary action based on job status
-        if (job.status == JobStatus.inProgress || 
-            (job.status == JobStatus.confirmed && job.isToday)) ...[
-          // Show "Mark as Complete" button for active jobs
-          PrimaryButton(
-            title: 'Mark Job as Complete',
-            onPressed: onViewDetails, // This will navigate to details screen where completion happens
-            height: 44,
-          ),
-        ] else ...[
-          // Show "Start Navigation" for future jobs
-          PrimaryButton(
-            title: 'Start Navigation',
+        if (job.status == JobStatus.inProgress ||
+            (job.status == JobStatus.confirmed && job.isToday))
+          PrimaryButtonV2(
+            label: 'Mark Job as Complete',
+            onPressed: onViewDetails,
+            icon: Icons.done_all,
+            height: DesignTokens.buttonHeightMd,
+          )
+        else
+          PrimaryButtonV2(
+            label: 'Start Navigation',
             onPressed: onStartNavigation,
-            height: 44,
+            icon: Icons.navigation_outlined,
+            height: DesignTokens.buttonHeightMd,
           ),
-        ],
-        
-        const SizedBox(height: 8),
-        
-        // Secondary actions
+        SizedBox(height: DesignTokens.spacing12),
         Row(
           children: [
             Expanded(
-              child: OutlinedButton.icon(
+              child: _buildOutlinedAction(
+                icon: Icons.chat_bubble_outline,
+                label: 'Chat',
                 onPressed: onChatWithCustomer,
-                icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                label: const Text('Chat'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
-                  side: BorderSide(
-                    color: AppColors.border.withValues(alpha: 0.5),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                ),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: DesignTokens.spacing12),
             Expanded(
-              child: OutlinedButton.icon(
+              child: _buildOutlinedAction(
+                icon: Icons.visibility_outlined,
+                label: 'Details',
                 onPressed: onViewDetails,
-                icon: const Icon(Icons.visibility_outlined, size: 16),
-                label: const Text('Details'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
-                  side: BorderSide(
-                    color: AppColors.border.withValues(alpha: 0.5),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                ),
               ),
             ),
           ],
         ),
-        
-        // Status update options for confirmed jobs (quick actions)
         if (job.status == JobStatus.confirmed && !job.isToday) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => onUpdateStatus?.call(JobStatus.inProgress),
-                  icon: const Icon(Icons.play_arrow, size: 16),
-                  label: const Text('Start Job'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                  ),
-                ),
+          SizedBox(height: DesignTokens.spacing8),
+          TextButton.icon(
+            onPressed: () => onUpdateStatus?.call(JobStatus.inProgress),
+            icon: const Icon(Icons.play_arrow, size: 16),
+            label: const Text('Start Job'),
+            style: TextButton.styleFrom(
+              foregroundColor: DesignTokens.primary,
+              padding: EdgeInsets.symmetric(
+                vertical: DesignTokens.spacing8,
               ),
-            ],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              ),
+            ),
           ),
         ],
       ],
     );
   }
 
-  /// Build action buttons for completed jobs
   Widget _buildCompletedActions() {
     return Row(
       children: [
         Expanded(
-          child: OutlinedButton.icon(
+          child: _buildOutlinedAction(
+            icon: Icons.receipt_outlined,
+            label: 'Receipt',
             onPressed: onViewReceipt,
-            icon: const Icon(Icons.receipt_outlined, size: 16),
-            label: const Text('Receipt'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
-              side: BorderSide(
-                color: AppColors.border.withValues(alpha: 0.5),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-            ),
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: DesignTokens.spacing12),
         Expanded(
-          child: OutlinedButton.icon(
+          child: _buildOutlinedAction(
+            icon: Icons.visibility_outlined,
+            label: 'Details',
             onPressed: onViewDetails,
-            icon: const Icon(Icons.visibility_outlined, size: 16),
-            label: const Text('Details'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
-              side: BorderSide(
-                color: AppColors.border.withValues(alpha: 0.5),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-            ),
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: DesignTokens.spacing12),
         Expanded(
-          child: OutlinedButton.icon(
+          child: _buildOutlinedAction(
+            icon: Icons.contact_support_outlined,
+            label: 'Contact',
             onPressed: onContactCustomer,
-            icon: const Icon(Icons.contact_support_outlined, size: 16),
-            label: const Text('Contact'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
-              side: BorderSide(
-                color: AppColors.border.withValues(alpha: 0.5),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-            ),
           ),
         ),
       ],
     );
   }
 
-  /// Build detail item widget
   Widget _buildDetailItem({
     required IconData icon,
     required String label,
@@ -535,24 +466,25 @@ class JobCard extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 14,
-              color: AppColors.textSecondary,
+              size: 16,
+              color: DesignTokens.textMuted,
             ),
-            const SizedBox(width: 4),
+            SizedBox(width: DesignTokens.spacing4),
             Text(
               label,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.caption.copyWith(
+                color: DesignTokens.textMuted,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: DesignTokens.spacing4),
         Text(
           value,
-          style: AppTextStyles.bodySmall.copyWith(
+          style: DesignTokens.bodyMedium.copyWith(
+            color: DesignTokens.textHigh,
             fontWeight: FontWeight.w500,
-            color: AppColors.textPrimary,
           ),
           maxLines: isAddress ? 2 : 1,
           overflow: TextOverflow.ellipsis,
@@ -561,5 +493,66 @@ class JobCard extends StatelessWidget {
     );
   }
 
+  Widget _buildOutlinedAction({
+    required IconData icon,
+    required String label,
+    VoidCallback? onPressed,
+  }) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: DesignTokens.textMedium,
+        side: BorderSide(
+          color: DesignTokens.textMuted.withValues(alpha: 0.3),
+        ),
+        padding: EdgeInsets.symmetric(
+          vertical: DesignTokens.spacing12,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        ),
+      ),
+    );
+  }
+}
 
+class _StatusPalette {
+  final Color base;
+  final Color headerBackground;
+  final Color headerBorder;
+  final Color iconBackground;
+  final Color iconColor;
+  final Color statusBadgeBackground;
+  final Color statusTextColor;
+
+  const _StatusPalette({
+    required this.base,
+    required this.headerBackground,
+    required this.headerBorder,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.statusBadgeBackground,
+    required this.statusTextColor,
+  });
+
+  factory _StatusPalette.from(Color base) {
+    final headerBackground = Color.lerp(base, DesignTokens.surface, 0.92)!;
+    final headerBorder = Color.lerp(base, DesignTokens.surface, 0.75)!;
+    final iconBackground = Color.lerp(base, DesignTokens.surface, 0.88)!;
+    final statusBadgeBackground = Color.lerp(base, DesignTokens.surface, 0.84)!;
+    final statusTextColor = Color.lerp(base, Colors.black, 0.15)!;
+    final iconColor = Color.lerp(base, Colors.black, 0.1)!;
+
+    return _StatusPalette(
+      base: base,
+      headerBackground: headerBackground,
+      headerBorder: headerBorder,
+      iconBackground: iconBackground,
+      iconColor: iconColor,
+      statusBadgeBackground: statusBadgeBackground,
+      statusTextColor: statusTextColor,
+    );
+  }
 }

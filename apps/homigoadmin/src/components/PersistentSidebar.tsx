@@ -25,6 +25,7 @@ import {
   NearMe as LiveTrackIcon,
   VerifiedUser as VerifiedIcon,
   Gavel as GavelIcon,
+  NotificationsActive as NotificationsIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -88,6 +89,13 @@ const navigationItems = [
     path: '/services',
     color: '#f44336',
     description: 'Service catalog'
+  },
+  { 
+    text: 'Notifications', 
+    icon: NotificationsIcon, 
+    path: '/admin/notifications',
+    color: '#3b82f6',
+    description: 'Broadcast composer & audit'
   },
   { 
     text: 'Disputes & Refunds', 

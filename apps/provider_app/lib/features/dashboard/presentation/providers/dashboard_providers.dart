@@ -1,6 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/dashboard_repository.dart';
 import '../../domain/models/dashboard_stats.dart';
 import '../../domain/models/job_request.dart';
+import '../../../notifications/presentation/providers/notification_providers.dart'
+  show providerIdProvider, jobFirestoreServiceProvider;
 
 /// Provider status model
 class ProviderStatus {
@@ -24,99 +29,112 @@ final providerStatusProvider =
 });
 
 /// Dashboard stats provider (fetch from API/Firebase)
-final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
-  // TODO: Fetch from Firebase/API
-  await Future.delayed(const Duration(seconds: 1));
-  
-  // Mock data for demo
-  return const DashboardStats(
-    weeklyEarnings: 12500,
-    weeklyGrowth: 15.5,
-    dailyEarnings: [1500, 1800, 2200, 1900, 2100, 1700, 1300],
-    earningsToday: 1300,
-    jobsCompleted: 8,
-    currentRating: 4.8,
-    earningsTrend: 12.5,
-    jobsTrend: 10.0,
-  );
+final dashboardRepositoryProvider = Provider<DashboardRepository>((ref) {
+  return DashboardRepository();
 });
 
-/// Job queue provider (fetch from Firebase)
-final jobQueueProvider = FutureProvider<List<JobRequest>>((ref) async {
-  // TODO: Fetch from Firebase
-  await Future.delayed(const Duration(milliseconds: 800));
-  
-  // Mock data for demo
-  return [
-    JobRequest(
-      id: '1',
-      serviceName: 'Plumbing Repair',
-      customerName: 'Rahul Kumar',
-      address: '123 MG Road, Bangalore',
-      scheduledAt: DateTime.now().add(const Duration(hours: 2)),
-      amount: 500,
-      status: JobStatus.pending,
-      customerPhone: '+91 98765 43210',
-    ),
-    JobRequest(
-      id: '2',
-      serviceName: 'AC Service',
-      customerName: 'Priya Sharma',
-      address: '45 Koramangala, Bangalore',
-      scheduledAt: DateTime.now().add(const Duration(hours: 4)),
-      amount: 800,
-      status: JobStatus.accepted,
-      customerPhone: '+91 87654 32109',
-    ),
-  ];
+/// Dashboard stats provider (live updates from Firestore)
+final dashboardStatsProvider =
+    StreamProvider.autoDispose<DashboardStats>((ref) async* {
+  final DashboardRepository repository = ref.watch(dashboardRepositoryProvider);
+  final String providerId = await ref.watch(providerIdProvider.future);
+  yield* repository.watchDashboardStats(providerId);
+});
+
+/// Job queue provider (live updates from Firestore)
+final jobQueueProvider = StreamProvider.autoDispose<List<JobRequest>>((ref) async* {
+  final DashboardRepository repository = ref.watch(dashboardRepositoryProvider);
+  final String providerId = await ref.watch(providerIdProvider.future);
+  yield* repository.watchJobQueue(providerId);
 });
 
 /// Incoming job notifier
 class IncomingJobNotifier extends StateNotifier<JobRequest?> {
-  IncomingJobNotifier() : super(null);
+  IncomingJobNotifier(this._ref) : super(null);
+
+  final Ref _ref;
 
   void setIncomingJob(JobRequest? job) {
     state = job;
   }
 
-  void acceptJob(String jobId) {
-    // TODO: Call API to accept job
-    state = null;
+  Future<void> acceptJob(String jobId) async {
+    if (jobId.isEmpty) {
+      return;
+    }
+
+    try {
+      final String providerId = await _ref.read(providerIdProvider.future);
+      if (providerId.isEmpty) {
+        debugPrint('IncomingJobNotifier.acceptJob: missing provider ID');
+        return;
+      }
+
+      final jobService = _ref.read(jobFirestoreServiceProvider);
+      await jobService.acceptJob(jobId: jobId, providerId: providerId);
+      state = null;
+    } catch (error, stackTrace) {
+      debugPrint('IncomingJobNotifier.acceptJob failed for $jobId - $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
-  void declineJob(String jobId) {
-    // TODO: Call API to decline job
-    state = null;
+  Future<void> declineJob(String jobId) async {
+    if (jobId.isEmpty) {
+      return;
+    }
+
+    try {
+      final String providerId = await _ref.read(providerIdProvider.future);
+      if (providerId.isEmpty) {
+        debugPrint('IncomingJobNotifier.declineJob: missing provider ID');
+        return;
+      }
+
+      final jobService = _ref.read(jobFirestoreServiceProvider);
+      await jobService.declineJob(
+        jobId: jobId,
+        providerId: providerId,
+        reason: 'Provider declined the job',
+      );
+      state = null;
+    } catch (error, stackTrace) {
+      debugPrint('IncomingJobNotifier.declineJob failed for $jobId - $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 }
 
 /// Incoming job provider
 final incomingJobProvider =
     StateNotifierProvider<IncomingJobNotifier, JobRequest?>((ref) {
-  return IncomingJobNotifier();
+  return IncomingJobNotifier(ref);
 });
 
 /// Job alert listener provider (listens for new jobs)
 final jobAlertListenerProvider = Provider<void>((ref) {
-  // TODO: Set up Firebase listener for incoming jobs
-  // When a new job arrives, call:
-  // ref.read(incomingJobProvider.notifier).setIncomingJob(newJob);
-  
-  // For demo, simulate an incoming job after 10 seconds
-  Future.delayed(const Duration(seconds: 10), () {
-    if (ref.read(providerStatusProvider).isOnline) {
-      final demoJob = JobRequest(
-        id: 'demo-1',
-        serviceName: 'Emergency Plumbing',
-        customerName: 'Amit Patel',
-        address: '789 Indiranagar, Bangalore',
-        scheduledAt: DateTime.now().add(const Duration(minutes: 30)),
-        amount: 1200,
-        status: JobStatus.pending,
-        customerPhone: '+91 76543 21098',
-        instructions: 'Leaking pipe in kitchen, urgent',
-      );
-      ref.read(incomingJobProvider.notifier).setIncomingJob(demoJob);
+  final Set<String> handledJobIds = <String>{};
+
+  ref.listen<AsyncValue<List<JobRequest>>>(jobQueueProvider, (
+    AsyncValue<List<JobRequest>>? previous,
+    AsyncValue<List<JobRequest>> next,
+  ) {
+    final List<JobRequest>? jobs = next.valueOrNull;
+    if (jobs == null || jobs.isEmpty) {
+      return;
+    }
+
+    final bool isOnline = ref.read(providerStatusProvider).isOnline;
+    if (!isOnline) {
+      return;
+    }
+
+    for (final JobRequest job in jobs) {
+      if (job.status == JobStatus.pending && !handledJobIds.contains(job.id)) {
+        handledJobIds.add(job.id);
+        ref.read(incomingJobProvider.notifier).setIncomingJob(job);
+        break;
+      }
     }
   });
 });

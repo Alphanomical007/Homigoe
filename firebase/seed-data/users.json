@@ -1,189 +1,303 @@
 [
   {
     "uid": "customer_001",
-    "email": "john.smith@example.com",
-    "displayName": "John Smith",
-    "phoneNumber": "+1234567890",
+    "email": "amit.sen@example.in",
+    "displayName": "Amit Sen",
+    "phoneNumber": "+919830012345",
     "role": "customer",
     "profile": {
-      "firstName": "John",
-      "lastName": "Smith",
-      "photoURL": "https://i.pravatar.cc/150?img=12",
+      "firstName": "Amit",
+      "lastName": "Sen",
+      "photoURL": "https://i.pravatar.cc/150?img=91",
       "address": {
-        "street": "123 Main Street",
-        "city": "New York",
-        "state": "NY",
-        "zipCode": "10001",
-        "country": "US"
+        "street": "Block DD, 42 Canal Street",
+        "city": "Kolkata",
+        "state": "WB",
+        "zipCode": "700091",
+        "country": "IN"
       }
     },
     "preferences": {
-      "language": "en",
-      "currency": "USD",
+      "language": "en-IN",
+      "currency": "INR",
       "notifications": {
         "email": true,
         "push": true,
-        "sms": false
+        "sms": true
       }
     },
-    "createdAt": "2024-01-15T10:00:00Z",
-    "updatedAt": "2025-10-20T15:30:00Z",
-    "lastLoginAt": "2025-10-22T08:15:00Z",
+    "createdAt": "2024-02-05T10:15:00Z",
+    "updatedAt": "2025-10-20T12:30:00Z",
+    "lastLoginAt": "2025-10-22T05:45:00Z",
     "isActive": true
   },
   {
     "uid": "customer_002",
-    "email": "sarah.johnson@example.com",
-    "displayName": "Sarah Johnson",
-    "phoneNumber": "+1234567891",
+    "email": "priya.banerjee@example.in",
+    "displayName": "Priya Banerjee",
+    "phoneNumber": "+919874598765",
     "role": "customer",
     "profile": {
-      "firstName": "Sarah",
-      "lastName": "Johnson",
-      "photoURL": "https://i.pravatar.cc/150?img=45",
+      "firstName": "Priya",
+      "lastName": "Banerjee",
+      "photoURL": "https://i.pravatar.cc/150?img=92",
       "address": {
-        "street": "456 Oak Avenue",
-        "city": "Los Angeles",
-        "state": "CA",
-        "zipCode": "90001",
-        "country": "US"
+        "street": "15 Ballygunge Place",
+        "city": "Kolkata",
+        "state": "WB",
+        "zipCode": "700019",
+        "country": "IN"
       }
     },
     "preferences": {
-      "language": "en",
-      "currency": "USD",
+      "language": "en-IN",
+      "currency": "INR",
       "notifications": {
         "email": true,
         "push": true,
-        "sms": true
+        "sms": false
       }
     },
-    "createdAt": "2024-03-20T14:30:00Z",
-    "updatedAt": "2025-10-21T09:45:00Z",
-    "lastLoginAt": "2025-10-22T07:20:00Z",
+    "createdAt": "2024-04-18T08:40:00Z",
+    "updatedAt": "2025-10-18T09:10:00Z",
+    "lastLoginAt": "2025-10-21T18:25:00Z",
     "isActive": true
   },
   {
     "uid": "customer_003",
-    "email": "mike.wilson@example.com",
-    "displayName": "Mike Wilson",
-    "phoneNumber": "+1234567892",
+    "email": "rahul.ghosh@example.in",
+    "displayName": "Rahul Ghosh",
+    "phoneNumber": "+919903065432",
     "role": "customer",
     "profile": {
-      "firstName": "Mike",
-      "lastName": "Wilson",
-      "photoURL": "https://i.pravatar.cc/150?img=33",
+      "firstName": "Rahul",
+      "lastName": "Ghosh",
+      "photoURL": "https://i.pravatar.cc/150?img=93",
       "address": {
-        "street": "789 Pine Road",
-        "city": "Chicago",
-        "state": "IL",
-        "zipCode": "60601",
-        "country": "US"
+        "street": "88/4 Action Area I, New Town",
+        "city": "Kolkata",
+        "state": "WB",
+        "zipCode": "700156",
+        "country": "IN"
       }
     },
     "preferences": {
-      "language": "en",
-      "currency": "USD",
+      "language": "en-IN",
+      "currency": "INR",
       "notifications": {
         "email": true,
         "push": false,
+        "sms": true
+      }
+    },
+    "createdAt": "2024-06-12T11:05:00Z",
+    "updatedAt": "2025-10-17T16:40:00Z",
+    "lastLoginAt": "2025-10-22T06:55:00Z",
+    "isActive": true
+  },
+  {
+    "uid": "customer_004",
+    "email": "sneha.mukherjee@example.in",
+    "displayName": "Sneha Mukherjee",
+    "phoneNumber": "+919830024680",
+    "role": "customer",
+    "profile": {
+      "firstName": "Sneha",
+      "lastName": "Mukherjee",
+      "photoURL": "https://i.pravatar.cc/150?img=94",
+      "address": {
+        "street": "9/1 Prince Anwar Shah Road",
+        "city": "Kolkata",
+        "state": "WB",
+        "zipCode": "700033",
+        "country": "IN"
+      }
+    },
+    "preferences": {
+      "language": "en-IN",
+      "currency": "INR",
+      "notifications": {
+        "email": true,
+        "push": true,
+        "sms": true
+      }
+    },
+    "createdAt": "2024-08-02T07:55:00Z",
+    "updatedAt": "2025-10-16T10:05:00Z",
+    "lastLoginAt": "2025-10-21T13:15:00Z",
+    "isActive": true
+  },
+  {
+    "uid": "customer_005",
+    "email": "arjun.dutta@example.in",
+    "displayName": "Arjun Dutta",
+    "phoneNumber": "+919874098765",
+    "role": "customer",
+    "profile": {
+      "firstName": "Arjun",
+      "lastName": "Dutta",
+      "photoURL": "https://i.pravatar.cc/150?img=95",
+      "address": {
+        "street": "28 Diamond Harbour Road",
+        "city": "Kolkata",
+        "state": "WB",
+        "zipCode": "700034",
+        "country": "IN"
+      }
+    },
+    "preferences": {
+      "language": "en-IN",
+      "currency": "INR",
+      "notifications": {
+        "email": true,
+        "push": true,
         "sms": false
       }
     },
-    "createdAt": "2024-06-10T11:15:00Z",
-    "updatedAt": "2025-10-19T16:00:00Z",
-    "lastLoginAt": "2025-10-21T19:30:00Z",
+    "createdAt": "2024-09-15T12:20:00Z",
+    "updatedAt": "2025-10-14T17:30:00Z",
+    "lastLoginAt": "2025-10-22T04:20:00Z",
     "isActive": true
   },
   {
     "uid": "provider_001",
-    "email": "contact@cleanpro.com",
-    "displayName": "CleanPro Services",
-    "phoneNumber": "+1234567893",
+    "email": "hello@shuddhicleaners.in",
+    "displayName": "Shuddhi Cleaners",
+    "phoneNumber": "+919433002233",
     "role": "provider",
     "profile": {
-      "firstName": "David",
-      "lastName": "Brown",
-      "photoURL": "https://i.pravatar.cc/150?img=68"
+      "firstName": "Ritwik",
+      "lastName": "Chakraborty",
+      "photoURL": "https://i.pravatar.cc/150?img=104"
     },
     "preferences": {
-      "language": "en",
-      "currency": "USD",
+      "language": "en-IN",
+      "currency": "INR",
       "notifications": {
         "email": true,
         "push": true,
         "sms": true
       }
     },
-    "createdAt": "2023-09-05T09:00:00Z",
-    "updatedAt": "2025-10-22T06:00:00Z",
-    "lastLoginAt": "2025-10-22T09:00:00Z",
+    "createdAt": "2023-07-01T06:30:00Z",
+    "updatedAt": "2025-10-21T05:50:00Z",
+    "lastLoginAt": "2025-10-22T07:05:00Z",
     "isActive": true
   },
   {
     "uid": "provider_002",
-    "email": "info@sparkleclean.com",
-    "displayName": "Sparkle Cleaning Co",
-    "phoneNumber": "+1234567894",
+    "email": "contact@jalsathiplumbing.in",
+    "displayName": "JalSathi Plumbing Co",
+    "phoneNumber": "+919433001122",
     "role": "provider",
     "profile": {
-      "firstName": "Emily",
-      "lastName": "Davis",
-      "photoURL": "https://i.pravatar.cc/150?img=47"
+      "firstName": "Sujoy",
+      "lastName": "Basu",
+      "photoURL": "https://i.pravatar.cc/150?img=105"
     },
     "preferences": {
-      "language": "en",
-      "currency": "USD",
+      "language": "en-IN",
+      "currency": "INR",
+      "notifications": {
+        "email": true,
+        "push": true,
+        "sms": true
+      }
+    },
+    "createdAt": "2023-10-12T09:45:00Z",
+    "updatedAt": "2025-10-20T12:00:00Z",
+    "lastLoginAt": "2025-10-22T06:20:00Z",
+    "isActive": true
+  },
+  {
+    "uid": "provider_003",
+    "email": "support@easternelectric.in",
+    "displayName": "Eastern Electric Care",
+    "phoneNumber": "+919433334455",
+    "role": "provider",
+    "profile": {
+      "firstName": "Ananya",
+      "lastName": "Sarkar",
+      "photoURL": "https://i.pravatar.cc/150?img=106"
+    },
+    "preferences": {
+      "language": "en-IN",
+      "currency": "INR",
+      "notifications": {
+        "email": true,
+        "push": true,
+        "sms": true
+      }
+    },
+    "createdAt": "2024-01-25T08:20:00Z",
+    "updatedAt": "2025-10-19T11:55:00Z",
+    "lastLoginAt": "2025-10-22T05:10:00Z",
+    "isActive": true
+  },
+  {
+    "uid": "provider_004",
+    "email": "team@heritagepainters.in",
+    "displayName": "Heritage Painters Collective",
+    "phoneNumber": "+919830067890",
+    "role": "provider",
+    "profile": {
+      "firstName": "Sanjay",
+      "lastName": "Roy",
+      "photoURL": "https://i.pravatar.cc/150?img=107"
+    },
+    "preferences": {
+      "language": "en-IN",
+      "currency": "INR",
       "notifications": {
         "email": true,
         "push": true,
         "sms": false
       }
     },
-    "createdAt": "2023-11-20T10:30:00Z",
-    "updatedAt": "2025-10-21T14:20:00Z",
-    "lastLoginAt": "2025-10-22T07:45:00Z",
+    "createdAt": "2024-03-11T07:10:00Z",
+    "updatedAt": "2025-10-18T09:35:00Z",
+    "lastLoginAt": "2025-10-21T14:05:00Z",
     "isActive": true
   },
   {
-    "uid": "provider_003",
-    "email": "hello@handyhelpers.com",
-    "displayName": "Handy Helpers",
-    "phoneNumber": "+1234567895",
+    "uid": "provider_005",
+    "email": "service@metrofix.in",
+    "displayName": "MetroFix Services",
+    "phoneNumber": "+919874098123",
     "role": "provider",
     "profile": {
-      "firstName": "Robert",
-      "lastName": "Martinez",
-      "photoURL": "https://i.pravatar.cc/150?img=52"
+      "firstName": "Mehul",
+      "lastName": "Sharma",
+      "photoURL": "https://i.pravatar.cc/150?img=108"
     },
     "preferences": {
-      "language": "en",
-      "currency": "USD",
+      "language": "en-IN",
+      "currency": "INR",
       "notifications": {
         "email": true,
         "push": true,
         "sms": true
       }
     },
-    "createdAt": "2024-02-14T13:45:00Z",
-    "updatedAt": "2025-10-20T18:10:00Z",
-    "lastLoginAt": "2025-10-22T08:30:00Z",
+    "createdAt": "2024-05-19T09:25:00Z",
+    "updatedAt": "2025-10-19T06:40:00Z",
+    "lastLoginAt": "2025-10-22T04:55:00Z",
     "isActive": true
   },
   {
     "uid": "admin_001",
-    "email": "admin@homigo.com",
+    "email": "admin@homigo.in",
     "displayName": "Homigo Admin",
-    "phoneNumber": "+1234567896",
+    "phoneNumber": "+913340080000",
     "role": "admin",
     "profile": {
       "firstName": "Admin",
       "lastName": "User",
-      "photoURL": "https://i.pravatar.cc/150?img=70"
+      "photoURL": "https://i.pravatar.cc/150?img=110"
     },
     "preferences": {
-      "language": "en",
-      "currency": "USD",
+      "language": "en-IN",
+      "currency": "INR",
       "notifications": {
         "email": true,
         "push": true,

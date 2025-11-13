@@ -34,7 +34,12 @@ class FirebaseAuthRepository implements AuthRepository {
       } else {
         return const AuthResult.failure('Sign in failed');
       }
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
+      debugPrint(
+        'FirebaseAuthRepository.signInWithEmailAndPassword failed: '
+        '${e.code} -> ${e.message}',
+      );
+      debugPrint('$stackTrace');
       return AuthResult.failure(_mapFirebaseErrorToMessage(e.code));
     } catch (e) {
       return AuthResult.failure('An unexpected error occurred: ${e.toString()}');
@@ -61,7 +66,12 @@ class FirebaseAuthRepository implements AuthRepository {
       } else {
         return const AuthResult.failure('Account creation failed');
       }
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
+      debugPrint(
+        'FirebaseAuthRepository.registerWithEmailAndPassword failed: '
+        '${e.code} -> ${e.message}',
+      );
+      debugPrint('$stackTrace');
       return AuthResult.failure(_mapFirebaseErrorToMessage(e.code));
     } catch (e) {
       return AuthResult.failure('An unexpected error occurred: ${e.toString()}');
@@ -97,7 +107,12 @@ class FirebaseAuthRepository implements AuthRepository {
       } else {
         return const AuthResult.failure('Google sign in failed');
       }
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
+      debugPrint(
+        'FirebaseAuthRepository.signInWithGoogle failed: '
+        '${e.code} -> ${e.message}',
+      );
+      debugPrint('$stackTrace');
       return AuthResult.failure(_mapFirebaseErrorToMessage(e.code));
     } catch (e) {
       return AuthResult.failure('Google sign in failed: ${e.toString()}');
@@ -159,7 +174,12 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<void> sendPasswordResetEmail(String email) async {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email: email);
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
+      debugPrint(
+        'FirebaseAuthRepository.sendPasswordResetEmail failed: '
+        '${e.code} -> ${e.message}',
+      );
+      debugPrint('$stackTrace');
       throw Exception(_mapFirebaseErrorToMessage(e.code));
     }
   }

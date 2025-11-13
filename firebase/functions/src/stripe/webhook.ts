@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 import Stripe from 'stripe';
 
 const stripeSecret = functions.config().stripe?.secret || '';
@@ -76,8 +77,8 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
     const paymentRef = paymentsQuery.docs[0].ref;
     batch.update(paymentRef, {
       status: 'completed',
-      completedAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      completedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   }
 
@@ -86,8 +87,8 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
   batch.update(bookingRef, {
     paymentStatus: 'paid',
     status: 'confirmed',
-    paidAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    paidAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
 
   await batch.commit();
@@ -117,7 +118,7 @@ async function handlePaymentFailure(paymentIntent: Stripe.PaymentIntent) {
     batch.update(paymentRef, {
       status: 'failed',
       failureReason: paymentIntent.last_payment_error?.message || 'Unknown error',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   }
 
@@ -125,7 +126,7 @@ async function handlePaymentFailure(paymentIntent: Stripe.PaymentIntent) {
   const bookingRef = db.collection('bookings').doc(bookingId);
   batch.update(bookingRef, {
     paymentStatus: 'failed',
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
 
   await batch.commit();
@@ -152,7 +153,7 @@ async function handlePaymentCanceled(paymentIntent: Stripe.PaymentIntent) {
   if (!paymentsQuery.empty) {
     await paymentsQuery.docs[0].ref.update({
       status: 'canceled',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   }
 

@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 
 interface NotificationData {
   userId: string;
@@ -134,7 +135,7 @@ async function handleStatusChange(
 async function createNotification(data: NotificationData) {
   await admin.firestore().collection('notifications').add({
     ...data,
-    read: false,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    isRead: false,
+    createdAt: FieldValue.serverTimestamp(),
   });
 }

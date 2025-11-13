@@ -28,11 +28,13 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _completedJobs = widget.jobs
-        .where((job) => job.status == JobStatus.completed)
-        .toList()
-      ..sort((a, b) => (b.completedAt ?? b.scheduledDate)
-          .compareTo(a.completedAt ?? a.scheduledDate));
+    _completedJobs =
+        widget.jobs.where((job) => job.status == JobStatus.completed).toList()
+          ..sort(
+            (a, b) => (b.completedAt ?? b.scheduledDate).compareTo(
+              a.completedAt ?? a.scheduledDate,
+            ),
+          );
   }
 
   List<ProviderJob> get _filteredJobs {
@@ -77,10 +79,7 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Earnings Details'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Earnings Details'), elevation: 0),
       body: SingleChildScrollView(
         child: Column(
           children: <Widget>[
@@ -103,8 +102,9 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _formatCurrency(widget.totalRevenue),
-                      style: theme.textTheme.displaySmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     Row(
@@ -179,7 +179,8 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
                 child: EmptyStateCardV2(
                   icon: Icons.trending_up,
                   title: 'No Earnings Yet',
-                  message: 'Complete jobs to see your earnings in this period. Your financial journey starts here!',
+                  message:
+                      'Complete jobs to see your earnings in this period. Your financial journey starts here!',
                 ),
               )
             else
@@ -209,10 +210,7 @@ class _SummaryMetric extends StatelessWidget {
   final String label;
   final String value;
 
-  const _SummaryMetric({
-    required this.label,
-    required this.value,
-  });
+  const _SummaryMetric({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +219,7 @@ class _SummaryMetric extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -271,10 +269,12 @@ class _FilterChip extends StatelessWidget {
         onTap();
       },
       backgroundColor: isActive
-          ? colorScheme.primary.withOpacity(0.15)
+          ? colorScheme.primary.withValues(alpha: 0.15)
           : colorScheme.surfaceContainerHighest,
       side: BorderSide(
-        color: isActive ? colorScheme.primary : colorScheme.outline.withOpacity(0.3),
+        color: isActive
+            ? colorScheme.primary
+            : colorScheme.outline.withValues(alpha: 0.3),
       ),
       labelStyle: theme.textTheme.labelMedium?.copyWith(
         color: isActive ? colorScheme.primary : colorScheme.onSurfaceVariant,
@@ -304,117 +304,117 @@ class _EarningsRecordTile extends StatelessWidget {
         children: <Widget>[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                // Service Icon
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    job.serviceIconData,
-                    color: colorScheme.primary,
-                    size: 24,
-                  ),
+            children: <Widget>[
+              // Service Icon
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(width: 16),
-                // Job details
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        job.serviceName,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        job.customerName,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: Icon(
+                  job.serviceIconData,
+                  color: colorScheme.primary,
+                  size: 24,
                 ),
-                // Price
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+              ),
+              const SizedBox(width: 16),
+              // Job details
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      '₹${job.price.toStringAsFixed(0)}',
+                      job.serviceName,
                       style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      job.customerName,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          const SizedBox(height: 16),
-          // Date and Time details
-          Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withOpacity(0.5),
-                borderRadius: BorderRadius.circular(10),
               ),
-              child: Row(
+              // Price
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
-                  Icon(
-                    Icons.calendar_today,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
                   Text(
-                    _formatDate(date),
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Icon(
-                    Icons.access_time,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _formatTime(date),
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'Completed',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: Colors.green,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    '₹${job.price.toStringAsFixed(0)}',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: colorScheme.primary,
                     ),
                   ),
                 ],
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Date and Time details
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(10),
             ),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.calendar_today,
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _formatDate(date),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Icon(
+                  Icons.access_time,
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _formatTime(date),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Completed',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: Colors.green,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           // Location
           if (job.address.isNotEmpty) ...<Widget>[
             const SizedBox(height: 12),

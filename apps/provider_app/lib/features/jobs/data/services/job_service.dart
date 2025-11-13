@@ -1,3 +1,4 @@
+import '../../../../main.dart' show kDemoMode;
 import '../../../home/domain/models/provider_job.dart';
 import '../../domain/repositories/job_repository.dart';
 import 'job_firestore_service.dart';
@@ -58,7 +59,9 @@ class JobService implements JobRepository {
 
   @override
   Future<void> updateJobStatus(String jobId, JobStatus status) async {
-    await _firestoreService.updateJobStatus(jobId, status);
+    if (!kDemoMode) {
+      await _firestoreService.updateJobStatus(jobId, status);
+    }
 
     final int jobIndex = _allJobs.indexWhere((ProviderJob job) => job.id == jobId);
     if (jobIndex != -1) {

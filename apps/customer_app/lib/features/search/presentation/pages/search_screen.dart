@@ -9,14 +9,14 @@ import 'package:customer_app/features/search/application/service_search_controll
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
-import '../../../categories/presentation/pages/service_overview_page.dart';
-import '../../../categories/presentation/pages/services_listing_page.dart';
-import '../../../categories/presentation/pages/sub_categories_page.dart';
+import '../../../categories/presentation/pages/service_overview_wrapper.dart';
+import '../../../categories/presentation/pages/services_listing_wrapper.dart';
+import '../../../categories/presentation/pages/sub_categories_wrapper.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../../shared/theme/theme.dart' show HomigoHaptics;
 import '../../application/search_interaction_tracker.dart';
 import '../widgets/recent_search_chips.dart';
-import '../../../services/presentation/pages/service_detail_page.dart';
+import '../../../services/presentation/pages/service_detail_wrapper.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.initialQuery});
@@ -151,6 +151,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final results = ref.watch(serviceSearchResultsProvider);
+    final categoriesAsync = ref.watch(mainCategoriesProvider);
+    final categories = categoriesAsync.maybeWhen(
+      data: (value) => value,
+      orElse: () => const <MainCategory>[],
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -190,7 +195,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             _buildFilters(context),
             Expanded(
               child: results.when(
-                data: (services) => _buildResultsList(context, services),
+                data: (services) =>
+                    _buildResultsList(context, services, categories),
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, stack) => _buildErrorState(context, error),
               ),
@@ -342,12 +348,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildResultsList(BuildContext context, List<ServiceModel> services) {
+  Widget _buildResultsList(
+    BuildContext context,
+    List<ServiceModel> services,
+    List<MainCategory> categories,
+  ) {
     if (services.isEmpty) {
       return _buildEmptyState(context);
     }
 
-    final resolvedResults = _resolveResults(services);
+    final resolvedResults = _resolveResults(services, categories);
 
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -464,11 +474,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
   }
 
-  List<_ResolvedSearchResult> _resolveResults(List<ServiceModel> services) {
-    final repository = ref.read(categoryRepositoryProvider);
+  List<_ResolvedSearchResult> _resolveResults(
+    List<ServiceModel> services,
+    List<MainCategory> categories,
+  ) {
     return services
         .map((legacy) {
-          final hierarchy = repository.getServiceHierarchy(legacy.id);
+          final hierarchy = _findHierarchy(categories, legacy.id);
           if (hierarchy == null) {
             return _ResolvedSearchResult(legacyService: legacy);
           }
@@ -482,6 +494,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         .toList(growable: false);
   }
 
+  ({MainCategory mainCategory, SubCategory subCategory, Service service})?
+  _findHierarchy(List<MainCategory> categories, String serviceId) {
+    for (final mainCategory in categories) {
+      for (final subCategory in mainCategory.subCategories) {
+        for (final service in subCategory.services) {
+          if (service.id == serviceId) {
+            return (
+              mainCategory: mainCategory,
+              subCategory: subCategory,
+              service: service,
+            );
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   void _openServiceDetail(BuildContext context, _ResolvedSearchResult result) {
     final domainService = result.domainService;
     final subCategory = result.subCategory;
@@ -490,7 +520,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (domainService != null && subCategory != null && mainCategory != null) {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => ServiceOverviewPage(
+          builder: (_) => ServiceOverviewWrapper(
             mainCategory: mainCategory,
             subCategory: subCategory,
             service: domainService,
@@ -504,11 +534,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     // Fallback for services not yet migrated to the new domain model.
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ServiceDetailPage(
-          serviceName: legacyService.serviceName,
-          serviceDescription: legacyService.description,
-          serviceIcon: _iconFromString(legacyService.icon),
-          serviceGradient: LinearGradient(
+        builder: (_) => ServiceDetailWrapper(
+          service: Service(
+            id: legacyService.id,
+            subCategoryId: legacyService.category,
+            name: legacyService.serviceName,
+            description: legacyService.description,
+            imageUrl: legacyService.icon,
+            basePrice: legacyService.basePrice / 100.0,
+            durationMinutes: legacyService.estimatedDurationMinutes,
+            includes: const [],
+            badges: const [],
+            variants: const [],
+          ),
+          legacyIcon: _iconFromString(legacyService.icon),
+          legacyGradient: LinearGradient(
             colors: [
               Theme.of(context).colorScheme.primary.withValues(alpha: 0.85),
               Theme.of(context).colorScheme.primary,
@@ -532,7 +572,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: category),
+        builder: (_) => SubCategoriesWrapper(mainCategory: category),
       ),
     );
   }
@@ -551,7 +591,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingPage(
+        builder: (_) => ServicesListingWrapper(
           mainCategory: mainCategory,
           subCategory: subCategory,
         ),

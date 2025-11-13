@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Box,
@@ -27,6 +27,8 @@ import {
   InputAdornment,
   Alert,
   Tooltip,
+  CircularProgress,
+  Snackbar,
 } from '@mui/material';
 import {
   ArrowBack as ArrowBackIcon,
@@ -39,13 +41,13 @@ import {
   Category as CategoryIcon,
   Label as LabelIcon,
   AttachMoney as MoneyIcon,
-  Description as DescriptionIcon,
   Save as SaveIcon,
   MoreVert as MoreVertIcon,
   DragIndicator as DragIcon,
   Folder as FolderIcon,
   FolderOpen as FolderOpenIcon,
 } from '@mui/icons-material';
+import { useAuth } from '@/contexts/AuthContext';
 
 // Types for our hierarchical structure
 interface ServiceNode {
@@ -61,6 +63,7 @@ interface ServiceNode {
   isActive?: boolean;
   // UI state
   expanded?: boolean;
+  order?: number;
 }
 
 // Initial demo structure
@@ -72,9 +75,284 @@ const initialTree: ServiceNode = {
   children: [],
 };
 
+interface HeadingPayload {
+  id: string;
+  categoryId: string;
+  name: string;
+  image?: string;
+  order: number;
+}
+
+interface CategoryPayload {
+  id: string;
+  name: string;
+  image?: string;
+  order: number;
+  headings: HeadingPayload[];
+}
+
+interface ServicePayload {
+  id: string;
+  name: string;
+  image?: string;
+  description?: string;
+  price: number;
+  duration: number;
+  isActive: boolean;
+  categoryId: string;
+  categoryName: string;
+  headingId?: string | null;
+  headingName?: string | null;
+  order: number;
+}
+
+interface ServiceTreePayload {
+  categories: CategoryPayload[];
+  services: ServicePayload[];
+}
+
+const slugify = (value: string): string => {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+};
+
+const cloneTree = (node: ServiceNode): ServiceNode => {
+  return {
+    ...node,
+    children: node.children?.map(cloneTree),
+  };
+};
+
+const idExistsInTree = (node: ServiceNode, id: string): boolean => {
+  if (node.id === id) {
+    return true;
+  }
+
+  return Boolean(node.children?.some((child) => idExistsInTree(child, id)));
+};
+
+const generateNodeId = (root: ServiceNode, type: ServiceNode['type'], name: string): string => {
+  const baseSlug = slugify(name);
+  const baseId = baseSlug ? `${type}-${baseSlug}` : `${type}-${Date.now()}`;
+
+  if (!idExistsInTree(root, baseId)) {
+    return baseId;
+  }
+
+  let counter = 1;
+  let candidate = `${baseId}-${counter}`;
+  while (idExistsInTree(root, candidate)) {
+    counter += 1;
+    candidate = `${baseId}-${counter}`;
+  }
+
+  return candidate;
+};
+
+const normalizeIncomingTree = (incoming: ServiceNode | null | undefined): ServiceNode => {
+  if (!incoming) {
+    return cloneTree(initialTree);
+  }
+
+  if (incoming.id !== 'root') {
+    return {
+      ...cloneTree(initialTree),
+      children: incoming.children?.map(cloneTree) ?? [],
+    };
+  }
+
+  return cloneTree(incoming);
+};
+
+const validateTree = (root: ServiceNode): string | null => {
+  if (!root.children || root.children.length === 0) {
+    return 'Add at least one category with services before saving.';
+  }
+
+  let serviceCount = 0;
+  let invalidRootNode = false;
+
+  const traverse = (node: ServiceNode, context: { categoryName?: string }) => {
+    if (node.type === 'service') {
+      serviceCount += 1;
+      if (!context.categoryName) {
+        invalidRootNode = true;
+      }
+      return;
+    }
+
+    if (node.type === 'category' && (!node.children || node.children.length === 0)) {
+      invalidRootNode = true;
+    }
+
+    node.children?.forEach((child) => {
+      const nextCategoryName = node.type === 'category'
+        ? node.name
+        : node.type === 'heading' && !context.categoryName
+          ? node.name
+          : context.categoryName;
+      traverse(child, {
+        categoryName: nextCategoryName,
+      });
+    });
+  };
+
+  root.children.forEach((child) => {
+    const isCategoryLike = child.type === 'category' || child.type === 'heading';
+    if (!isCategoryLike) {
+      invalidRootNode = true;
+    }
+    traverse(child, { categoryName: isCategoryLike ? child.name : undefined });
+  });
+
+  if (invalidRootNode) {
+    return 'Ensure services are nested inside categories before saving.';
+  }
+
+  if (serviceCount === 0) {
+    return 'Add at least one service before saving.';
+  }
+
+  return null;
+};
+
+const buildPayloadFromTree = (root: ServiceNode): ServiceTreePayload => {
+  const categories: CategoryPayload[] = [];
+  const services: ServicePayload[] = [];
+  const categoryMap = new Map<string, CategoryPayload>();
+
+  const traverse = (
+    node: ServiceNode,
+    context: { categoryId?: string; categoryName?: string; headingId?: string | null; headingName?: string | null },
+    order: number,
+  ) => {
+    if (node.type === 'heading' && !context.categoryId) {
+      const syntheticCategory: ServiceNode = {
+        ...node,
+        id: node.id?.startsWith('heading-') ? `category-${slugify(node.name)}` : node.id,
+        type: 'category',
+      };
+      traverse(syntheticCategory, context, order);
+      return;
+    }
+
+    if (node.type === 'category') {
+      const categoryId = node.id || generateNodeId(root, 'category', node.name);
+      const categoryPayload: CategoryPayload = {
+        id: categoryId,
+        name: node.name.trim(),
+        image: node.image,
+        order,
+        headings: [],
+      };
+
+      categories.push(categoryPayload);
+      categoryMap.set(categoryId, categoryPayload);
+
+      node.children?.forEach((child, index) => {
+        traverse(child, { categoryId, categoryName: node.name.trim() }, index);
+      });
+
+      return;
+    }
+
+    if (node.type === 'heading') {
+      if (!context.categoryId) {
+        return;
+      }
+
+      const headingId = node.id || generateNodeId(root, 'heading', node.name);
+      const category = categoryMap.get(context.categoryId);
+
+      if (category) {
+        category.headings.push({
+          id: headingId,
+          categoryId: context.categoryId,
+          name: node.name.trim(),
+          image: node.image,
+          order,
+        });
+      }
+
+      node.children?.forEach((child, index) => {
+        traverse(
+          child,
+          {
+            categoryId: context.categoryId,
+            categoryName: context.categoryName,
+            headingId,
+            headingName: node.name.trim(),
+          },
+          index,
+        );
+      });
+
+      return;
+    }
+
+    if (node.type === 'service') {
+      if (!context.categoryId || !context.categoryName) {
+        return;
+      }
+
+      services.push({
+        id: node.id,
+        name: node.name.trim(),
+        image: node.image,
+        description: node.description || '',
+        price: Number.isFinite(node.price) ? Number(node.price) : 0,
+        duration: Number.isFinite(node.duration) ? Number(node.duration) : 0,
+        isActive: node.isActive ?? true,
+        categoryId: context.categoryId,
+        categoryName: context.categoryName,
+        headingId: context.headingId ?? null,
+        headingName: context.headingName ?? null,
+        order,
+      });
+
+      return;
+    }
+  };
+
+  root.children?.forEach((child, index) => {
+    traverse(child, {}, index);
+  });
+
+  // Ensure headings are ordered for each category
+  categories.forEach((category) => {
+    category.headings.sort((a, b) => a.order - b.order);
+  });
+
+  services.sort((a, b) => {
+    if (a.categoryId === b.categoryId) {
+      if (a.headingId === b.headingId) {
+        return a.order - b.order;
+      }
+
+      if (!a.headingId || !b.headingId) {
+        if (!a.headingId && !b.headingId) {
+          return a.order - b.order;
+        }
+        return a.headingId ? 1 : -1;
+      }
+
+      return a.headingId.localeCompare(b.headingId);
+    }
+
+    return a.categoryId.localeCompare(b.categoryId);
+  });
+
+  return { categories, services };
+};
+
 export default function AddServiceForm() {
   const router = useRouter();
-  const [tree, setTree] = useState<ServiceNode>(initialTree);
+  const { token, refreshToken, isDemo, loading: authLoading } = useAuth();
+  const isMountedRef = useRef(true);
+  const [tree, setTree] = useState<ServiceNode>(() => cloneTree(initialTree));
   const [selectedNode, setSelectedNode] = useState<ServiceNode | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [menuNode, setMenuNode] = useState<ServiceNode | null>(null);
@@ -91,6 +369,106 @@ export default function AddServiceForm() {
     duration: 30,
     isActive: true,
   });
+  const [loadingTree, setLoadingTree] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const loadServiceTree = useCallback(async () => {
+    if (authLoading) {
+      return;
+    }
+
+    try {
+      if (!isMountedRef.current) {
+        return;
+      }
+
+      setLoadingTree(true);
+      setLoadError(null);
+
+      if (isDemo) {
+        if (typeof window !== 'undefined') {
+          const stored = window.localStorage.getItem('homigo_service_tree');
+          if (stored) {
+            try {
+              const parsed = JSON.parse(stored);
+              if (isMountedRef.current) {
+                setTree(normalizeIncomingTree(parsed));
+                setSelectedNode(null);
+                setMenuNode(null);
+              }
+            } catch (parseError) {
+              console.error('Failed to parse stored service tree', parseError);
+            }
+          } else if (isMountedRef.current) {
+            setTree(cloneTree(initialTree));
+            setSelectedNode(null);
+            setMenuNode(null);
+          }
+        }
+
+        return;
+      }
+
+      let authToken = token;
+      if (!authToken) {
+        authToken = await refreshToken();
+      }
+
+      if (!authToken) {
+        throw new Error('Unable to authenticate. Please sign in again.');
+      }
+
+      const response = await fetch('/api/service-tree', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+        },
+      });
+
+      if (response.status === 204) {
+        if (isMountedRef.current) {
+          setTree(cloneTree(initialTree));
+          setSelectedNode(null);
+          setMenuNode(null);
+        }
+        return;
+      }
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result?.error ?? 'Failed to load service setup.');
+      }
+
+      if (result?.tree && isMountedRef.current) {
+        setTree(normalizeIncomingTree(result.tree));
+        setSelectedNode(null);
+        setMenuNode(null);
+      }
+    } catch (error) {
+      console.error('Failed to load service tree', error);
+      if (isMountedRef.current) {
+        setLoadError(error instanceof Error ? error.message : 'Failed to load services.');
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setLoadingTree(false);
+      }
+    }
+  }, [authLoading, isDemo, refreshToken, token]);
+
+  useEffect(() => {
+    loadServiceTree();
+  }, [loadServiceTree]);
 
   // Add new node to tree
   const handleAddNode = (parentId: string, type: 'category' | 'heading' | 'service') => {
@@ -127,33 +505,39 @@ export default function AddServiceForm() {
   const confirmAddNode = () => {
     if (!newNodeName.trim() || !selectedNode) return;
 
-    const newNode: ServiceNode = {
-      id: `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      name: newNodeName,
-      type: addType,
-      image: newNodeImage || undefined,
-      expanded: true,
-      children: addType !== 'service' ? [] : undefined,
-      ...(addType === 'service' ? serviceDetails : {}),
-    };
+    setTree((currentTree) => {
+      const newNodeId = generateNodeId(currentTree, addType, newNodeName);
+      const newNode: ServiceNode = {
+        id: newNodeId,
+        name: newNodeName.trim(),
+        type: addType,
+        image: newNodeImage || undefined,
+        expanded: true,
+        children: addType !== 'service' ? [] : undefined,
+        ...(addType === 'service' ? serviceDetails : {}),
+      };
 
-    const updateTree = (node: ServiceNode): ServiceNode => {
-      if (node.id === selectedNode.id) {
-        return {
-          ...node,
-          children: [...(node.children || []), newNode],
-        };
-      }
-      if (node.children) {
-        return {
-          ...node,
-          children: node.children.map(updateTree),
-        };
-      }
-      return node;
-    };
+      const addChild = (node: ServiceNode): ServiceNode => {
+        if (node.id === selectedNode.id) {
+          return {
+            ...node,
+            children: [...(node.children || []), newNode],
+          };
+        }
 
-    setTree(updateTree(tree));
+        if (node.children) {
+          return {
+            ...node,
+            children: node.children.map(addChild),
+          };
+        }
+
+        return node;
+      };
+
+      return addChild(currentTree);
+    });
+
     setAddDialogOpen(false);
     setNewNodeName('');
     setNewNodeImage('');
@@ -171,7 +555,7 @@ export default function AddServiceForm() {
       return node;
     };
 
-    setTree(deleteFromTree(tree));
+    setTree((currentTree) => deleteFromTree(currentTree));
     handleCloseMenu();
   };
 
@@ -190,7 +574,7 @@ export default function AddServiceForm() {
       return node;
     };
 
-    setTree(toggleInTree(tree));
+    setTree((currentTree) => toggleInTree(currentTree));
   };
 
   // Edit node
@@ -232,7 +616,7 @@ export default function AddServiceForm() {
       return node;
     };
 
-    setTree(updateInTree(tree));
+  setTree((currentTree) => updateInTree(currentTree));
     setEditDialogOpen(false);
   };
 
@@ -278,7 +662,7 @@ export default function AddServiceForm() {
       return node;
     };
 
-    setTree(updateInTree(tree));
+  setTree((currentTree) => updateInTree(currentTree));
     setImageDialogOpen(false);
   };
 
@@ -315,7 +699,7 @@ export default function AddServiceForm() {
       return node;
     };
 
-    setTree(updateInTree(tree));
+  setTree((currentTree) => updateInTree(currentTree));
     setServiceDetailDialogOpen(false);
   };
 
@@ -332,15 +716,79 @@ export default function AddServiceForm() {
   };
 
   // Save entire service structure
-  const handleSave = () => {
-    // Here you would save to your backend/localStorage
-    console.log('Saving service structure:', tree);
-    
-    // For demo, save to localStorage
-    localStorage.setItem('homigo_service_tree', JSON.stringify(tree));
-    
-    // Navigate back
-    router.push('/services');
+  const handleSave = async () => {
+    if (saving || loadingTree) {
+      return;
+    }
+
+    setSaveSuccess(false);
+
+    const validationResult = validateTree(tree);
+    if (validationResult) {
+      setSaveError(validationResult);
+      return;
+    }
+
+    const payload = buildPayloadFromTree(tree);
+
+    if (payload.services.length === 0) {
+      setSaveError('Add at least one service before saving.');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setSaveError(null);
+
+      if (isDemo) {
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('homigo_service_tree', JSON.stringify(tree));
+        }
+        setSaveSuccess(true);
+        router.push('/services');
+        return;
+      }
+
+      let authToken = token;
+      if (!authToken) {
+        authToken = await refreshToken();
+      }
+
+      if (!authToken) {
+        throw new Error('Unable to authenticate. Please sign in again.');
+      }
+
+      const response = await fetch('/api/service-tree', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result?.error ?? 'Failed to save service catalog.');
+      }
+
+      if (result?.tree) {
+        setTree(normalizeIncomingTree(result.tree));
+      }
+
+      setSaveSuccess(true);
+
+      // Give Firestore listeners a moment before navigating back
+      setTimeout(() => {
+        router.push('/services');
+      }, 500);
+    } catch (error) {
+      console.error('Failed to save service tree', error);
+      setSaveError(error instanceof Error ? error.message : 'Failed to save service catalog.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Render tree node recursively
@@ -581,8 +1029,9 @@ export default function AddServiceForm() {
           </Box>
           <Button
             variant="contained"
-            startIcon={<SaveIcon />}
+            startIcon={saving ? undefined : <SaveIcon />}
             onClick={handleSave}
+            disabled={saving || loadingTree}
             sx={{
               background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
               color: 'white',
@@ -593,10 +1042,51 @@ export default function AddServiceForm() {
               },
             }}
           >
-            Save Service
+            {saving ? (
+              <Stack direction="row" spacing={1} alignItems="center">
+                <CircularProgress size={18} sx={{ color: 'white' }} />
+                <span>Saving...</span>
+              </Stack>
+            ) : (
+              'Save Service'
+            )}
           </Button>
         </Stack>
       </Paper>
+
+      {loadError && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={loadServiceTree}>
+              Retry
+            </Button>
+          }
+          sx={{
+            mb: 3,
+            bgcolor: 'rgba(239, 68, 68, 0.1)',
+            color: 'white',
+            '& .MuiAlert-icon': { color: '#f87171' },
+          }}
+        >
+          {loadError}
+        </Alert>
+      )}
+
+      {saveError && (
+        <Alert
+          severity="error"
+          onClose={() => setSaveError(null)}
+          sx={{
+            mb: 3,
+            bgcolor: 'rgba(239, 68, 68, 0.1)',
+            color: 'white',
+            '& .MuiAlert-icon': { color: '#f87171' },
+          }}
+        >
+          {saveError}
+        </Alert>
+      )}
 
       {/* Info Alert */}
       <Alert
@@ -678,7 +1168,19 @@ export default function AddServiceForm() {
           minHeight: 400,
         }}
       >
-        {tree.children && tree.children.length > 0 ? (
+        {loadingTree ? (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: 350,
+              color: 'rgba(255, 255, 255, 0.5)',
+            }}
+          >
+            <CircularProgress size={32} sx={{ color: 'rgba(255, 255, 255, 0.7)' }} />
+          </Box>
+        ) : tree.children && tree.children.length > 0 ? (
           <Box>{renderTreeNode(tree)}</Box>
         ) : (
           <Box
@@ -701,6 +1203,21 @@ export default function AddServiceForm() {
           </Box>
         )}
       </Paper>
+
+      <Snackbar
+        open={saveSuccess}
+        autoHideDuration={4000}
+        onClose={() => setSaveSuccess(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setSaveSuccess(false)}
+          severity="success"
+          sx={{ width: '100%' }}
+        >
+          Service catalog saved. Customer apps will pick this up in real time.
+        </Alert>
+      </Snackbar>
 
       {/* Context Menu */}
       <Menu

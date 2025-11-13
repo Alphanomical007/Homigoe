@@ -1,49 +1,328 @@
-[{
-        "id": "SVC01",
-        "providerId": "P1",
-        "providerName": "CleanPro Services",
-        "name": "Standard House Cleaning",
-        "category": "cleaning",
-        "description": "Complete house cleaning service including dusting, vacuuming, mopping, kitchen and bathroom cleaning.",
-        "detailedDescription": "Our standard house cleaning covers all rooms, including thorough dusting, vacuuming of carpets and floors, mopping hard surfaces, kitchen countertops and appliances, and bathroom sanitization. We bring all supplies and equipment.",
-        "images": [
-            "https://picsum.photos/800/600?random=10",
-            "https://picsum.photos/800/600?random=11",
-            "https://picsum.photos/800/600?random=12"
+[
+    {
+        "id": "svc_kol_hs_01",
+        "code": "HS-01",
+        "tier": "MVP",
+        "segment": "Rapid Response",
+        "vertical": "Core Home Services",
+        "providerProfileId": "provider_profile_001",
+        "providerUserId": "provider_001",
+        "providerId": "provider_profile_001",
+        "providerName": "Shuddhi Cleaners Kolkata",
+        "name": "Express Home Cleaning",
+        "tagline": "Sparkles Within Hours",
+        "category": "home-cleaning",
+        "description": "Fast-turnaround apartment cleaning with sanitisation for high-touch surfaces and balconies.",
+        "highlights": [
+            "2-3 person crew with portable steam equipment",
+            "Includes kitchen degreasing and bathroom sanitisation",
+            "Ideal for quick resets after guests or move-ins"
         ],
-        "pricing": {
-            "model": "flat-rate",
-            "basePrice": 120,
-            "currency": "USD",
-            "priceBreakdown": {
-                "1bedroom": 120,
-                "2bedroom": 150,
-                "3bedroom": 180,
-                "4bedroom": 210
+        "features": [
+            "HEPA vacuuming for upholstery and curtains",
+            "Marble-safe compress scrubbing for floors",
+            "Dry dusting of fans, grills, and light fixtures"
+        ],
+        "basePrice": 1099,
+        "priceRange": {
+            "min": 699,
+            "max": 1599,
+            "currency": "INR"
+        },
+        "priceUnit": "per visit",
+        "payoutModel": "₹100 - ₹150 Flat Fee",
+        "revenueModel": "Fixed Fee",
+        "providerEarningsRange": {
+            "min": 250,
+            "max": 400,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Consumables",
+            "Time"
+        ],
+        "defaultRequirements": "Customer to provide running water, power backup, and elevator access where available.",
+        "defaultInstructions": "Collect visitor pass from security and coordinate lift usage before unloading tools.",
+        "addOns": [
+            {
+                "name": "Balcony glass polish",
+                "price": 249
             },
-            "addOns": [{
-                    "name": "Inside refrigerator",
-                    "price": 25
-                },
-                {
-                    "name": "Inside oven",
-                    "price": 30
-                },
-                {
-                    "name": "Laundry (per load)",
-                    "price": 15
-                },
-                {
-                    "name": "Window cleaning",
-                    "price": 40
-                }
+            {
+                "name": "Mattress steam sanitisation",
+                "price": 599
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday"
+            ],
+            "timeSlots": [
+                "08:00-11:00",
+                "12:00-15:00",
+                "16:00-19:00"
             ]
         },
         "duration": {
-            "min": 120,
-            "max": 240,
+            "min": 90,
+            "max": 150,
             "unit": "minutes"
         },
+        "images": [
+            "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b",
+            "https://images.unsplash.com/photo-1581578731526-cdb66fd49d44"
+        ],
+        "averageRating": 4.84,
+        "reviewCount": 238,
+        "createdAt": "2024-10-01T00:00:00Z",
+        "updatedAt": "2024-12-05T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Most Booked",
+            "style": "success"
+        }
+    },
+    {
+        "id": "svc_kol_hs_02",
+        "code": "HS-02",
+        "tier": "MVP",
+        "segment": "Rapid Response",
+        "vertical": "Core Home Services",
+        "providerProfileId": "provider_profile_005",
+        "providerUserId": "provider_005",
+        "providerId": "provider_profile_005",
+        "providerName": "MetroFix Appliance Care",
+        "name": "AC On-Demand Jetwash",
+        "tagline": "High-performance cooling refresh",
+        "category": "ac-service",
+        "description": "Same-day coil jetwash, blower sanitisation, and refrigerant diagnostics for split AC units.",
+        "highlights": [
+            "Jetwash and blower sanitisation completed under 90 minutes",
+            "Digital health report shared with photos",
+            "Technicians carry ladder and leak-proof sheets"
+        ],
+        "features": [
+            "Copper coil pressure wash",
+            "Drain line vacuum and disinfect",
+            "Gas leak detection with digital meter"
+        ],
+        "basePrice": 1199,
+        "priceRange": {
+            "min": 799,
+            "max": 1899,
+            "currency": "INR"
+        },
+        "priceUnit": "per unit",
+        "payoutModel": "₹120 Minimum + Commission",
+        "revenueModel": "Hybrid",
+        "providerEarningsRange": {
+            "min": 350,
+            "max": 500,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Parts",
+            "Distance"
+        ],
+        "defaultRequirements": "Ensure outdoor unit access, running water, and power supply near the installation.",
+        "defaultInstructions": "Coordinate access with watchman, protect interiors with floor covers before starting.",
+        "addOns": [
+            {
+                "name": "Outdoor unit foam wash",
+                "price": 399
+            },
+            {
+                "name": "Gas top-up (per 100g)",
+                "price": 349
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+            ],
+            "timeSlots": [
+                "09:00-12:00",
+                "13:00-16:00",
+                "17:00-20:00"
+            ]
+        },
+        "duration": {
+            "min": 60,
+            "max": 90,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1601297026332-85d3b1c5f0f2",
+            "https://images.unsplash.com/photo-1582719478181-2cf4e1fe9780"
+        ],
+        "averageRating": 4.78,
+        "reviewCount": 192,
+        "createdAt": "2024-10-03T00:00:00Z",
+        "updatedAt": "2024-12-04T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Summer Essential",
+            "style": "primary"
+        }
+    },
+    {
+        "id": "svc_kol_hs_03",
+        "code": "HS-03",
+        "tier": "MVP",
+        "segment": "Rapid Response",
+        "vertical": "Core Home Services",
+        "providerProfileId": "provider_profile_002",
+        "providerUserId": "provider_002",
+        "providerId": "provider_profile_002",
+        "providerName": "JalSathi Plumbing & Water Care",
+        "name": "Emergency Plumber 90-Min SLA",
+        "tagline": "Leak control without delays",
+        "category": "plumbing",
+        "description": "High-rise emergency support covering riser leaks, booster pumps, and isolation valves with a 90-minute SLA.",
+        "highlights": [
+            "Dedicated hotline for tower security verification",
+            "Thermal imaging for hidden leak tracing",
+            "Temporary bypass piping stocked on van"
+        ],
+        "features": [
+            "SLA-bounded dispatch with live ETA",
+            "Digital job report with fix recommendations",
+            "Water quality check on request"
+        ],
+        "basePrice": 1399,
+        "priceRange": {
+            "min": 899,
+            "max": 2199,
+            "currency": "INR"
+        },
+        "priceUnit": "per job",
+        "payoutModel": "₹150 Minimum + Surge",
+        "revenueModel": "Commission",
+        "providerEarningsRange": {
+            "min": 400,
+            "max": 650,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Specialised Spares",
+            "Travel"
+        ],
+        "defaultRequirements": "Building access card, service elevator clearance, and booster room keys when applicable.",
+        "defaultInstructions": "Update society maintenance desk before arrival and log images for post-service audit.",
+        "addOns": [
+            {
+                "name": "Temporary bypass piping",
+                "price": 1099
+            },
+            {
+                "name": "Night shift premium",
+                "price": 399
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+            ],
+            "timeSlots": [
+                "07:00-11:00",
+                "13:00-17:00",
+                "18:00-22:00"
+            ]
+        },
+        "duration": {
+            "min": 60,
+            "max": 120,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1582719478259-01a9f9d5ab7d",
+            "https://images.unsplash.com/photo-1620503374956-3f157d8ff1cd"
+        ],
+        "averageRating": 4.81,
+        "reviewCount": 175,
+        "createdAt": "2024-10-05T00:00:00Z",
+        "updatedAt": "2024-12-05T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "90 min SLA",
+            "style": "warning"
+        }
+    },
+    {
+        "id": "svc_kol_hs_04",
+        "code": "HS-04",
+        "tier": "MVP",
+        "segment": "Rapid Response",
+        "vertical": "Core Home Services",
+        "providerProfileId": "provider_profile_003",
+        "providerUserId": "provider_003",
+        "providerId": "provider_profile_003",
+        "providerName": "Eastern Electric Works",
+        "name": "QuickFix Electrician On Call",
+        "tagline": "Smart fix for urgent issues",
+        "category": "electrical",
+        "description": "Certified electricians for emergency fixes, smart device troubleshooting, and power audits.",
+        "highlights": [
+            "Smart home device pairing and automation setup",
+            "Licensed electricians with PPE kits",
+            "Instant load balancing checks"
+        ],
+        "features": [
+            "Smart switch configuration",
+            "Earthing and MCB testing",
+            "Fixture replacement with branded spares"
+        ],
+        "basePrice": 999,
+        "priceRange": {
+            "min": 699,
+            "max": 1899,
+            "currency": "INR"
+        },
+        "priceUnit": "per visit",
+        "payoutModel": "₹120 Base + Add-ons",
+        "revenueModel": "Hybrid",
+        "providerEarningsRange": {
+            "min": 350,
+            "max": 600,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Spares",
+            "Time"
+        ],
+        "defaultRequirements": "Provide ladder access for ceiling fixtures and ensure MCB room is unlocked.",
+        "defaultInstructions": "Share photos of the issue via app prior to visit for faster fix readiness.",
+        "addOns": [
+            {
+                "name": "Smart switch setup",
+                "price": 499
+            },
+            {
+                "name": "Ceiling fan installation",
+                "price": 699
+            }
+        ],
         "availability": {
             "daysOfWeek": [
                 "monday",
@@ -56,61 +335,83 @@
             "timeSlots": [
                 "09:00-12:00",
                 "13:00-16:00",
-                "16:00-19:00"
-            ]
-        },
-        "requirements": [
-            "Access to water and electricity",
-            "Parking space if available"
-        ],
-        "tags": [
-            "cleaning",
-            "house-cleaning",
-            "residential",
-            "eco-friendly"
-        ],
-        "rating": 4.8,
-        "reviewCount": 142,
-        "completedBookings": 0,
-        "pendingBookings": 0,
-        "totalBookings": 0,
-        "isActive": true,
-        "cancellationPolicy": "Free cancellation up to 24 hours before scheduled time",
-        "createdAt": "2023-09-10T00:00:00Z",
-        "updatedAt": "2025-10-20T00:00:00Z"
-    },
-    {
-        "id": "SVC02",
-        "providerId": "P2",
-        "providerName": "Plumbing Plus",
-        "name": "Emergency Plumbing Repair",
-        "category": "plumbing",
-        "description": "Professional plumbing services including leak repairs, drain cleaning, and fixture installation.",
-        "detailedDescription": "Licensed plumber for all your plumbing needs. We handle leak repairs, clogged drains, faucet installation, toilet repairs, garbage disposal installation, and more. Emergency service available.",
-        "images": [
-            "https://picsum.photos/800/600?random=13",
-            "https://picsum.photos/800/600?random=14"
-        ],
-        "pricing": {
-            "model": "hourly",
-            "basePrice": 95,
-            "currency": "USD",
-            "unit": "hour",
-            "addOns": [{
-                    "name": "Emergency service (same day)",
-                    "price": 50
-                },
-                {
-                    "name": "After hours",
-                    "price": 40
-                }
+                "17:00-20:00"
             ]
         },
         "duration": {
-            "min": 60,
-            "max": 240,
+            "min": 45,
+            "max": 120,
             "unit": "minutes"
         },
+        "images": [
+            "https://images.unsplash.com/photo-1581091012184-7d14bb13d5ac",
+            "https://images.unsplash.com/photo-1582719478184-2f1517c7ab06"
+        ],
+        "averageRating": 4.85,
+        "reviewCount": 168,
+        "createdAt": "2024-10-04T00:00:00Z",
+        "updatedAt": "2024-12-04T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Smart Home Ready",
+            "style": "info"
+        }
+    },
+    {
+        "id": "svc_kol_hs_05",
+        "code": "HS-05",
+        "tier": "MVP",
+        "segment": "Rapid Response",
+        "vertical": "Core Home Services",
+        "providerProfileId": "provider_profile_006",
+        "providerUserId": "provider_006",
+        "providerId": "provider_profile_006",
+        "providerName": "Craftsmen Guild Kolkata",
+        "name": "On-Demand Carpenter & Fixtures",
+        "tagline": "Precision carpentry on-call",
+        "category": "carpentry",
+        "description": "Minor carpentry fixes, fixture installations, and modular touch-ups delivered within city limits.",
+        "highlights": [
+            "Finish-safe tools for modular furniture",
+            "Same-day slot availability for quick jobs",
+            "Includes on-site material sourcing support"
+        ],
+        "features": [
+            "Door alignment and lock adjustments",
+            "Shelf mounting with stud detection",
+            "Modular kitchen hinge replacements"
+        ],
+        "basePrice": 1499,
+        "priceRange": {
+            "min": 999,
+            "max": 2499,
+            "currency": "INR"
+        },
+        "priceUnit": "per visit",
+        "payoutModel": "₹200 Minimum + Upsell",
+        "revenueModel": "Commission",
+        "providerEarningsRange": {
+            "min": 500,
+            "max": 850,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Materials",
+            "Time"
+        ],
+        "defaultRequirements": "Confirm lift access for heavy items and keep area cleared for saw work if required.",
+        "defaultInstructions": "Share fixture photos and dimensions before booking to ensure correct tooling.",
+        "addOns": [
+            {
+                "name": "Modular hinge replacement",
+                "price": 299
+            },
+            {
+                "name": "Custom shelving (per running ft)",
+                "price": 449
+            }
+        ],
         "availability": {
             "daysOfWeek": [
                 "monday",
@@ -121,127 +422,531 @@
                 "saturday"
             ],
             "timeSlots": [
-                "08:00-12:00",
-                "13:00-17:00"
+                "09:00-12:00",
+                "13:00-16:00",
+                "16:30-19:00"
             ]
         },
-        "requirements": [
-            "Access to plumbing area",
-            "Water shut-off location"
+        "duration": {
+            "min": 90,
+            "max": 180,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1519710164239-da123dc03ef4",
+            "https://images.unsplash.com/photo-1581578731548-c64695cc6953"
         ],
-        "tags": [
-            "plumbing",
-            "repair",
-            "licensed",
-            "emergency"
-        ],
-        "rating": 4.7,
-        "reviewCount": 54,
-        "completedBookings": 0,
-        "pendingBookings": 0,
-        "totalBookings": 0,
+        "averageRating": 4.74,
+        "reviewCount": 126,
+        "createdAt": "2024-10-06T00:00:00Z",
+        "updatedAt": "2024-12-01T00:00:00Z",
         "isActive": true,
-        "cancellationPolicy": "Free cancellation up to 12 hours before scheduled time. Emergency bookings non-refundable.",
-        "createdAt": "2024-02-20T00:00:00Z",
-        "updatedAt": "2025-10-21T00:00:00Z"
+        "ribbon": {
+            "label": "New Launch",
+            "style": "accent"
+        }
     },
     {
-        "id": "SVC03",
-        "providerId": "P3",
-        "providerName": "Electrical Experts",
-        "name": "Electrical Maintenance",
-        "category": "electrical",
-        "description": "Licensed electrician for outlet installation, lighting, circuit repairs, and electrical troubleshooting.",
-        "detailedDescription": "Certified electrician for all electrical work. We install outlets and switches, repair circuits, upgrade lighting, install ceiling fans, and troubleshoot electrical issues. All work code-compliant.",
-        "images": [
-            "https://picsum.photos/800/600?random=15",
-            "https://picsum.photos/800/600?random=16"
+        "id": "svc_kol_pc_01",
+        "code": "PC-01",
+        "tier": "MVP",
+        "segment": "Daily Delight",
+        "vertical": "Personal Services",
+        "providerProfileId": "provider_profile_007",
+        "providerUserId": "provider_007",
+        "providerId": "provider_profile_007",
+        "providerName": "UrbanGlam Salon Collective",
+        "name": "Premium Salon At Home",
+        "tagline": "Luxury treatments without travel",
+        "category": "personal-care",
+        "description": "Full-service salon experience with monsoon-safe consumables and hygiene-first protocol.",
+        "highlights": [
+            "Two-stylist teams for faster service",
+            "Disposable kits and premium skin products",
+            "Signature aromatherapy add-ons"
         ],
-        "pricing": {
-            "model": "hourly",
-            "basePrice": 110,
-            "currency": "USD",
-            "unit": "hour",
-            "addOns": [{
-                    "name": "Permit fees",
-                    "price": 75
-                },
-                {
-                    "name": "Emergency service",
-                    "price": 60
-                }
+        "features": [
+            "Advanced facial protocols",
+            "Hair spa with steam therapy",
+            "Mani-pedi combos with gel options"
+        ],
+        "basePrice": 1999,
+        "priceRange": {
+            "min": 1299,
+            "max": 2999,
+            "currency": "INR"
+        },
+        "priceUnit": "per booking",
+        "payoutModel": "₹250 Per Booking",
+        "revenueModel": "Fixed Fee",
+        "providerEarningsRange": {
+            "min": 700,
+            "max": 1100,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Consumables",
+            "Time"
+        ],
+        "defaultRequirements": "Provide well-lit space near a plug point and seating for two stylists.",
+        "defaultInstructions": "Ensure running water availability and inform security of stylist arrival.",
+        "addOns": [
+            {
+                "name": "Gel manicure upgrade",
+                "price": 399
+            },
+            {
+                "name": "Gold facial mask",
+                "price": 599
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+            ],
+            "timeSlots": [
+                "10:00-13:00",
+                "14:00-17:00",
+                "17:30-20:30"
+            ]
+        },
+        "duration": {
+            "min": 75,
+            "max": 150,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9",
+            "https://images.unsplash.com/photo-1522040806050-1ac2a1c041f3"
+        ],
+        "averageRating": 4.9,
+        "reviewCount": 254,
+        "createdAt": "2024-10-07T00:00:00Z",
+        "updatedAt": "2024-12-02T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Top Rated",
+            "style": "success"
+        }
+    },
+    {
+        "id": "svc_kol_pc_02",
+        "code": "PC-02",
+        "tier": "MVP",
+        "segment": "Daily Delight",
+        "vertical": "Personal Services",
+        "providerProfileId": "provider_profile_007",
+        "providerUserId": "provider_007",
+        "providerId": "provider_profile_007",
+        "providerName": "UrbanGlam Salon Collective",
+        "name": "Men's Grooming Pro Visit",
+        "tagline": "Barber studio experience at home",
+        "category": "personal-care",
+        "description": "Stylist-led grooming with precision tools, hot towel therapy, and beard styling.",
+        "highlights": [
+            "Zero-mess setup with disposable drapes",
+            "Includes consultation for hair and beard",
+            "Sterilised blades and premium styling products"
+        ],
+        "features": [
+            "Clipper and scissor hair styling",
+            "Express beard spa",
+            "Grey coverage color touch-up"
+        ],
+        "basePrice": 1299,
+        "priceRange": {
+            "min": 899,
+            "max": 1999,
+            "currency": "INR"
+        },
+        "priceUnit": "per booking",
+        "payoutModel": "₹200 Per Booking",
+        "revenueModel": "Fixed Fee",
+        "providerEarningsRange": {
+            "min": 550,
+            "max": 850,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Consumables",
+            "Time"
+        ],
+        "defaultRequirements": "Provide chair near mirror and ensure adequate lighting.",
+        "defaultInstructions": "Keep hot water ready for towel service and brief security about stylist entry.",
+        "addOns": [
+            {
+                "name": "Express beard spa",
+                "price": 249
+            },
+            {
+                "name": "Grey coverage color",
+                "price": 499
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+            ],
+            "timeSlots": [
+                "08:30-11:30",
+                "12:30-15:30",
+                "17:00-20:00"
             ]
         },
         "duration": {
             "min": 60,
-            "max": 360,
+            "max": 120,
             "unit": "minutes"
         },
+        "images": [
+            "https://images.unsplash.com/photo-1593219841569-65d913208d5b",
+            "https://images.unsplash.com/photo-1524234107056-1c1c1df95ad1"
+        ],
+        "averageRating": 4.76,
+        "reviewCount": 148,
+        "createdAt": "2024-10-08T00:00:00Z",
+        "updatedAt": "2024-12-02T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Men's Favourite",
+            "style": "primary"
+        }
+    },
+    {
+        "id": "svc_kol_hld_01",
+        "code": "HLD-01",
+        "tier": "MVP",
+        "segment": "Rapid Response",
+        "vertical": "Hyperlocal Delivery",
+        "providerProfileId": "provider_profile_008",
+        "providerUserId": "provider_008",
+        "providerId": "provider_profile_008",
+        "providerName": "SwiftKart Runners",
+        "name": "Anything from Anywhere Runner",
+        "tagline": "Trusted runner for urgent errands",
+        "category": "hyperlocal",
+        "description": "On-demand runners for parcel pick-ups, document drops, or forgotten essentials inside city limits.",
+        "highlights": [
+            "Live rider tracking via app",
+            "10 km base radius with surge support",
+            "Friendly concierge trained for contactless delivery"
+        ],
+        "features": [
+            "Multi-stop routing",
+            "Cash on delivery handling",
+            "Fragile parcel care"
+        ],
+        "basePrice": 149,
+        "priceRange": {
+            "min": 79,
+            "max": 249,
+            "currency": "INR"
+        },
+        "priceUnit": "per trip",
+        "payoutModel": "₹60 Flat + Tips",
+        "revenueModel": "Commission",
+        "providerEarningsRange": {
+            "min": 90,
+            "max": 160,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Distance",
+            "Time"
+        ],
+        "defaultRequirements": "Provide clear pickup and drop instructions with contact numbers for both locations.",
+        "defaultInstructions": "Upload gate passes where required; enable tips for peak hour motivation.",
+        "addOns": [
+            {
+                "name": "Extra stop surcharge",
+                "price": 39
+            },
+            {
+                "name": "Heavy parcel handling",
+                "price": 59
+            }
+        ],
         "availability": {
             "daysOfWeek": [
                 "monday",
                 "tuesday",
                 "wednesday",
                 "thursday",
-                "friday"
+                "friday",
+                "saturday",
+                "sunday"
             ],
             "timeSlots": [
                 "08:00-12:00",
-                "13:00-17:00"
-            ]
-        },
-        "requirements": [
-            "Access to electrical panel",
-            "Clear work area"
-        ],
-        "tags": [
-            "electrical",
-            "licensed",
-            "certified",
-            "repairs"
-        ],
-        "rating": 4.8,
-        "reviewCount": 41,
-        "completedBookings": 0,
-        "pendingBookings": 0,
-        "totalBookings": 0,
-        "isActive": true,
-        "cancellationPolicy": "Free cancellation up to 12 hours before scheduled time",
-        "createdAt": "2024-02-20T00:00:00Z",
-        "updatedAt": "2025-10-20T00:00:00Z"
-    },
-    {
-        "id": "SVC04",
-        "providerId": "P4",
-        "providerName": "Painting Professionals",
-        "name": "Interior Painting",
-        "category": "painting",
-        "description": "Professional interior painting with quality finishes and attention to detail.",
-        "detailedDescription": "Expert painters for interior painting projects. We handle surface preparation, primer application, and high-quality paint finishes. Professional grade materials used for lasting results.",
-        "images": [
-            "https://picsum.photos/800/600?random=17",
-            "https://picsum.photos/800/600?random=18"
-        ],
-        "pricing": {
-            "model": "hourly",
-            "basePrice": 85,
-            "currency": "USD",
-            "unit": "hour",
-            "addOns": [{
-                    "name": "Premium paint",
-                    "price": 30
-                },
-                {
-                    "name": "Furniture moving",
-                    "price": 50
-                }
+                "12:00-16:00",
+                "16:00-21:00"
             ]
         },
         "duration": {
-            "min": 180,
+            "min": 30,
+            "max": 120,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1516239322128-02b73be7aa4c",
+            "https://images.unsplash.com/photo-1509042239860-f550ce710b93"
+        ],
+        "averageRating": 4.72,
+        "reviewCount": 182,
+        "createdAt": "2024-10-09T00:00:00Z",
+        "updatedAt": "2024-11-30T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Fastest Runner",
+            "style": "info"
+        }
+    },
+    {
+        "id": "svc_kol_hld_02",
+        "code": "HLD-02",
+        "tier": "MVP",
+        "segment": "Rapid Response",
+        "vertical": "Hyperlocal Delivery",
+        "providerProfileId": "provider_profile_008",
+        "providerUserId": "provider_008",
+        "providerId": "provider_profile_008",
+        "providerName": "SwiftKart Runners",
+        "name": "45-Min Grocery Drop",
+        "tagline": "Fresh essentials on demand",
+        "category": "grocery-delivery",
+        "description": "Express grocery pick-up from partner stores with freshness checks and insulated bags.",
+        "highlights": [
+            "Partnered with top kirana networks",
+            "Cold-chain maintained for dairy and meat",
+            "Real-time substitutions over call"
+        ],
+        "features": [
+            "Store-to-door delivery",
+            "Preferred brand selection",
+            "Digital bill upload"
+        ],
+        "basePrice": 199,
+        "priceRange": {
+            "min": 99,
+            "max": 349,
+            "currency": "INR"
+        },
+        "priceUnit": "per trip",
+        "payoutModel": "₹70 Flat + Volume",
+        "revenueModel": "Commission",
+        "providerEarningsRange": {
+            "min": 110,
+            "max": 180,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Distance",
+            "Time"
+        ],
+        "defaultRequirements": "Provide bag drop location, gate pass if required, and mention fragile items during checkout.",
+        "defaultInstructions": "Enable COD support if groceries need in-store payment.",
+        "addOns": [
+            {
+                "name": "Cold chain handling",
+                "price": 49
+            },
+            {
+                "name": "Bulk loader support",
+                "price": 79
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+            ],
+            "timeSlots": [
+                "07:00-11:00",
+                "12:00-16:00",
+                "17:00-21:30"
+            ]
+        },
+        "duration": {
+            "min": 45,
+            "max": 120,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg",
+            "https://images.unsplash.com/photo-1523475472560-d2df97ec485c"
+        ],
+        "averageRating": 4.75,
+        "reviewCount": 207,
+        "createdAt": "2024-10-09T00:00:00Z",
+        "updatedAt": "2024-11-30T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Evening Hero",
+            "style": "warning"
+        }
+    },
+    {
+        "id": "svc_kol_get_01",
+        "code": "GET-01",
+        "tier": "MVP",
+        "segment": "Rapid Response",
+        "vertical": "Concierge",
+        "providerProfileId": "provider_profile_009",
+        "providerUserId": "provider_009",
+        "providerId": "provider_profile_009",
+        "providerName": "TaskGenius Concierge",
+        "name": "Post a Custom Task",
+        "tagline": "Delegate curated concierge tasks",
+        "category": "concierge",
+        "description": "Marketplace for errands, queue bookings, personal events, and last-minute concierge needs.",
+        "highlights": [
+            "Pre-vetted taskers matched within minutes",
+            "Flexible scope from 30 minutes to full day",
+            "In-app updates with proof of completion"
+        ],
+        "features": [
+            "Task scoping assistance",
+            "Marketplace bidding",
+            "Secure payment milestones"
+        ],
+        "basePrice": 499,
+        "priceRange": {
+            "min": 149,
+            "max": 4999,
+            "currency": "INR"
+        },
+        "priceUnit": "per task",
+        "payoutModel": "15% Platform Fee",
+        "revenueModel": "Marketplace",
+        "providerEarningsRange": {
+            "min": 600,
+            "max": 3200,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Time",
+            "Complexity"
+        ],
+        "defaultRequirements": "Describe task scope, location, and any access permissions needed for the runner.",
+        "defaultInstructions": "Attach supporting documents if specialised authorization is required.",
+        "addOns": [
+            {
+                "name": "Verified specialist sourcing",
+                "price": 299
+            },
+            {
+                "name": "Rush coordination",
+                "price": 199
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+            ],
+            "timeSlots": [
+                "08:00-20:00"
+            ]
+        },
+        "duration": {
+            "min": 120,
             "max": 480,
             "unit": "minutes"
         },
+        "images": [
+            "https://images.unsplash.com/photo-1504384308090-c894fdcc538d",
+            "https://images.unsplash.com/photo-1483478550801-ceba5fe50e8e"
+        ],
+        "averageRating": 4.68,
+        "reviewCount": 94,
+        "createdAt": "2024-10-10T00:00:00Z",
+        "updatedAt": "2024-11-28T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Marketplace",
+            "style": "accent"
+        }
+    },
+    {
+        "id": "svc_kol_hs_06",
+        "code": "HS-06",
+        "tier": "Phase 2",
+        "segment": "Experience",
+        "vertical": "Core Home Services",
+        "providerProfileId": "provider_profile_004",
+        "providerUserId": "provider_004",
+        "providerId": "provider_profile_004",
+        "providerName": "Heritage Painters Collective",
+        "name": "Professional Painting Setup",
+        "tagline": "Fresh coats with zero mess",
+        "category": "painting",
+        "description": "End-to-end painting setup including surface prep, colour consultation, and clean handover.",
+        "highlights": [
+            "Asian Paints certified crew",
+            "Moisture meters for damp scan",
+            "Protective covering for furniture and flooring"
+        ],
+        "features": [
+            "Colour preview and material checklist",
+            "Primer and top coat application",
+            "Post-job clean-up"
+        ],
+        "basePrice": 3999,
+        "priceRange": {
+            "min": 2499,
+            "max": 5999,
+            "currency": "INR"
+        },
+        "priceUnit": "per project",
+        "payoutModel": "15% Commission",
+        "revenueModel": "Commission",
+        "providerEarningsRange": {
+            "min": 1200,
+            "max": 2400,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Materials",
+            "Labour"
+        ],
+        "defaultRequirements": "Confirm paint brand, wall area, and access to water and power for sanding tools.",
+        "defaultInstructions": "Book lift for material movement and secure parking for paint van.",
+        "addOns": [
+            {
+                "name": "Scaffolding setup",
+                "price": 2499
+            },
+            {
+                "name": "Waterproof primer coat",
+                "price": 1099
+            }
+        ],
         "availability": {
             "daysOfWeek": [
                 "monday",
@@ -252,67 +957,84 @@
                 "saturday"
             ],
             "timeSlots": [
-                "08:00-12:00",
-                "13:00-17:00",
+                "09:00-13:00",
                 "14:00-18:00"
             ]
         },
-        "requirements": [
-            "Clear work area",
-            "Ventilation available"
-        ],
-        "tags": [
-            "painting",
-            "interior",
-            "professional",
-            "quality"
-        ],
-        "rating": 4.6,
-        "reviewCount": 38,
-        "completedBookings": 0,
-        "pendingBookings": 0,
-        "totalBookings": 0,
-        "isActive": true,
-        "cancellationPolicy": "Free cancellation up to 24 hours before scheduled time",
-        "createdAt": "2024-04-15T00:00:00Z",
-        "updatedAt": "2025-10-20T00:00:00Z"
-    },
-    {
-        "id": "SVC05",
-        "providerId": "P5",
-        "providerName": "HVAC Specialists",
-        "name": "General Maintenance",
-        "category": "maintenance",
-        "description": "General maintenance and repair services for HVAC systems, filters, and seasonal preparation.",
-        "detailedDescription": "Expert HVAC maintenance including filter replacements, system inspections, seasonal preparation, and minor repairs. Keep your system running efficiently year-round.",
-        "images": [
-            "https://picsum.photos/800/600?random=19",
-            "https://picsum.photos/800/600?random=20"
-        ],
-        "pricing": {
-            "model": "flat-rate",
-            "basePrice": 150,
-            "currency": "USD",
-            "priceBreakdown": {
-                "basic": 150,
-                "standard": 250,
-                "comprehensive": 400
-            },
-            "addOns": [{
-                    "name": "Extended warranty",
-                    "price": 75
-                },
-                {
-                    "name": "24/7 emergency support",
-                    "price": 100
-                }
-            ]
-        },
         "duration": {
-            "min": 60,
-            "max": 240,
+            "min": 240,
+            "max": 480,
             "unit": "minutes"
         },
+        "images": [
+            "https://images.unsplash.com/photo-1503387762-592deb58ef4e",
+            "https://images.unsplash.com/photo-1570129477492-45c003edd2be"
+        ],
+        "averageRating": 4.66,
+        "reviewCount": 132,
+        "createdAt": "2024-10-11T00:00:00Z",
+        "updatedAt": "2024-12-03T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Festival Ready",
+            "style": "info"
+        }
+    },
+    {
+        "id": "svc_kol_hs_07",
+        "code": "HS-07",
+        "tier": "Phase 2",
+        "segment": "Experience",
+        "vertical": "Core Home Services",
+        "providerProfileId": "provider_profile_010",
+        "providerUserId": "provider_010",
+        "providerId": "provider_profile_010",
+        "providerName": "ShieldSure Pest Experts",
+        "name": "Downtown Pest Shield",
+        "tagline": "Midtown pest control experts",
+        "category": "pest-control",
+        "description": "Kitchen-safe pest control using odourless formulations with 30-day follow-up.",
+        "highlights": [
+            "Integrated pest audit before treatment",
+            "Pet-friendly chemicals",
+            "Routine follow-up reminder"
+        ],
+        "features": [
+            "Gel bait for cockroach hotspots",
+            "Wall crack sealing",
+            "Termite inspection"
+        ],
+        "basePrice": 1499,
+        "priceRange": {
+            "min": 999,
+            "max": 2499,
+            "currency": "INR"
+        },
+        "priceUnit": "per service",
+        "payoutModel": "₹200 Minimum + Upsell",
+        "revenueModel": "Commission",
+        "providerEarningsRange": {
+            "min": 450,
+            "max": 780,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Consumables",
+            "Time"
+        ],
+        "defaultRequirements": "Remove exposed food items, cover aquariums, and keep pets away during treatment.",
+        "defaultInstructions": "Provide building pest log if available and coordinate elevator for chemical kits.",
+        "addOns": [
+            {
+                "name": "Kitchen deep gel treatment",
+                "price": 349
+            },
+            {
+                "name": "Termite drill-fill treatment",
+                "price": 699
+            }
+        ],
         "availability": {
             "daysOfWeek": [
                 "monday",
@@ -320,31 +1042,208 @@
                 "wednesday",
                 "thursday",
                 "friday",
-                "saturday"
+                "saturday",
+                "sunday"
             ],
             "timeSlots": [
-                "08:00-12:00",
-                "13:00-17:00"
+                "08:00-11:00",
+                "12:00-15:00"
             ]
         },
-        "requirements": [
-            "Access to HVAC unit",
-            "Power supply"
+        "duration": {
+            "min": 75,
+            "max": 150,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?ixlib=rb-1.2.1",
+            "https://images.unsplash.com/photo-1597764698815-5ac436bcae94"
         ],
-        "tags": [
-            "maintenance",
-            "hvac",
-            "seasonal",
-            "preventive"
-        ],
-        "rating": 4.5,
-        "reviewCount": 32,
-        "completedBookings": 0,
-        "pendingBookings": 0,
-        "totalBookings": 0,
+        "averageRating": 4.73,
+        "reviewCount": 118,
+        "createdAt": "2024-10-12T00:00:00Z",
+        "updatedAt": "2024-11-29T00:00:00Z",
         "isActive": true,
-        "cancellationPolicy": "Free cancellation up to 24 hours before scheduled time",
-        "createdAt": "2024-05-10T00:00:00Z",
-        "updatedAt": "2025-10-20T00:00:00Z"
+        "ribbon": {
+            "label": "Safety First",
+            "style": "success"
+        }
+    },
+    {
+        "id": "svc_kol_pc_03",
+        "code": "PC-03",
+        "tier": "Phase 2",
+        "segment": "Experience",
+        "vertical": "Personal Services",
+        "providerProfileId": "provider_profile_011",
+        "providerUserId": "provider_011",
+        "providerId": "provider_profile_011",
+        "providerName": "Celebrio Mehendi Artistry",
+        "name": "Mehendi Artist On-Call",
+        "tagline": "Intricate designs for celebrations",
+        "category": "events-beauty",
+        "description": "Bridal and festive mehendi artists with curated design catalogues and hygiene-first kits.",
+        "highlights": [
+            "Custom design preview before appointment",
+            "Quick dry organic cones",
+            "Includes glitter and embellishment options"
+        ],
+        "features": [
+            "Bridal full hand coverage",
+            "Family package add-ons",
+            "After-care kit"
+        ],
+        "basePrice": 2499,
+        "priceRange": {
+            "min": 1499,
+            "max": 3999,
+            "currency": "INR"
+        },
+        "priceUnit": "per event",
+        "payoutModel": "₹500 Per Event",
+        "revenueModel": "Fixed Fee",
+        "providerEarningsRange": {
+            "min": 1500,
+            "max": 2500,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Time",
+            "Skill"
+        ],
+        "defaultRequirements": "Provide comfortable seating and lighting; arrange small table for cones and towels.",
+        "defaultInstructions": "Share design references via app chat a day in advance for stencil prep.",
+        "addOns": [
+            {
+                "name": "Bridal premium design",
+                "price": 1499
+            },
+            {
+                "name": "Glitter embellishments",
+                "price": 399
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+            ],
+            "timeSlots": [
+                "09:00-12:00",
+                "13:00-17:00",
+                "18:00-21:00"
+            ]
+        },
+        "duration": {
+            "min": 120,
+            "max": 240,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb",
+            "https://images.unsplash.com/photo-1598008806780-dfffe7b274ff"
+        ],
+        "averageRating": 4.88,
+        "reviewCount": 86,
+        "createdAt": "2024-10-13T00:00:00Z",
+        "updatedAt": "2024-12-01T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Festive Favourite",
+            "style": "primary"
+        }
+    },
+    {
+        "id": "svc_kol_pc_07",
+        "code": "PC-07",
+        "tier": "Phase 2",
+        "segment": "Daily Delight",
+        "vertical": "Personal Services",
+        "providerProfileId": "provider_profile_012",
+        "providerUserId": "provider_012",
+        "providerId": "provider_profile_012",
+        "providerName": "SpinCycle Laundry Co.",
+        "name": "Laundry & Dry Cleaning Dash",
+        "tagline": "48-hour wardrobe turnaround",
+        "category": "laundry",
+        "description": "Doorstep pick-up and delivery with fabric-specific wash cycles and eco detergents.",
+        "highlights": [
+            "Express 24-hour add-on",
+            "Delicate garment segregation",
+            "SMS updates for each stage"
+        ],
+        "features": [
+            "Steam press finish",
+            "Anti-bacterial rinse",
+            "Wardrobe-ready folding"
+        ],
+        "basePrice": 349,
+        "priceRange": {
+            "min": 149,
+            "max": 799,
+            "currency": "INR"
+        },
+        "priceUnit": "per order",
+        "payoutModel": "₹80 Flat + Volume",
+        "revenueModel": "Commission",
+        "providerEarningsRange": {
+            "min": 120,
+            "max": 260,
+            "currency": "INR",
+            "period": "per job"
+        },
+        "costDrivers": [
+            "Logistics",
+            "Consumables"
+        ],
+        "defaultRequirements": "Provide pickup window and share apartment drop instructions; separate delicate items in labelled bags.",
+        "defaultInstructions": "Enable cashless payment or keep exact change ready for COD orders.",
+        "addOns": [
+            {
+                "name": "Premium steam press",
+                "price": 59
+            },
+            {
+                "name": "Stain treatment per garment",
+                "price": 79
+            }
+        ],
+        "availability": {
+            "daysOfWeek": [
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday"
+            ],
+            "timeSlots": [
+                "08:00-11:00",
+                "12:00-15:00",
+                "18:00-21:00"
+            ]
+        },
+        "duration": {
+            "min": 30,
+            "max": 60,
+            "unit": "minutes"
+        },
+        "images": [
+            "https://images.unsplash.com/photo-1527515637462-cff94eecc1ac",
+            "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c"
+        ],
+        "averageRating": 4.7,
+        "reviewCount": 164,
+        "createdAt": "2024-10-14T00:00:00Z",
+        "updatedAt": "2024-12-02T00:00:00Z",
+        "isActive": true,
+        "ribbon": {
+            "label": "Residential Combo",
+            "style": "accent"
+        }
     }
 ]

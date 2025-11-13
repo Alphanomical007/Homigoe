@@ -292,13 +292,13 @@ async function createCustomerCompletionNotification(
       message: 'Your service has been completed. Tell us how it went!',
       jobId,
       action: 'rate_service',
-      read: false,
+  isRead: false,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
   } else {
     await notificationRef.update({
-      read: false,
+  isRead: false,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
   }
@@ -422,3 +422,91 @@ function formatTimestamp(value: unknown): string | undefined {
 
   return undefined;
 }
+
+export const onBookingCreated = functions
+  .region('asia-south1')
+  .firestore.document('bookings/{bookingId}')
+  .onCreate(async (snapshot, context) => {
+    const booking = snapshot.data();
+    functions.logger.info('Booking created (stub handler)', {
+      bookingId: context.params.bookingId,
+      status: booking?.status,
+      customerId: booking?.customerId,
+      providerId: booking?.providerId,
+    });
+  });
+
+export const onAdminNotificationCreate = functions
+  .region('asia-south1')
+  .firestore.document('admin/notifications/{notificationId}')
+  .onCreate(async (snapshot, context) => {
+    const data = snapshot.data() ?? {};
+    const target = data['target'];
+    const title = typeof data['title'] === 'string' ? data['title'] : 'Admin Broadcast';
+    const body = typeof data['body'] === 'string' ? data['body'] : 'New admin notification';
+    const metadata = data['metadata'];
+
+    const normalizedTargets: string[] = Array.isArray(target)
+      ? target
+          .filter((value): value is string => typeof value === 'string')
+          .map((value) => value.trim())
+          .filter((value) => value.length > 0)
+      : typeof target === 'string' && target.trim().length > 0
+          ? [target.trim()]
+          : ['all'];
+
+    const notificationsRef = admin.firestore().collection('notifications');
+    const batch = admin.firestore().batch();
+
+  normalizedTargets.slice(0, 50).forEach((targetEntry) => {
+      const docRef = notificationsRef.doc();
+      batch.set(docRef, {
+        target: targetEntry,
+        title,
+        body,
+        metadata: metadata ?? {},
+        adminNotificationId: context.params.notificationId,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  isRead: false,
+        delivery: 'stub-fanout',
+      });
+    });
+
+    await batch.commit();
+
+    functions.logger.info('Admin notification fan-out stub executed', {
+      notificationId: context.params.notificationId,
+      targets: normalizedTargets,
+    });
+  });
+
+export const onBookingUpdated = functions
+  .region('asia-south1')
+  .firestore.document('bookings/{bookingId}')
+  .onUpdate(async (change, context) => {
+    const before = change.before.data() ?? {};
+    const after = change.after.data() ?? {};
+    const previousStatus = typeof before['status'] === 'string' ? before['status'] : null;
+    const currentStatus = typeof after['status'] === 'string' ? after['status'] : null;
+
+    if (currentStatus !== 'COMPLETED' || previousStatus === 'COMPLETED') {
+      return;
+    }
+
+    const earningsRef = admin.firestore().collection('earnings').doc(context.params.bookingId);
+    await earningsRef.set(
+      {
+        bookingId: context.params.bookingId,
+        providerId: after['providerId'] ?? null,
+        customerId: after['customerId'] ?? null,
+        price: after['price'] ?? 0,
+        completedAt: admin.firestore.FieldValue.serverTimestamp(),
+        source: 'stub-onBookingUpdated',
+      },
+      { merge: true },
+    );
+
+    functions.logger.info('Earnings stub document ensured after booking completion', {
+      bookingId: context.params.bookingId,
+    });
+  });

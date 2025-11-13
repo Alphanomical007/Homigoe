@@ -1,8 +1,9 @@
 # UI/UX Modernization Implementation Summary
+<!-- markdownlint-disable MD022 MD031 MD032 MD040 -->
 
-**Date:** November 10, 2025  
+**Date:** November 11, 2025  
 **Branch:** `ui`  
-**Status:** ✅ Foundation Complete
+**Status:** ✅ Foundation + Toggle Wrappers Live
 
 ---
 
@@ -97,7 +98,21 @@ Successfully implemented the foundation of a comprehensive UI/UX modernization f
 
 ---
 
-### 5. QA Documentation
+### 5. Theme Integration Updates
+**Files Updated:**
+- `apps/customer_app/lib/core/theme/app_theme.dart`
+- `apps/provider_app/lib/core/theme/app_theme.dart`
+
+**Highlights:**
+- Both Material themes now pull palette, spacing, and radii directly from DesignTokens via `AppColors` and `AppSpacing`
+- Provider app elevated buttons, inputs, and navigation bars reuse the shared spacing constants for visual parity
+- Theme extensions (`HomigoShadows`) applied across apps for consistent elevation styling
+
+**Status:** ✅ Provider and customer light themes aligned with design system
+
+---
+
+### 6. QA Documentation
 **Files Created:**
 - `qa/UI_MODERNIZATION_CHECKLIST.md` (comprehensive testing guide)
 - `qa/UI_MODERNIZATION_PR_TEMPLATE.md` (pull request template)
@@ -111,6 +126,44 @@ Successfully implemented the foundation of a comprehensive UI/UX modernization f
 - Performance benchmarks
 - Issues template
 - Sign-off checklist
+
+**Status:** ✅ QA tooling ready for upcoming integrations
+
+### 7. Toggle Wrappers & Navigation Bridges
+**Files Added:**
+- `apps/customer_app/lib/config/ui_toggle.dart`
+- `apps/customer_app/lib/features/categories/presentation/pages/sub_categories_wrapper.dart`
+- `apps/customer_app/lib/features/categories/presentation/pages/services_listing_wrapper.dart`
+- `apps/customer_app/lib/features/categories/presentation/pages/service_overview_wrapper.dart`
+
+**Highlights:**
+- Introduced a single `USE_V2_UI` feature flag to flip between modern and legacy flows at runtime
+- Wrapped subcategory, services listing, and service overview pages with safe fallbacks to legacy implementations
+- Updated all navigation entry points (home, popular services, search, visual subcategory grid) to route through the wrappers
+- Added lightweight debug logging so QA can confirm which UI path is active during manual testing
+
+**Status:** ✅ Toggle coverage in customer app service discovery flow
+
+---
+
+### 8. Provider Notification Center
+**Files Created:**
+- `apps/provider_app/lib/features/notifications/domain/models/provider_notification.dart`
+- `apps/provider_app/lib/features/notifications/domain/models/notification_inbox_summary.dart`
+- `apps/provider_app/lib/features/notifications/data/services/provider_notification_service.dart`
+- `apps/provider_app/lib/features/notifications/presentation/providers/notification_providers.dart`
+- `apps/provider_app/lib/features/notifications/presentation/pages/provider_notifications_page.dart`
+- `apps/provider_app/lib/features/notifications/presentation/widgets/provider_notification_tile.dart`
+
+**Key Integrations:**
+- 🔔 Replaced placeholder snackbar with a full notification center that streams from `notificationFeeds/{providerId}` and mirrors inbox unread counts.
+- 📬 Added badge + navigation hook to `ProviderDashboardPage` via `StatusHeader`, showing live unread totals.
+- 🛠️ Demo-friendly service fallback mirrors Firestore schema so QA can exercise the flow without the emulator.
+- 🔁 In-app actions (`mark as read`/`mark all`) update the canonical `/notifications` documents to keep fan-out triggers authoritative.
+- 🧭 Notification taps now drive deep links and fetch order/job details before routing to `ActiveJobDetailsScreen` when an `orderId` is present.
+- ✅ Widget tests cover deep-link navigation and job-detail routing to guard regressions.
+
+**Status:** ✅ Provider app now surfaces real-time notification feed with unread badges.
 
 ---
 
@@ -188,7 +241,8 @@ apps/
 ## 🚀 Next Steps
 
 ### Phase 6: Integration (Pending)
-- [ ] Update existing theme files to use DesignTokens
+- [x] Update existing theme files to use DesignTokens
+- [x] Create runtime toggle wrappers for service discovery
 - [ ] Create example/showcase screens
 - [ ] Integrate components into home screen
 - [ ] Integrate components into profile screen

@@ -357,6 +357,18 @@ const BookingsPage: React.FC = () => {
     return bookings.filter(b => b.status === status).length;
   };
 
+  const formatCurrency = (amount: number | null | undefined) => {
+    if (amount === null || amount === undefined) {
+      return 'TBD';
+    }
+
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
   const columns: GridColDef[] = [
     {
       field: 'id',
@@ -427,9 +439,7 @@ const BookingsPage: React.FC = () => {
       width: 100,
       headerAlign: 'center',
       align: 'center',
-      renderCell: (params) => (
-        params.value ? `$${params.value}` : 'TBD'
-      ),
+      renderCell: (params) => formatCurrency(params.value as number | undefined),
     },
     {
       field: 'actions',

@@ -26,8 +26,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { FirebaseError } from 'firebase/app';
 
 const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const usingEmulator = process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true';
+  const seededAdminEmail = process.env.NEXT_PUBLIC_SEEDED_ADMIN_EMAIL || 'admin@homigo.in';
+  const seededAdminPassword = process.env.NEXT_PUBLIC_SEEDED_ADMIN_PASSWORD || 'password123';
+
+  const [email, setEmail] = useState(usingEmulator ? seededAdminEmail : '');
+  const [password, setPassword] = useState(usingEmulator ? seededAdminPassword : '');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -85,7 +89,9 @@ const LoginPage: React.FC = () => {
             errorMessage = 'This account has been disabled.';
             break;
           case 'auth/user-not-found':
-            errorMessage = 'No account found with this email.';
+            errorMessage = usingEmulator
+              ? `Admin account not found. Run "node firebase/create-auth-users.js" and sign in with ${seededAdminEmail}.`
+              : 'No account found with this email.';
             break;
           case 'auth/wrong-password':
             errorMessage = 'Incorrect password.';
@@ -167,6 +173,12 @@ const LoginPage: React.FC = () => {
           </Box>
 
           {/* Error Alert */}
+          {usingEmulator && !error && (
+            <Alert severity="info" sx={{ mb: 3 }}>
+              Emulator credentials: <strong>{seededAdminEmail}</strong> / <strong>{seededAdminPassword}</strong>. Ensure you run <code>node firebase/create-auth-users.js</code> when reseeding.
+            </Alert>
+          )}
+
           {error && (
             <Alert severity="error" sx={{ mb: 3 }}>
               {error}

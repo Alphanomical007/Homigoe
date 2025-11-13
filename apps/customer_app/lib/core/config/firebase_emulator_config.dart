@@ -1,61 +1,52 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
-/// Firebase Emulator configuration for development
+/// Firebase Emulator configuration for development.
 class FirebaseEmulatorConfig {
   static const bool useEmulator = true;
-  
-  /// Check if emulator is enabled
+
+  /// Check if emulator is enabled.
   static bool get isEmulatorEnabled => useEmulator;
-  
-  /// Initialize Firebase with emulator settings
-  static Future<void> initialize() async {
-    if (!useEmulator) return;
-    
-    await Firebase.initializeApp(
-      options: const FirebaseOptions(
-        apiKey: 'demo-api-key',
-        appId: 'demo-app-id',
-        messagingSenderId: 'demo-sender-id',
-        projectId: 'demo-homigo',
-        storageBucket: 'demo-homigo.appspot.com',
-      ),
-    );
 
-    await _connectToEmulators();
-  }
-
-  /// Configure emulators (alias for _connectToEmulators)
+  /// Connect all Firebase services to the local emulator suite.
   static Future<void> configureEmulators() async {
-    await _connectToEmulators();
-  }
+    if (!useEmulator) {
+      debugPrint('🔥 Customer app: Emulator mode DISABLED, using production Firebase');
+      return;
+    }
 
-  /// Connect all Firebase services to emulator
-  static Future<void> _connectToEmulators() async {
     final String host = _getEmulatorHost();
-
-    debugPrint('🔥 Connecting to Firebase Emulator at $host');
+    debugPrint('🔥 Customer app: CONNECTING to Firebase emulator');
+    debugPrint('   Host: $host');
+    debugPrint('   Platform: ${defaultTargetPlatform.name}');
+    debugPrint('   Auth Port: 9099');
+    debugPrint('   Firestore Port: 8080');
+    debugPrint('   Storage Port: 9199');
 
     try {
-      // Connect Auth Emulator
       await FirebaseAuth.instance.useAuthEmulator(host, 9099);
-      debugPrint('✅ Connected to Auth Emulator');
-
-      // Connect Firestore Emulator
-      FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
-      debugPrint('✅ Connected to Firestore Emulator');
-
-      // Connect Storage Emulator
-      await FirebaseStorage.instance.useStorageEmulator(host, 9199);
-      debugPrint('✅ Connected to Storage Emulator');
-
-      debugPrint('🎉 All Firebase services connected to emulator!');
+      debugPrint('  ✅ Auth emulator connected: $host:9099');
     } catch (e) {
-      debugPrint('❌ Error connecting to emulator: $e');
+      debugPrint('  ❌ Auth emulator connection failed: $e');
     }
+
+    try {
+      FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+      debugPrint('  ✅ Firestore emulator connected: $host:8080');
+    } catch (e) {
+      debugPrint('  ❌ Firestore emulator connection failed: $e');
+    }
+
+    try {
+      await FirebaseStorage.instance.useStorageEmulator(host, 9199);
+      debugPrint('  ✅ Storage emulator connected: $host:9199');
+    } catch (e) {
+      debugPrint('  ❌ Storage emulator connection failed: $e');
+    }
+
+    debugPrint('🔥 Customer app: Emulator configuration complete');
   }
 
   /// Get the appropriate emulator host for the current platform

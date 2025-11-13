@@ -71,7 +71,7 @@ class ChatThread {
 
   /// Convert ChatThread model to Firestore document format
   Map<String, dynamic> toFirestore() {
-    return {
+    final map = <String, dynamic>{
       'userId': userId,
       'providerId': providerId,
       'serviceId': serviceId,
@@ -79,9 +79,15 @@ class ChatThread {
       'lastMessage': lastMessage,
       'lastMessageTime': Timestamp.fromDate(lastMessageTime),
       'unreadCount': unreadCount,
-      'providerImageUrl': providerImageUrl,
       'providerName': providerName,
     };
+    
+    // Only include optional fields if they're not null
+    if (providerImageUrl != null) {
+      map['providerImageUrl'] = providerImageUrl!;
+    }
+    
+    return map;
   }
 
   @override

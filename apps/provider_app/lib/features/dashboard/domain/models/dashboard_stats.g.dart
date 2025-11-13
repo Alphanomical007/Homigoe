@@ -14,6 +14,8 @@ _$DashboardStatsImpl _$$DashboardStatsImplFromJson(Map<String, dynamic> json) =>
           .map((e) => (e as num).toDouble())
           .toList(),
       earningsToday: (json['earningsToday'] as num).toDouble(),
+      monthlyEarnings: (json['monthlyEarnings'] as num).toDouble(),
+      allTimeEarnings: (json['allTimeEarnings'] as num).toDouble(),
       jobsCompleted: (json['jobsCompleted'] as num).toInt(),
       currentRating: (json['currentRating'] as num).toDouble(),
       earningsTrend: (json['earningsTrend'] as num).toDouble(),
@@ -27,6 +29,8 @@ Map<String, dynamic> _$$DashboardStatsImplToJson(
   'weeklyGrowth': instance.weeklyGrowth,
   'dailyEarnings': instance.dailyEarnings,
   'earningsToday': instance.earningsToday,
+  'monthlyEarnings': instance.monthlyEarnings,
+  'allTimeEarnings': instance.allTimeEarnings,
   'jobsCompleted': instance.jobsCompleted,
   'currentRating': instance.currentRating,
   'earningsTrend': instance.earningsTrend,

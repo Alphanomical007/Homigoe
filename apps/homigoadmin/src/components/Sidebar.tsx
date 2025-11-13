@@ -19,6 +19,7 @@ import {
   Business as ProvidersIcon,
   Map as MapIcon,
   Build as ServicesIcon,
+  NotificationsActive as NotificationsIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -36,6 +37,7 @@ const navigationItems = [
   { text: 'Users', icon: UsersIcon, path: '/users' },
   { text: 'Providers', icon: ProvidersIcon, path: '/providers' },
   { text: 'Services', icon: ServicesIcon, path: '/services' },
+  { text: 'Notifications', icon: NotificationsIcon, path: '/admin/notifications' },
 ];
 
 const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {

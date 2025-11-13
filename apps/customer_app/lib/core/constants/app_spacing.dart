@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/theme/design_tokens.dart';
+
 /// Centralized spacing and padding constants following Material Design 8dp grid system.
-/// 
+///
 /// Use these constants throughout the app for consistent spacing.
 class AppSpacing {
   AppSpacing._();
@@ -11,31 +13,31 @@ class AppSpacing {
   // ============================================
 
   /// Base grid unit – keep increments on a consistent rhythm
-  static const double base = 4.0;
+  static const double base = DesignTokens.spacing4;
 
   /// Ultra tight spacing - 2dp
   static const double xxxs = 2.0;
 
   /// Extra extra small spacing - 4dp (token alias)
   static const double xxs = base;
-  
+
   /// Extra small spacing - 4dp
   static const double xs = base;
 
   /// Small spacing - 8dp
-  static const double sm = base * 2;
+  static const double sm = DesignTokens.spacing8;
 
   /// Medium spacing - 16dp (most common)
-  static const double md = base * 4;
+  static const double md = DesignTokens.spacing16;
 
   /// Large spacing - 24dp
-  static const double lg = base * 6;
+  static const double lg = DesignTokens.spacing24;
 
   /// Extra large spacing - 32dp
-  static const double xl = base * 8;
+  static const double xl = DesignTokens.spacing32;
 
   /// Extra extra large spacing - 48dp
-  static const double xxl = base * 12;
+  static const double xxl = DesignTokens.spacing48;
 
   /// Section spacing - 64dp
   static const double xxxl = base * 16;
@@ -115,7 +117,7 @@ class AppSpacing {
     horizontal: xl,
     vertical: xl,
   );
-  
+
   /// Card padding - 16dp all sides
   static const EdgeInsets cardPadding = EdgeInsets.all(md);
 
@@ -124,19 +126,19 @@ class AppSpacing {
     horizontal: md,
     vertical: sm,
   );
-  
+
   /// Button padding large - 24dp horizontal, 14dp vertical
   static const EdgeInsets buttonLarge = EdgeInsets.symmetric(
     horizontal: lg,
     vertical: 14.0,
   );
-  
+
   /// Button padding medium - 16dp horizontal, 12dp vertical
   static const EdgeInsets buttonMedium = EdgeInsets.symmetric(
     horizontal: md,
     vertical: 12.0,
   );
-  
+
   /// List tile padding - 16dp horizontal, 12dp vertical
   static const EdgeInsets listTilePadding = EdgeInsets.symmetric(
     horizontal: md,
@@ -230,8 +232,12 @@ class AppSpacing {
   static const BorderRadius radiusXxl = BorderRadius.all(Radius.circular(28.0));
 
   /// Border radius xxxl - 32dp (for hero surfaces)
-  static const BorderRadius radiusXxxl = BorderRadius.all(Radius.circular(32.0));
+  static const BorderRadius radiusXxxl = BorderRadius.all(
+    Radius.circular(32.0),
+  );
 
   /// Border radius full - circular
-  static const BorderRadius radiusFull = BorderRadius.all(Radius.circular(999.0));
+  static const BorderRadius radiusFull = BorderRadius.all(
+    Radius.circular(999.0),
+  );
 }

@@ -2,8 +2,11 @@ import 'dart:developer';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../../main.dart' show kDemoMode;
 import '../../auth/presentation/auth_providers.dart';
 import '../models/booking.dart';
 
@@ -52,18 +55,18 @@ class BookingCreationResult {
 }
 
 class BookingRepository {
-  BookingRepository({
-    FirebaseFirestore? firestore,
-    FirebaseAuth? auth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+  BookingRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
+    : _firestore = firestore ?? FirebaseFirestore.instance,
+      _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
 
   /// Persists a booking document in Firestore and returns the newly created
   /// booking so the app can initiate a Razorpay payment flow.
-  Future<BookingCreationResult> createBooking(BookingSubmission submission) async {
+  Future<BookingCreationResult> createBooking(
+    BookingSubmission submission,
+  ) async {
     final user = _auth.currentUser;
     if (user == null) {
       throw StateError('Please sign in to place a booking.');
@@ -93,7 +96,7 @@ class BookingRepository {
       'customerPhone': phoneNumber,
       'customerPhoto': user.photoURL,
       'serviceName': submission.serviceName,
-  'service': submission.serviceName,
+      'service': submission.serviceName,
       'serviceDescription': submission.serviceDescription,
       'serviceIcon': submission.serviceIcon,
       'serviceCategory': submission.serviceCategory,
@@ -113,9 +116,7 @@ class BookingRepository {
       'currency': submission.currency,
       'totalAmount': submission.amount,
       'price': submission.amount,
-      'payment': <String, dynamic>{
-        'status': 'pending',
-      },
+      'payment': <String, dynamic>{'status': 'pending'},
       'createdAt': Timestamp.fromDate(now),
       'updatedAt': Timestamp.fromDate(now),
     };
@@ -129,6 +130,18 @@ class BookingRepository {
 
       await docRef.set(bookingData);
 
+      final String? assignedProviderId = bookingData['providerId'] as String?;
+      if (assignedProviderId != null && assignedProviderId.isNotEmpty) {
+        await _notifyProviderOfBooking(
+          providerId: assignedProviderId,
+          bookingId: docRef.id,
+          submission: submission,
+          customerId: user.uid,
+          customerName: displayName,
+          providerName: bookingData['providerName'] as String?,
+        );
+      }
+
       return BookingCreationResult(
         bookingId: docRef.id,
         amount: submission.amount,
@@ -136,16 +149,15 @@ class BookingRepository {
       );
     } catch (error, stackTrace) {
       log('Failed to create booking', error: error, stackTrace: stackTrace);
-      await docRef.update(<String, dynamic>{
-        'status': BookingStatus.paymentFailed.firestoreValue,
-        'payment': {
-          'status': 'failed',
-          'error': error.toString(),
-        },
-        'updatedAt': FieldValue.serverTimestamp(),
-      }).catchError((dynamic _) {
-        // Ignore secondary errors (e.g. missing document if set failed).
-      });
+      await docRef
+          .update(<String, dynamic>{
+            'status': BookingStatus.paymentFailed.firestoreValue,
+            'payment': {'status': 'failed', 'error': error.toString()},
+            'updatedAt': FieldValue.serverTimestamp(),
+          })
+          .catchError((dynamic _) {
+            // Ignore secondary errors (e.g. missing document if set failed).
+          });
       rethrow;
     }
   }
@@ -153,15 +165,19 @@ class BookingRepository {
   /// Marks a booking as having a payment confirmation in-flight. The webhook
   /// will later flip it to `confirmed` / `payment_failed`.
   Future<void> markPaymentProcessing(String bookingId) async {
-    await _firestore.collection('bookings').doc(bookingId).update(<String, dynamic>{
-      'status': BookingStatus.paymentProcessing.firestoreValue,
-      'payment.status': 'processing',
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+    await _firestore
+        .collection('bookings')
+        .doc(bookingId)
+        .update(<String, dynamic>{
+          'status': BookingStatus.paymentProcessing.firestoreValue,
+          'payment.status': 'processing',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
   }
 
   Future<Map<String, dynamic>?> _computeInitialProviderAssignment(
-      BookingSubmission submission) async {
+    BookingSubmission submission,
+  ) async {
     try {
       DocumentSnapshot<Map<String, dynamic>>? providerDoc;
 
@@ -173,7 +189,10 @@ class BookingRepository {
       final String? preferredProviderId = submission.preferredProviderId;
       if (preferredProviderId != null && preferredProviderId.isNotEmpty) {
         final DocumentSnapshot<Map<String, dynamic>> preferred =
-            await _firestore.collection('providers').doc(preferredProviderId).get();
+            await _firestore
+                .collection('providers')
+                .doc(preferredProviderId)
+                .get();
         if (preferred.exists && preferred.data() != null) {
           providerDoc = preferred;
         }
@@ -191,30 +210,42 @@ class BookingRepository {
       }
       final Map<String, dynamic> data = rawData;
       final String providerId = providerDoc.id;
-      final String providerName = (data['name'] as String?) ??
+      final String providerName =
+          (data['name'] as String?) ??
           (data['displayName'] as String?) ??
           (data['businessName'] as String?) ??
           'Your service pro';
-      final String? providerPhone = (data['phone'] as String?) ?? (data['phoneNumber'] as String?);
+      final String? providerPhone =
+          (data['phone'] as String?) ?? (data['phoneNumber'] as String?);
       final String? providerPhoto =
-          (data['profileImageUrl'] as String?) ?? (data['photoUrl'] as String?) ?? (data['logoUrl'] as String?);
-      final double? providerRating = (data['rating'] as num?)?.toDouble() ??
+          (data['profileImageUrl'] as String?) ??
+          (data['photoUrl'] as String?) ??
+          (data['logoUrl'] as String?);
+      final double? providerRating =
+          (data['rating'] as num?)?.toDouble() ??
           (data['avgRating'] as num?)?.toDouble();
       final Set<String> providerServiceKeys = _collectProviderServiceKeys(data);
-      final List<String> providerServiceKeyList = providerServiceKeys.toList()..sort();
-      final List<String> providerServices = List<String>.from(_extractServiceLabels(data['services']))
+      final List<String> providerServiceKeyList = providerServiceKeys.toList()
         ..sort();
+      final List<String> providerServices = List<String>.from(
+        _extractServiceLabels(data['services']),
+      )..sort();
 
       final Map<String, dynamic> assignment = <String, dynamic>{
         'providerId': providerId,
         'providerName': providerName,
-        if (providerPhone != null && providerPhone.isNotEmpty) 'providerPhone': providerPhone,
-        if (providerPhoto != null && providerPhoto.isNotEmpty) 'providerPhoto': providerPhoto,
+        if (providerPhone != null && providerPhone.isNotEmpty)
+          'providerPhone': providerPhone,
+        if (providerPhoto != null && providerPhoto.isNotEmpty)
+          'providerPhoto': providerPhoto,
         if (providerRating != null) 'providerRating': providerRating,
-  if (providerServices.isNotEmpty) 'providerServices': providerServices,
-  if (providerServiceKeyList.isNotEmpty) 'providerServiceKeys': providerServiceKeyList,
+        if (providerServices.isNotEmpty) 'providerServices': providerServices,
+        if (providerServiceKeyList.isNotEmpty)
+          'providerServiceKeys': providerServiceKeyList,
         'providerAssignedAt': FieldValue.serverTimestamp(),
-        'providerMatchStrategy': preferredProviderId != null ? 'preferred' : 'auto',
+        'providerMatchStrategy': preferredProviderId != null
+            ? 'preferred'
+            : 'auto',
       };
 
       if (desiredServiceKey.isNotEmpty) {
@@ -233,10 +264,13 @@ class BookingRepository {
   }
 
   Future<DocumentSnapshot<Map<String, dynamic>>?> _findAutoProvider(
-      BookingSubmission submission) async {
+    BookingSubmission submission,
+  ) async {
     try {
-    final QuerySnapshot<Map<String, dynamic>> snapshot =
-          await _firestore.collection('providers').limit(50).get();
+      final QuerySnapshot<Map<String, dynamic>> snapshot = await _firestore
+          .collection('providers')
+          .limit(50)
+          .get();
 
       if (snapshot.docs.isEmpty) {
         return null;
@@ -258,14 +292,16 @@ class BookingRepository {
         final Map<String, dynamic> data = rawData;
         final Set<String> serviceKeys = _collectProviderServiceKeys(data);
 
-    final bool matchesService = desiredServiceKey.isEmpty ||
-      serviceKeys.contains(desiredServiceKey) ||
-      serviceKeys.isEmpty;
+        final bool matchesService =
+            desiredServiceKey.isEmpty ||
+            serviceKeys.contains(desiredServiceKey) ||
+            serviceKeys.isEmpty;
         if (!matchesService) {
           continue;
         }
 
-        final bool isOnline = (data['isOnline'] as bool?) ??
+        final bool isOnline =
+            (data['isOnline'] as bool?) ??
             ((data['status'] as String?)?.toLowerCase() == 'active');
 
         anyMatch ??= doc;
@@ -279,7 +315,11 @@ class BookingRepository {
 
       return onlineMatch ?? anyMatch ?? snapshot.docs.first;
     } catch (error, stackTrace) {
-      log('Provider auto-selection failed', error: error, stackTrace: stackTrace);
+      log(
+        'Provider auto-selection failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
       return null;
     }
   }
@@ -312,7 +352,14 @@ class BookingRepository {
               continue;
             }
           }
-          for (final String candidateKey in <String>['key', 'id', 'name', 'title', 'label', 'category']) {
+          for (final String candidateKey in <String>[
+            'key',
+            'id',
+            'name',
+            'title',
+            'label',
+            'category',
+          ]) {
             final dynamic value = item[candidateKey];
             if (value is String) {
               final String trimmed = value.trim();
@@ -330,7 +377,9 @@ class BookingRepository {
     if (servicesField is Map) {
       return servicesField.entries
           .where((MapEntry<dynamic, dynamic> entry) => _isTruthy(entry.value))
-          .map((MapEntry<dynamic, dynamic> entry) => entry.key.toString().trim())
+          .map(
+            (MapEntry<dynamic, dynamic> entry) => entry.key.toString().trim(),
+          )
           .where((String key) => key.isNotEmpty)
           .toList(growable: false);
     }
@@ -359,9 +408,9 @@ class BookingRepository {
     add(data['tags']);
     add(data['primaryServices']);
     add(data['primaryService']);
-  add(data['primaryServiceName']);
-  add(data['primaryServiceKey']);
-  add(data['serviceName']);
+    add(data['primaryServiceName']);
+    add(data['primaryServiceKey']);
+    add(data['serviceName']);
     add(data['serviceCategory']);
     add(data['serviceCategoryKey']);
     add(data['primaryCategory']);
@@ -378,13 +427,17 @@ class BookingRepository {
     }
     if (value is String) {
       final String normalized = value.trim().toLowerCase();
-      return normalized == 'true' || normalized == 'yes' || normalized == 'enabled';
+      return normalized == 'true' ||
+          normalized == 'yes' ||
+          normalized == 'enabled';
     }
     return value != null;
   }
 
   String _normalizeServiceKey(String? raw, {required String fallback}) {
-    final String source = raw?.trim().isNotEmpty == true ? raw!.trim() : fallback;
+    final String source = raw?.trim().isNotEmpty == true
+        ? raw!.trim()
+        : fallback;
     if (source.isEmpty) {
       return '';
     }
@@ -396,30 +449,186 @@ class BookingRepository {
     return collapsed.replaceAll(RegExp(r'^-+|-+$'), '');
   }
 
+  Future<void> _notifyProviderOfBooking({
+    required String providerId,
+    required String bookingId,
+    required BookingSubmission submission,
+    required String customerId,
+    required String customerName,
+    String? providerName,
+  }) async {
+    if (kDemoMode) {
+      return;
+    }
+
+    final String trimmedCustomerName = customerName.trim().isEmpty
+        ? 'Customer'
+        : customerName.trim();
+    final String trimmedSlot = submission.timeSlot.trim();
+    final String fallbackSlot =
+        DateFormat('EEE, d MMM • h:mm a').format(submission.scheduledAt);
+    final String scheduleLabel = trimmedSlot.isNotEmpty ? trimmedSlot : fallbackSlot;
+    final String serviceName = submission.serviceName;
+    final String notificationTitle = 'New booking: $serviceName';
+    final String notificationBody =
+        '$trimmedCustomerName scheduled $serviceName for $scheduleLabel';
+
+    final Map<String, dynamic> metadata = <String, dynamic>{
+      'bookingId': bookingId,
+      'orderId': bookingId,
+      'serviceName': serviceName,
+      'serviceCategory': submission.serviceCategory,
+      'customerId': customerId,
+      'customerName': trimmedCustomerName,
+      'scheduledAt': Timestamp.fromDate(submission.scheduledAt),
+      'timeSlot': submission.timeSlot,
+      'address': submission.address,
+      if (providerName != null && providerName.isNotEmpty)
+        'providerName': providerName,
+      'status': 'pending',
+      'deepLink': 'homigo://provider/jobs/$bookingId',
+    };
+    metadata.removeWhere((String key, dynamic value) => value == null);
+
+    final Map<String, bool> channels = <String, bool>{'in_app': true};
+
+    final WriteBatch batch = _firestore.batch();
+    final DocumentReference<Map<String, dynamic>> notificationRef =
+        _firestore.collection('notifications').doc();
+    final DocumentReference<Map<String, dynamic>> feedDocRef =
+        _firestore.collection('notificationFeeds').doc(providerId);
+    final DocumentReference<Map<String, dynamic>> feedItemRef =
+        feedDocRef.collection('items').doc(notificationRef.id);
+    final DocumentReference<Map<String, dynamic>> inboxRef =
+        _firestore.collection('notificationInbox').doc(providerId);
+
+    final FieldValue serverTimestamp = FieldValue.serverTimestamp();
+
+    final Map<String, dynamic> notificationPayload = <String, dynamic>{
+      'id': notificationRef.id,
+      'userId': providerId,
+      'type': 'job_alert',
+      'title': notificationTitle,
+      'body': notificationBody,
+      'metadata': metadata,
+      'channels': channels,
+      'isRead': false,
+      'createdAt': serverTimestamp,
+      'updatedAt': serverTimestamp,
+    };
+
+    batch.set(notificationRef, notificationPayload);
+
+    batch.set(feedItemRef, <String, dynamic>{
+      'notificationId': notificationRef.id,
+      'type': 'job_alert',
+      'title': notificationTitle,
+      'body': notificationBody,
+      'metadata': metadata,
+      'channels': channels,
+      'isRead': false,
+      'createdAt': serverTimestamp,
+    });
+
+    batch.set(
+      feedDocRef,
+      <String, dynamic>{
+        'userId': providerId,
+        'latestNotificationId': notificationRef.id,
+        'latestNotificationTitle': notificationTitle,
+        'latestNotificationType': 'job_alert',
+        'lastSyncedAt': serverTimestamp,
+        'updatedAt': serverTimestamp,
+      },
+      SetOptions(merge: true),
+    );
+
+    batch.set(
+      inboxRef,
+      <String, dynamic>{
+        'userId': providerId,
+        'unreadCount': FieldValue.increment(1),
+        'lastNotification': <String, dynamic>{
+          'notificationId': notificationRef.id,
+          'title': notificationTitle,
+          'type': 'job_alert',
+          'createdAt': serverTimestamp,
+        },
+        'updatedAt': serverTimestamp,
+      },
+      SetOptions(merge: true),
+    );
+
+    try {
+      await batch.commit();
+    } catch (error, stackTrace) {
+      log(
+        'Failed to notify provider $providerId about booking $bookingId',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   /// Records a payment failure so the customer can attempt the charge again.
   Future<void> recordPaymentFailure(String bookingId, String message) async {
-    await _firestore.collection('bookings').doc(bookingId).update(<String, dynamic>{
-      'status': BookingStatus.paymentFailed.firestoreValue,
-      'payment.status': 'failed',
-      'payment.error': message,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+    await _firestore
+        .collection('bookings')
+        .doc(bookingId)
+        .update(<String, dynamic>{
+          'status': BookingStatus.paymentFailed.firestoreValue,
+          'payment.status': 'failed',
+          'payment.error': message,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
   }
 
   /// Real-time stream of the authenticated customer's bookings ordered by
   /// schedule.
   Stream<List<Booking>> watchBookingsForUser(String userId) {
+    if (kDemoMode) {
+      final String demoUserId = userId.isEmpty ? 'demo-user-123' : userId;
+      return Stream<List<Booking>>.value(_buildDemoBookings(demoUserId));
+    }
+
+    if (userId.isEmpty) {
+      debugPrint('⚠️ BookingRepository: Empty userId provided');
+      return const Stream<List<Booking>>.empty();
+    }
+
+    debugPrint('🔍 BookingRepository: Watching bookings for user: $userId');
     return _firestore
-    .collection('bookings')
+        .collection('bookings')
         .where('customerId', isEqualTo: userId)
-    .orderBy('scheduledDate', descending: false)
+        .orderBy('scheduledDate', descending: false)
         .snapshots()
-        .map((query) => query.docs
-            .map((doc) => Booking.fromFirestore(doc))
-            .toList(growable: false));
+        .map(
+          (query) {
+            debugPrint('✅ BookingRepository: Received ${query.docs.length} bookings for user $userId');
+            final bookings = query.docs
+                .map((doc) {
+                  try {
+                    return Booking.fromFirestore(doc);
+                  } catch (e, stack) {
+                    debugPrint('❌ BookingRepository: Error parsing booking ${doc.id}: $e');
+                    debugPrint('Stack: $stack');
+                    return null;
+                  }
+                })
+                .whereType<Booking>()
+                .toList(growable: false);
+            debugPrint('📦 BookingRepository: Returning ${bookings.length} parsed bookings');
+            return bookings;
+          },
+        );
   }
 
   Stream<List<Booking>> watchBookingsForCurrentUser() {
+    if (kDemoMode) {
+      final String demoUserId = _auth.currentUser?.uid ?? 'demo-user-123';
+      return watchBookingsForUser(demoUserId);
+    }
+
     final user = _auth.currentUser;
     if (user == null) {
       return const Stream<List<Booking>>.empty();
@@ -428,16 +637,143 @@ class BookingRepository {
   }
 }
 
+List<Booking> _buildDemoBookings(String userId) {
+  final DateTime now = DateTime.now();
+  final DateTime today = DateTime(now.year, now.month, now.day);
+
+  final DateTime upcomingMorning = today.add(
+    const Duration(days: 2, hours: 10),
+  );
+  final DateTime upcomingEvening = today.add(
+    const Duration(days: 5, hours: 17),
+  );
+  final DateTime pastMorning = today
+      .subtract(const Duration(days: 6))
+      .add(const Duration(hours: 9));
+
+  return <Booking>[
+    Booking(
+      id: 'demo-booking-001',
+      userId: userId,
+      serviceName: 'Premium Home Cleaning',
+      serviceDescription:
+          'Deep cleaning for a 2BHK apartment with eco-friendly supplies.',
+      serviceIcon: 'cleaning_services',
+      serviceCategory: 'Home Care',
+      serviceCategoryKey: 'home-care',
+      scheduledDate: upcomingMorning,
+      timeSlot: '10:00 AM - 12:00 PM',
+      address: 'Apt 4B, 221 Palm Street, Kolkata',
+      currency: 'INR',
+      price: 2499.0,
+      status: BookingStatus.confirmed,
+      providerId: 'demo-provider-001',
+      providerName: 'Anika Sharma',
+      providerPhoto: null,
+      providerRating: 4.8,
+      providerPhone: '+91 98765 43210',
+      providerMatchStrategy: 'auto',
+      providerServices: const <String>[
+        'Deep cleaning',
+        'Kitchen sanitizing',
+        'Dusting',
+      ],
+      providerServiceKeys: const <String>[
+        'deep-cleaning',
+        'kitchen-sanitizing',
+        'dusting',
+      ],
+      providerMatchedServiceKey: 'home-cleaning',
+      providerAssignedAt: upcomingMorning.subtract(const Duration(days: 1)),
+      preferredProviderId: null,
+      instructions:
+          'Focus on kitchen and balcony. Use hypoallergenic products only.',
+      paymentIntentId: 'demo-payment-001',
+      paymentStatus: 'paid',
+      otp: '482910',
+      createdAt: today.subtract(const Duration(days: 3)),
+      updatedAt: now,
+    ),
+    Booking(
+      id: 'demo-booking-002',
+      userId: userId,
+      serviceName: 'Split AC Service',
+      serviceDescription:
+          'Filter cleaning, gas top-up and full performance check.',
+      serviceIcon: 'ac_unit',
+      serviceCategory: 'Appliance Care',
+      serviceCategoryKey: 'appliance-care',
+      scheduledDate: upcomingEvening,
+      timeSlot: '05:00 PM - 07:00 PM',
+      address: 'Apt 4B, 221 Palm Street, Kolkata',
+      currency: 'INR',
+      price: 1899.0,
+      status: BookingStatus.pending,
+      providerId: 'demo-provider-002',
+      providerName: 'Rahul Bose',
+      providerPhoto: null,
+      providerRating: 4.6,
+      providerPhone: '+91 91234 56780',
+      providerMatchStrategy: 'preferred',
+      providerServices: const <String>['Split AC repair', 'Gas refill'],
+      providerServiceKeys: const <String>['split-ac-repair', 'gas-refill'],
+      providerMatchedServiceKey: 'ac-service',
+      providerAssignedAt: upcomingEvening.subtract(const Duration(days: 2)),
+      preferredProviderId: 'demo-provider-002',
+      instructions: 'Service both bedroom ACs. Guardian will be present.',
+      paymentIntentId: 'demo-payment-002',
+      paymentStatus: 'processing',
+      otp: '735902',
+      createdAt: today.subtract(const Duration(days: 1)),
+      updatedAt: today,
+    ),
+    Booking(
+      id: 'demo-booking-003',
+      userId: userId,
+      serviceName: 'Full Home Painting',
+      serviceDescription: 'Interior repainting with low-odour premium paints.',
+      serviceIcon: 'format_paint',
+      serviceCategory: 'Home Care',
+      serviceCategoryKey: 'home-care',
+      scheduledDate: pastMorning,
+      timeSlot: '09:00 AM - 04:00 PM',
+      address: 'Apt 4B, 221 Palm Street, Kolkata',
+      currency: 'INR',
+      price: 15499.0,
+      status: BookingStatus.completed,
+      providerId: 'demo-provider-003',
+      providerName: 'ColorCrafters Studio',
+      providerPhoto: null,
+      providerRating: 4.9,
+      providerPhone: '+91 90000 12345',
+      providerMatchStrategy: 'auto',
+      providerServices: const <String>['Interior painting', 'Texture finish'],
+      providerServiceKeys: const <String>[
+        'interior-painting',
+        'texture-finish',
+      ],
+      providerMatchedServiceKey: 'full-home-painting',
+      providerAssignedAt: pastMorning.subtract(const Duration(days: 5)),
+      preferredProviderId: null,
+      instructions: 'Cleared furniture already. Please cover flooring.',
+      paymentIntentId: 'demo-payment-003',
+      paymentStatus: 'paid',
+      otp: null,
+      createdAt: pastMorning.subtract(const Duration(days: 10)),
+      updatedAt: pastMorning.subtract(const Duration(days: 1)),
+    ),
+  ];
+}
+
 final bookingRepositoryProvider = Provider<BookingRepository>((ref) {
   return BookingRepository();
 });
 
 final userBookingsProvider = StreamProvider<List<Booking>>((ref) {
   final repository = ref.watch(bookingRepositoryProvider);
-  final auth = ref.watch(firebaseAuthProvider);
-  final user = auth.currentUser;
-  if (user == null) {
+  final appUser = ref.watch(currentUserProvider);
+  if (appUser == null) {
     return const Stream<List<Booking>>.empty();
   }
-  return repository.watchBookingsForUser(user.uid);
+  return repository.watchBookingsForUser(appUser.uid);
 });

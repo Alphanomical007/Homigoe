@@ -1,5 +1,13 @@
 import type { NextConfig } from "next";
 
+const experimentalConfig = {
+  // Speed up compilation by optimizing dependencies
+  optimizePackageImports: ['@mui/material', '@mui/icons-material'],
+
+  // Pre-compile pages in development (disable lazy loading)
+  webpackMemoryOptimizations: true,
+} satisfies NextConfig['experimental'];
+
 const nextConfig: NextConfig = {
   // Enable strict mode
   reactStrictMode: true,
@@ -43,18 +51,7 @@ const nextConfig: NextConfig = {
   },
   
   // Experimental features for better performance
-  experimental: {
-    // Speed up compilation by optimizing dependencies
-    optimizePackageImports: ['@mui/material', '@mui/icons-material'],
-    
-    // Pre-compile pages in development (disable lazy loading)
-    webpackMemoryOptimizations: true,
-    
-    // Set turbopack root to silence workspace warning
-    turbopack: {
-      root: process.cwd(),
-    },
-  },
+  experimental: experimentalConfig,
   
   // Compiler options to force static generation where possible
   compiler: {
