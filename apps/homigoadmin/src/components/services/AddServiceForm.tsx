@@ -46,6 +46,7 @@ import {
   DragIndicator as DragIcon,
   Folder as FolderIcon,
   FolderOpen as FolderOpenIcon,
+  CheckCircle as CheckCircleIcon,
 } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -374,6 +375,7 @@ export default function AddServiceForm() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [addSuccess, setAddSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -541,6 +543,10 @@ export default function AddServiceForm() {
     setAddDialogOpen(false);
     setNewNodeName('');
     setNewNodeImage('');
+    
+    // Show success notification
+    setAddSuccess(`${addType.charAt(0).toUpperCase() + addType.slice(1)} "${newNodeName}" added successfully!`);
+    setTimeout(() => setAddSuccess(null), 3000);
   };
 
   // Delete node
@@ -618,6 +624,10 @@ export default function AddServiceForm() {
 
   setTree((currentTree) => updateInTree(currentTree));
     setEditDialogOpen(false);
+    
+    // Show success notification
+    setAddSuccess(`Updated "${newNodeName}" successfully!`);
+    setTimeout(() => setAddSuccess(null), 3000);
   };
 
   // Update image
@@ -1219,6 +1229,29 @@ export default function AddServiceForm() {
         </Alert>
       </Snackbar>
 
+      {/* Add/Edit Success Notification */}
+      <Snackbar
+        open={!!addSuccess}
+        autoHideDuration={3000}
+        onClose={() => setAddSuccess(null)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setAddSuccess(null)}
+          severity="success"
+          icon={<CheckCircleIcon />}
+          sx={{
+            width: '100%',
+            bgcolor: 'rgba(34, 197, 94, 0.95)',
+            color: 'white',
+            '& .MuiAlert-icon': { color: 'white' },
+            boxShadow: '0 8px 24px rgba(34, 197, 94, 0.4)',
+          }}
+        >
+          {addSuccess}
+        </Alert>
+      </Snackbar>
+
       {/* Context Menu */}
       <Menu
         anchorEl={anchorEl}
@@ -1294,6 +1327,8 @@ export default function AddServiceForm() {
               label="Image URL (optional)"
               value={newNodeImage}
               onChange={(e) => setNewNodeImage(e.target.value)}
+              placeholder="https://images.unsplash.com/..."
+              helperText="Paste an image URL from Unsplash or any image hosting service"
               sx={{
                 '& .MuiOutlinedInput-root': {
                   color: 'white',
@@ -1302,8 +1337,40 @@ export default function AddServiceForm() {
                   '&.Mui-focused fieldset': { borderColor: '#6366f1' },
                 },
                 '& .MuiInputLabel-root': { color: 'rgba(255, 255, 255, 0.7)' },
+                '& .MuiFormHelperText-root': { color: 'rgba(255, 255, 255, 0.5)' },
               }}
             />
+            {newNodeImage && (
+              <Box
+                sx={{
+                  width: '100%',
+                  height: 200,
+                  borderRadius: 2,
+                  overflow: 'hidden',
+                  border: '2px solid rgba(99, 102, 241, 0.3)',
+                  position: 'relative',
+                  bgcolor: 'rgba(30, 41, 59, 0.5)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Box
+                  component="img"
+                  src={newNodeImage}
+                  alt="Preview"
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.style.display = 'none';
+                  }}
+                  sx={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                  }}
+                />
+              </Box>
+            )}
 
             {addType === 'service' && (
               <>
