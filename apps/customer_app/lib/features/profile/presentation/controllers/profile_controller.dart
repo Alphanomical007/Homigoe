@@ -84,6 +84,25 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     });
   }
 
+  /// Updates the entire profile with new data
+  Future<void> updateProfile(CustomerProfile updatedProfile) async {
+    final String? uid = _currentUid;
+    if (uid == null) {
+      return;
+    }
+    state = const AsyncValue<CustomerProfile?>.loading();
+    state = await AsyncValue.guard<CustomerProfile?>(() async {
+      final UserProfileRepository repository = _ref.read(
+        userProfileRepositoryProvider,
+      );
+      final CustomerProfile updated = await repository.updateFullProfile(
+        uid,
+        updatedProfile,
+      );
+      return updated;
+    });
+  }
+
   Future<void> saveAddress({
     String? addressId,
     required String label,

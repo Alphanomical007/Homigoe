@@ -137,6 +137,25 @@ class UserProfileRepository {
     return CustomerProfile.fromFirestore(snapshot);
   }
 
+  /// Updates the complete profile with all fields
+  Future<CustomerProfile> updateFullProfile(
+    String uid,
+    CustomerProfile profile,
+  ) async {
+    // DEMO MODE: Return the provided profile
+    if (kDemoMode) {
+      return profile.copyWith(updatedAt: DateTime.now());
+    }
+
+    // Convert profile to Firestore map and merge
+    final Map<String, dynamic> data = profile.toFirestore();
+    data['updatedAt'] = FieldValue.serverTimestamp();
+
+    await _collection.doc(uid).set(data, SetOptions(merge: true));
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await _collection.doc(uid).get();
+    return CustomerProfile.fromFirestore(snapshot);
+  }
+
   Future<CustomerProfile> upsertAddress(
     String uid,
     SavedAddress address,
