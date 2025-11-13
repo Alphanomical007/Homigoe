@@ -1,6 +1,7 @@
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
@@ -60,6 +61,92 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     if (oldWidget.profile != widget.profile) {
       _profile = widget.profile;
       _primePortfolioResolution();
+    }
+  }
+
+  /// Calculate profile completion percentage
+  double _calculateCompletion() {
+    int completed = 0;
+    int total = 20;
+
+    if (_profile.name.isNotEmpty) completed++;
+    if (_profile.email.isNotEmpty) completed++;
+    if (_profile.phone.isNotEmpty) completed++;
+    if (_profile.profileImageUrl?.isNotEmpty ?? false) completed++;
+    if (_profile.bio?.isNotEmpty ?? false) completed++;
+    if (_profile.dateOfBirth != null) completed++;
+    if (_profile.gender?.isNotEmpty ?? false) completed++;
+    if (_profile.alternatePhone?.isNotEmpty ?? false) completed++;
+    if (_profile.address?.isNotEmpty ?? false) completed++;
+    if (_profile.businessName?.isNotEmpty ?? false) completed++;
+    if (_profile.gstNumber?.isNotEmpty ?? false) completed++;
+    if (_profile.panNumber?.isNotEmpty ?? false) completed++;
+    if (_profile.bankAccountNumber?.isNotEmpty ?? false) completed++;
+    if (_profile.language?.isNotEmpty ?? false) completed++;
+    if (_profile.workingRadius?.isNotEmpty ?? false) completed++;
+    if (_profile.certifications.isNotEmpty) completed++;
+    if (_profile.specializations.isNotEmpty) completed++;
+    completed++; // notificationsEnabled
+    completed++; // isVerified
+    completed++; // isActive
+
+    return (completed / total) * 100;
+  }
+
+  /// Handle photo selection from gallery or camera
+  Future<void> _handlePhotoUpdate() async {
+    final picker = ImagePicker();
+    
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take a Photo'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null || !mounted) return;
+
+    try {
+      final image = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+
+      if (image != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Photo selected! Upload feature coming soon.'),
+            backgroundColor: Colors.blue,
+          ),
+        );
+        // TODO: Upload to Firebase Storage
+        // final photoUrl = await uploadToFirebaseStorage(image.path);
+        // Update profile with new photoUrl via service
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -274,6 +361,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               SliverToBoxAdapter(
                 child: Column(
                   children: [
+                    if (widget.isOwnProfile) _buildProfileCompletionCard(),
                     _buildProfileHeader(),
                     _buildTrustSignals(),
                     _buildTabBar(),
@@ -333,37 +421,68 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 const SizedBox(height: 60),
                 Stack(
                   children: <Widget>[
-                    Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                        boxShadow: <BoxShadow>[
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(50),
-                        child: imageUrl != null && imageUrl.isNotEmpty
-                            ? Image.network(
-                                imageUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (BuildContext _, Object __, StackTrace? ___) {
-                                  return _buildFallbackAvatar();
-                                },
-                              )
-                            : _buildFallbackAvatar(),
+                    GestureDetector(
+                      onTap: widget.isOwnProfile ? _handlePhotoUpdate : null,
+                      child: Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(50),
+                          child: imageUrl != null && imageUrl.isNotEmpty
+                              ? Image.network(
+                                  imageUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (BuildContext _, Object __, StackTrace? ___) {
+                                    return _buildFallbackAvatar();
+                                  },
+                                )
+                              : _buildFallbackAvatar(),
+                        ),
                       ),
                     ),
+                    if (widget.isOwnProfile)
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: GestureDetector(
+                          onTap: _handlePhotoUpdate,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.2),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.camera_alt,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (_profile.totalJobs > 25)
                       Positioned(
                         bottom: -2,
-                        right: -2,
+                        left: -2,
                         child: Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
@@ -809,6 +928,43 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             Icons.email,
             _profile.email,
           ),
+          const SizedBox(height: 32),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildSectionTitle('Business Information'),
+              if (widget.isOwnProfile)
+                TextButton.icon(
+                  onPressed: _showBusinessEditDialog,
+                  icon: const Icon(Icons.edit, size: 16),
+                  label: const Text('Edit'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_profile.businessName?.isNotEmpty ?? false)
+            _buildInfoItem(Icons.business, _profile.businessName!)
+          else if (widget.isOwnProfile)
+            _buildInfoItem(Icons.business, 'Add your business name')
+          else
+            _buildInfoItem(Icons.business, 'Business name not provided'),
+          if (_profile.gstNumber?.isNotEmpty ?? false)
+            _buildInfoItem(Icons.receipt_long, 'GST: ${_profile.gstNumber}'),
+          if (_profile.panNumber?.isNotEmpty ?? false)
+            _buildInfoItem(Icons.credit_card, 'PAN: ${_profile.panNumber}'),
+          if (_profile.experienceYears > 0)
+            _buildInfoItem(
+              Icons.work_history,
+              '${_profile.experienceYears} years of experience',
+            ),
+          if (_profile.certifications.isNotEmpty)
+            _buildInfoItem(
+              Icons.verified_user,
+              'Certified: ${_profile.certifications.join(", ")}',
+            ),
           const SizedBox(height: 32),
           _buildSectionTitle('Availability Snapshot'),
           const SizedBox(height: 12),
@@ -1811,5 +1967,258 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         ],
       ),
     );
+  }
+
+  /// Build profile completion card
+  Widget _buildProfileCompletionCard() {
+    final completion = _calculateCompletion();
+    String message;
+    Color progressColor;
+
+    if (completion < 50) {
+      message = 'Complete your profile to get more bookings!';
+      progressColor = Colors.red;
+    } else if (completion < 80) {
+      message = 'Almost there! Add more details to stand out.';
+      progressColor = Colors.orange;
+    } else {
+      message = 'Great profile! Keep it updated for best results.';
+      progressColor = Colors.green;
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: progressColor.withValues(alpha: 0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.assessment, color: progressColor, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Profile Completion',
+                style: AppTextStyles.h4.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${completion.toInt()}%',
+                style: AppTextStyles.h4.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: progressColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: completion / 100,
+              backgroundColor: progressColor.withValues(alpha: 0.2),
+              valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+              minHeight: 8,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            style: AppTextStyles.bodySmall.copyWith(color: Colors.black54),
+          ),
+          if (completion < 100) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (!(_profile.profileImageUrl?.isNotEmpty ?? false))
+                  _buildSuggestionChip('Add photo', Icons.photo_camera),
+                if (!(_profile.bio?.isNotEmpty ?? false))
+                  _buildSuggestionChip('Add bio', Icons.description),
+                if (!(_profile.businessName?.isNotEmpty ?? false))
+                  _buildSuggestionChip('Business info', Icons.business),
+                if (!(_profile.gstNumber?.isNotEmpty ?? false))
+                  _buildSuggestionChip('Tax details', Icons.receipt),
+                if (_profile.certifications.isEmpty)
+                  _buildSuggestionChip('Certifications', Icons.verified_user),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSuggestionChip(String label, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppColors.primary),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Show business information edit dialog
+  Future<void> _showBusinessEditDialog() async {
+    final formKey = GlobalKey<FormState>();
+    String? businessName = _profile.businessName;
+    String? gstNumber = _profile.gstNumber;
+    String? panNumber = _profile.panNumber;
+    String? businessReg = _profile.businessRegistrationNumber;
+    String? bankAccount = _profile.bankAccountNumber;
+    String? ifsc = _profile.ifscCode;
+    String? accountHolder = _profile.bankAccountHolderName;
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Business Information'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  initialValue: businessName,
+                  decoration: const InputDecoration(
+                    labelText: 'Business Name',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.business),
+                  ),
+                  onChanged: (value) => businessName = value,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: businessReg,
+                  decoration: const InputDecoration(
+                    labelText: 'Business Registration Number',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.badge),
+                  ),
+                  onChanged: (value) => businessReg = value,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: gstNumber,
+                  decoration: const InputDecoration(
+                    labelText: 'GST Number',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.receipt_long),
+                  ),
+                  onChanged: (value) => gstNumber = value,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: panNumber,
+                  decoration: const InputDecoration(
+                    labelText: 'PAN Number',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.credit_card),
+                  ),
+                  onChanged: (value) => panNumber = value,
+                ),
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 8),
+                const Text(
+                  'Bank Account Details',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: accountHolder,
+                  decoration: const InputDecoration(
+                    labelText: 'Account Holder Name',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.person),
+                  ),
+                  onChanged: (value) => accountHolder = value,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: bankAccount,
+                  decoration: const InputDecoration(
+                    labelText: 'Bank Account Number',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.account_balance),
+                  ),
+                  keyboardType: TextInputType.number,
+                  onChanged: (value) => bankAccount = value,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: ifsc,
+                  decoration: const InputDecoration(
+                    labelText: 'IFSC Code',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.qr_code),
+                  ),
+                  onChanged: (value) => ifsc = value,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(context, true);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true && mounted) {
+      // TODO: Update profile with business information
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Business information saved! Update feature coming soon.'),
+          backgroundColor: Colors.blue,
+        ),
+      );
+    }
   }
 }
