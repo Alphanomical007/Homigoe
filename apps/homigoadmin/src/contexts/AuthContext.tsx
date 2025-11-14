@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, signOut } from 'firebase/auth';
+import { FirebaseError } from 'firebase/app';
 import { auth, checkDemoMode, isFirebaseConfigured } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 
@@ -176,7 +177,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       return result.token;
     } catch (refreshError) {
       console.error('Failed to refresh token:', refreshError);
-      setError('Failed to refresh authentication token');
+
+      const shouldForceLogout =
+        refreshError instanceof FirebaseError &&
+        [
+          'auth/id-token-expired',
+          'auth/id-token-revoked',
+          'auth/user-token-expired',
+          'auth/user-disabled',
+        ].includes(refreshError.code);
+
+      if (shouldForceLogout && auth) {
+        await signOut(auth);
+        setUser(null);
+        setError('Your session expired. Please sign in again.');
+      } else {
+        setError('Failed to refresh authentication token');
+      }
+
       setToken(null);
       setIsAdmin(false);
       return null;

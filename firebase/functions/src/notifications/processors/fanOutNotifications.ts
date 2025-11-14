@@ -142,6 +142,7 @@ export const fanOutNotification = functions
     const readAt = after.readAt ?? null;
     const unreadBefore = beforeUserId === targetUserId && isUnread(before) ? 1 : 0;
     const unreadAfter = isUnread(after) ? 1 : 0;
+    const notificationType = typeof after.type === 'string' && after.type.trim().length > 0 ? after.type.trim() : 'general';
 
     await db.runTransaction(async (transaction) => {
       const inboxSnapshot = await transaction.get(targetInboxRef);
@@ -162,7 +163,7 @@ export const fanOutNotification = functions
         {
           userId: targetUserId,
           notificationId,
-          type: after.type,
+          type: notificationType,
           title: after.title,
           body: after.body,
           metadata: after.metadata ?? {},
@@ -185,7 +186,7 @@ export const fanOutNotification = functions
         update.lastNotification = {
           notificationId,
           title: after.title,
-          type: after.type,
+          type: notificationType,
           createdAt,
         };
       }

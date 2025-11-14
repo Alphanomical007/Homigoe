@@ -383,6 +383,36 @@ export default function AddServiceForm() {
     };
   }, []);
 
+  const authenticatedFetch = useCallback(
+    async (input: RequestInfo | URL, init?: RequestInit, retryOn401 = true) => {
+      const execute = async (forceRefreshToken: boolean): Promise<Response> => {
+        const authToken = forceRefreshToken ? await refreshToken() : token || (await refreshToken());
+
+        if (!authToken) {
+          throw new Error('Unable to authenticate. Please sign in again.');
+        }
+
+        const headers = new Headers(init?.headers ?? undefined);
+        headers.set('Authorization', `Bearer ${authToken}`);
+
+        return fetch(input, {
+          ...init,
+          headers,
+        });
+      };
+
+      let response = await execute(false);
+
+      if (response.status === 401 && retryOn401) {
+        console.warn('[AddServiceForm] Token rejected, retrying with a fresh token...');
+        response = await execute(true);
+      }
+
+      return response;
+    },
+    [refreshToken, token],
+  );
+
   const loadServiceTree = useCallback(async () => {
     if (authLoading) {
       return;
@@ -420,21 +450,7 @@ export default function AddServiceForm() {
         return;
       }
 
-      let authToken = token;
-      if (!authToken) {
-        authToken = await refreshToken();
-      }
-
-      if (!authToken) {
-        throw new Error('Unable to authenticate. Please sign in again.');
-      }
-
-      const response = await fetch('/api/service-tree', {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-        },
-      });
+      const response = await authenticatedFetch('/api/service-tree');
 
       if (response.status === 204) {
         if (isMountedRef.current) {
@@ -466,7 +482,7 @@ export default function AddServiceForm() {
         setLoadingTree(false);
       }
     }
-  }, [authLoading, isDemo, refreshToken, token]);
+  }, [authLoading, authenticatedFetch, isDemo]);
 
   useEffect(() => {
     loadServiceTree();
@@ -759,23 +775,16 @@ export default function AddServiceForm() {
         return;
       }
 
-      let authToken = token;
-      if (!authToken) {
-        authToken = await refreshToken();
-      }
-
-      if (!authToken) {
-        throw new Error('Unable to authenticate. Please sign in again.');
-      }
-
-      const response = await fetch('/api/service-tree', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
+      const response = await authenticatedFetch(
+        '/api/service-tree',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
         },
-        body: JSON.stringify(payload),
-      });
+      );
 
       const result = await response.json().catch(() => ({}));
 
