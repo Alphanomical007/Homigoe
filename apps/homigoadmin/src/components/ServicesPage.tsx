@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -87,18 +87,13 @@ const ServicesPage: React.FC = () => {
     }).format(safeValue);
   };
 
-  // Fetch services from API
-  useEffect(() => {
-    fetchServices();
-  }, [token]);
-
-  const fetchServices = async () => {
+  const fetchServices = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
 
       // Get fresh token if needed
-      const authToken = token || await refreshToken();
+      const authToken = token || (await refreshToken());
       
       if (!authToken) {
         throw new Error('Authentication required');
@@ -117,16 +112,14 @@ const ServicesPage: React.FC = () => {
       }
 
       const result = await response.json();
-      
-      // The API returns services with statistics calculated from bookings
-      // Use the completedBookings and pendingBookings fields from Firestore
-      const servicesData = result.data.map((service: any) => ({
+
+      const rawServices = (Array.isArray(result.data) ? result.data : []) as Service[];
+
+      const servicesData = rawServices.map((service) => ({
         ...service,
-        // Use actual booking counts from Firestore (calculated during import)
-        completedBookings: service.completedBookings || 0,
-        pendingBookings: service.pendingBookings || 0,
-        // Ensure pricing object exists
-        pricing: service.pricing || { basePrice: service.basePrice || 0 },
+        completedBookings: service.completedBookings ?? 0,
+        pendingBookings: service.pendingBookings ?? 0,
+        pricing: service.pricing ?? { basePrice: service.basePrice ?? 0 },
       }));
       
       setServices(servicesData);
@@ -137,7 +130,12 @@ const ServicesPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, refreshToken]);
+
+  // Fetch services from API
+  useEffect(() => {
+    fetchServices();
+  }, [fetchServices]);
 
   const handleAddService = () => {
     router.push('/services/add');

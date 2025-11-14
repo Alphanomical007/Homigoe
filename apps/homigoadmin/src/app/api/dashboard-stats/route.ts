@@ -37,10 +37,9 @@ async function calculateFreshStats(): Promise<DashboardStats> {
   }
 
   // Fetch all necessary data in parallel
-  const [ordersSnapshot, usersSnapshot, servicesSnapshot] = await Promise.all([
+  const [ordersSnapshot, usersSnapshot] = await Promise.all([
     firebaseAdminDb.collection('orders').get(),
     firebaseAdminDb.collection('users').get(),
-    firebaseAdminDb.collection('services').get(),
   ]);
 
   // Calculate Total Revenue (from completed orders)

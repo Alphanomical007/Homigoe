@@ -344,7 +344,8 @@ const DisputesPage: React.FC = () => {
             hour12: true,
           };
           return date.toLocaleString('en-US', options);
-        } catch (error) {
+        } catch (err) {
+          console.warn('Failed to format dispute timestamp', err);
           return '—';
         }
       },

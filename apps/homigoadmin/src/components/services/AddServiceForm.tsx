@@ -807,7 +807,6 @@ export default function AddServiceForm() {
       return node.children?.map((child) => renderTreeNode(child, depth));
     }
 
-    const hasChildren = node.children && node.children.length > 0;
     const indentWidth = depth * 40;
 
     const getNodeIcon = () => {

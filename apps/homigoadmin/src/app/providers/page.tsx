@@ -122,6 +122,7 @@ const ProvidersPageContent: React.FC = () => {
         search: debouncedSearch || undefined,
         sortField,
         sortOrder,
+        status: statusFilter !== 'all' ? statusFilter : undefined,
       });
 
       setProviders(data);

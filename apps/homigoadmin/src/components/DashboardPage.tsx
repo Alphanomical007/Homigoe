@@ -1,17 +1,15 @@
 // Rewritten DashboardPage.tsx - Uses efficient cached API for statistics
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box,
-  Chip,
   CircularProgress,
-  Divider,
   Stack,
   Typography,
   Button,
 } from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 import {
   ResponsiveContainer,
   LineChart,
@@ -61,6 +59,8 @@ const GlassPanel = ({ children, sx }: { children: React.ReactNode; sx?: object }
   </Box>
 );
 
+type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
+
 const MetricCard = ({
   title,
   value,
@@ -70,7 +70,7 @@ const MetricCard = ({
 }: {
   title: string;
   value: number | string;
-  icon: any;
+  icon: IconComponent;
   color: string;
   loading: boolean;
 }) => (
@@ -108,14 +108,13 @@ const MetricCard = ({
 );
 
 const DashboardPage: React.FC = () => {
-  const theme = useTheme();
   const { token, refreshToken } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastFetchTime, setLastFetchTime] = useState<Date | null>(null);
 
-  const fetchDashboardStats = async (forceRefresh = false) => {
+  const fetchDashboardStats = useCallback(async (forceRefresh = false) => {
     try {
       setLoading(true);
       setError(null);
@@ -159,7 +158,7 @@ const DashboardPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, refreshToken]);
 
   useEffect(() => {
     fetchDashboardStats();
@@ -171,7 +170,7 @@ const DashboardPage: React.FC = () => {
     }, 5 * 60 * 1000);
 
     return () => clearInterval(interval);
-  }, [token]);
+  }, [fetchDashboardStats]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {

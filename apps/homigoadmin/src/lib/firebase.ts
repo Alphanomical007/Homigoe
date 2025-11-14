@@ -1,5 +1,5 @@
 import { initializeApp, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth, connectAuthEmulator, setPersistence, browserLocalPersistence, inMemoryPersistence } from 'firebase/auth';
+import { getAuth, Auth, connectAuthEmulator, setPersistence, browserLocalPersistence } from 'firebase/auth';
 import { getFirestore, Firestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getStorage, FirebaseStorage, connectStorageEmulator } from 'firebase/storage';
 import { getFunctions, Functions, connectFunctionsEmulator } from 'firebase/functions';
@@ -78,7 +78,6 @@ if (isDemoMode) {
       const functionsHost = process.env.NEXT_PUBLIC_FUNCTIONS_EMULATOR_HOST || 'localhost:5001';
       
       // Parse host and port
-      const [authHostname, authPort] = authHost.split(':');
       const [firestoreHostname, firestorePort] = firestoreHost.split(':');
       const [storageHostname, storagePort] = storageHost.split(':');
       const [functionsHostname, functionsPort] = functionsHost.split(':');
@@ -87,28 +86,28 @@ if (isDemoMode) {
         connectAuthEmulator(auth, `http://${authHost}`, { disableWarnings: true });
         console.log(`✅ Connected to Auth Emulator: ${authHost}`);
       } catch (e) {
-        console.warn('Auth emulator already connected');
+        console.warn('Auth emulator already connected:', e);
       }
       
       try {
-        connectFirestoreEmulator(db, firestoreHostname, parseInt(firestorePort));
+        connectFirestoreEmulator(db, firestoreHostname, parseInt(firestorePort, 10));
         console.log(`✅ Connected to Firestore Emulator: ${firestoreHost}`);
       } catch (e) {
-        console.warn('Firestore emulator already connected');
+        console.warn('Firestore emulator already connected:', e);
       }
       
       try {
-        connectStorageEmulator(storage, storageHostname, parseInt(storagePort));
+        connectStorageEmulator(storage, storageHostname, parseInt(storagePort, 10));
         console.log(`✅ Connected to Storage Emulator: ${storageHost}`);
       } catch (e) {
-        console.warn('Storage emulator already connected');
+        console.warn('Storage emulator already connected:', e);
       }
       
       try {
-        connectFunctionsEmulator(functions, functionsHostname, parseInt(functionsPort));
+        connectFunctionsEmulator(functions, functionsHostname, parseInt(functionsPort, 10));
         console.log(`✅ Connected to Functions Emulator: ${functionsHost}`);
       } catch (e) {
-        console.warn('Functions emulator already connected');
+        console.warn('Functions emulator already connected:', e);
       }
       
       console.log('✅ All Firebase Emulators connected successfully');

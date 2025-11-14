@@ -198,7 +198,6 @@ const readServiceTree = async (): Promise<ServiceTreeSummary> => {
   const categoryMap = new Map<string, ServiceTreeNode>();
   const headingMap = new Map<string, { node: ServiceTreeNode; categoryId: string }>();
 
-  let categoriesCount = 0;
   let servicesCount = 0;
 
   const categoriesSnapshot = await firebaseAdminDb!
@@ -222,7 +221,6 @@ const readServiceTree = async (): Promise<ServiceTreeSummary> => {
 
       root.children!.push(node);
       categoryMap.set(node.id, node);
-      categoriesCount += 1;
     });
 
     // Load headings for each category sequentially
@@ -331,12 +329,11 @@ const readServiceTree = async (): Promise<ServiceTreeSummary> => {
         };
         categoryMap.set(resolvedCategoryId, categoryNode);
         root.children!.push(categoryNode);
-        categoriesCount += 1;
       }
 
       let shouldAttachToHeading = false;
       if (headingIdRaw || headingNameRaw) {
-        let resolvedHeadingId = headingIdRaw || `heading-${slugify(`${resolvedCategoryId}-${headingNameRaw || 'general'}`)}`;
+        const resolvedHeadingId = headingIdRaw || `heading-${slugify(`${resolvedCategoryId}-${headingNameRaw || 'general'}`)}`;
         let headingEntry = headingMap.get(resolvedHeadingId);
 
         if (!headingEntry && headingNameRaw) {

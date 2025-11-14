@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Card, CardContent, Typography, Box, CircularProgress, Skeleton } from '@mui/material';
+import { Card, CardContent, Typography, Box, Skeleton } from '@mui/material';
 import { TrendingUp, TrendingDown } from '@mui/icons-material';
 
 interface KPICardProps {
