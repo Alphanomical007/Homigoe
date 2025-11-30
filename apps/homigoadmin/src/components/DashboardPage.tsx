@@ -1,404 +1,573 @@
-// Rewritten DashboardPage.tsx - Uses efficient cached API for statistics
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   Box,
-  CircularProgress,
-  Stack,
   Typography,
+  Chip,
+  IconButton,
+  useTheme,
+  Card,
+  CardContent,
   Button,
+  Stack,
+  Skeleton,
+  Alert,
+  List,
+  ListItem,
+  ListItemAvatar,
+  ListItemText,
+  Avatar,
+  Divider,
+  Tooltip,
 } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import {
+  TrendingUp,
+  TrendingDown,
+  People,
+  CalendarToday,
+  MoreVert,
+  Refresh,
+  MonetizationOn,
+  AccessTime,
+} from '@mui/icons-material';
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
+  AreaChart,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip as RechartsTooltip,
+  Area,
   PieChart,
   Pie,
   Cell,
 } from 'recharts';
-import { useAuth } from '@/contexts/AuthContext';
-import {
-  TrendingUp,
-  Briefcase,
-  Users,
-  Clock,
-} from 'react-feather';
+import DashboardLayout from '@/components/DashboardLayout';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import { useRealtimeDashboardStats } from '@/hooks/useRealtimeDashboardStats';
 
-const CHART_COLORS = ['#0A84FF', '#5AC8FA', '#34C759', '#AF52DE', '#FF9F0A'];
+type StatCardProps = {
+  title: string;
+  value: number | string;
+  trend?: 'up' | 'down';
+  trendValue?: number;
+  icon: React.ElementType;
+  color: string;
+  loading?: boolean;
+  helperText?: string;
+  formatValue?: (value: number | string) => string;
+};
 
-interface DashboardStats {
-  totalRevenue: number;
-  activeJobs: number;
-  onlineProviders: number;
-  pendingApprovals: number;
-  bookingTrends: Array<{ date: string; bookings: number }>;
-  servicePopularity: Array<{ name: string; value: number }>;
-  lastUpdated: string;
-}
-
-const GlassPanel = ({ children, sx }: { children: React.ReactNode; sx?: object }) => (
-  <Box
-    sx={{
-      background: 'var(--homigo-surface)',
-      border: '1px solid var(--homigo-border)',
-      borderRadius: 2,
-      boxShadow: 'var(--homigo-shadow-soft)',
-      backdropFilter: 'blur(24px)',
-      WebkitBackdropFilter: 'blur(24px)',
-      overflow: 'hidden',
-      ...sx,
-    }}
-  >
-    {children}
-  </Box>
-);
-
-type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
-
-const MetricCard = ({
+const StatCard: React.FC<StatCardProps> = ({
   title,
   value,
+  trend,
+  trendValue,
   icon: Icon,
   color,
   loading,
-}: {
-  title: string;
-  value: number | string;
-  icon: IconComponent;
-  color: string;
-  loading: boolean;
-}) => (
-  <GlassPanel sx={{ p: 3, flex: 1, minWidth: { xs: '100%', sm: 'calc(50% - 12px)', lg: 'calc(25% - 18px)' } }}>
-    <Stack spacing={2}>
-      <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-        <Box
-          sx={{
-            width: 48,
-            height: 48,
-            borderRadius: '50%',
-            bgcolor: alpha(color, 0.12),
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon size={24} color={color} />
-        </Box>
-      </Stack>
-      <Box>
-        <Typography variant="body2" color="var(--homigo-text-secondary)" gutterBottom>
-          {title}
-        </Typography>
-        {loading ? (
-          <CircularProgress size={20} />
-        ) : (
-          <Typography variant="h4" fontWeight={700}>
-            {typeof value === 'number' ? value.toLocaleString() : value}
-          </Typography>
-        )}
-      </Box>
-    </Stack>
-  </GlassPanel>
-);
-
-const DashboardPage: React.FC = () => {
-  const { token, refreshToken } = useAuth();
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [lastFetchTime, setLastFetchTime] = useState<Date | null>(null);
-
-  const fetchDashboardStats = useCallback(async (forceRefresh = false) => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const performFetch = async (refreshAuthToken: boolean): Promise<void> => {
-        const resolvedToken = refreshAuthToken ? await refreshToken() : token || (await refreshToken());
-        if (!resolvedToken) {
-          throw new Error('Authentication required');
-        }
-
-        const url = forceRefresh ? '/api/dashboard-stats?refresh=true' : '/api/dashboard-stats';
-
-        const response = await fetch(url, {
-          headers: {
-            Authorization: `Bearer ${resolvedToken}`,
-            'Content-Type': 'application/json',
-          },
-        });
-
-        if (response.status === 401 && !refreshAuthToken) {
-          console.warn('🔁 Token rejected, attempting refresh...');
-          await performFetch(true);
-          return;
-        }
-
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.message || `Failed to fetch dashboard stats: ${response.status}`);
-        }
-
-        const result = await response.json();
-        setStats(result.data);
-        setLastFetchTime(new Date());
-        console.log('✅ Dashboard stats loaded:', result.cached ? '(from cache)' : '(fresh)');
-      };
-
-      await performFetch(false);
-    } catch (err) {
-      console.error('Error fetching dashboard stats:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load dashboard statistics');
-    } finally {
-      setLoading(false);
-    }
-  }, [token, refreshToken]);
-
-  useEffect(() => {
-    fetchDashboardStats();
-
-    // Auto-refresh every 5 minutes
-    const interval = setInterval(() => {
-      console.log('🔄 Auto-refreshing dashboard stats...');
-      fetchDashboardStats();
-    }, 5 * 60 * 1000);
-
-    return () => clearInterval(interval);
-  }, [fetchDashboardStats]);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  if (error) {
-    return (
-      <GlassPanel sx={{ p: 3, borderColor: 'rgba(255,59,48,0.4)', background: 'rgba(255,59,48,0.14)' }}>
-        <Typography variant="body1" color="error">
-          {error}
-        </Typography>
-        <Button onClick={() => fetchDashboardStats(true)} sx={{ mt: 2 }}>
-          Retry
-        </Button>
-      </GlassPanel>
-    );
-  }
+  helperText,
+  formatValue,
+}) => {
+  const displayValue = formatValue ? formatValue(value) : value;
 
   return (
-    <Stack spacing={3} sx={{ flexGrow: 1, minHeight: 0, pb: 3 }}>
-      {/* Header */}
-      <GlassPanel sx={{ p: { xs: 2, md: 3 } }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          alignItems={{ xs: 'flex-start', md: 'center' }}
-          justifyContent="space-between"
-          spacing={2}
-        >
-          <Box>
-            <Typography variant="h4" fontWeight={700} letterSpacing="-0.03em">
-              Dashboard Overview
-            </Typography>
-            <Typography variant="body1" color="var(--homigo-text-secondary)">
-              Real-time marketplace statistics
-              {lastFetchTime && ` • Last updated: ${lastFetchTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-            </Typography>
-          </Box>
-          <Button
-            variant="outlined"
-            onClick={() => fetchDashboardStats(true)}
-            disabled={loading}
+    <Card
+      elevation={0}
+      sx={{
+        height: '100%',
+        borderRadius: 3,
+        border: '1px solid',
+        borderColor: 'divider',
+      }}
+    >
+      <CardContent sx={{ p: '16px !important' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
+          <Box
             sx={{
-              borderRadius: 999,
-              textTransform: 'none',
-              fontWeight: 600,
-              px: 2.5,
+              p: 1,
+              borderRadius: 2,
+              bgcolor: `${color}15`,
+              color: color,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            {loading ? <CircularProgress size={20} /> : 'Refresh Data'}
+            <Icon sx={{ fontSize: '1.25rem' }} />
+          </Box>
+          {trend && (
+            <Chip
+              icon={trend === 'up' ? <TrendingUp sx={{ fontSize: '0.875rem !important' }} /> : <TrendingDown sx={{ fontSize: '0.875rem !important' }} />}
+              label={`${trendValue}%`}
+              size="small"
+              color={trend === 'up' ? 'success' : 'error'}
+              variant="outlined"
+              sx={{ fontWeight: 600, height: 20, fontSize: '0.75rem' }}
+            />
+          )}
+        </Box>
+        {loading ? (
+          <Skeleton variant="text" width="60%" height={32} sx={{ mb: 0.5 }} />
+        ) : (
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.25 }}>
+            {displayValue}
+          </Typography>
+        )}
+        <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, fontSize: '0.8rem' }}>
+          {title}
+        </Typography>
+        {helperText && (
+          <Typography variant="caption" color="text.secondary">
+            {helperText}
+          </Typography>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+const DashboardPageContent: React.FC = () => {
+  const theme = useTheme();
+  const {
+    stats,
+    loading,
+    error,
+    refresh,
+    isRefreshing,
+    lastUpdatedLabel,
+    dataSource,
+  } = useRealtimeDashboardStats();
+
+  const { sourceLabel, sourceTooltip, sourceColor } = useMemo(() => {
+    if (dataSource === 'orders') {
+      return {
+        sourceLabel: 'Orders feed',
+        sourceTooltip: 'Stats are coming from the new orders collection.',
+        sourceColor: 'success' as const,
+      };
+    }
+    if (dataSource === 'bookings') {
+      return {
+        sourceLabel: 'Legacy bookings',
+        sourceTooltip: 'Orders data unavailable. Falling back to the legacy bookings collection.',
+        sourceColor: 'warning' as const,
+      };
+    }
+    return {
+      sourceLabel: 'Detecting source…',
+      sourceTooltip: 'Waiting for Firestore to publish booking stats.',
+      sourceColor: 'default' as const,
+    };
+  }, [dataSource]);
+
+  const formatCurrency = (value: number | string) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(Number(value) || 0);
+
+  const statusBreakdown = [
+    {
+      label: 'Pending',
+      value: stats.pendingBookings,
+      color: theme.palette.warning.main,
+    },
+    {
+      label: 'Confirmed',
+      value: stats.confirmedBookings,
+      color: theme.palette.info.main,
+    },
+    {
+      label: 'In Progress',
+      value: stats.inProgressBookings,
+      color: theme.palette.primary.main,
+    },
+    {
+      label: 'Completed',
+      value: stats.completedBookings,
+      color: theme.palette.success.main,
+    },
+    {
+      label: 'Cancelled',
+      value: stats.cancelledBookings,
+      color: theme.palette.error.main,
+    },
+  ];
+
+  const handleAlertAction = useCallback((href?: string) => {
+    if (!href || typeof window === 'undefined') return;
+    window.open(href, '_blank', 'noopener,noreferrer');
+  }, []);
+
+  return (
+    <Box>
+      <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }} spacing={2} sx={{ mb: 4 }}>
+        <Box>
+          <Typography variant="h4" sx={{ fontWeight: 800, mb: 1 }}>
+            Platform Overview
+          </Typography>
+          <Typography variant="body1" color="text.secondary">
+            Monitor live activity, revenue, and provider performance at a glance.
+          </Typography>
+        </Box>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Tooltip title={sourceTooltip}>
+            <Chip
+              size="small"
+              color={sourceColor}
+              variant={sourceColor === 'default' ? 'outlined' : 'filled'}
+              label={sourceLabel}
+              sx={{ fontWeight: 600 }}
+            />
+          </Tooltip>
+          {lastUpdatedLabel && (
+            <Tooltip title="Last updated">
+              <Stack direction="row" spacing={0.5} alignItems="center" color="text.secondary" fontSize="0.85rem">
+                <AccessTime fontSize="small" />
+                <Typography variant="body2">{lastUpdatedLabel}</Typography>
+              </Stack>
+            </Tooltip>
+          )}
+          <Button
+            variant="outlined"
+            startIcon={<Refresh />}
+            onClick={refresh}
+            disabled={isRefreshing}
+          >
+            {isRefreshing ? 'Refreshing…' : 'Refresh'}
           </Button>
         </Stack>
-      </GlassPanel>
-
-      {/* KPI Metrics */}
-      <Stack direction="row" flexWrap="wrap" gap={3}>
-        <MetricCard
-          title="Total Revenue"
-          value={stats ? formatCurrency(stats.totalRevenue) : formatCurrency(0)}
-          icon={TrendingUp}
-          color="#34C759"
-          loading={loading}
-        />
-        <MetricCard
-          title="Active Jobs"
-          value={stats ? stats.activeJobs : 0}
-          icon={Briefcase}
-          color="#0A84FF"
-          loading={loading}
-        />
-        <MetricCard
-          title="Online Providers"
-          value={stats ? stats.onlineProviders : 0}
-          icon={Users}
-          color="#AF52DE"
-          loading={loading}
-        />
-        <MetricCard
-          title="Pending Approvals"
-          value={stats ? stats.pendingApprovals : 0}
-          icon={Clock}
-          color="#FF9F0A"
-          loading={loading}
-        />
       </Stack>
 
-      {/* Charts */}
-      <Stack direction={{ xs: 'column', xl: 'row' }} spacing={3}>
-        {/* Booking Trends Chart */}
-        <GlassPanel sx={{ p: { xs: 2, md: 3 }, flex: 1 }}>
-          <Typography variant="h6" fontWeight={600} gutterBottom>
-            Booking Trends
-          </Typography>
-          <Typography variant="body2" color="var(--homigo-text-secondary)" mb={3}>
-            Last 30 days
-          </Typography>
-          {loading ? (
-            <Stack alignItems="center" justifyContent="center" sx={{ minHeight: 300 }}>
-              <CircularProgress />
-            </Stack>
-          ) : stats && stats.bookingTrends.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={stats.bookingTrends}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(60,60,67,0.08)" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--homigo-text-secondary)', fontSize: 12 }}
-                  interval={6}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--homigo-text-secondary)', fontSize: 12 }}
-                  allowDecimals={false}
-                  width={30}
-                />
-                <RechartsTooltip
-                  contentStyle={{
-                    borderRadius: 8,
-                    border: '1px solid var(--homigo-border)',
-                    boxShadow: 'var(--homigo-shadow-soft)',
-                    background: 'rgba(255,255,255,0.92)',
-                  }}
-                  labelStyle={{ color: 'var(--homigo-text-primary)', fontWeight: 600 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="bookings"
-                  stroke="#0A84FF"
-                  strokeWidth={3}
-                  dot={false}
-                  activeDot={{ r: 5, fill: '#0A84FF' }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <Stack alignItems="center" justifyContent="center" sx={{ minHeight: 300 }}>
-              <Typography variant="body2" color="var(--homigo-text-secondary)">
-                No booking data available
-              </Typography>
-            </Stack>
-          )}
-        </GlassPanel>
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
 
-        {/* Service Popularity Chart */}
-        <GlassPanel sx={{ p: { xs: 2, md: 3 }, flex: 1 }}>
-          <Typography variant="h6" fontWeight={600} gutterBottom>
-            Service Popularity
-          </Typography>
-          <Typography variant="body2" color="var(--homigo-text-secondary)" mb={3}>
-            Top 5 services by bookings
-          </Typography>
-          {loading ? (
-            <Stack alignItems="center" justifyContent="center" sx={{ minHeight: 300 }}>
-              <CircularProgress />
+      {Boolean(stats.opsAlerts.length) && (
+        <Stack spacing={1.5} sx={{ mb: 3 }}>
+          {stats.opsAlerts.map((opsAlert) => (
+            <Alert
+              key={opsAlert.id}
+              severity={opsAlert.severity}
+              action={opsAlert.actionLabel ? (
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => handleAlertAction(opsAlert.actionHref)}
+                >
+                  {opsAlert.actionLabel}
+                </Button>
+              ) : undefined}
+            >
+              <Typography variant="subtitle2" fontWeight={600}>
+                {opsAlert.title}
+              </Typography>
+              <Typography variant="body2">{opsAlert.description}</Typography>
+            </Alert>
+          ))}
+        </Stack>
+      )}
+
+      {/* Stats Grid */}
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 3,
+          mb: 4,
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: 'repeat(2, 1fr)',
+            lg: 'repeat(4, 1fr)',
+          },
+        }}
+      >
+        <Box>
+          <StatCard
+            title="Total Bookings"
+            value={stats.totalBookings}
+            trend="up"
+            trendValue={8.2}
+            icon={CalendarToday}
+            color="#3b82f6"
+            loading={loading}
+            helperText="vs last 7 days"
+          />
+        </Box>
+        <Box>
+          <StatCard
+            title="Revenue"
+            value={stats.revenue}
+            trend="up"
+            trendValue={5.4}
+            icon={MonetizationOn}
+            color="#10b981"
+            loading={loading}
+            formatValue={formatCurrency}
+            helperText="All-time"
+          />
+        </Box>
+        <Box>
+          <StatCard
+            title="Active Providers"
+            value={stats.activeProviders}
+            trend="up"
+            trendValue={4.1}
+            icon={People}
+            color="#8b5cf6"
+            loading={loading}
+            helperText="Approved & live"
+          />
+        </Box>
+        <Box>
+          <StatCard
+            title="Total Users"
+            value={stats.totalUsers}
+            trend="up"
+            trendValue={12.5}
+            icon={MoreVert}
+            color="#f59e0b"
+            loading={loading}
+            helperText="Customers & providers"
+          />
+        </Box>
+      </Box>
+
+      <Card
+        elevation={0}
+        sx={{
+          mt: 3,
+          mb: 4,
+          borderRadius: 3,
+          border: '1px solid',
+          borderColor: 'divider',
+          p: 3,
+        }}
+      >
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} justifyContent="space-between">
+          {statusBreakdown.map((status) => (
+            <Stack key={status.label} spacing={0.5} alignItems={{ xs: 'flex-start', md: 'center' }}>
+              <Typography variant="body2" color="text.secondary">
+                {status.label}
+              </Typography>
+              {loading ? (
+                <Skeleton variant="text" width={60} height={32} />
+              ) : (
+                <Typography variant="h5" sx={{ fontWeight: 700, color: status.color }}>
+                  {status.value}
+                </Typography>
+              )}
             </Stack>
-          ) : stats && stats.servicePopularity.length > 0 ? (
-            <Box>
-              <ResponsiveContainer width="100%" height={240}>
-                <PieChart>
-                  <Pie
-                    data={stats.servicePopularity}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={60}
-                    outerRadius={90}
-                    paddingAngle={4}
-                  >
-                    {stats.servicePopularity.map((entry, index) => (
-                      <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <RechartsTooltip
-                    contentStyle={{
-                      borderRadius: 8,
-                      border: '1px solid var(--homigo-border)',
-                      boxShadow: 'var(--homigo-shadow-soft)',
-                      background: 'rgba(255,255,255,0.92)',
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-              <Stack spacing={1.5} mt={2}>
-                {stats.servicePopularity.map((entry, index) => (
-                  <Stack key={entry.name} direction="row" spacing={1.5} alignItems="center">
-                    <Box
-                      sx={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: '50%',
-                        backgroundColor: CHART_COLORS[index % CHART_COLORS.length],
-                        flexShrink: 0,
+          ))}
+        </Stack>
+      </Card>
+
+      {/* Charts Section */}
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 2,
+          gridTemplateColumns: {
+            xs: '1fr',
+            xl: '2fr 1fr',
+          },
+        }}
+      >
+        {/* Booking Trends */}
+        <Box>
+          <Card
+            elevation={0}
+            sx={{
+              height: '360px',
+              borderRadius: 3,
+              border: '1px solid',
+              borderColor: 'divider',
+            }}
+          >
+            <CardContent sx={{ height: '100%', p: 2 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1rem' }}>Booking Trends</Typography>
+                <IconButton size="small"><MoreVert /></IconButton>
+              </Box>
+              {loading ? (
+                <Skeleton variant="rounded" height={260} />
+              ) : stats.bookingTrends.length ? (
+                <ResponsiveContainer width="100%" height="85%">
+                  <AreaChart data={stats.bookingTrends}>
+                    <defs>
+                      <linearGradient id="colorBookings" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: theme.palette.text.secondary, fontSize: 11 }}
+                      dy={10}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: theme.palette.text.secondary, fontSize: 11 }}
+                    />
+                    <RechartsTooltip
+                      contentStyle={{
+                        backgroundColor: theme.palette.background.paper,
+                        border: `1px solid ${theme.palette.divider}`,
+                        borderRadius: 8,
+                        boxShadow: theme.shadows[4],
                       }}
                     />
-                    <Typography variant="body2" color="var(--homigo-text-secondary)" flex={1}>
-                      {entry.name}
-                    </Typography>
-                    <Typography variant="body2" fontWeight={600}>
-                      {entry.value} bookings
-                    </Typography>
-                  </Stack>
-                ))}
-              </Stack>
-            </Box>
-          ) : (
-            <Stack alignItems="center" justifyContent="center" sx={{ minHeight: 300 }}>
-              <Typography variant="body2" color="var(--homigo-text-secondary)">
-                No service data available
-              </Typography>
-            </Stack>
-          )}
-        </GlassPanel>
-      </Stack>
+                    <Area
+                      type="monotone"
+                      dataKey="bookings"
+                      stroke="#3b82f6"
+                      strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#colorBookings)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <Box sx={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Typography variant="body2" color="text.secondary">
+                    No booking data available yet.
+                  </Typography>
+                </Box>
+              )}
+            </CardContent>
+          </Card>
+        </Box>
 
-      {/* Info Panel */}
-      <GlassPanel sx={{ p: 3, borderColor: 'rgba(10,132,255,0.3)', background: 'rgba(10,132,255,0.08)' }}>
-        <Typography variant="body2" color="rgba(60,60,67,0.85)">
-          💡 <strong>Performance Note:</strong> Dashboard statistics are cached for 5 minutes to optimize performance. 
-          The system automatically refreshes data, or you can manually refresh using the button above.
-        </Typography>
-      </GlassPanel>
-    </Stack>
+        <Stack spacing={2}>
+          {/* Service Popularity */}
+          <Card
+            elevation={0}
+            sx={{
+              borderRadius: 3,
+              border: '1px solid',
+              borderColor: 'divider',
+            }}
+          >
+            <CardContent sx={{ height: '100%', p: 3 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>Service Popularity</Typography>
+                <IconButton size="small"><MoreVert /></IconButton>
+              </Box>
+              {loading ? (
+                <Skeleton variant="rounded" height={200} />
+              ) : stats.servicePopularity.length ? (
+                <>
+                  <Box sx={{ height: 200, position: 'relative' }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={stats.servicePopularity}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={80}
+                          paddingAngle={4}
+                          dataKey="value"
+                        >
+                          {stats.servicePopularity.map((entry) => (
+                            <Cell key={`cell-${entry.name}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <RechartsTooltip
+                          contentStyle={{
+                            backgroundColor: theme.palette.background.paper,
+                            border: `1px solid ${theme.palette.divider}`,
+                            borderRadius: 8,
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </Box>
+                  <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center', gap: 2, flexWrap: 'wrap' }}>
+                    {stats.servicePopularity.map((entry) => (
+                      <Box key={entry.name} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: entry.color }} />
+                        <Typography variant="caption" color="text.secondary">{entry.name}</Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                </>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Not enough booking data to determine popularity.
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Recent Activity */}
+          <Card
+            elevation={0}
+            sx={{
+              borderRadius: 3,
+              border: '1px solid',
+              borderColor: 'divider',
+            }}
+          >
+            <CardContent sx={{ p: 3 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>Recent Activity</Typography>
+                <IconButton size="small"><MoreVert /></IconButton>
+              </Box>
+              {loading ? (
+                <Stack spacing={1.5}>
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <Skeleton key={index} variant="rounded" height={48} />
+                  ))}
+                </Stack>
+              ) : stats.recentActivity.length ? (
+                <List disablePadding>
+                  {stats.recentActivity.map((item, index) => (
+                    <React.Fragment key={item.id}>
+                      <ListItem disableGutters>
+                        <ListItemAvatar>
+                          <Avatar sx={{ bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+                            {item.title?.charAt(0) || 'S'}
+                          </Avatar>
+                        </ListItemAvatar>
+                        <ListItemText
+                          primary={item.title}
+                          secondary={item.subtitle}
+                        />
+                        <Chip label={item.status} size="small" color="default" sx={{ textTransform: 'capitalize' }} />
+                      </ListItem>
+                      {index < stats.recentActivity.length - 1 && <Divider component="li" sx={{ my: 1 }} />}
+                    </React.Fragment>
+                  ))}
+                </List>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  No recent booking activity.
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+        </Stack>
+      </Box>
+    </Box>
+  );
+};
+
+const DashboardPage = () => {
+  return (
+    <ProtectedRoute>
+      <DashboardLayout>
+        <DashboardPageContent />
+      </DashboardLayout>
+    </ProtectedRoute>
   );
 };
 
