@@ -5,11 +5,11 @@ import { useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProviderVerificationModal from '@/components/providers/ProviderVerificationModal';
+import ProviderActionDialog from '@/components/providers/ProviderActionDialog';
 import {
   Alert,
   Box,
   Button,
-  Card,
   CardContent,
   Chip,
   CircularProgress,
@@ -21,7 +21,6 @@ import {
   InputAdornment,
   Menu,
   MenuItem,
-  Paper,
   Snackbar,
   TextField,
   Typography,
@@ -44,6 +43,7 @@ import {
   Search as SearchIcon,
 } from '@mui/icons-material';
 import { Provider, ProviderService } from '@/services/userService';
+import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 
 interface ConfirmDialogState {
   open: boolean;
@@ -59,7 +59,8 @@ type ChipColor = 'default' | 'primary' | 'secondary' | 'success' | 'info' | 'war
 const ProvidersPageContent: React.FC = () => {
   const searchParams = useSearchParams();
   const statusParam = searchParams?.get('status');
-  
+  const containerRef = React.useRef<HTMLDivElement>(null);
+
   const [providers, setProviders] = useState<Provider[]>([]);
   const [rowCount, setRowCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -73,6 +74,15 @@ const ProvidersPageContent: React.FC = () => {
     title: '',
     message: '',
     action: null,
+  });
+  const [actionDialog, setActionDialog] = useState<{
+    open: boolean;
+    type: 'approve' | 'reject';
+    provider: Provider | null;
+  }>({
+    open: false,
+    type: 'approve',
+    provider: null,
   });
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
@@ -227,37 +237,35 @@ const ProvidersPageContent: React.FC = () => {
     handleConfirmClose();
   };
 
-  const handleApproveProvider = async () => {
-    if (!selectedProviderId) return;
-
-    try {
-      await ProviderService.approveProvider(selectedProviderId);
-      await loadProviders();
-      setSnackbarMessage('Provider approved successfully');
-      setSnackbarOpen(true);
-    } catch (err) {
-      console.error('Error approving provider:', err);
-      setSnackbarMessage('Failed to approve provider');
-      setSnackbarOpen(true);
-    } finally {
+  const handleOpenActionDialog = (type: 'approve' | 'reject') => {
+    if (selectedProvider) {
+      setActionDialog({
+        open: true,
+        type,
+        provider: selectedProvider,
+      });
       handleMenuClose();
     }
   };
 
-  const handleRejectProvider = async () => {
-    if (!selectedProviderId) return;
+  const handleActionSubmit = async (data: { notes?: string; reason?: string; details?: string }) => {
+    const { provider, type } = actionDialog;
+    if (!provider) return;
 
     try {
-      await ProviderService.rejectProvider(selectedProviderId);
+      if (type === 'approve') {
+        await ProviderService.approveProvider(provider.id, data.notes);
+        setSnackbarMessage('Provider approved successfully');
+      } else {
+        await ProviderService.rejectProvider(provider.id, data.reason || 'Other', data.details);
+        setSnackbarMessage('Provider rejected successfully');
+      }
       await loadProviders();
-      setSnackbarMessage('Provider rejected successfully');
       setSnackbarOpen(true);
     } catch (err) {
-      console.error('Error rejecting provider:', err);
-      setSnackbarMessage('Failed to reject provider');
+      console.error(`Error ${type}ing provider:`, err);
+      setSnackbarMessage(`Failed to ${type} provider`);
       setSnackbarOpen(true);
-    } finally {
-      handleMenuClose();
     }
   };
 
@@ -393,8 +401,6 @@ const ProvidersPageContent: React.FC = () => {
     },
   ];
 
-  // selectedProvider is now managed in state above
-
   if (loading && providers.length === 0 && !error) {
     return (
       <ProtectedRoute>
@@ -412,117 +418,127 @@ const ProvidersPageContent: React.FC = () => {
       <DashboardLayout>
         <Box>
           {/* Header */}
-          <Paper
-            elevation={0}
-            sx={{
-              p: 3,
-              mb: 4,
-              background: 'linear-gradient(135deg, #1e293b 0%, #0c1220ff 100%)',
-              color: 'white',
-              borderRadius: 2,
-            }}
-          >
-            <Typography variant="h4" component="h1" sx={{ fontWeight: 'bold', mb: 1 }}>
-              Providers Management
-            </Typography>
-            <Typography variant="body1" sx={{ opacity: 0.9 }}>
-              Manage service providers and their offerings.
-            </Typography>
-          </Paper>
+          <div ref={containerRef} className="bento-section">
+            <GlobalSpotlight gridRef={containerRef} />
+            <ParticleCard
+              className="magic-bento-card magic-bento-card--border-glow"
+              enableTilt={false}
+              style={{
+                padding: '16px',
+                marginBottom: '16px',
+                background: 'linear-gradient(135deg, #1e293b 0%, #0c1220ff 100%)',
+                color: 'white',
+                borderRadius: 8,
+              }}
+            >
+              <Typography variant="h5" component="h1" sx={{ fontWeight: 'bold', mb: 0.5 }}>
+                Providers Management
+              </Typography>
+              <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                Manage service providers and their offerings.
+              </Typography>
+            </ParticleCard>
 
-          {/* Error Alert */}
-          {error && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {error}
-            </Alert>
-          )}
+            {/* Error Alert */}
+            {error && (
+              <Alert severity="error" sx={{ mb: 2 }}>
+                {error}
+              </Alert>
+            )}
 
-          {/* Content */}
-          <Card elevation={3}>
-            <CardContent sx={{ p: 3 }}>
-              {/* Status Filter */}
-              <Box sx={{ mb: 3 }}>
-                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
-                  Filter by Status
-                </Typography>
-                <ToggleButtonGroup
-                  value={statusFilter}
-                  exclusive
-                  onChange={(e, newValue) => {
-                    if (newValue !== null) {
-                      setStatusFilter(newValue);
-                      setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
-                    }
-                  }}
-                  size="small"
-                  sx={{ flexWrap: 'wrap' }}
-                >
-                  <ToggleButton value="all">All</ToggleButton>
-                  <ToggleButton value="Pending Approval">Pending Approval</ToggleButton>
-                  <ToggleButton value="Active">Active</ToggleButton>
-                  <ToggleButton value="Suspended">Suspended</ToggleButton>
-                  <ToggleButton value="Rejected">Rejected</ToggleButton>
-                </ToggleButtonGroup>
-              </Box>
+            {/* Content */}
+            <ParticleCard
+              className="magic-bento-card magic-bento-card--border-glow"
+              enableTilt={false}
+              style={{ borderRadius: 12 }}
+            >
+              <CardContent sx={{ p: 2 }}>
+                {/* Status Filter */}
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+                    Filter by Status
+                  </Typography>
+                  <ToggleButtonGroup
+                    value={statusFilter}
+                    exclusive
+                    onChange={(e, newValue) => {
+                      if (newValue !== null) {
+                        setStatusFilter(newValue);
+                        setPaginationModel({ page: 0, pageSize: paginationModel.pageSize });
+                      }
+                    }}
+                    size="small"
+                    sx={{ flexWrap: 'wrap' }}
+                  >
+                    <ToggleButton value="all" size="small">All</ToggleButton>
+                    <ToggleButton value="Pending Approval" size="small">Pending Approval</ToggleButton>
+                    <ToggleButton value="Active" size="small">Active</ToggleButton>
+                    <ToggleButton value="Suspended" size="small">Suspended</ToggleButton>
+                    <ToggleButton value="Rejected" size="small">Rejected</ToggleButton>
+                  </ToggleButtonGroup>
+                </Box>
 
-              <Box
-                sx={{
-                  display: 'flex',
-                  flexDirection: { xs: 'column', sm: 'row' },
-                  alignItems: { xs: 'stretch', sm: 'center' },
-                  justifyContent: 'space-between',
-                  gap: 2,
-                  mb: 3,
-                }}
-              >
-                <Typography variant="h6" component="h2" sx={{ fontWeight: 'bold' }}>
-                  Providers Overview ({rowCount} total)
-                </Typography>
-                <TextField
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search by name, email or category"
-                  size="small"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon fontSize="small" />
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{ width: { xs: '100%', sm: 320 } }}
-                />
-              </Box>
-
-              <Box sx={{ height: 600, width: '100%' }}>
-                <DataGrid
-                  rows={providers}
-                  columns={columns}
-                  rowCount={rowCount}
-                  paginationMode="server"
-                  paginationModel={paginationModel}
-                  onPaginationModelChange={setPaginationModel}
-                  pageSizeOptions={[10, 25, 50]}
-                  sortingMode="server"
-                  sortModel={sortModel}
-                  onSortModelChange={(model) =>
-                    setSortModel(model.length ? model : [{ field: 'joinDate', sort: 'desc' }])
-                  }
-                  loading={loading}
-                  disableRowSelectionOnClick
+                <Box
                   sx={{
-                    border: 0,
-                    '& .MuiDataGrid-cell:focus': {
-                      outline: 'none',
-                    },
-                    '& .MuiDataGrid-row:hover': {
-                      backgroundColor: 'rgba(0, 0, 0, 0.04)',
-                    },
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'stretch', sm: 'center' },
+                    justifyContent: 'space-between',
+                    gap: 2,
+                    mb: 2,
                   }}
-                />
-              </Box>
-            </CardContent>
-          </Card>
+                >
+                  <Typography variant="h6" component="h2" sx={{ fontWeight: 'bold', fontSize: '1.1rem' }}>
+                    Providers Overview ({rowCount} total)
+                  </Typography>
+                  <TextField
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search by name, email or category"
+                    size="small"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon fontSize="small" />
+                        </InputAdornment>
+                      ),
+                    }}
+                    sx={{ width: { xs: '100%', sm: 320 } }}
+                  />
+                </Box>
+
+                <Box sx={{ height: 600, width: '100%', overflowX: 'auto' }}>
+                  <Box sx={{ minWidth: 1000, height: '100%' }}>
+                    <DataGrid
+                      rows={providers}
+                      columns={columns}
+                      rowCount={rowCount}
+                      paginationMode="server"
+                      paginationModel={paginationModel}
+                      onPaginationModelChange={setPaginationModel}
+                      pageSizeOptions={[10, 25, 50]}
+                      sortingMode="server"
+                      sortModel={sortModel}
+                      onSortModelChange={(model) =>
+                        setSortModel(model.length ? model : [{ field: 'joinDate', sort: 'desc' }])
+                      }
+                      loading={loading}
+                      disableRowSelectionOnClick
+                      sx={{
+                        border: 0,
+                        '& .MuiDataGrid-cell:focus': {
+                          outline: 'none',
+                        },
+                        '& .MuiDataGrid-row:hover': {
+                          backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                        },
+                      }}
+                    />
+                  </Box>
+                </Box>
+              </CardContent>
+            </ParticleCard>
+          </div>
 
           {/* Action Menu */}
           <Menu
@@ -539,31 +555,17 @@ const ProvidersPageContent: React.FC = () => {
               </MenuItem>,
               <MenuItem
                 key="approve"
-                onClick={() => {
-                  handleMenuClose();
-                  showConfirmDialog(
-                    'Approve Provider',
-                    `Are you sure you want to approve "${selectedProvider.name}"? This will allow them to start offering services on the platform.`,
-                    handleApproveProvider,
-                  );
-                }}
+                onClick={() => handleOpenActionDialog('approve')}
               >
                 <CheckCircleIcon sx={{ mr: 1, color: 'success.main' }} />
-                Quick Approve
+                Approve
               </MenuItem>,
               <MenuItem
                 key="reject"
-                onClick={() => {
-                  handleMenuClose();
-                  showConfirmDialog(
-                    'Reject Provider',
-                    `Are you sure you want to reject "${selectedProvider.name}"? This action cannot be easily undone.`,
-                    handleRejectProvider,
-                  );
-                }}
+                onClick={() => handleOpenActionDialog('reject')}
               >
                 <CancelIcon sx={{ mr: 1, color: 'error.main' }} />
-                Quick Reject
+                Reject
               </MenuItem>
             ]}
             {selectedProvider?.status === 'Active' && (
@@ -631,6 +633,17 @@ const ProvidersPageContent: React.FC = () => {
               onReject={handleRejectProviderWithReason}
             />
           )}
+
+          {/* Provider Action Dialog */}
+          {actionDialog.open && actionDialog.provider && (
+            <ProviderActionDialog
+              open={actionDialog.open}
+              onClose={() => setActionDialog({ ...actionDialog, open: false })}
+              type={actionDialog.type}
+              providerName={actionDialog.provider.name}
+              onSubmit={handleActionSubmit}
+            />
+          )}
         </Box>
       </DashboardLayout>
     </ProtectedRoute>
@@ -638,7 +651,7 @@ const ProvidersPageContent: React.FC = () => {
 };
 
 const ProvidersPage: React.FC = () => (
-  <Suspense fallback={<div />}> 
+  <Suspense fallback={<div />}>
     <ProvidersPageContent />
   </Suspense>
 );

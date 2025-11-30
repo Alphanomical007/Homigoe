@@ -3,10 +3,7 @@
 // Updated: Sidebar redesign with professional styling - October 4, 2025
 
 import React, { useState } from 'react';
-import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
 import {
-  AppBar,
   Box,
   CssBaseline,
   Drawer,
@@ -16,17 +13,13 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Toolbar,
   Typography,
-  Avatar,
   Divider,
   useTheme,
   useMediaQuery,
-  Badge,
   Tooltip,
 } from '@mui/material';
 import {
-  Menu as MenuIcon,
   Dashboard as DashboardIcon,
   People as PeopleIcon,
   Person as PersonIcon,
@@ -34,13 +27,13 @@ import {
   Map as MapIcon,
   Settings as SettingsIcon,
   Notifications as NotificationsIcon,
-  Logout as LogoutIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
   Build as BuildIcon,
   ReportProblem as ReportProblemIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
+import TopAppBar from '../TopAppBar';
 
 const drawerWidth = 280;
 const collapsedDrawerWidth = 73;
@@ -66,7 +59,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopOpen, setDesktopOpen] = useState(true);
 
@@ -78,33 +71,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      // Sign out from Firebase
-      if (auth) {
-        await signOut(auth);
-      }
-      // Clear any stored auth data
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('authToken');
-        sessionStorage.clear();
-      }
-      // Redirect to login
-      router.push('/login');
-    } catch (error) {
-      console.error('Error logging out:', error);
-      // Still redirect even if Firebase logout fails
-      router.push('/login');
-    }
-  };
-
   const drawer = (
-    <Box 
-      sx={{ 
-        height: '100%', 
-        display: 'flex', 
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
         flexDirection: 'column',
-        backgroundColor: 'background.paper',
+        backgroundColor: 'transparent', // Handled by glass-panel class
       }}
     >
       {/* Logo Section */}
@@ -118,37 +91,29 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           minHeight: 80,
         }}
       >
-        <Box
-          sx={{
-            width: 40,
-            height: 40,
-            borderRadius: 2,
-            background: 'linear-gradient(135deg, #2563eb 0%, #8b5cf6 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'white',
-            fontWeight: 'bold',
-            fontSize: '1.25rem',
-            boxShadow: '0px 4px 12px rgba(37, 99, 235, 0.3)',
-          }}
-        >
-          H
-        </Box>
         {(desktopOpen || isMobile) && (
-          <Typography variant="h6" fontWeight={700} color="primary" noWrap>
-            Homigo Admin
+          <Typography
+            variant="h6"
+            fontWeight={700}
+            noWrap
+            sx={{
+              background: 'var(--radiant-gradient)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            Homigoe Admin
           </Typography>
         )}
       </Box>
 
-      <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.08)' }} />
+      <Divider sx={{ borderColor: 'var(--homigo-border)' }} />
 
       {/* Navigation Menu */}
       <List sx={{ px: 2, py: 2, flexGrow: 1 }}>
         {menuItems.map((item) => {
           const isActive = pathname === item.path;
-          
+
           const listItemButton = (
             <ListItemButton
               onClick={() => {
@@ -161,15 +126,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 px: desktopOpen || isMobile ? 2 : 1.5,
                 mb: 0.5,
                 position: 'relative',
-                backgroundColor: isActive 
-                  ? 'rgba(37, 99, 235, 0.08)' 
+                backgroundColor: isActive
+                  ? 'rgba(59, 130, 246, 0.15)'
                   : 'transparent',
                 color: isActive ? 'primary.main' : 'text.primary',
                 transition: 'all 0.2s ease-in-out',
                 '&:hover': {
-                  backgroundColor: isActive 
-                    ? 'rgba(37, 99, 235, 0.12)' 
-                    : 'rgba(0, 0, 0, 0.04)',
+                  backgroundColor: isActive
+                    ? 'rgba(59, 130, 246, 0.25)'
+                    : 'rgba(255, 255, 255, 0.05)',
                   transform: 'translateX(4px)',
                 },
                 // Active indicator bar on the left
@@ -181,8 +146,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   transform: 'translateY(-50%)',
                   width: 4,
                   height: 24,
-                  backgroundColor: 'primary.main',
+                  backgroundColor: '#3b82f6', // Radiant Blue
                   borderRadius: '0 4px 4px 0',
+                  boxShadow: '0 0 10px rgba(59, 130, 246, 0.5)',
                 } : {},
               }}
             >
@@ -223,7 +189,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         })}
       </List>
 
-      <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.08)' }} />
+      <Divider sx={{ borderColor: 'var(--homigo-border)' }} />
 
       {/* Collapse/Expand Button (Desktop Only) */}
       {!isMobile && (
@@ -234,9 +200,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               width: '100%',
               borderRadius: 2,
               py: 1.5,
-              backgroundColor: 'rgba(0, 0, 0, 0.02)',
+              backgroundColor: 'rgba(255, 255, 255, 0.03)',
               '&:hover': {
-                backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                backgroundColor: 'rgba(59, 130, 246, 0.15)',
                 color: 'primary.main',
               },
             }}
@@ -245,121 +211,19 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </IconButton>
         </Box>
       )}
-
-      <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.08)' }} />
-
-      {/* Logout Button */}
-      <List sx={{ px: 2, py: 2 }}>
-        <ListItem disablePadding>
-          <Tooltip 
-            title={!desktopOpen && !isMobile ? 'Logout' : ''} 
-            placement="right" 
-            arrow
-          >
-            <ListItemButton
-              onClick={handleLogout}
-              sx={{
-                borderRadius: 2,
-                py: 1.5,
-                px: desktopOpen || isMobile ? 2 : 1.5,
-                color: 'text.secondary',
-                transition: 'all 0.2s ease-in-out',
-                '&:hover': {
-                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                  color: 'error.main',
-                  transform: 'translateX(4px)',
-                  '& .MuiListItemIcon-root': {
-                    color: 'error.main',
-                  },
-                },
-              }}
-            >
-              <ListItemIcon 
-                sx={{ 
-                  minWidth: desktopOpen || isMobile ? 40 : 'auto',
-                  justifyContent: 'center',
-                  transition: 'color 0.2s ease-in-out',
-                }}
-              >
-                <LogoutIcon />
-              </ListItemIcon>
-              {(desktopOpen || isMobile) && (
-                <ListItemText
-                  primary="Logout"
-                  primaryTypographyProps={{
-                    fontWeight: 500,
-                    fontSize: '0.9375rem',
-                  }}
-                />
-              )}
-            </ListItemButton>
-          </Tooltip>
-        </ListItem>
-      </List>
     </Box>
   );
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: 'background.default' }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--homigo-bg)' }}>
       <CssBaseline />
-      
-      {/* AppBar */}
-      <AppBar
-        position="fixed"
-        elevation={0}
-        sx={{
-          width: {
-            md: desktopOpen ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedDrawerWidth}px)`,
-          },
-          ml: {
-            md: desktopOpen ? `${drawerWidth}px` : `${collapsedDrawerWidth}px`,
-          },
-          backgroundColor: 'background.paper',
-          color: 'text.primary',
-          borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
-          boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.05)',
-          transition: theme.transitions.create(['width', 'margin'], {
-            easing: theme.transitions.easing.sharp,
-            duration: theme.transitions.duration.leavingScreen,
-          }),
-        }}
-      >
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            aria-label="toggle drawer"
-            edge="start"
-            onClick={handleDrawerToggle}
-            sx={{ 
-              mr: 2,
-              display: { md: 'none' },
-            }}
-          >
-            <MenuIcon />
-          </IconButton>
 
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1, fontWeight: 600 }}>
-            {menuItems.find((item) => item.path === pathname)?.text || 'Dashboard'}
-          </Typography>
-
-          <IconButton color="inherit" sx={{ mr: 1 }}>
-            <Badge badgeContent={3} color="error">
-              <NotificationsIcon />
-            </Badge>
-          </IconButton>
-
-          <Avatar
-            sx={{
-              width: 36,
-              height: 36,
-              bgcolor: 'primary.main',
-              cursor: 'pointer',
-            }}
-          >
-            A
-          </Avatar>
-        </Toolbar>
-      </AppBar>
+      {/* TopAppBar */}
+      <TopAppBar
+        onMenuClick={handleDrawerToggle}
+        open={desktopOpen}
+        drawerWidth={drawerWidth}
+      />
 
       {/* Drawer - Mobile */}
       <Drawer
@@ -374,9 +238,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           '& .MuiDrawer-paper': {
             boxSizing: 'border-box',
             width: drawerWidth,
-            backgroundColor: 'background.paper',
-            borderRight: '1px solid rgba(0, 0, 0, 0.12)',
+            backgroundColor: 'transparent',
+            borderRight: 'none',
+            boxShadow: 'none',
           },
+        }}
+        PaperProps={{
+          className: 'glass-panel', // Apply glass effect
+          sx: {
+            borderRight: '1px solid var(--homigo-border)',
+          }
         }}
       >
         {drawer}
@@ -392,20 +263,24 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           '& .MuiDrawer-paper': {
             width: desktopOpen ? drawerWidth : collapsedDrawerWidth,
             boxSizing: 'border-box',
-            backgroundColor: '#ffffff',
-            borderRight: '1px solid rgba(0, 0, 0, 0.12)',
-            boxShadow: '2px 0 8px rgba(0, 0, 0, 0.04)',
+            backgroundColor: 'transparent', // Handled by glass-panel
+            borderRight: 'none',
             transition: theme.transitions.create('width', {
               easing: theme.transitions.easing.sharp,
               duration: theme.transitions.duration.enteringScreen,
             }),
             overflowX: 'hidden',
-            '&:hover': {
-              boxShadow: '2px 0 12px rgba(0, 0, 0, 0.08)',
-            },
           },
         }}
         open={desktopOpen}
+        PaperProps={{
+          className: 'glass-panel', // Apply glass effect
+          sx: {
+            margin: 2, // Floating effect
+            height: 'calc(100% - 32px)',
+            borderRight: '1px solid var(--homigo-border)',
+          }
+        }}
       >
         {drawer}
       </Drawer>
@@ -420,7 +295,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             md: desktopOpen ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedDrawerWidth}px)`,
           },
           mt: 8,
-          backgroundColor: 'background.default',
+          backgroundColor: 'transparent',
           minHeight: '100vh',
         }}
       >
