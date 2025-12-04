@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../data/models/service_model.dart';
 import '../../../services/presentation/providers/services_provider.dart';
-import '../../../services/presentation/pages/service_detail_wrapper.dart';
+import '../../../services/presentation/pages/service_detail_page.dart';
 import '../../../categories/domain/models/service.dart' as domain_service;
 
 /// A dynamic, visually appealing grid of services fetched from Firestore.
@@ -85,7 +85,7 @@ class ServiceCard extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => ServiceDetailWrapper(
+              builder: (context) => ServiceDetailPage(
                 service: domain_service.Service(
                   id: service.id,
                   subCategoryId: service.category,
@@ -98,8 +98,6 @@ class ServiceCard extends StatelessWidget {
                   badges: const [],
                   variants: const [],
                 ),
-                legacyIcon: _getIconData(service.icon),
-                legacyGradient: _getServiceGradient(theme),
               ),
             ),
           );
@@ -208,36 +206,7 @@ class ServiceCard extends StatelessWidget {
     );
   }
 
-  /// Converts string icon name to IconData
-  IconData _getIconData(String iconName) {
-    // Map common service icon names to Material Icons
-    const iconMap = {
-      'cleaning': Icons.cleaning_services_rounded,
-      'plumbing': Icons.plumbing_rounded,
-      'electrical': Icons.electrical_services_rounded,
-      'painting': Icons.format_paint_rounded,
-      'carpentry': Icons.carpenter_rounded,
-      'landscaping': Icons.grass_rounded,
-      'hvac': Icons.ac_unit_rounded,
-      'moving': Icons.local_shipping_rounded,
-      'appliance': Icons.kitchen_rounded,
-      'handyman': Icons.handyman_rounded,
-    };
 
-    return iconMap[iconName.toLowerCase()] ?? Icons.home_repair_service_rounded;
-  }
-
-  /// Generates a gradient for the service based on theme
-  Gradient _getServiceGradient(ThemeData theme) {
-    return LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        theme.colorScheme.primary,
-        theme.colorScheme.primary.withValues(alpha: 0.7),
-      ],
-    );
-  }
 }
 
 /// Skeleton loader for the service grid while data is being fetched.

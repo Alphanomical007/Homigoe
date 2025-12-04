@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import '../models/earnings_model.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
 
 /// Earnings overview card showing key financial metrics
 /// 
@@ -17,21 +15,24 @@ class EarningsOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primary,
-            AppColors.primaryDark,
+            colorScheme.primary,
+            colorScheme.primaryContainer,
           ],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
+            color: colorScheme.primary.withValues(alpha: 0.3),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -46,12 +47,12 @@ class EarningsOverviewCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.2),
+                  color: colorScheme.onPrimary.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.account_balance_wallet,
-                  color: AppColors.white,
+                  color: colorScheme.onPrimary,
                   size: 24,
                 ),
               ),
@@ -62,14 +63,14 @@ class EarningsOverviewCard extends StatelessWidget {
                   children: [
                     Text(
                       _getGreeting(),
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.white.withValues(alpha: 0.8),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onPrimary.withValues(alpha: 0.8),
                       ),
                     ),
                     Text(
                       'Your Earnings',
-                      style: AppTextStyles.h5.copyWith(
-                        color: AppColors.white,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: colorScheme.onPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -87,15 +88,15 @@ class EarningsOverviewCard extends StatelessWidget {
             children: [
               Text(
                 'Total Earnings',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.white.withValues(alpha: 0.8),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onPrimary.withValues(alpha: 0.8),
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 earnings.formattedTotalEarnings,
-                style: AppTextStyles.h1.copyWith(
-                  color: AppColors.white,
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: colorScheme.onPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 36,
                 ),
@@ -113,7 +114,8 @@ class EarningsOverviewCard extends StatelessWidget {
                   label: 'Pending',
                   value: earnings.formattedPendingAmount,
                   icon: Icons.hourglass_empty,
-                  color: AppColors.accent,
+                  color: colorScheme.tertiaryContainer,
+                  textColor: colorScheme.onTertiaryContainer,
                 ),
               ),
               const SizedBox(width: 12),
@@ -122,7 +124,8 @@ class EarningsOverviewCard extends StatelessWidget {
                   label: 'This Month',
                   value: earnings.formattedMonthlyEarnings,
                   icon: Icons.trending_up,
-                  color: AppColors.success,
+                  color: colorScheme.secondaryContainer,
+                  textColor: colorScheme.onSecondaryContainer,
                 ),
               ),
             ],
@@ -138,7 +141,8 @@ class EarningsOverviewCard extends StatelessWidget {
                   label: 'Jobs Completed',
                   value: '${earnings.completedJobs}',
                   icon: Icons.check_circle,
-                  color: AppColors.info,
+                  color: colorScheme.surfaceContainerHighest,
+                  textColor: colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: 12),
@@ -149,7 +153,8 @@ class EarningsOverviewCard extends StatelessWidget {
                       ? '${earnings.averageRating.toStringAsFixed(1)} ⭐'
                       : 'No ratings',
                   icon: Icons.star,
-                  color: AppColors.accent,
+                  color: colorScheme.tertiaryContainer,
+                  textColor: colorScheme.onTertiaryContainer,
                 ),
               ),
             ],
@@ -177,12 +182,14 @@ class _MetricCard extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color color;
+  final Color textColor;
 
   const _MetricCard({
     required this.label,
     required this.value,
     required this.icon,
     required this.color,
+    required this.textColor,
   });
 
   @override
@@ -190,10 +197,10 @@ class _MetricCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.white.withValues(alpha: 0.15),
+        color: color.withValues(alpha: 0.2), // Use semi-transparent background for contrast on gradient
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.white.withValues(alpha: 0.2),
+          color: Colors.white.withValues(alpha: 0.2),
           width: 1,
         ),
       ),
@@ -204,15 +211,15 @@ class _MetricCard extends StatelessWidget {
             children: [
               Icon(
                 icon,
-                color: color,
+                color: Colors.white,
                 size: 16,
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   label,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.white.withValues(alpha: 0.8),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 11,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -223,8 +230,8 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.white,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Colors.white,
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),

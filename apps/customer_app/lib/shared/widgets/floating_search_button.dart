@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
 
 /// Floating action search button with smooth animations and expandable search field
 /// Features: Animated expansion, smooth transitions, search suggestions
@@ -88,8 +86,10 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = widget.backgroundColor ?? AppColors.primary;
-    final iconColor = widget.iconColor ?? Colors.white;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final backgroundColor = widget.backgroundColor ?? colorScheme.primary;
+    final iconColor = widget.iconColor ?? colorScheme.onPrimary;
 
     return ScaleTransition(
       scale: Tween<double>(begin: 0.0, end: 1.0).animate(_expandAnimation),
@@ -102,7 +102,7 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
               margin: const EdgeInsets.only(bottom: 12),
               constraints: const BoxConstraints(maxHeight: 200),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colorScheme.surface,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
@@ -124,14 +124,14 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
                         Icon(
                           Icons.history,
                           size: 18,
-                          color: AppColors.textSecondary,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             _filteredSuggestions[index],
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textPrimary,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurface,
                             ),
                           ),
                         ),
@@ -165,11 +165,11 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
                 label: AnimatedOpacity(
                   opacity: _isExpanded ? 0.0 : 1.0,
                   duration: const Duration(milliseconds: 200),
-                  child: const Text(
+                  child: Text(
                     'Search',
-                    style: TextStyle(
+                    style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w600,
-                      fontSize: 16,
+                      color: iconColor,
                     ),
                   ),
                 ),
@@ -186,7 +186,7 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colorScheme.surface,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
@@ -206,13 +206,19 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
                 },
                 decoration: InputDecoration(
                   hintText: 'Search services...',
+                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                   border: InputBorder.none,
                   suffixIcon: IconButton(
-                    icon: const Icon(Icons.clear),
+                    icon: Icon(Icons.clear, color: colorScheme.onSurfaceVariant),
                     onPressed: () => _searchController.clear(),
                   ),
                 ),
                 cursorColor: backgroundColor,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurface,
+                ),
               ),
             ),
         ],

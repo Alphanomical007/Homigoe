@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_text_styles.dart';
 
-/// A custom primary button widget that follows the Homigo design system
+/// A custom primary button widget that follows the Homigoe design system
 /// 
 /// Features:
 /// - Consistent styling with theme colors

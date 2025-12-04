@@ -9,7 +9,6 @@ import '../../features/bookings/presentation/pages/my_bookings_page.dart';
 import '../../features/bookings/presentation/pages/booking_details_page.dart';
 import '../../features/search/presentation/pages/search_screen.dart';
 import '../../features/chat/presentation/pages/chat_room_page.dart';
-import '../../features/checkout/presentation/pages/checkout_page.dart';
 import '../../features/checkout/presentation/pages/payment_success_page.dart';
 import '../../features/checkout/presentation/pages/payment_failure_page.dart';
 import '../../features/checkout/presentation/pages/transaction_history_page.dart';
@@ -80,27 +79,10 @@ class RouteGenerator {
           );
         }
         return _errorRoute('Missing chat arguments');
-      
-      case RouteConstants.checkout:
-        final args = settings.arguments;
-        if (args is Map<String, dynamic>) {
-          return MaterialPageRoute(
-            builder: (_) => CheckoutPage(
-              bookingId: args['bookingId'] as String,
-              amount: args['amount'] as double,
-              serviceName: args['serviceName'] as String,
-              description: args['description'] as String?,
-              providerName: args['providerName'] as String?,
-              bookingDetails: args['bookingDetails'] as Map<String, dynamic>?,
-            ),
-            settings: settings,
-          );
-        }
-        return _errorRoute('Missing checkout arguments');
-      
+
       case RouteConstants.paymentSuccess:
         final args = settings.arguments;
-        if (args is String && args.isNotEmpty) {
+        if (args is String) {
           return MaterialPageRoute(
             builder: (_) => PaymentSuccessPage(transactionId: args),
             settings: settings,

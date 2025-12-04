@@ -1,0 +1,1089 @@
+﻿Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 85.0.0 (92.0.0 available)
+  _flutterfire_internals 1.3.62 (1.3.64 available)
+  analyzer 7.6.0 (9.0.0 available)
+  analyzer_plugin 0.13.4 (0.13.11 available)
+  build 2.5.4 (4.0.3 available)
+  build_config 1.1.2 (1.2.0 available)
+  build_daemon 4.0.4 (4.1.1 available)
+  build_resolvers 2.5.4 (3.0.4 available)
+  build_runner 2.5.4 (2.10.4 available)
+  build_runner_core 9.1.2 (9.3.2 available)
+  built_value 8.12.0 (8.12.1 available)
+  characters 1.4.0 (1.4.1 available)
+  cloud_firestore 6.0.2 (6.1.0 available)
+  cloud_firestore_platform_interface 7.0.2 (7.0.4 available)
+  cloud_firestore_web 5.0.2 (5.1.0 available)
+  cloud_functions 6.0.2 (6.0.4 available)
+  cloud_functions_platform_interface 5.8.5 (5.8.7 available)
+  cloud_functions_web 5.0.2 (5.1.0 available)
+  cross_file 0.3.4+2 (0.3.5+1 available)
+  crypto 3.0.6 (3.0.7 available)
+  custom_lint_core 0.7.5 (0.8.1 available)
+  custom_lint_visitor 1.0.0+7.7.0 (1.0.0+8.4.0 available)
+  dart_style 3.1.1 (3.1.3 available)
+  file_selector_linux 0.9.3+2 (0.9.4 available)
+  file_selector_macos 0.9.4+4 (0.9.5 available)
+  file_selector_platform_interface 2.6.2 (2.7.0 available)
+  file_selector_windows 0.9.3+4 (0.9.3+5 available)
+  firebase_auth 6.1.0 (6.1.2 available)
+  firebase_auth_platform_interface 8.1.2 (8.1.4 available)
+  firebase_auth_web 6.0.3 (6.1.0 available)
+  firebase_core 4.1.1 (4.2.1 available)
+  firebase_core_platform_interface 6.0.1 (6.0.2 available)
+  firebase_core_web 3.1.1 (3.3.0 available)
+  firebase_messaging 16.0.2 (16.0.4 available)
+  firebase_messaging_platform_interface 4.7.2 (4.7.4 available)
+  firebase_messaging_web 4.0.2 (4.1.0 available)
+  firebase_storage 13.0.2 (13.0.4 available)
+  firebase_storage_platform_interface 5.2.13 (5.2.15 available)
+  firebase_storage_web 3.10.20 (3.11.0 available)
+  flutter_lints 5.0.0 (6.0.0 available)
+  flutter_plugin_android_lifecycle 2.0.30 (2.0.33 available)
+  flutter_riverpod 2.6.1 (3.0.3 available)
+  freezed 2.5.8 (3.2.3 available)
+  freezed_annotation 2.4.4 (3.1.0 available)
+  geocoding 3.0.0 (4.0.0 available)
+  geocoding_android 3.3.1 (4.0.1 available)
+  geocoding_platform_interface 3.2.0 (5.0.0 available)
+  geolocator 13.0.4 (14.0.2 available)
+  geolocator_android 4.6.2 (5.0.2 available)
+  google_fonts 6.3.1 (6.3.3 available)
+  google_maps_flutter 2.13.1 (2.14.0 available)
+  google_maps_flutter_android 2.18.4 (2.18.6 available)
+  google_maps_flutter_ios 2.15.5 (2.15.7 available)
+  google_maps_flutter_platform_interface 2.14.0 (2.14.1 available)
+  google_maps_flutter_web 0.5.14+2 (0.5.14+3 available)
+  google_sign_in 6.3.0 (7.2.0 available)
+  google_sign_in_android 6.2.1 (7.2.7 available)
+  google_sign_in_ios 5.9.0 (6.2.4 available)
+  google_sign_in_platform_interface 2.5.0 (3.1.0 available)
+  google_sign_in_web 0.12.4+4 (1.1.0 available)
+  haptic_feedback 0.5.1+1 (0.6.4+2 available)
+  http 1.5.0 (1.6.0 available)
+  image_picker 1.2.0 (1.2.1 available)
+  image_picker_android 0.8.13+3 (0.8.13+10 available)
+  image_picker_for_web 3.1.0 (3.1.1 available)
+  image_picker_ios 0.8.13 (0.8.13+2 available)
+  image_picker_macos 0.2.2 (0.2.2+1 available)
+  image_picker_platform_interface 2.11.0 (2.11.1 available)
+  intl 0.19.0 (0.20.2 available)
+  json_serializable 6.9.5 (6.11.3 available)
+  lints 5.1.1 (6.0.0 available)
+  logger 2.6.1 (2.6.2 available)
+  matcher 0.12.17 (0.12.18 available)
+  material_color_utilities 0.11.1 (0.13.0 available)
+  meta 1.16.0 (1.17.0 available)
+  path_provider_android 2.2.18 (2.2.22 available)
+  path_provider_foundation 2.4.2 (2.5.1 available)
+  riverpod 2.6.1 (3.0.3 available)
+  riverpod_analyzer_utils 0.5.9 (0.5.10 available)
+  riverpod_annotation 2.6.1 (3.0.3 available)
+  riverpod_generator 2.6.4 (3.0.3 available)
+  rx 0.4.0 (0.5.0 available)
+  share_plus 12.0.0 (12.0.1 available)
+  shared_preferences_android 2.4.15 (2.4.18 available)
+  shared_preferences_foundation 2.5.5 (2.5.6 available)
+  source_gen 2.0.0 (4.1.1 available)
+  source_helper 1.3.7 (1.3.9 available)
+  table_calendar 3.1.3 (3.2.0 available)
+  test_api 0.7.6 (0.7.8 available)
+  url_launcher_linux 3.2.1 (3.2.2 available)
+  url_launcher_windows 3.1.4 (3.1.5 available)
+  uuid 4.5.1 (4.5.2 available)
+  watcher 1.1.3 (1.1.4 available)
+Got dependencies!
+93 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Running Gradle task 'assembleDebug'...                          
+flutter : lib/features/che
+ckout/presentation/pages/c
+heckout_page.dart:489:31: 
+Error: Can't find ')' to 
+match '('.
+At line:1 char:1
++ flutter build apk 
+--debug > build_log_6.txt 
+2>&1
++ ~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo        
+      : NotSpecified: (l  
+  ib/features/ch...' to   
+  match '('.:String) [    
+], RemoteException
+    + FullyQualifiedError 
+   Id : NativeCommandErr  
+  or
+ 
+              child: 
+Container(
+                          
+    ^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:487:35: Error: 
+Can't find ')' to match 
+'('.
+            child: 
+GestureDetector(
+                          
+        ^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:485:25: Error: 
+Can't find ')' to match 
+'('.
+          return Padding(
+                        ^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:483:25: Error: 
+Can't find ')' to match 
+'('.
+        ...addresses.map((
+address) {
+                        ^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:475:17: Error: 
+Can't find ']' to match 
+'['.
+      children: [
+                ^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:473:18: Error: 
+Can't find ')' to match 
+'('.
+    return Column(
+                 ^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:457:44: Error: 
+Can't find '}' to match 
+'{'.
+class _AddressStep 
+extends StatelessWidget {
+                          
+                 ^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:502:1: Error: 
+Classes can't be declared 
+inside other classes.
+Try moving the class to 
+the top-level.
+class _DateTimeStep 
+extends StatelessWidget {
+^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:502:21: Error: 
+Expected a class member, 
+but got 'extends'.
+class _DateTimeStep 
+extends StatelessWidget {
+                    
+^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:502:29: Error: A 
+method declaration needs 
+an explicit list of 
+parameters.
+Try adding a parameter 
+list to the method 
+declaration.
+class _DateTimeStep 
+extends StatelessWidget {
+                          
+  ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:563:1: Error: 
+Classes can't be declared 
+inside other classes.
+Try moving the class to 
+the top-level.
+class _AddOnsStep extends 
+StatelessWidget {
+^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:563:19: Error: 
+Expected a class member, 
+but got 'extends'.
+class _AddOnsStep extends 
+StatelessWidget {
+                  ^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:563:27: Error: A 
+method declaration needs 
+an explicit list of 
+parameters.
+Try adding a parameter 
+list to the method 
+declaration.
+class _AddOnsStep extends 
+StatelessWidget {
+                          
+^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:630:1: Error: 
+Classes can't be declared 
+inside other classes.
+Try moving the class to 
+the top-level.
+class _PromoStep extends 
+StatelessWidget {
+^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:630:18: Error: 
+Expected a class member, 
+but got 'extends'.
+class _PromoStep extends 
+StatelessWidget {
+                 ^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:630:26: Error: A 
+method declaration needs 
+an explicit list of 
+parameters.
+Try adding a parameter 
+list to the method 
+declaration.
+class _PromoStep extends 
+StatelessWidget {
+                         
+^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:671:1: Error: 
+Classes can't be declared 
+inside other classes.
+Try moving the class to 
+the top-level.
+class _PromoOfferCard 
+extends StatelessWidget {
+^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:671:23: Error: 
+Expected a class member, 
+but got 'extends'.
+class _PromoOfferCard 
+extends StatelessWidget {
+                      
+^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:671:31: Error: A 
+method declaration needs 
+an explicit list of 
+parameters.
+Try adding a parameter 
+list to the method 
+declaration.
+class _PromoOfferCard 
+extends StatelessWidget {
+                          
+    ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:710:1: Error: 
+Classes can't be declared 
+inside other classes.
+Try moving the class to 
+the top-level.
+class _PaymentStep 
+extends StatelessWidget {
+^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:710:20: Error: 
+Expected a class member, 
+but got 'extends'.
+class _PaymentStep 
+extends StatelessWidget {
+                   ^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:710:28: Error: A 
+method declaration needs 
+an explicit list of 
+parameters.
+Try adding a parameter 
+list to the method 
+declaration.
+class _PaymentStep 
+extends StatelessWidget {
+                          
+ ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:783:1: Error: 
+Classes can't be declared 
+inside other classes.
+Try moving the class to 
+the top-level.
+class _ConfirmationStep 
+extends StatelessWidget {
+^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:783:25: Error: 
+Expected a class member, 
+but got 'extends'.
+class _ConfirmationStep 
+extends StatelessWidget {
+                        
+^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:783:33: Error: A 
+method declaration needs 
+an explicit list of 
+parameters.
+Try adding a parameter 
+list to the method 
+declaration.
+class _ConfirmationStep 
+extends StatelessWidget {
+                          
+      ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:563:27: Error: 
+'StatelessWidget' is 
+already declared in this 
+scope.
+class _AddOnsStep extends 
+StatelessWidget {
+                          
+^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:502:29: Context: 
+Previous declaration of 
+'StatelessWidget'.
+class _DateTimeStep 
+extends StatelessWidget {
+                          
+  ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:630:26: Error: 
+'StatelessWidget' is 
+already declared in this 
+scope.
+class _PromoStep extends 
+StatelessWidget {
+                         
+^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:502:29: Context: 
+Previous declaration of 
+'StatelessWidget'.
+class _DateTimeStep 
+extends StatelessWidget {
+                          
+  ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:671:31: Error: 
+'StatelessWidget' is 
+already declared in this 
+scope.
+class _PromoOfferCard 
+extends StatelessWidget {
+                          
+    ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:502:29: Context: 
+Previous declaration of 
+'StatelessWidget'.
+class _DateTimeStep 
+extends StatelessWidget {
+                          
+  ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:710:28: Error: 
+'StatelessWidget' is 
+already declared in this 
+scope.
+class _PaymentStep 
+extends StatelessWidget {
+                          
+ ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:502:29: Context: 
+Previous declaration of 
+'StatelessWidget'.
+class _DateTimeStep 
+extends StatelessWidget {
+                          
+  ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:783:33: Error: 
+'StatelessWidget' is 
+already declared in this 
+scope.
+class _ConfirmationStep 
+extends StatelessWidget {
+                          
+      ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:502:29: Context: 
+Previous declaration of 
+'StatelessWidget'.
+class _DateTimeStep 
+extends StatelessWidget {
+                          
+  ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:295:19: Error: 
+The method 
+'_buildPriceSummaryRow' 
+isn't defined for the 
+type '_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_buildPriceSummaryRow'.
+                  _buildPr
+iceSummaryRow(context, 
+label: 'Subtotal', 
+amount: _subtotal),
+                  
+^^^^^^^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:297:19: Error: 
+The method 
+'_buildPriceSummaryRow' 
+isn't defined for the 
+type '_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_buildPriceSummaryRow'.
+                  _buildPr
+iceSummaryRow(context, 
+label: 'GST (18%)', 
+amount: _gst),
+                  
+^^^^^^^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:299:19: Error: 
+The method 
+'_buildPriceSummaryRow' 
+isn't defined for the 
+type '_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_buildPriceSummaryRow'.
+                  _buildPr
+iceSummaryRow(context, 
+label: 'Platform Fee', 
+amount: _platformFee),
+                  
+^^^^^^^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:302:21: Error: 
+The method 
+'_buildPriceSummaryRow' 
+isn't defined for the 
+type '_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_buildPriceSummaryRow'.
+                    
+_buildPriceSummaryRow(
+                    
+^^^^^^^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:372:16: Error: 
+The method 
+'_DateTimeStep' isn't 
+defined for the type 
+'_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_DateTimeStep'.
+        return 
+_DateTimeStep(
+               
+^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:378:16: Error: 
+The method '_AddOnsStep' 
+isn't defined for the 
+type '_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_AddOnsStep'.
+        return 
+_AddOnsStep(
+               ^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:392:16: Error: 
+The method '_PromoStep' 
+isn't defined for the 
+type '_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_PromoStep'.
+        return _PromoStep(
+               ^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:397:16: Error: 
+The method '_PaymentStep' 
+isn't defined for the 
+type '_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_PaymentStep'.
+        return 
+_PaymentStep(
+               
+^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:405:16: Error: 
+The method 
+'_ConfirmationStep' isn't 
+defined for the type 
+'_CheckoutPageState'.
+ - '_CheckoutPageState' 
+is from 'package:customer_
+app/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart' ('lib/features/ch
+eckout/presentation/pages/
+checkout_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_ConfirmationStep'.
+        return 
+_ConfirmationStep(
+               
+^^^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:499:3: Error: 
+Expected ';' after this.
+  }
+  ^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:508:14: Error: 
+Expected ',' before this.
+    required 
+this.selectedTime,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:509:14: Error: 
+Expected ',' before this.
+    required 
+this.timeSlots,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:510:14: Error: 
+Expected ',' before this.
+    required 
+this.onTimeSelected,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:507:9: Error: Not 
+a constant expression.
+  const _DateTimeStep({
+        ^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:530:21: Error: 
+Final variable 
+'timeSlots' must be 
+assigned before it can be 
+used.
+          children: 
+timeSlots.map((slot) {
+                    
+^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:531:32: Error: 
+Final variable 
+'selectedTime' must be 
+assigned before it can be 
+used.
+            final 
+isSelected = selectedTime 
+== slot;
+                          
+     ^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:533:28: Error: 
+Final variable 
+'onTimeSelected' must be 
+assigned before it can be 
+used.
+              onTap: () 
+=> onTimeSelected(slot),
+                          
+ ^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:569:14: Error: 
+Expected ',' before this.
+    required this.addOns,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:570:14: Error: 
+Expected ',' before this.
+    required 
+this.selectedAddOns,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:571:14: Error: 
+Expected ',' before this.
+    required 
+this.onAddOnToggle,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:568:9: Error: Not 
+a constant expression.
+  const _AddOnsStep({
+        ^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:589:12: Error: 
+Final variable 'addOns' 
+must be assigned before 
+it can be used.
+        
+...addOns.map((addon) {
+           ^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:590:30: Error: 
+Final variable 
+'selectedAddOns' must be 
+assigned before it can be 
+used.
+          final 
+isSelected = selectedAddOn
+s.contains(addon['id']);
+                          
+   ^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:610:41: Error: 
+Final variable 
+'onAddOnToggle' must be 
+assigned before it can be 
+used.
+                      
+onChanged: (_) => onAddOnT
+oggle(addon['id']!),
+                          
+              
+^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:594:28: Error: 
+Final variable 
+'onAddOnToggle' must be 
+assigned before it can be 
+used.
+              onTap: () 
+=> onAddOnToggle(addon['id
+']!),
+                          
+ ^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:634:30: Error: 
+Expected ',' before this.
+  const 
+_PromoStep({required 
+this.promoCode, required 
+this.onPromoChanged});
+                          
+   ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:634:55: Error: 
+Expected ',' before this.
+  const 
+_PromoStep({required 
+this.promoCode, required 
+this.onPromoChanged});
+                          
+                          
+  ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:634:9: Error: Not 
+a constant expression.
+  const 
+_PromoStep({required 
+this.promoCode, required 
+this.onPromoChanged});
+        ^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:655:22: Error: 
+Final variable 
+'onPromoChanged' must be 
+assigned before it can be 
+used.
+          onChanged: 
+onPromoChanged,
+                     
+^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:660:9: Error: The 
+method '_PromoOfferCard' 
+isn't defined for the 
+type '_AddressStep'.
+ - '_AddressStep' is from 
+'package:customer_app/feat
+ures/checkout/presentation
+/pages/checkout_page.dart'
+ ('lib/features/checkout/p
+resentation/pages/checkout
+_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_PromoOfferCard'.
+        
+_PromoOfferCard(title: 
+'SAVE10', description: 
+'Get 10% off'),
+        ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:662:9: Error: The 
+method '_PromoOfferCard' 
+isn't defined for the 
+type '_AddressStep'.
+ - '_AddressStep' is from 
+'package:customer_app/feat
+ures/checkout/presentation
+/pages/checkout_page.dart'
+ ('lib/features/checkout/p
+resentation/pages/checkout
+_page.dart').
+Try correcting the name 
+to the name of an 
+existing method, or 
+defining a method named 
+'_PromoOfferCard'.
+        _PromoOfferCard(
+        ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:675:35: Error: 
+Expected ',' before this.
+  const 
+_PromoOfferCard({required 
+this.title, required 
+this.description});
+                          
+        ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:675:56: Error: 
+Expected ',' before this.
+  const 
+_PromoOfferCard({required 
+this.title, required 
+this.description});
+                          
+                          
+   ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:675:9: Error: Not 
+a constant expression.
+  const 
+_PromoOfferCard({required 
+this.title, required 
+this.description});
+        ^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:695:17: Error: 
+Final variable 'title' 
+must be assigned before 
+it can be used.
+                title,
+                ^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:700:20: Error: 
+Final variable 
+'description' must be 
+assigned before it can be 
+used.
+              
+Text(description),
+                   
+^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:716:14: Error: 
+Expected ',' before this.
+    required 
+this.paymentMethods,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:717:14: Error: 
+Expected ',' before this.
+    required 
+this.selectedMethod,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:718:14: Error: 
+Expected ',' before this.
+    required 
+this.onMethodSelected,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:715:9: Error: Not 
+a constant expression.
+  const _PaymentStep({
+        ^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:736:12: Error: 
+Final variable 
+'paymentMethods' must be 
+assigned before it can be 
+used.
+        ...paymentMethods.
+map((method) {
+           ^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:737:30: Error: 
+Final variable 
+'selectedMethod' must be 
+assigned before it can be 
+used.
+          final 
+isSelected = 
+selectedMethod == 
+method['id'];
+                          
+   ^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:741:28: Error: 
+Final variable 
+'onMethodSelected' must 
+be assigned before it can 
+be used.
+              onTap: () 
+=> onMethodSelected(method
+['id']!),
+                          
+ ^^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:790:14: Error: 
+Expected ',' before this.
+    required this.items,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:791:14: Error: 
+Expected ',' before this.
+    required this.address,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:792:14: Error: 
+Expected ',' before this.
+    required this.time,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:793:14: Error: 
+Expected ',' before this.
+    required this.total,
+             ^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:789:9: Error: Not 
+a constant expression.
+  const 
+_ConfirmationStep({
+        ^^^^^^^^^^^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:823:24: Error: 
+Final variable 'address' 
+must be assigned before 
+it can be used.
+                value: 
+address,
+                       
+^^^^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:830:24: Error: 
+Final variable 'time' 
+must be assigned before 
+it can be used.
+                value: 
+time,
+                       
+^^^^
+lib/features/checkout/pres
+entation/pages/checkout_pa
+ge.dart:837:27: Error: 
+Final variable 'items' 
+must be assigned before 
+it can be used.
+                value: 
+'${items.length} items',
+                          
+^^^^^
+Target 
+kernel_snapshot_program 
+failed: Exception
+
+
+FAILURE: Build failed 
+with an exception.
+
+* What went wrong:
+Execution failed for task 
+':app:compileFlutterBuildD
+ebug'.
+> Process 'command 'C:\src
+\flutter\bin\flutter.bat''
+ finished with non-zero 
+exit value 1
+
+* Try:
+> Run with --stacktrace 
+option to get the stack 
+trace.
+> Run with --info or 
+--debug option to get 
+more log output.
+> Run with --scan to get 
+full insights.
+> Get more help at 
+https://help.gradle.org.
+
+BUILD FAILED in 3s
+Running Gradle task 'assembleDebug'...                              4.1s
+Gradle task assembleDebug 
+failed with exit code 1

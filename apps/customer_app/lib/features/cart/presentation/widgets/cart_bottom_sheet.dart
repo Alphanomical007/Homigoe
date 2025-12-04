@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:customer_app/features/checkout/presentation/models/checkout_models.dart';
-import 'package:customer_app/features/checkout/presentation/pages/checkout_flow_page_enhanced.dart';
+import 'package:customer_app/features/checkout/domain/models/checkout_models.dart';
+import 'package:customer_app/features/checkout/presentation/pages/checkout_page.dart';
 
 import '../../application/cart_provider.dart';
 import '../../domain/models/cart.dart';
@@ -91,6 +91,7 @@ class CartBottomSheet extends ConsumerWidget {
                               name: item.service.name,
                               price: item.service.price,
                               quantity: item.quantity,
+
                               imageUrl: item.service.imageUrl,
                               subtotal: item.totalPrice,
                             ),
@@ -101,7 +102,7 @@ class CartBottomSheet extends ConsumerWidget {
 
                       final result = await navigator.push<CheckoutResult?>(
                         MaterialPageRoute(
-                          builder: (context) => CheckoutFlowPageEnhanced(
+                          builder: (context) => CheckoutPage(
                             items: checkoutItems,
                             onCheckoutComplete: cartNotifier.clear,
                           ),

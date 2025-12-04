@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../main.dart' show kDemoMode;
+
 import '../../auth/presentation/auth_providers.dart';
 import '../models/booking.dart';
 
@@ -457,9 +457,7 @@ class BookingRepository {
     required String customerName,
     String? providerName,
   }) async {
-    if (kDemoMode) {
-      return;
-    }
+
 
     final String trimmedCustomerName = customerName.trim().isEmpty
         ? 'Customer'
@@ -486,7 +484,7 @@ class BookingRepository {
       if (providerName != null && providerName.isNotEmpty)
         'providerName': providerName,
       'status': 'pending',
-      'deepLink': 'homigo://provider/jobs/$bookingId',
+      'deepLink': 'homigoe://provider/jobs/$bookingId',
     };
     metadata.removeWhere((String key, dynamic value) => value == null);
 
@@ -586,10 +584,7 @@ class BookingRepository {
   /// Real-time stream of the authenticated customer's bookings ordered by
   /// schedule.
   Stream<List<Booking>> watchBookingsForUser(String userId) {
-    if (kDemoMode) {
-      final String demoUserId = userId.isEmpty ? 'demo-user-123' : userId;
-      return Stream<List<Booking>>.value(_buildDemoBookings(demoUserId));
-    }
+
 
     if (userId.isEmpty) {
       debugPrint('⚠️ BookingRepository: Empty userId provided');
@@ -608,7 +603,7 @@ class BookingRepository {
             final bookings = query.docs
                 .map((doc) {
                   try {
-                    return Booking.fromFirestore(doc);
+                    return Booking.fromFirestore(doc.data(), doc.id);
                   } catch (e, stack) {
                     debugPrint('❌ BookingRepository: Error parsing booking ${doc.id}: $e');
                     debugPrint('Stack: $stack');
@@ -624,10 +619,7 @@ class BookingRepository {
   }
 
   Stream<List<Booking>> watchBookingsForCurrentUser() {
-    if (kDemoMode) {
-      final String demoUserId = _auth.currentUser?.uid ?? 'demo-user-123';
-      return watchBookingsForUser(demoUserId);
-    }
+
 
     final user = _auth.currentUser;
     if (user == null) {
@@ -635,135 +627,28 @@ class BookingRepository {
     }
     return watchBookingsForUser(user.uid);
   }
+
+  /// Real-time stream of a single booking
+  Stream<Booking?> watchBooking(String bookingId) {
+
+
+    return _firestore
+        .collection('bookings')
+        .doc(bookingId)
+        .snapshots()
+        .map((doc) {
+          if (!doc.exists) return null;
+          try {
+            return Booking.fromFirestore(doc.data()!, doc.id);
+          } catch (e) {
+            debugPrint('Error parsing booking $bookingId: $e');
+            return null;
+          }
+        });
+  }
 }
 
-List<Booking> _buildDemoBookings(String userId) {
-  final DateTime now = DateTime.now();
-  final DateTime today = DateTime(now.year, now.month, now.day);
 
-  final DateTime upcomingMorning = today.add(
-    const Duration(days: 2, hours: 10),
-  );
-  final DateTime upcomingEvening = today.add(
-    const Duration(days: 5, hours: 17),
-  );
-  final DateTime pastMorning = today
-      .subtract(const Duration(days: 6))
-      .add(const Duration(hours: 9));
-
-  return <Booking>[
-    Booking(
-      id: 'demo-booking-001',
-      userId: userId,
-      serviceName: 'Premium Home Cleaning',
-      serviceDescription:
-          'Deep cleaning for a 2BHK apartment with eco-friendly supplies.',
-      serviceIcon: 'cleaning_services',
-      serviceCategory: 'Home Care',
-      serviceCategoryKey: 'home-care',
-      scheduledDate: upcomingMorning,
-      timeSlot: '10:00 AM - 12:00 PM',
-      address: 'Apt 4B, 221 Palm Street, Kolkata',
-      currency: 'INR',
-      price: 2499.0,
-      status: BookingStatus.confirmed,
-      providerId: 'demo-provider-001',
-      providerName: 'Anika Sharma',
-      providerPhoto: null,
-      providerRating: 4.8,
-      providerPhone: '+91 98765 43210',
-      providerMatchStrategy: 'auto',
-      providerServices: const <String>[
-        'Deep cleaning',
-        'Kitchen sanitizing',
-        'Dusting',
-      ],
-      providerServiceKeys: const <String>[
-        'deep-cleaning',
-        'kitchen-sanitizing',
-        'dusting',
-      ],
-      providerMatchedServiceKey: 'home-cleaning',
-      providerAssignedAt: upcomingMorning.subtract(const Duration(days: 1)),
-      preferredProviderId: null,
-      instructions:
-          'Focus on kitchen and balcony. Use hypoallergenic products only.',
-      paymentIntentId: 'demo-payment-001',
-      paymentStatus: 'paid',
-      otp: '482910',
-      createdAt: today.subtract(const Duration(days: 3)),
-      updatedAt: now,
-    ),
-    Booking(
-      id: 'demo-booking-002',
-      userId: userId,
-      serviceName: 'Split AC Service',
-      serviceDescription:
-          'Filter cleaning, gas top-up and full performance check.',
-      serviceIcon: 'ac_unit',
-      serviceCategory: 'Appliance Care',
-      serviceCategoryKey: 'appliance-care',
-      scheduledDate: upcomingEvening,
-      timeSlot: '05:00 PM - 07:00 PM',
-      address: 'Apt 4B, 221 Palm Street, Kolkata',
-      currency: 'INR',
-      price: 1899.0,
-      status: BookingStatus.pending,
-      providerId: 'demo-provider-002',
-      providerName: 'Rahul Bose',
-      providerPhoto: null,
-      providerRating: 4.6,
-      providerPhone: '+91 91234 56780',
-      providerMatchStrategy: 'preferred',
-      providerServices: const <String>['Split AC repair', 'Gas refill'],
-      providerServiceKeys: const <String>['split-ac-repair', 'gas-refill'],
-      providerMatchedServiceKey: 'ac-service',
-      providerAssignedAt: upcomingEvening.subtract(const Duration(days: 2)),
-      preferredProviderId: 'demo-provider-002',
-      instructions: 'Service both bedroom ACs. Guardian will be present.',
-      paymentIntentId: 'demo-payment-002',
-      paymentStatus: 'processing',
-      otp: '735902',
-      createdAt: today.subtract(const Duration(days: 1)),
-      updatedAt: today,
-    ),
-    Booking(
-      id: 'demo-booking-003',
-      userId: userId,
-      serviceName: 'Full Home Painting',
-      serviceDescription: 'Interior repainting with low-odour premium paints.',
-      serviceIcon: 'format_paint',
-      serviceCategory: 'Home Care',
-      serviceCategoryKey: 'home-care',
-      scheduledDate: pastMorning,
-      timeSlot: '09:00 AM - 04:00 PM',
-      address: 'Apt 4B, 221 Palm Street, Kolkata',
-      currency: 'INR',
-      price: 15499.0,
-      status: BookingStatus.completed,
-      providerId: 'demo-provider-003',
-      providerName: 'ColorCrafters Studio',
-      providerPhoto: null,
-      providerRating: 4.9,
-      providerPhone: '+91 90000 12345',
-      providerMatchStrategy: 'auto',
-      providerServices: const <String>['Interior painting', 'Texture finish'],
-      providerServiceKeys: const <String>[
-        'interior-painting',
-        'texture-finish',
-      ],
-      providerMatchedServiceKey: 'full-home-painting',
-      providerAssignedAt: pastMorning.subtract(const Duration(days: 5)),
-      preferredProviderId: null,
-      instructions: 'Cleared furniture already. Please cover flooring.',
-      paymentIntentId: 'demo-payment-003',
-      paymentStatus: 'paid',
-      otp: null,
-      createdAt: pastMorning.subtract(const Duration(days: 10)),
-      updatedAt: pastMorning.subtract(const Duration(days: 1)),
-    ),
-  ];
-}
 
 final bookingRepositoryProvider = Provider<BookingRepository>((ref) {
   return BookingRepository();
@@ -776,4 +661,9 @@ final userBookingsProvider = StreamProvider<List<Booking>>((ref) {
     return const Stream<List<Booking>>.empty();
   }
   return repository.watchBookingsForUser(appUser.uid);
+});
+
+final bookingStreamProvider = StreamProvider.family<Booking?, String>((ref, bookingId) {
+  final repository = ref.watch(bookingRepositoryProvider);
+  return repository.watchBooking(bookingId);
 });

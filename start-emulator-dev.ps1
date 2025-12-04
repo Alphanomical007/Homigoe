@@ -12,7 +12,8 @@ Write-Host "📋 Checking prerequisites..." -ForegroundColor Yellow
 try {
     $nodeVersion = node --version
     Write-Host "  ✓ Node.js installed: $nodeVersion" -ForegroundColor Green
-} catch {
+}
+catch {
     Write-Host "  ✗ Node.js not found. Please install Node.js first." -ForegroundColor Red
     exit 1
 }
@@ -21,7 +22,8 @@ try {
 try {
     $firebaseVersion = firebase --version
     Write-Host "  ✓ Firebase CLI installed: $firebaseVersion" -ForegroundColor Green
-} catch {
+}
+catch {
     Write-Host "  ✗ Firebase CLI not found. Installing..." -ForegroundColor Yellow
     npm install -g firebase-tools
 }
@@ -30,7 +32,8 @@ try {
 try {
     $flutterVersion = flutter --version | Select-Object -First 1
     Write-Host "  ✓ Flutter installed: $flutterVersion" -ForegroundColor Green
-} catch {
+}
+catch {
     Write-Host "  ✗ Flutter not found. Please install Flutter first." -ForegroundColor Red
     exit 1
 }
@@ -72,7 +75,7 @@ Write-Host "🔥 Starting Firebase Emulator..." -ForegroundColor Yellow
 $emulatorJob = Start-Job -ScriptBlock {
     param($projectPath)
     Set-Location $projectPath
-    firebase emulators:start --project demo-homigo --only firestore,auth,storage,functions
+    firebase emulators:start --project demo-homigoe --only firestore, auth, storage, functions
 } -ArgumentList $PSScriptRoot
 
 Write-Host "  Waiting for emulator to be ready..." -ForegroundColor Gray
@@ -90,7 +93,8 @@ while (-not $emulatorReady -and $attempt -lt $maxAttempts) {
             $emulatorReady = $true
             Write-Host "  ✓ Firebase Emulator is ready!" -ForegroundColor Green
         }
-    } catch {
+    }
+    catch {
         # Continue waiting
     }
 }
@@ -110,7 +114,8 @@ $emulators = flutter emulators | Select-String -Pattern "^\s*•\s*(.+?)\s*•" 
 if ($emulators.Count -eq 0) {
     Write-Host "  ⚠ No Android emulators found. Will run on web instead." -ForegroundColor Yellow
     $targetPlatform = "chrome"
-} else {
+}
+else {
     Write-Host "  ✓ Found Android emulator(s)" -ForegroundColor Green
     $targetPlatform = $emulators[0]
     
@@ -134,7 +139,8 @@ $flutterJob = Start-Job -ScriptBlock {
     
     if ($target -eq "chrome") {
         flutter run -d chrome --web-port=3001
-    } else {
+    }
+    else {
         flutter run -d $target
     }
 } -ArgumentList $PSScriptRoot, $targetPlatform
@@ -143,9 +149,9 @@ Write-Host "  ✓ Flutter app starting..." -ForegroundColor Green
 Write-Host ""
 
 # Install Admin Panel dependencies if needed
-if (!(Test-Path "$PSScriptRoot\apps\homigoadmin\node_modules")) {
+if (!(Test-Path "$PSScriptRoot\apps\homigoeadmin\node_modules")) {
     Write-Host "📦 Installing Admin Panel dependencies..." -ForegroundColor Yellow
-    Push-Location "$PSScriptRoot\apps\homigoadmin"
+    Push-Location "$PSScriptRoot\apps\homigoeadmin"
     npm install --silent
     Pop-Location
     Write-Host "  ✓ Dependencies installed" -ForegroundColor Green
@@ -156,7 +162,7 @@ if (!(Test-Path "$PSScriptRoot\apps\homigoadmin\node_modules")) {
 Write-Host "🎨 Starting Admin Panel..." -ForegroundColor Yellow
 $adminJob = Start-Job -ScriptBlock {
     param($projectPath)
-    Set-Location "$projectPath\apps\homigoadmin"
+    Set-Location "$projectPath\apps\homigoeadmin"
     
     # Set environment variables for emulator connection
     $env:NEXT_PUBLIC_USE_FIREBASE_EMULATOR = "true"
@@ -187,7 +193,8 @@ Write-Host ""
 Write-Host "  Admin Panel:             http://localhost:3000" -ForegroundColor Yellow
 if ($targetPlatform -eq "chrome") {
     Write-Host "  Flutter Customer App:    http://localhost:3001" -ForegroundColor Magenta
-} else {
+}
+else {
     Write-Host "  Flutter Customer App:    Running on $targetPlatform" -ForegroundColor Magenta
 }
 Write-Host ""
@@ -206,7 +213,8 @@ try {
     while ($true) {
         Start-Sleep -Seconds 1
     }
-} finally {
+}
+finally {
     Write-Host ""
     Write-Host "🛑 Shutting down services..." -ForegroundColor Yellow
     

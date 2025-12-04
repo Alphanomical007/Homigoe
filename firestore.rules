@@ -375,6 +375,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /admin_notifications/{notificationId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated(); // Allow any authenticated user to trigger for testing
+      allow update: if isAdmin(); // Only system/admin updates status
+    }
+
     match /notificationFeeds/{userId} {
       allow get: if isAdmin() || isSelf(userId);
       allow list: if isAdmin();

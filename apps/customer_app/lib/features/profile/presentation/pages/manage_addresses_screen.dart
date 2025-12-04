@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../domain/models/saved_address.dart';
+import '../controllers/profile_controller.dart';
 
 /// Manage Addresses Screen
 /// 
@@ -9,12 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// - Edit existing address
 /// - Delete address
 /// - Set default address
-/// 
-/// Features:
-/// - Form validation
-/// - Default address indicator
-/// - Confirmation dialogs
-/// - Empty state
 class ManageAddressesScreen extends ConsumerStatefulWidget {
   const ManageAddressesScreen({super.key});
 
@@ -23,109 +19,83 @@ class ManageAddressesScreen extends ConsumerStatefulWidget {
 }
 
 class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
-  // Mock addresses for demo
-  final List<Map<String, dynamic>> _addresses = [
-    {
-      'id': '1',
-      'label': 'Home',
-      'street': '123 MG Road',
-      'apartment': 'Apt 4B',
-      'city': 'Bangalore',
-      'state': 'Karnataka',
-      'pincode': '560001',
-      'isDefault': true,
-    },
-    {
-      'id': '2',
-      'label': 'Work',
-      'street': '456 Tech Park',
-      'apartment': 'Office 12',
-      'city': 'Bangalore',
-      'state': 'Karnataka',
-      'pincode': '560048',
-      'isDefault': false,
-    },
-  ];
-
+  
   void _addAddress() async {
-    final newAddress = await Navigator.of(context).push<Map<String, dynamic>>(
+    final newAddressMap = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (context) => const AddEditAddressScreen(),
       ),
     );
-    if (!mounted) return;
-    if (newAddress != null) {
-      setState(() {
-        _addresses.add({
-          ...newAddress,
-          'id': DateTime.now().millisecondsSinceEpoch.toString(),
-          'isDefault': _addresses.isEmpty,
-        });
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.white),
-              SizedBox(width: 12),
-              Text('Address added successfully'),
-            ],
-          ),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      );
-    }
+    
+    if (!mounted || newAddressMap == null) return;
+
+    final profile = ref.read(profileControllerProvider).value;
+    if (profile == null) return;
+
+    final newAddress = SavedAddress(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      label: newAddressMap['label'],
+      line1: newAddressMap['street'],
+      line2: newAddressMap['apartment'],
+      city: newAddressMap['city'],
+      state: newAddressMap['state'],
+      postalCode: newAddressMap['pincode'],
+      country: 'India', // Default for now
+      isDefault: profile.addresses.isEmpty,
+    );
+
+    final updatedAddresses = [...profile.addresses, newAddress];
+    await _updateAddresses(updatedAddresses, 'Address added successfully');
   }
 
-  void _editAddress(Map<String, dynamic> address) async {
-    final updatedAddress = await Navigator.of(context).push<Map<String, dynamic>>(
+  void _editAddress(SavedAddress address) async {
+    final addressMap = {
+      'id': address.id,
+      'label': address.label,
+      'street': address.line1,
+      'apartment': address.line2,
+      'city': address.city,
+      'state': address.state,
+      'pincode': address.postalCode,
+      'isDefault': address.isDefault,
+    };
+
+    final updatedAddressMap = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
-        builder: (context) => AddEditAddressScreen(address: address),
+        builder: (context) => AddEditAddressScreen(address: addressMap),
       ),
     );
-    if (!mounted) return;
-    if (updatedAddress != null) {
-      setState(() {
-        final index = _addresses.indexWhere((a) => a['id'] == address['id']);
-        if (index != -1) {
-          _addresses[index] = {
-            ...updatedAddress,
-            'id': address['id'],
-            'isDefault': address['isDefault'],
-          };
-        }
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.white),
-              SizedBox(width: 12),
-              Text('Address updated successfully'),
-            ],
-          ),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      );
-    }
+    
+    if (!mounted || updatedAddressMap == null) return;
+
+    final profile = ref.read(profileControllerProvider).value;
+    if (profile == null) return;
+
+    final updatedAddresses = profile.addresses.map((a) {
+      if (a.id == address.id) {
+        return a.copyWith(
+          label: updatedAddressMap['label'],
+          line1: updatedAddressMap['street'],
+          line2: updatedAddressMap['apartment'],
+          city: updatedAddressMap['city'],
+          state: updatedAddressMap['state'],
+          postalCode: updatedAddressMap['pincode'],
+        );
+      }
+      return a;
+    }).toList();
+
+    await _updateAddresses(updatedAddresses, 'Address updated successfully');
   }
 
-  void _deleteAddress(Map<String, dynamic> address) {
+  void _deleteAddress(SavedAddress address) {
     showDialog<void>(
       context: context,
       builder: (context) {
         return AlertDialog(
           title: const Text('Delete Address'),
           content: Text(
-            'Are you sure you want to delete "${address['label']}" address?',
+            'Are you sure you want to delete "${address.label}" address?',
           ),
           actions: [
             TextButton(
@@ -133,31 +103,19 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                setState(() {
-                  _addresses.removeWhere((a) => a['id'] == address['id']);
-                  // If deleted address was default, set first address as default
-                  if (address['isDefault'] == true && _addresses.isNotEmpty) {
-                    _addresses[0]['isDefault'] = true;
-                  }
-                });
+              onPressed: () async {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: const Row(
-                      children: [
-                        Icon(Icons.check_circle, color: Colors.white),
-                        SizedBox(width: 12),
-                        Text('Address deleted'),
-                      ],
-                    ),
-                    backgroundColor: Colors.orange.shade700,
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                );
+                final profile = ref.read(profileControllerProvider).value;
+                if (profile == null) return;
+
+                final updatedAddresses = profile.addresses.where((a) => a.id != address.id).toList();
+                
+                // If deleted address was default, set first address as default
+                if (address.isDefault && updatedAddresses.isNotEmpty) {
+                  updatedAddresses[0] = updatedAddresses[0].copyWith(isDefault: true);
+                }
+
+                await _updateAddresses(updatedAddresses, 'Address deleted');
               },
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.red,
@@ -170,36 +128,54 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
     );
   }
 
-  void _setDefaultAddress(Map<String, dynamic> address) {
-    if (address['isDefault'] == true) return;
+  void _setDefaultAddress(SavedAddress address) async {
+    if (address.isDefault) return;
 
-    setState(() {
-      for (final addr in _addresses) {
-        addr['isDefault'] = false;
+    final profile = ref.read(profileControllerProvider).value;
+    if (profile == null) return;
+
+    final updatedAddresses = profile.addresses.map((a) {
+      return a.copyWith(isDefault: a.id == address.id);
+    }).toList();
+
+    await _updateAddresses(updatedAddresses, 'Set "${address.label}" as default');
+  }
+
+  Future<void> _updateAddresses(List<SavedAddress> addresses, String successMessage) async {
+    final profile = ref.read(profileControllerProvider).value;
+    if (profile == null) return;
+
+    final updatedProfile = profile.copyWith(addresses: addresses, updatedAt: DateTime.now());
+    
+    try {
+      await ref.read(profileControllerProvider.notifier).updateProfile(updatedProfile);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 12),
+                Text(successMessage),
+              ],
+            ),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
-      address['isDefault'] = true;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.check_circle, color: Colors.white),
-            const SizedBox(width: 12),
-            Text('Set "${address['label']}" as default'),
-          ],
-        ),
-        backgroundColor: Colors.blue,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
-      ),
-    );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update address: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final profileAsync = ref.watch(profileControllerProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -208,23 +184,32 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
         title: const Text('Manage Addresses'),
         elevation: 0,
       ),
-      body: _addresses.isEmpty
-          ? _buildEmptyState(colorScheme)
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: _addresses.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final address = _addresses[index];
-                return _AddressCard(
-                  address: address,
-                  onTap: () => _editAddress(address),
-                  onEdit: () => _editAddress(address),
-                  onDelete: () => _deleteAddress(address),
-                  onSetDefault: () => _setDefaultAddress(address),
+      body: profileAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, stack) => Center(child: Text('Error: $err')),
+        data: (profile) {
+          if (profile == null) return const Center(child: Text('No profile data'));
+          final addresses = profile.addresses;
+
+          return addresses.isEmpty
+              ? _buildEmptyState(colorScheme)
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: addresses.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final address = addresses[index];
+                    return _AddressCard(
+                      address: address,
+                      onTap: () => _editAddress(address),
+                      onEdit: () => _editAddress(address),
+                      onDelete: () => _deleteAddress(address),
+                      onSetDefault: () => _setDefaultAddress(address),
+                    );
+                  },
                 );
-              },
-            ),
+        },
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addAddress,
         icon: const Icon(Icons.add),
@@ -282,7 +267,7 @@ class _AddressCard extends StatelessWidget {
     required this.onSetDefault,
   });
 
-  final Map<String, dynamic> address;
+  final SavedAddress address;
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -292,7 +277,7 @@ class _AddressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDefault = address['isDefault'] == true;
+    final isDefault = address.isDefault;
 
     return Card(
       elevation: 0,
@@ -322,22 +307,22 @@ class _AddressCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: _getLabelColor(address['label']).withValues(alpha: 0.1),
+                      color: _getLabelColor(address.label).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          _getLabelIcon(address['label']),
+                          _getLabelIcon(address.label),
                           size: 16,
-                          color: _getLabelColor(address['label']),
+                          color: _getLabelColor(address.label),
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          address['label'] ?? 'Address',
+                          address.label,
                           style: theme.textTheme.labelLarge?.copyWith(
-                            color: _getLabelColor(address['label']),
+                            color: _getLabelColor(address.label),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -433,15 +418,15 @@ class _AddressCard extends StatelessWidget {
               const SizedBox(height: 12),
               // Address details
               Text(
-                '${address['street']}',
+                address.line1,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (address['apartment'] != null && address['apartment'].toString().isNotEmpty) ...[
+              if (address.line2 != null && address.line2!.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
-                  address['apartment'],
+                  address.line2!,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -449,7 +434,7 @@ class _AddressCard extends StatelessWidget {
               ],
               const SizedBox(height: 4),
               Text(
-                '${address['city']}, ${address['state']} - ${address['pincode']}',
+                '${address.city}, ${address.state} - ${address.postalCode}',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),

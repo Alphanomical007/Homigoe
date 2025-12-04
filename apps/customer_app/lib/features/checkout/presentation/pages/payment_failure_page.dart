@@ -410,7 +410,7 @@ class PaymentFailurePage extends ConsumerWidget {
         return AlertDialog(
           title: const Text('Email Support'),
           content: const Text(
-            'Our support team typically responds within 2 hours.\n\nEmail: support@homigo.com\n\nInclude your transaction ID for quick resolution.',
+            'Our support team typically responds within 2 hours.\n\nEmail: support@homigoe.com\n\nInclude your transaction ID for quick resolution.',
           ),
           actions: [
             TextButton(
@@ -422,7 +422,7 @@ class PaymentFailurePage extends ConsumerWidget {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Email copied: support@homigo.com'),
+                    content: Text('Email copied: support@homigoe.com'),
                     duration: Duration(seconds: 2),
                   ),
                 );

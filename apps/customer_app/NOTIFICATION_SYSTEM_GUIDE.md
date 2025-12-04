@@ -26,7 +26,7 @@ The notification system provides:
 notifications/
 ├── domain/
 │   └── models/
-│       └── notification_model.dart              # HomigoNotification, NotificationType
+│       └── notification_model.dart              # HomigoeNotification, NotificationType
 ├── data/
 │   └── repositories/
 │       └── notification_repository.dart         # Firestore operations
@@ -47,7 +47,7 @@ notifications/
 ### 1. **Notification Model** (`notification_model.dart`)
 
 ```dart
-class HomigoNotification {
+class HomigoeNotification {
   final String id;                    // Unique ID
   final String userId;                // Owner
   final String title;                 // Display title
@@ -86,10 +86,10 @@ Handles Firestore operations:
 
 ```dart
 // Listen to unread notifications in real-time
-watchUnreadNotifications(String userId) → Stream<List<HomigoNotification>>
+watchUnreadNotifications(String userId) → Stream<List<HomigoeNotification>>
 
 // Get all notifications (with pagination)
-watchNotifications(String userId, {limit = 50}) → Stream<List<HomigoNotification>>
+watchNotifications(String userId, {limit = 50}) → Stream<List<HomigoeNotification>>
 
 // Mark notification as read
 markAsRead(String userId, String notificationId) → Future<void>

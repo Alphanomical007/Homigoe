@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 enum ChatParticipantRole {
   customer('customer'),
   provider('provider'),
+  admin('admin'),
   system('system');
 
   const ChatParticipantRole(this.firestoreValue);

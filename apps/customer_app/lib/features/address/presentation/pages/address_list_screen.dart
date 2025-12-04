@@ -17,11 +17,15 @@ class AddressListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final profileAsync = ref.watch(profileControllerProvider);
 
     return Scaffold(
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(
         title: const Text('My Addresses'),
+        backgroundColor: colorScheme.surface,
+        scrolledUnderElevation: 0,
       ),
       body: profileAsync.when(
         data: (profile) {
@@ -43,17 +47,15 @@ class AddressListScreen extends ConsumerWidget {
             onRefresh: () async {
               await ref.read(profileControllerProvider.notifier).refresh();
             },
-            child: ListView.builder(
+            child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: addresses.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final address = addresses[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: AddressCard(
-                    address: address,
-                    onEdit: () => _navigateToEditAddress(context, address),
-                  ),
+                return AddressCard(
+                  address: address,
+                  onEdit: () => _navigateToEditAddress(context, address),
                 );
               },
             ),
@@ -69,7 +71,7 @@ class AddressListScreen extends ConsumerWidget {
               Icon(
                 Icons.error_outline,
                 size: 64,
-                color: theme.colorScheme.error,
+                color: colorScheme.error,
               ),
               const SizedBox(height: 16),
               Text(
@@ -80,7 +82,7 @@ class AddressListScreen extends ConsumerWidget {
               Text(
                 error.toString(),
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: colorScheme.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -100,6 +102,8 @@ class AddressListScreen extends ConsumerWidget {
         onPressed: () => _navigateToAddAddress(context),
         icon: const Icon(Icons.add),
         label: const Text('Add Address'),
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
       ),
     );
   }
@@ -132,30 +136,39 @@ class _EmptyAddresses extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(32.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.location_on_outlined,
-              size: 80,
-              color: theme.colorScheme.primary.withValues(alpha: 0.6),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.location_on_outlined,
+                size: 64,
+                color: colorScheme.primary,
+              ),
             ),
             const SizedBox(height: 24),
             Text(
               'No Saved Addresses',
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 12),
             Text(
               'Add your home, work, or other frequently used addresses for quick access.',
               style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -167,7 +180,10 @@ class _EmptyAddresses extends StatelessWidget {
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
-                  vertical: 12,
+                  vertical: 16,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
             ),

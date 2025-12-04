@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../../../shared/widgets/cards/modern_card.dart';
-import '../../../../shared/widgets/states/empty_state_card_v2.dart';
+import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../domain/models/provider_job.dart';
 
 /// Detailed earnings record screen showing all completed jobs and earnings breakdown.
@@ -176,7 +176,7 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
             if (_filteredJobs.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(40),
-                child: EmptyStateCardV2(
+                child: EmptyStateCard(
                   icon: Icons.trending_up,
                   title: 'No Earnings Yet',
                   message:
@@ -265,7 +265,7 @@ class _FilterChip extends StatelessWidget {
       label: Text(label),
       selected: isActive,
       onSelected: (_) {
-        HomigoHaptics.selectionChanged();
+        HomigoeHaptics.selectionChanged();
         onTap();
       },
       backgroundColor: isActive

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Step 1: Profile Creation
 class ProfileCreationStep extends StatefulWidget {
@@ -55,7 +56,7 @@ class _ProfileCreationStepState extends State<ProfileCreationStep> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -66,15 +67,15 @@ class _ProfileCreationStepState extends State<ProfileCreationStep> {
           children: [
             Text(
               'Create Your Profile',
-              style: theme.textTheme.headlineMedium?.copyWith(
+              style: DesignTokens.displayMedium.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               'Tell us about yourself to get started',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurface,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textHigh,
               ),
             ),
             const SizedBox(height: 32),

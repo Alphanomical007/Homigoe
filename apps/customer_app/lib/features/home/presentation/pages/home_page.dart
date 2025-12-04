@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/constants/app_dimensions.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../../../shared/widgets/floating_search_button.dart';
-import '../../../../shared/widgets/states/empty_state_card_v2.dart';
-import '../../../../shared/widgets/buttons/primary_button_v2.dart';
+
+import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
-import '../../../categories/presentation/pages/service_overview_wrapper.dart';
-import '../../../categories/presentation/pages/services_listing_wrapper.dart';
-import '../../../categories/presentation/pages/sub_categories_wrapper.dart';
+import '../../../categories/presentation/pages/service_overview_page.dart';
+import '../../../categories/presentation/pages/services_listing_page.dart';
+import '../../../categories/presentation/pages/sub_categories_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
@@ -21,6 +21,7 @@ import '../widgets/main_category_card.dart';
 import '../widgets/promotional_banner_card.dart';
 import '../widgets/popular_service_preview_card.dart';
 import '../../domain/models/promotional_banner.dart';
+import '../../../notifications/services/job_alert_service.dart';
 
 /// Overhauled home page - Rich service discovery hub
 class HomePage extends ConsumerStatefulWidget {
@@ -65,6 +66,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             .where((banner) => banner.isCurrentlyActive)
             .toList()
           ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+    final jobAlertsAsync = ref.watch(activeJobAlertsProvider);
+    final jobAlerts = jobAlertsAsync.maybeWhen(
+      data: (value) => value,
+      orElse: () => const <JobAlert>[],
+    );
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -169,6 +176,81 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
 
+
+
+            // JOB ALERTS
+            if (jobAlerts.isNotEmpty)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final alert = jobAlerts[index];
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Material(
+                          color: _getAlertColor(alert.type).withValues(alpha: 0.1),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: _getAlertColor(alert.type).withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: InkWell(
+                            onTap: () {
+                              // TODO: Navigate to booking details
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    _getAlertIcon(alert.type),
+                                    color: _getAlertColor(alert.type),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          alert.title,
+                                          style: theme.textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: _getAlertColor(alert.type),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          alert.message,
+                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right,
+                                    size: 16,
+                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    childCount: jobAlerts.length,
+                  ),
+                ),
+              ),
+
             // PROMOTIONAL BANNER CAROUSEL
             if (promotionalBanners.isNotEmpty) ...[
               SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
@@ -257,10 +339,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                       ],
                     ),
-                    TextButtonV2(
+                    TextButton.icon(
                       onPressed: () => _openSearch(context),
-                      icon: Icons.tune,
-                      label: 'Filter',
+                      icon: const Icon(Icons.tune, size: 18),
+                      label: const Text('Filter'),
                     ),
                   ],
                 ),
@@ -272,7 +354,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: categoriesAsync.when(
-                  data: (_) => EmptyStateCardV2(
+                  data: (_) => EmptyStateCard(
                     icon: Icons.category_outlined,
                     title: 'No Services Yet',
                     message:
@@ -282,7 +364,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                   loading: () =>
                       const Center(child: CircularProgressIndicator.adaptive()),
-                  error: (error, _) => EmptyStateCardV2(
+                  error: (error, _) => EmptyStateCard(
                     icon: Icons.wifi_tethering_error_rounded,
                     title: 'Unable to load services',
                     message: error.toString(),
@@ -329,9 +411,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      TextButtonV2(
+                      TextButton(
                         onPressed: () => _openPopularServices(context),
-                        label: 'View all',
+                        child: const Text('View all'),
                       ),
                     ],
                   ),
@@ -405,19 +487,19 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Future<void> _openCategory(MainCategory category) async {
     final navigator = Navigator.of(context);
-    await HomigoHaptics.selectionChanged();
+    await HomigoeHaptics.selectionChanged();
     if (!mounted) return;
 
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesWrapper(mainCategory: category),
+        builder: (_) => SubCategoriesPage(mainCategory: category),
       ),
     );
   }
 
   Future<void> _openPopularServices(BuildContext context) async {
     final navigator = Navigator.of(context);
-    await HomigoHaptics.selectionChanged();
+    await HomigoeHaptics.selectionChanged();
     if (!mounted) return;
 
     navigator.push(
@@ -430,7 +512,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     List<MainCategory> categories,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    await HomigoHaptics.selectionChanged();
+    await HomigoeHaptics.selectionChanged();
     if (!mounted) return;
 
     if (categories.isEmpty) {
@@ -521,7 +603,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingWrapper(
+        builder: (_) => ServicesListingPage(
           mainCategory: mainCategory,
           subCategory: subCategory,
         ),
@@ -537,12 +619,38 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServiceOverviewWrapper(
+        builder: (_) => ServiceOverviewPage(
           mainCategory: mainCategory,
           subCategory: subCategory,
           service: service,
         ),
       ),
     );
+  }
+
+  Color _getAlertColor(JobAlertType type) {
+    switch (type) {
+      case JobAlertType.info:
+        return Colors.blue;
+      case JobAlertType.success:
+        return Colors.green;
+      case JobAlertType.warning:
+        return Colors.orange;
+      case JobAlertType.error:
+        return Colors.red;
+    }
+  }
+
+  IconData _getAlertIcon(JobAlertType type) {
+    switch (type) {
+      case JobAlertType.info:
+        return Icons.info_outline;
+      case JobAlertType.success:
+        return Icons.check_circle_outline;
+      case JobAlertType.warning:
+        return Icons.warning_amber_rounded;
+      case JobAlertType.error:
+        return Icons.error_outline;
+    }
   }
 }

@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../cart/application/cart_provider.dart';
 import '../../../profile/domain/models/saved_address.dart';
-import '../pages/checkout_flow_page.dart';
+
+import '../../domain/models/checkout_models.dart';
 
 /// Final confirmation step showing booking summary
 class FinalConfirmationStep extends ConsumerStatefulWidget {

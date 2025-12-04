@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 /// Centralizes Firebase Emulator wiring for the provider app.
 class FirebaseEmulatorConfig {
 	// Toggle to false if you ever need to target hosted Firebase instead of the emulator.
-	static const bool useEmulator = true;
+	static const bool useEmulator = false;
 
 	/// Convenience getter so other modules can branch on emulator usage.
 	static bool get isEmulatorEnabled => useEmulator;
@@ -23,7 +23,7 @@ class FirebaseEmulatorConfig {
 		debugPrint('   Host: $host');
 		debugPrint('   Platform: ${defaultTargetPlatform.name}');
 		debugPrint('   Auth Port: 9099');
-		debugPrint('   Firestore Port: 8080');
+		debugPrint('   Firestore Port: 8085');
 		debugPrint('   Storage Port: 9199');
 
 		try {
@@ -34,8 +34,8 @@ class FirebaseEmulatorConfig {
 		}
 
 		try {
-			FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
-			debugPrint('  ✅ Firestore emulator connected: $host:8080');
+			FirebaseFirestore.instance.useFirestoreEmulator(host, 8085);
+			debugPrint('  ✅ Firestore emulator connected: $host:8085');
 		} catch (error) {
 			debugPrint('  ❌ Firestore emulator connection failed: $error');
 		}

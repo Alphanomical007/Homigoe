@@ -12,8 +12,17 @@ class AppSpacing {
   // BASE SPACING VALUES (8dp grid)
   // ============================================
 
+  /// Base grid unit – keep increments on a consistent rhythm
+  static const double base = DesignTokens.spacing4;
+
+  /// Ultra tight spacing - 2dp
+  static const double xxxs = 2.0;
+
+  /// Extra extra small spacing - 4dp (token alias)
+  static const double xxs = base;
+
   /// Extra small spacing - 4dp
-  static const double xs = DesignTokens.spacing4;
+  static const double xs = base;
 
   /// Small spacing - 8dp
   static const double sm = DesignTokens.spacing8;
@@ -29,6 +38,9 @@ class AppSpacing {
 
   /// Extra extra large spacing - 48dp
   static const double xxl = DesignTokens.spacing48;
+
+  /// Section spacing - 64dp
+  static const double xxxl = base * 16;
 
   // ============================================
   // EDGE INSETS - ALL SIDES
@@ -49,6 +61,9 @@ class AppSpacing {
   /// Padding xl - 32dp all sides
   static const EdgeInsets paddingXl = EdgeInsets.all(xl);
 
+  /// Padding xxl - 48dp all sides
+  static const EdgeInsets paddingXxl = EdgeInsets.all(xxl);
+
   // ============================================
   // EDGE INSETS - HORIZONTAL
   // ============================================
@@ -61,6 +76,9 @@ class AppSpacing {
 
   /// Horizontal padding lg - 24dp
   static const EdgeInsets horizontalLg = EdgeInsets.symmetric(horizontal: lg);
+
+  /// Horizontal padding xl - 32dp
+  static const EdgeInsets horizontalXl = EdgeInsets.symmetric(horizontal: xl);
 
   // ============================================
   // EDGE INSETS - VERTICAL
@@ -75,6 +93,9 @@ class AppSpacing {
   /// Vertical padding lg - 24dp
   static const EdgeInsets verticalLg = EdgeInsets.symmetric(vertical: lg);
 
+  /// Vertical padding xl - 32dp
+  static const EdgeInsets verticalXl = EdgeInsets.symmetric(vertical: xl);
+
   // ============================================
   // COMMON PATTERNS
   // ============================================
@@ -83,6 +104,18 @@ class AppSpacing {
   static const EdgeInsets pagePadding = EdgeInsets.symmetric(
     horizontal: md,
     vertical: lg,
+  );
+
+  /// Page padding (roomy) - 24dp horizontal, 32dp vertical
+  static const EdgeInsets pagePaddingWide = EdgeInsets.symmetric(
+    horizontal: lg,
+    vertical: xl,
+  );
+
+  /// Section padding - 32dp horizontal, 32dp vertical
+  static const EdgeInsets sectionPadding = EdgeInsets.symmetric(
+    horizontal: xl,
+    vertical: xl,
   );
 
   /// Card padding - 16dp all sides
@@ -131,6 +164,12 @@ class AppSpacing {
   /// Gap xl - 32dp
   static const SizedBox gapXl = SizedBox(width: xl, height: xl);
 
+  /// Gap xxl - 48dp
+  static const SizedBox gapXxl = SizedBox(width: xxl, height: xxl);
+
+  /// Gap xxxl - 64dp
+  static const SizedBox gapXxxl = SizedBox(width: xxxl, height: xxxl);
+
   /// Horizontal gap xs - 4dp width
   static const SizedBox hGapXs = SizedBox(width: xs);
 
@@ -142,6 +181,12 @@ class AppSpacing {
 
   /// Horizontal gap lg - 24dp width
   static const SizedBox hGapLg = SizedBox(width: lg);
+
+  /// Horizontal gap xl - 32dp width
+  static const SizedBox hGapXl = SizedBox(width: xl);
+
+  /// Horizontal gap xxl - 48dp width
+  static const SizedBox hGapXxl = SizedBox(width: xxl);
 
   /// Vertical gap xs - 4dp height
   static const SizedBox vGapXs = SizedBox(height: xs);
@@ -157,6 +202,12 @@ class AppSpacing {
 
   /// Vertical gap xl - 32dp height
   static const SizedBox vGapXl = SizedBox(height: xl);
+
+  /// Vertical gap xxl - 48dp height
+  static const SizedBox vGapXxl = SizedBox(height: xxl);
+
+  /// Vertical gap xxxl - 64dp height
+  static const SizedBox vGapXxxl = SizedBox(height: xxxl);
 
   // ============================================
   // BORDER RADIUS
@@ -179,6 +230,11 @@ class AppSpacing {
 
   /// Border radius xxl - 28dp (for search bars)
   static const BorderRadius radiusXxl = BorderRadius.all(Radius.circular(28.0));
+
+  /// Border radius xxxl - 32dp (for hero surfaces)
+  static const BorderRadius radiusXxxl = BorderRadius.all(
+    Radius.circular(32.0),
+  );
 
   /// Border radius full - circular
   static const BorderRadius radiusFull = BorderRadius.all(

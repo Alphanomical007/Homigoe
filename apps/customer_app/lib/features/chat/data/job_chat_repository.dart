@@ -47,7 +47,9 @@ class JobChatRepository {
   }
 
   Stream<List<ChatMessage>> watchMessages(String jobId) {
+    final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 7));
     return _messagesCollection(jobId)
+        .where('sentAt', isGreaterThan: Timestamp.fromDate(sevenDaysAgo))
         .orderBy('sentAt', descending: true)
         .limit(200)
         .snapshots()

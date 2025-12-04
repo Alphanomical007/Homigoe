@@ -3,14 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_spacing.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../../cart/application/cart_provider.dart';
 import '../../../cart/presentation/widgets/cart_bottom_sheet.dart';
 import '../../domain/models/main_category.dart';
 import '../../domain/models/service.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
-import 'service_overview_wrapper.dart';
+import 'service_overview_page.dart';
+import '../widgets/service_card.dart';
 
 /// Visually rich subcategory browsing experience with AI-generated imagery
 /// and seamless two-way navigation between subcategories and services.
@@ -98,7 +99,7 @@ class _VisualSubcategoryPageState extends ConsumerState<VisualSubcategoryPage> {
   }
 
   void _onSubcategoryTapped(int index) {
-    HomigoHaptics.lightImpact();
+    HomigoeHaptics.lightImpact();
     
     setState(() {
       _selectedSubcategoryIndex = index;
@@ -273,7 +274,7 @@ class _VisualSubcategoryPageState extends ConsumerState<VisualSubcategoryPage> {
     final notifier = ref.read(cartProvider.notifier);
     final cartItem = service.toSubService();
     notifier.addItem(cartItem);
-    HomigoHaptics.lightImpact();
+    HomigoeHaptics.lightImpact();
 
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
@@ -297,10 +298,10 @@ class _VisualSubcategoryPageState extends ConsumerState<VisualSubcategoryPage> {
   }
 
   void _openServiceDetail(SubCategory subcategory, Service service) {
-    HomigoHaptics.lightImpact();
+    HomigoeHaptics.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServiceOverviewWrapper(
+        builder: (_) => ServiceOverviewPage(
           mainCategory: widget.mainCategory,
           subCategory: subcategory,
           service: service,
@@ -703,12 +704,10 @@ class _SubcategorySection extends StatelessWidget {
                 padding: EdgeInsets.only(
                   bottom: index == services.length - 1 ? 0 : AppSpacing.md,
                 ),
-                child: _EnhancedServiceCard(
+                child: ServiceCard(
                   service: service,
                   onTap: () => onServiceTap(service),
                   onAddToCart: () => onAddToCart(service),
-                  colorScheme: colorScheme,
-                  textTheme: theme.textTheme,
                 ),
               );
             }),
@@ -720,210 +719,3 @@ class _SubcategorySection extends StatelessWidget {
 }
 
 /// Enhanced service card with visual hierarchy and animations
-class _EnhancedServiceCard extends StatefulWidget {
-  final Service service;
-  final VoidCallback onTap;
-  final VoidCallback onAddToCart;
-  final ColorScheme colorScheme;
-  final TextTheme textTheme;
-
-  const _EnhancedServiceCard({
-    required this.service,
-    required this.onTap,
-    required this.onAddToCart,
-    required this.colorScheme,
-    required this.textTheme,
-  });
-
-  @override
-  State<_EnhancedServiceCard> createState() => _EnhancedServiceCardState();
-}
-
-class _EnhancedServiceCardState extends State<_EnhancedServiceCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _fadeController;
-  late Animation<double> _fadeAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _fadeController = AnimationController(
-      duration: const Duration(milliseconds: 400),
-      vsync: this,
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeIn,
-    );
-    _fadeController.forward();
-  }
-
-  @override
-  void dispose() {
-    _fadeController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.1),
-          end: Offset.zero,
-        ).animate(_fadeAnimation),
-        child: Card(
-          elevation: 1,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: InkWell(
-            onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Service thumbnail
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      widget.service.imageUrl,
-                      width: 80,
-                      height: 80,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        width: 80,
-                        height: 80,
-                        decoration: BoxDecoration(
-                          color: widget.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.image_outlined,
-                          color: widget.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                  
-                  SizedBox(width: AppSpacing.md),
-                  
-                  // Service details
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Service name
-                        Text(
-                          widget.service.name,
-                          style: widget.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        
-                        SizedBox(height: AppSpacing.xs),
-                        
-                        // Description
-                        Text(
-                          widget.service.description,
-                          style: widget.textTheme.bodySmall?.copyWith(
-                            color: widget.colorScheme.onSurfaceVariant,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        
-                        SizedBox(height: AppSpacing.sm),
-                        
-                        // Price and duration information stacked to avoid overflow on narrow layouts
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.currency_rupee,
-                                  size: 14,
-                                  color: widget.colorScheme.primary,
-                                ),
-                                SizedBox(width: AppSpacing.xs / 2),
-                                Text(
-                                  widget.service.basePrice.toStringAsFixed(0),
-                                  style: widget.textTheme.titleSmall?.copyWith(
-                                    color: widget.colorScheme.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: AppSpacing.xs / 2),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.access_time,
-                                  size: 14,
-                                  color: widget.colorScheme.secondary,
-                                ),
-                                SizedBox(width: AppSpacing.xs / 2),
-                                Expanded(
-                                  child: Text(
-                                    widget.service.formattedDuration,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: widget.textTheme.bodySmall?.copyWith(
-                                      color: widget.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  SizedBox(width: AppSpacing.sm),
-                  
-                  // Add button
-                  SizedBox(
-                    width: 72,
-                    child: FilledButton(
-                      onPressed: () {
-                        HomigoHaptics.lightImpact();
-                        widget.onAddToCart();
-                      },
-                      style: FilledButton.styleFrom(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: AppSpacing.sm,
-                        ),
-                        backgroundColor: widget.colorScheme.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        'ADD',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

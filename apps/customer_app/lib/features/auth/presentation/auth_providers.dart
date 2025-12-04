@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../data/firebase_auth_repository.dart';
-import '../data/mock_session_manager.dart';
+
 import '../domain/auth_repository.dart';
 import '../domain/app_user.dart';
 
@@ -31,18 +31,6 @@ AuthRepository authRepository(Ref ref) {
   );
 }
 
-/// Provider for the local mock session manager (used in demo mode)
-final mockSessionManagerProvider = Provider<MockSessionManager>((ref) {
-  return MockSessionManager();
-});
-
-/// Provider for the current authentication state
-@riverpod
-Stream<AppUser?> authStateChanges(Ref ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
-  return authRepository.authStateChanges();
-}
-
 /// Provider for the current user
 @riverpod
 AppUser? currentUser(Ref ref) {
@@ -55,4 +43,11 @@ AppUser? currentUser(Ref ref) {
 bool isSignedIn(Ref ref) {
   final authRepository = ref.watch(authRepositoryProvider);
   return authRepository.isSignedIn;
+}
+
+/// Stream of auth state changes
+@riverpod
+Stream<AppUser?> authStateChanges(Ref ref) {
+  final authRepository = ref.watch(authRepositoryProvider);
+  return authRepository.authStateChanges();
 }

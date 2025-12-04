@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../theme/app_text_styles.dart';
-import '../../../core/constants/app_dimensions.dart';
-import '../../../core/constants/app_spacing.dart';
+import 'package:customer_app/core/constants/app_colors.dart';
+import 'package:customer_app/core/constants/app_spacing.dart';
+import 'package:customer_app/shared/theme/app_text_styles.dart';
 
 /// Primary button widget with consistent styling
 class PrimaryButton extends StatelessWidget {
@@ -29,85 +28,94 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool disabled = !isEnabled || isLoading || onPressed == null;
-    final style = ButtonStyle(
-      backgroundColor: WidgetStateProperty.resolveWith((states) {
-        if (disabled) return AppColors.primary.withValues(alpha: 0.6);
-        if (states.contains(WidgetState.pressed)) return AppColors.primaryDark;
-        if (states.contains(WidgetState.hovered)) return AppColors.primaryLight;
-        return AppColors.primary;
-      }),
-      foregroundColor: WidgetStateProperty.all(AppColors.textOnPrimary),
-      overlayColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.pressed)) return const Color(0xFFFFFFFF).withValues(alpha: 0.06);
-        return const Color(0xFFFFFFFF).withValues(alpha: 0.02);
-      }),
-      elevation: WidgetStateProperty.resolveWith((states) {
-        if (disabled) return 0;
-        if (states.contains(WidgetState.pressed)) return 1;
-        if (states.contains(WidgetState.hovered)) return 4;
-        return 3;
-      }),
-      shape: WidgetStateProperty.all(
-        RoundedRectangleBorder(
-          borderRadius: AppSpacing.radiusXl,
-        ),
-      ),
-      padding: WidgetStateProperty.all(
-        EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
-      ),
-      minimumSize: WidgetStateProperty.all(
-        Size(width ?? double.infinity, height ?? AppDimensions.buttonHeightLg),
-      ),
-      shadowColor: WidgetStateProperty.all(AppColors.primary.withValues(alpha: 0.3)),
-    );
-
-    final content = Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (icon != null) ...[
-          icon!,
-          SizedBox(width: AppSpacing.sm),
-        ],
-        Flexible(
-          child: Text(
-            text,
-            style: AppTextStyles.buttonMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    return SizedBox(
+      width: width,
+      height: height,
+      child: ElevatedButton(
+        onPressed: isEnabled && !isLoading ? onPressed : null,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppSpacing.radiusLg,
           ),
         ),
-        if (trailingIcon != null) ...[
-          SizedBox(width: AppSpacing.sm),
-          trailingIcon!,
-        ],
-      ],
-    );
-
-    return SizedBox(
-      width: width ?? double.infinity,
-      height: height ?? AppDimensions.buttonHeightLg,
-      child: ElevatedButton(
-        onPressed: disabled ? null : onPressed,
-        style: style,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: isLoading
-              ? const SizedBox(
-                  key: ValueKey('loading'),
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
+        child: isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    icon!,
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  Text(
+                    text,
+                    style: AppTextStyles.buttonMedium.copyWith(color: Colors.white),
                   ),
-                )
-              : SizedBox(key: const ValueKey('content'), child: content),
+                  if (trailingIcon != null) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    trailingIcon!,
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class GhostButton extends StatelessWidget {
+  final String text;
+  final VoidCallback? onPressed;
+  final Widget? icon;
+  final bool isEnabled;
+
+  const GhostButton({
+    super.key,
+    required this.text,
+    this.onPressed,
+    this.icon,
+    this.isEnabled = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: isEnabled ? onPressed : null,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
         ),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppSpacing.radiusLg,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            icon!,
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          Text(
+            text,
+            style: AppTextStyles.buttonMedium.copyWith(color: AppColors.primary),
+          ),
+        ],
       ),
     );
   }

@@ -10,21 +10,25 @@ import 'package:flutter/material.dart'
         TextTheme,
         ThemeData,
         Typography,
-        VisualDensity;
+        VisualDensity,
+        CardThemeData;
 import 'package:flutter/services.dart';
 import 'package:haptic_feedback/haptic_feedback.dart' as hf;
 
-/// Cupertino-first design system for the Homigo provider app.
-class HomigoTheme {
-  HomigoTheme._();
+import '../../core/constants/app_spacing.dart';
+import 'design_tokens.dart';
+
+/// Cupertino-first design system for the Homigoe provider app.
+class HomigoeTheme {
+  HomigoeTheme._();
 
   static final CupertinoThemeData light = CupertinoThemeData(
     brightness: Brightness.light,
-    primaryColor: HomigoColors.primaryAccent,
+    primaryColor: HomigoeColors.primaryAccent,
     primaryContrastingColor: CupertinoColors.white,
-    scaffoldBackgroundColor: HomigoColors.background,
-    barBackgroundColor: HomigoColors.frostedSurface,
-    textTheme: HomigoTypography.textTheme,
+    scaffoldBackgroundColor: HomigoeColors.background,
+    barBackgroundColor: HomigoeColors.frostedSurface,
+    textTheme: HomigoeTypography.textTheme,
   );
 
   static CupertinoPageRoute<T> pageRoute<T>({
@@ -39,13 +43,13 @@ class HomigoTheme {
         fullscreenDialog: fullscreenDialog,
       );
 
-  static HomigoNavigationBar navigationBar({
+  static HomigoeNavigationBar navigationBar({
     required String title,
     Widget? leading,
     Widget? trailing,
     String? previousPageTitle,
     VoidCallback? onTrailingTap,
-  }) => HomigoNavigationBar(
+  }) => HomigoeNavigationBar(
         largeTitle: title,
         leading: leading,
         trailing: trailing,
@@ -54,12 +58,14 @@ class HomigoTheme {
       );
 
   /// Bridge ThemeData so existing Material widgets inherit Cupertino tokens.
+  static ThemeData get provider => lightTheme;
+
   static ThemeData get lightTheme {
-    final Color primary = HomigoColors.primaryAccent.color;
-    final Color surface = HomigoColors.surface.color;
-    final Color background = HomigoColors.background.color;
+    final Color primary = HomigoeColors.primaryAccent.color;
+    final Color surface = HomigoeColors.surface.color;
+    final Color background = HomigoeColors.background.color;
     final Color onPrimary = CupertinoColors.white;
-    final Color onSurface = HomigoColors.primaryText.color;
+    final Color onSurface = HomigoeColors.primaryText.color;
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
@@ -75,6 +81,7 @@ class HomigoTheme {
         onSurface: onSurface,
         error: CupertinoColors.systemRed.color,
         onError: CupertinoColors.white,
+        shadow: const Color(0x14101828), // Consistent shadow color
       ),
       typography: Typography.material2021(platform: TargetPlatform.iOS),
       pageTransitionsTheme: const PageTransitionsTheme(
@@ -84,32 +91,66 @@ class HomigoTheme {
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         },
       ),
+      cardTheme: CardThemeData(
+        elevation: 1.5,
+        shadowColor: const Color(0x14101828), // Consistent shadow color
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusLg),
+        clipBehavior: Clip.antiAlias,
+        margin: AppSpacing.cardMargin,
+        color: surface,
+      ),
       textTheme: TextTheme(
-        displayLarge: HomigoTypography.largeTitle,
-        displayMedium: HomigoTypography.title1,
-        displaySmall: HomigoTypography.title2,
-        headlineMedium: HomigoTypography.title3,
-        titleLarge: HomigoTypography.headline,
-        bodyLarge: HomigoTypography.body,
-        bodyMedium: HomigoTypography.callout,
-        bodySmall: HomigoTypography.footnote,
-        labelLarge: HomigoTypography.headline,
-        labelMedium: HomigoTypography.footnote,
-        labelSmall: HomigoTypography.caption2,
+        displayLarge: HomigoeTypography.largeTitle,
+        displayMedium: HomigoeTypography.title1,
+        displaySmall: HomigoeTypography.title2,
+        headlineMedium: HomigoeTypography.title3,
+        titleLarge: HomigoeTypography.headline,
+        bodyLarge: HomigoeTypography.body,
+        bodyMedium: HomigoeTypography.callout,
+        bodySmall: HomigoeTypography.footnote,
+        labelLarge: HomigoeTypography.headline,
+        labelMedium: HomigoeTypography.footnote,
+        labelSmall: HomigoeTypography.caption2,
       ),
     );
   }
 }
 
-class HomigoColors {
-  HomigoColors._();
 
-  static const CupertinoDynamicColor background = CupertinoColors.systemGroupedBackground;
-  static const CupertinoDynamicColor surface = CupertinoColors.systemBackground;
-  static const CupertinoDynamicColor primaryAccent = CupertinoColors.activeBlue;
-  static const CupertinoDynamicColor primaryText = CupertinoColors.label;
-  static const CupertinoDynamicColor secondaryText = CupertinoColors.secondaryLabel;
-  static const CupertinoDynamicColor tertiaryText = CupertinoColors.tertiaryLabel;
+
+class HomigoeColors {
+  HomigoeColors._();
+
+  static const CupertinoDynamicColor background = CupertinoDynamicColor.withBrightness(
+    color: DesignTokens.background,
+    darkColor: CupertinoColors.systemGroupedBackground,
+  );
+  
+  static const CupertinoDynamicColor surface = CupertinoDynamicColor.withBrightness(
+    color: DesignTokens.surface,
+    darkColor: CupertinoColors.systemBackground,
+  );
+
+  static const CupertinoDynamicColor primaryAccent = CupertinoDynamicColor.withBrightness(
+    color: DesignTokens.primary,
+    darkColor: DesignTokens.primaryLight,
+  );
+
+  static const CupertinoDynamicColor primaryText = CupertinoDynamicColor.withBrightness(
+    color: DesignTokens.textHigh,
+    darkColor: CupertinoColors.label,
+  );
+
+  static const CupertinoDynamicColor secondaryText = CupertinoDynamicColor.withBrightness(
+    color: DesignTokens.textMedium,
+    darkColor: CupertinoColors.secondaryLabel,
+  );
+
+  static const CupertinoDynamicColor tertiaryText = CupertinoDynamicColor.withBrightness(
+    color: DesignTokens.textMuted,
+    darkColor: CupertinoColors.tertiaryLabel,
+  );
+
   static const CupertinoDynamicColor fill = CupertinoColors.systemFill;
   static const CupertinoDynamicColor separator = CupertinoColors.separator;
 
@@ -119,8 +160,8 @@ class HomigoColors {
   );
 }
 
-class HomigoTypography {
-  HomigoTypography._();
+class HomigoeTypography {
+  HomigoeTypography._();
 
   static const String _fontFamily = 'SF Pro';
   static const List<String> _fallbacks = <String>[
@@ -148,33 +189,91 @@ class HomigoTypography {
         color: color,
       );
 
-  static final TextStyle largeTitle = _base(fontSize: 34, weight: FontWeight.w700, letterSpacing: -0.4, height: 1.05);
-  static final TextStyle title1 = _base(fontSize: 28, weight: FontWeight.w600, letterSpacing: -0.3, height: 1.07);
-  static final TextStyle title2 = _base(fontSize: 22, weight: FontWeight.w600);
-  static final TextStyle title3 = _base(fontSize: 20, weight: FontWeight.w600);
-  static final TextStyle headline = _base(fontSize: 17, weight: FontWeight.w600, height: 1.25);
-  static final TextStyle body = _base(fontSize: 17, weight: FontWeight.w400, height: 1.28);
-  static final TextStyle callout = _base(fontSize: 16, weight: FontWeight.w400, height: 1.3);
-  static final TextStyle subHeadline = _base(fontSize: 15, weight: FontWeight.w400, height: 1.3);
-  static final TextStyle footnote = _base(fontSize: 13, weight: FontWeight.w400, height: 1.2);
-  static final TextStyle caption1 = _base(fontSize: 12, weight: FontWeight.w400, height: 1.2);
-  static final TextStyle caption2 = _base(fontSize: 11, weight: FontWeight.w400, height: 1.1);
+  static final TextStyle largeTitle = _base(
+    fontSize: DesignTokens.displayLarge.fontSize!,
+    weight: DesignTokens.displayLarge.fontWeight!,
+    letterSpacing: DesignTokens.displayLarge.letterSpacing!,
+    height: DesignTokens.displayLarge.height!,
+  );
+
+  static final TextStyle title1 = _base(
+    fontSize: DesignTokens.displayMedium.fontSize!,
+    weight: DesignTokens.displayMedium.fontWeight!,
+    letterSpacing: DesignTokens.displayMedium.letterSpacing!,
+    height: DesignTokens.displayMedium.height!,
+  );
+
+  static final TextStyle title2 = _base(
+    fontSize: DesignTokens.titleLarge.fontSize!,
+    weight: DesignTokens.titleLarge.fontWeight!,
+    letterSpacing: DesignTokens.titleLarge.letterSpacing!,
+    height: DesignTokens.titleLarge.height!,
+  );
+
+  static final TextStyle title3 = _base(
+    fontSize: DesignTokens.titleMedium.fontSize!,
+    weight: DesignTokens.titleMedium.fontWeight!,
+    letterSpacing: DesignTokens.titleMedium.letterSpacing!,
+    height: DesignTokens.titleMedium.height!,
+  );
+
+  static final TextStyle headline = _base(
+    fontSize: 17,
+    weight: FontWeight.w600,
+    height: 1.25,
+  );
+
+  static final TextStyle body = _base(
+    fontSize: DesignTokens.body.fontSize!,
+    weight: DesignTokens.body.fontWeight!,
+    height: DesignTokens.body.height!,
+  );
+
+  static final TextStyle callout = _base(
+    fontSize: 16,
+    weight: FontWeight.w400,
+    height: 1.3,
+  );
+
+  static final TextStyle subHeadline = _base(
+    fontSize: 15,
+    weight: FontWeight.w400,
+    height: 1.3,
+  );
+
+  static final TextStyle footnote = _base(
+    fontSize: 13,
+    weight: FontWeight.w400,
+    height: 1.2,
+  );
+
+  static final TextStyle caption1 = _base(
+    fontSize: DesignTokens.caption.fontSize!,
+    weight: DesignTokens.caption.fontWeight!,
+    height: DesignTokens.caption.height!,
+  );
+
+  static final TextStyle caption2 = _base(
+    fontSize: 11,
+    weight: FontWeight.w400,
+    height: 1.1,
+  );
 
   static CupertinoTextThemeData get textTheme => CupertinoTextThemeData(
-        primaryColor: HomigoColors.primaryAccent,
+        primaryColor: HomigoeColors.primaryAccent,
         textStyle: body,
         tabLabelTextStyle: footnote,
         navLargeTitleTextStyle: largeTitle,
         navTitleTextStyle: title3,
-        navActionTextStyle: callout.copyWith(color: HomigoColors.primaryAccent),
-        actionTextStyle: callout.copyWith(color: HomigoColors.primaryAccent),
+        navActionTextStyle: callout.copyWith(color: HomigoeColors.primaryAccent),
+        actionTextStyle: callout.copyWith(color: HomigoeColors.primaryAccent),
         pickerTextStyle: title3,
         dateTimePickerTextStyle: title3,
       );
 }
 
-class HomigoIcons {
-  HomigoIcons._();
+class HomigoeIcons {
+  HomigoeIcons._();
 
   static const IconData chevronRight = CupertinoIcons.chevron_forward;
   static const IconData chevronLeft = CupertinoIcons.chevron_back;
@@ -189,8 +288,8 @@ class HomigoIcons {
   static const IconData briefcase = CupertinoIcons.briefcase_fill;
 }
 
-class HomigoHaptics {
-  HomigoHaptics._();
+class HomigoeHaptics {
+  HomigoeHaptics._();
 
   static Future<void> lightImpact() async {
     try {
@@ -217,8 +316,8 @@ class HomigoHaptics {
   }
 }
 
-class HomigoFrostedSurface extends StatelessWidget {
-  const HomigoFrostedSurface({
+class HomigoeFrostedSurface extends StatelessWidget {
+  const HomigoeFrostedSurface({
     super.key,
     required this.child,
     this.blurSigma = 24,
@@ -236,12 +335,12 @@ class HomigoFrostedSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color resolvedBackground = CupertinoDynamicColor.resolve(
-      HomigoColors.frostedSurface,
+      HomigoeColors.frostedSurface,
       context,
     ).withValues(alpha: opacity);
 
     final Color borderColor = CupertinoDynamicColor.resolve(
-      HomigoColors.separator,
+      HomigoeColors.separator,
       context,
     ).withValues(alpha: 0.35);
 
@@ -264,8 +363,8 @@ class HomigoFrostedSurface extends StatelessWidget {
   }
 }
 
-class HomigoNavigationBar extends StatelessWidget {
-  const HomigoNavigationBar({
+class HomigoeNavigationBar extends StatelessWidget {
+  const HomigoeNavigationBar({
     super.key,
     required this.largeTitle,
     this.leading,
@@ -287,25 +386,25 @@ class HomigoNavigationBar extends StatelessWidget {
         : GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () async {
-              await HomigoHaptics.lightImpact();
+              await HomigoeHaptics.lightImpact();
               onTrailingTap?.call();
             },
             child: trailing,
           );
 
     return CupertinoSliverNavigationBar(
-      largeTitle: Text(largeTitle, style: HomigoTypography.largeTitle),
+      largeTitle: Text(largeTitle, style: HomigoeTypography.largeTitle),
       previousPageTitle: previousPageTitle,
       leading: leading,
       trailing: wrappedTrailing,
       border: const Border(bottom: BorderSide(color: CupertinoColors.separator, width: 0.4)),
-      backgroundColor: CupertinoDynamicColor.resolve(HomigoColors.frostedSurface, context),
+      backgroundColor: CupertinoDynamicColor.resolve(HomigoeColors.frostedSurface, context),
     );
   }
 }
 
-class HomigoPrimaryButton extends StatelessWidget {
-  const HomigoPrimaryButton({
+class HomigoePrimaryButton extends StatelessWidget {
+  const HomigoePrimaryButton({
     super.key,
     required this.label,
     required this.onPressed,
@@ -322,16 +421,16 @@ class HomigoPrimaryButton extends StatelessWidget {
       padding: padding,
       borderRadius: BorderRadius.circular(14),
       onPressed: () async {
-        await HomigoHaptics.lightImpact();
+        await HomigoeHaptics.lightImpact();
         onPressed();
       },
-      child: Text(label, style: HomigoTypography.headline.copyWith(color: CupertinoColors.white)),
+      child: Text(label, style: HomigoeTypography.headline.copyWith(color: CupertinoColors.white)),
     );
   }
 }
 
-class HomigoListTile extends StatelessWidget {
-  const HomigoListTile({
+class HomigoeListTile extends StatelessWidget {
+  const HomigoeListTile({
     super.key,
     required this.title,
     this.subtitle,
@@ -348,12 +447,12 @@ class HomigoListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color divider = CupertinoDynamicColor.resolve(HomigoColors.separator, context);
+    final Color divider = CupertinoDynamicColor.resolve(HomigoeColors.separator, context);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () async {
-        await HomigoHaptics.selectionChanged();
+        await HomigoeHaptics.selectionChanged();
         onTap?.call();
       },
       child: Container(
@@ -369,14 +468,14 @@ class HomigoListTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(title, style: HomigoTypography.body),
+                  Text(title, style: HomigoeTypography.body),
                   if (subtitle != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         subtitle!,
-                        style: HomigoTypography.subHeadline.copyWith(
-                          color: CupertinoDynamicColor.resolve(HomigoColors.secondaryText, context),
+                        style: HomigoeTypography.subHeadline.copyWith(
+                          color: CupertinoDynamicColor.resolve(HomigoeColors.secondaryText, context),
                         ),
                       ),
                     ),
@@ -397,14 +496,14 @@ class HomigoListTile extends StatelessWidget {
   }
 }
 
-class HomigoModalSheet extends StatelessWidget {
-  const HomigoModalSheet({super.key, required this.child});
+class HomigoeModalSheet extends StatelessWidget {
+  const HomigoeModalSheet({super.key, required this.child});
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return HomigoFrostedSurface(
+    return HomigoeFrostedSurface(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
       child: SafeArea(top: false, child: child),
@@ -412,13 +511,13 @@ class HomigoModalSheet extends StatelessWidget {
   }
 }
 
-extension HomigoCupertinoTheme on BuildContext {
-  CupertinoThemeData get homigoTheme => CupertinoTheme.of(this);
-  TextStyle get homigoLargeTitle => HomigoTypography.largeTitle;
-  TextStyle get homigoBody => HomigoTypography.body;
-  TextStyle get homigoFootnote => HomigoTypography.footnote;
+extension HomigoeCupertinoTheme on BuildContext {
+  CupertinoThemeData get homigoeTheme => CupertinoTheme.of(this);
+  TextStyle get homigoeLargeTitle => HomigoeTypography.largeTitle;
+  TextStyle get homigoeBody => HomigoeTypography.body;
+  TextStyle get homigoeFootnote => HomigoeTypography.footnote;
 
-  Color get homigoPrimaryText => CupertinoDynamicColor.resolve(HomigoColors.primaryText, this);
-  Color get homigoSecondaryText => CupertinoDynamicColor.resolve(HomigoColors.secondaryText, this);
-  Color get homigoFill => CupertinoDynamicColor.resolve(HomigoColors.fill, this);
+  Color get homigoePrimaryText => CupertinoDynamicColor.resolve(HomigoeColors.primaryText, this);
+  Color get homigoeSecondaryText => CupertinoDynamicColor.resolve(HomigoeColors.secondaryText, this);
+  Color get homigoeFill => CupertinoDynamicColor.resolve(HomigoeColors.fill, this);
 }

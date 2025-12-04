@@ -7,6 +7,7 @@ import 'pending_review_screen.dart';
 import 'profile_creation_step.dart';
 import 'skill_verification_step.dart';
 import 'training_step.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Main onboarding flow with PageView
 class PartnerOnboardingFlow extends StatefulWidget {
@@ -45,7 +46,7 @@ class _PartnerOnboardingFlowState extends State<PartnerOnboardingFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+
 
     return Scaffold(
       appBar: AppBar(
@@ -65,8 +66,8 @@ class _PartnerOnboardingFlowState extends State<PartnerOnboardingFlow> {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(
                   'Step ${_currentStep + 1} of 4: ${_stepTitles[_currentStep]}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.onSurface,
+                  style: DesignTokens.caption.copyWith(
+                    color: DesignTokens.textHigh,
                   ),
                 ),
               ),

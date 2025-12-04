@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../main.dart' show kUseMockAuth;
 import '../../domain/app_user.dart';
-import '../../domain/demo_credentials.dart';
 import '../auth_controller.dart';
 
 /// Signup page for creating new accounts
@@ -28,13 +26,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   @override
   void initState() {
     super.initState();
-    if (kUseMockAuth) {
-          _emailController.text = demoCustomerEmail;
-          _passwordController.text = demoCustomerPassword;
-          _confirmPasswordController.text = demoCustomerPassword;
-      _acceptTerms = true;
-    }
-  _authSubscription = ref.listenManual<AuthState>(authControllerProvider, (previous, next) {
+    _authSubscription = ref.listenManual<AuthState>(authControllerProvider, (previous, next) {
       next.whenOrNull(
         authenticated: (user) {
           if (!mounted) {
@@ -86,8 +78,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 
                 const SizedBox(height: 40),
                         
-                        // Email Field
-                        CustomTextField(
+                // Email Field
+                CustomTextField(
                   controller: _emailController,
                   hintText: 'Enter your email',
                   labelText: 'Email Address',
@@ -126,6 +118,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 
                 const SizedBox(height: 16),
                 
+                const SizedBox(height: 24),
+                
                 // Terms and Conditions
                 _buildTermsCheckbox(),
                 
@@ -133,7 +127,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 
                 // Sign Up Button
                 PrimaryButton(
-                  title: 'Create Account',
+                  text: 'Create Account',
                   isLoading: _isLoading,
                   onPressed:
                       _acceptTerms && !_isLoading ? _handleEmailSignUp : null,
@@ -146,10 +140,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 
                 const SizedBox(height: 24),
                 
-                if (!kUseMockAuth)
-                  _buildGoogleSignUpButton()
-                else
-                  _buildMockModeNotice(),
+                _buildGoogleSignUpButton(),
                 
                 const SizedBox(height: 48),
                 
@@ -178,7 +169,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Join Homigo and discover amazing home services',
+          'Join Homigoe and discover amazing home services',
           style: AppTextStyles.bodyMedium.copyWith(
             color: AppColors.textSecondary,
           ),
@@ -301,46 +292,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     );
   }
 
-  Widget _buildMockModeNotice() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Demo mode enabled',
-            style: AppTextStyles.labelLarge.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-              Text(
-                'Email: $demoCustomerEmail',
-            style:
-                AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
-          ),
-              Text(
-                'Password: $demoCustomerPassword',
-            style:
-                AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'We pre-filled the form with demo credentials and saved your session. Update the values to create a fresh mock account if needed.',
-            style:
-                AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSignInLink() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -438,7 +389,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       _isLoading = true;
     });
 
-    _showErrorMessage('Google sign up is disabled in mock mode.');
+    // Feature: Google Sign Up (Coming Soon)
+    _showErrorMessage('Google sign up coming soon.');
     if (mounted) {
       setState(() {
         _isLoading = false;

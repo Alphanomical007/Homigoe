@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/widgets/buttons/primary_button.dart';
+
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_portfolio_item.dart';
 import '../../domain/models/provider_profile.dart';
@@ -95,9 +99,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   /// Handle photo selection from gallery or camera
   Future<void> _handlePhotoUpdate() async {
-    final picker = ImagePicker();
+    final ImagePicker picker = ImagePicker();
     
-    final source = await showModalBottomSheet<ImageSource>(
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (context) => SafeArea(
         child: Wrap(
@@ -120,7 +124,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     if (source == null || !mounted) return;
 
     try {
-      final image = await picker.pickImage(
+      final XFile? image = await picker.pickImage(
         source: source,
         maxWidth: 512,
         maxHeight: 512,
@@ -130,23 +134,63 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       if (image != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Photo selected! Upload feature coming soon.'),
-            backgroundColor: Colors.blue,
+            content: Text('Uploading photo...'),
+            duration: Duration(seconds: 10), // Long duration while uploading
           ),
         );
-        // TODO: Upload to Firebase Storage
-        // final photoUrl = await uploadToFirebaseStorage(image.path);
-        // Update profile with new photoUrl via service
+
+        final String? downloadUrl = await _uploadToFirebaseStorage(image.path);
+
+        if (downloadUrl != null && mounted) {
+          final bool success = await widget.service.updateProfileImage(
+            downloadUrl,
+            providerId: _profile.id,
+          );
+
+          if (success && mounted) {
+            setState(() {
+              _profile = _profile.copyWith(profileImageUrl: downloadUrl);
+            });
+            
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Profile photo updated successfully!'),
+                backgroundColor: DesignTokens.success,
+              ),
+            );
+          } else {
+             throw 'Failed to update profile';
+          }
+        }
       }
     } catch (e) {
       if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
+            content: Text('Error updating photo: $e'),
+            backgroundColor: DesignTokens.error,
           ),
         );
       }
+    }
+  }
+
+  Future<String?> _uploadToFirebaseStorage(String filePath) async {
+    try {
+      final File file = File(filePath);
+      final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+      final String storagePath = 'provider_profiles/${_profile.id}/profile_image_$timestamp.jpg';
+      
+      final Reference ref = FirebaseStorage.instance.ref().child(storagePath);
+      final UploadTask uploadTask = ref.putFile(file);
+      
+      final TaskSnapshot snapshot = await uploadTask;
+      return await snapshot.ref.getDownloadURL();
+    } catch (e) {
+      debugPrint('Error uploading to Firebase Storage: $e');
+      return null;
     }
   }
 
@@ -242,14 +286,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     try {
       final Reference ref = FirebaseStorage.instance.ref(path);
       return await ref.getDownloadURL();
-    } on FirebaseException catch (error) {
+    } on FirebaseException catch (_) {
       if (kDebugMode) {
-        debugPrint('Failed to fetch download URL for $path: \\${error.code}');
+        // debugPrint('Failed to fetch download URL for $path: ${error.code}');
       }
       return null;
-    } catch (error) {
+    } catch (_) {
       if (kDebugMode) {
-        debugPrint('Failed to fetch download URL for $path: $error');
+        // debugPrint('Failed to fetch download URL for $path: $error');
       }
       return null;
     }
@@ -333,7 +377,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Future<void> _refreshProfile() async {
     try {
-      final refreshed = await widget.service.getCurrentProfile(
+      final ProviderProfile? refreshed = await widget.service.getCurrentProfile(
         providerId: _profile.id,
       );
       if (refreshed != null && mounted) {
@@ -341,15 +385,15 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           _profile = refreshed;
         });
       }
-    } catch (e) {
-      debugPrint('Error refreshing profile: $e');
+    } catch (_) {
+      // debugPrint('Error refreshing profile: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       body: RefreshIndicator(
         onRefresh: _refreshProfile,
         child: SafeArea(
@@ -401,7 +445,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       expandedHeight: 250,
       floating: false,
       pinned: true,
-      backgroundColor: AppColors.primary,
+      backgroundColor: Theme.of(context).colorScheme.primary,
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
           decoration: BoxDecoration(
@@ -409,8 +453,8 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: <Color>[
-                AppColors.primary,
-                AppColors.primary.withValues(alpha: 0.8),
+                Theme.of(context).colorScheme.primary,
+                Theme.of(context).colorScheme.primaryContainer,
               ],
             ),
           ),
@@ -443,7 +487,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                               ? Image.network(
                                   imageUrl,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (BuildContext _, Object __, StackTrace? ___) {
+                                  errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
                                     return _buildFallbackAvatar();
                                   },
                                 )
@@ -460,7 +504,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                           child: Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: AppColors.primary,
+                              color: Theme.of(context).colorScheme.primary,
                               shape: BoxShape.circle,
                               border: Border.all(color: Colors.white, width: 2),
                               boxShadow: [
@@ -486,7 +530,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                         child: Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: AppColors.success,
+                            color: DesignTokens.success,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                           ),
@@ -555,11 +599,11 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: Theme.of(context).shadowColor.withValues(alpha: 0.08),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -574,25 +618,25 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   Icons.star,
                   _profile.rating.toStringAsFixed(1),
                   '$_reviewCount reviews',
-                  AppColors.warning,
+                  Theme.of(context).colorScheme.tertiary,
                 ),
               ),
-              Container(width: 1.5, height: 50, color: AppColors.border.withValues(alpha: 0.3)),
+              Container(width: 1.5, height: 50, color: Theme.of(context).colorScheme.outlineVariant),
               Expanded(
                 child: _buildStatItem(
                   Icons.work,
                   _profile.totalJobs.toString(),
                   'Jobs completed',
-                  AppColors.success,
+                  Theme.of(context).colorScheme.secondary,
                 ),
               ),
-              Container(width: 1.5, height: 50, color: AppColors.border.withValues(alpha: 0.3)),
+              Container(width: 1.5, height: 50, color: Theme.of(context).colorScheme.outlineVariant),
               Expanded(
                 child: _buildStatItem(
                   Icons.schedule,
                   '$_experienceYears',
                   'Years experience',
-                  AppColors.primary,
+                  Theme.of(context).colorScheme.primary,
                 ),
               ),
             ],
@@ -603,13 +647,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: <Color>[
-                  AppColors.primary.withValues(alpha: 0.1),
-                  AppColors.primary.withValues(alpha: 0.05),
+                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.2),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
                 width: 1.5,
               ),
             ),
@@ -619,20 +663,20 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     Icons.attach_money_rounded,
-                    color: AppColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Text(
                   _hourlyRateText,
-                  style: AppTextStyles.h5.copyWith(
-                    color: AppColors.primary,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -644,33 +688,17 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             Row(
               children: <Widget>[
                 Expanded(
-                  child: ElevatedButton.icon(
+                  child: PrimaryButton(
+                    label: 'Book Now',
                     onPressed: _showBookingDialog,
-                    icon: const Icon(Icons.calendar_today),
-                    label: const Text('Book Now'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
+                    icon: Icons.calendar_today,
                   ),
                 ),
                 const SizedBox(width: 12),
-                OutlinedButton.icon(
+                SecondaryButton(
+                  label: 'Message',
                   onPressed: _showMessageDialog,
-                  icon: const Icon(Icons.message),
-                  label: const Text('Message'),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: AppColors.primary),
-                    foregroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
+                  icon: Icons.message,
                 ),
               ],
             ),
@@ -724,16 +752,16 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             const SizedBox(height: 10),
             Text(
               value,
-              style: AppTextStyles.h4.copyWith(
-                color: AppColors.textPrimary,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               label,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 height: 1.2,
               ),
               textAlign: TextAlign.center,
@@ -752,8 +780,8 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         children: [
           Text(
             'Trust & Safety',
-            style: AppTextStyles.h5.copyWith(
-              color: AppColors.textPrimary,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -768,17 +796,17 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 _buildTrustBadge(
                   Icons.verified_user,
                   'Identity Verified',
-                  AppColors.success,
+                  Theme.of(context).colorScheme.primary,
                 ),
               _buildTrustBadge(
                 Icons.security,
                 'Background Checked',
-                AppColors.primary,
+                Theme.of(context).colorScheme.secondary,
               ),
               _buildTrustBadge(
                 Icons.shield,
                 'Insured & Bonded',
-                AppColors.warning,
+                Theme.of(context).colorScheme.tertiary,
               ),
               if (_profile.createdAt.isBefore(
                 DateTime.now().subtract(const Duration(days: 365)),
@@ -786,7 +814,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 _buildTrustBadge(
                   Icons.star,
                   'Established Provider',
-                  AppColors.secondary,
+                  Theme.of(context).colorScheme.primary,
                 ),
             ],
           ),
@@ -810,7 +838,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           const SizedBox(width: 6),
           Text(
             label,
-            style: AppTextStyles.bodySmall.copyWith(
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
             ),
@@ -824,26 +852,26 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.greyLight.withValues(alpha: 0.6),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(14),
       ),
       child: TabBar(
         controller: _tabController,
         indicator: BoxDecoration(
-          color: AppColors.primary,
+          color: Theme.of(context).colorScheme.primary,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.3),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
           ],
         ),
-        labelColor: Colors.white,
-        unselectedLabelColor: AppColors.textSecondary,
-        labelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w700),
-        unselectedLabelStyle: AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w500),
+        labelColor: Theme.of(context).colorScheme.onPrimary,
+        unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+        labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+        unselectedLabelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
         indicatorSize: TabBarIndicatorSize.tab,
         tabs: const [
           Tab(text: 'About'),
@@ -873,8 +901,8 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 : widget.isOwnProfile
                     ? 'Share your experience, specialties, and what makes your services unique.'
                     : 'This provider has not added a bio yet.',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.5,
             ),
           ),
@@ -889,9 +917,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   .map(
                     (String service) => Chip(
                       label: Text(service),
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.08),
-                      labelStyle: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.primary,
+                      backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+                      labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -903,7 +931,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               widget.isOwnProfile
                   ? 'Add the services you offer to help customers find the right fit.'
                   : 'No focus areas listed yet.',
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           const SizedBox(height: 32),
           _buildSectionTitle('Professional Details'),
@@ -939,7 +967,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   icon: const Icon(Icons.edit, size: 16),
                   label: const Text('Edit'),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
+                    foregroundColor: Theme.of(context).colorScheme.primary,
                   ),
                 ),
             ],
@@ -1000,13 +1028,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     .map(
                       (String service) => Chip(
                         label: Text(service),
-                        backgroundColor: Colors.white,
+                        backgroundColor: Theme.of(context).colorScheme.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: AppColors.border),
+                          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
                         ),
-                        labelStyle: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textPrimary,
+                        labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1021,8 +1049,8 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               icon: const Icon(Icons.add_box_outlined),
               label: const Text('Add another service'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: BorderSide(color: AppColors.primary),
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                side: BorderSide(color: Theme.of(context).colorScheme.primary),
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
               ),
             ),
@@ -1046,9 +1074,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1057,14 +1085,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     widget.isOwnProfile
                         ? 'Collect your first review'
                         : 'No reviews yet',
-                    style: AppTextStyles.h6.copyWith(color: AppColors.textPrimary),
+                    style: AppTextStyles.h6.copyWith(color: DesignTokens.textHigh),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     widget.isOwnProfile
-                        ? 'Finish jobs through Homigo to collect verified customer reviews.'
+                        ? 'Finish jobs through Homigoe to collect verified customer reviews.'
                         : 'Customers have not left any reviews for this provider yet.',
-                    style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                    style: AppTextStyles.bodyMedium.copyWith(color: DesignTokens.textMuted),
                   ),
                 ],
               ),
@@ -1075,7 +1103,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: DesignTokens.borderSubtle),
               ),
               child: Row(
                 children: [
@@ -1084,7 +1112,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                       Text(
                         _profile.rating.toStringAsFixed(1),
                         style: AppTextStyles.h1.copyWith(
-                          color: AppColors.textPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -1094,7 +1122,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                             index < _profile.rating.round()
                                 ? Icons.star
                                 : Icons.star_border,
-                            color: AppColors.warning,
+                            color: Theme.of(context).colorScheme.tertiary,
                             size: 20,
                           );
                         }),
@@ -1102,7 +1130,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                       Text(
                         '$_reviewCount reviews',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -1138,7 +1166,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             child: Text(
               label,
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -1146,15 +1174,15 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           Expanded(
             child: LinearProgressIndicator(
               value: percentage,
-              backgroundColor: AppColors.greyLight,
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.warning),
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.tertiary),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             '${(percentage * 100).toInt()}%',
             style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -1193,9 +1221,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1204,11 +1232,11 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
                 child: Text(
                   review['name'].toString().substring(0, 1),
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1223,7 +1251,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     Text(
                       review['name'].toString(),
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1234,15 +1262,15 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                             starIndex < (review['rating'] as int)
                                 ? Icons.star
                                 : Icons.star_border,
-                            color: AppColors.warning,
+                            color: Theme.of(context).colorScheme.tertiary,
                             size: 14,
                           );
                         }),
                         const SizedBox(width: 8),
                         Text(
                           review['date'].toString(),
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -1258,7 +1286,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           Text(
             review['comment'].toString(),
             style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),
@@ -1268,13 +1296,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               review['service'].toString(),
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.primary,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1313,9 +1341,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       height: 220,
       width: double.infinity,
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(16),
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
       ),
       child: Center(
         child: Column(
@@ -1325,7 +1353,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             Icon(
               Icons.photo_library_outlined,
               size: 48,
-              color: AppColors.textSecondary,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 12),
             Text(
@@ -1333,7 +1361,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   ? 'Showcase your recent projects'
                   : 'No work samples shared yet',
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -1342,7 +1370,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               Text(
                 'Add photos from completed jobs using the provider dashboard to build trust.',
                 style: AppTextStyles.caption.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -1382,7 +1410,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.greyLight,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
         ),
         child: Stack(
           fit: StackFit.expand,
@@ -1392,7 +1420,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 child: Image.network(
                   resolvedUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (BuildContext _, Object __, StackTrace? ___) {
+                  errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
                     return _buildPortfolioPlaceholder();
                   },
                   loadingBuilder:
@@ -1442,7 +1470,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     final List<Widget> columnChildren = <Widget>[
       Icon(
         icon,
-        color: AppColors.textSecondary,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         size: 36,
       ),
     ];
@@ -1453,7 +1481,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         Text(
           isError ? 'Tap to retry' : 'Awaiting image',
           style: AppTextStyles.caption.copyWith(
-            color: AppColors.textSecondary,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           textAlign: TextAlign.center,
         ),
@@ -1461,7 +1489,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     }
 
     final Widget placeholder = Container(
-      color: AppColors.greyLight,
+      color: DesignTokens.surfaceMuted,
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1483,7 +1511,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildPortfolioLoadingPlaceholder({double? progressValue}) {
     return Container(
-      color: AppColors.greyLight,
+      color: DesignTokens.surfaceMuted,
       child: Center(
         child: CircularProgressIndicator(
           strokeWidth: 2.4,
@@ -1527,23 +1555,23 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+        border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Icon(
             Icons.info_outline,
-            color: AppColors.primary,
+            color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'Upload or remove work samples from the provider dashboard. Images stored in Firebase Storage will resolve automatically here.',
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+                color: DesignTokens.textMuted,
                 height: 1.4,
               ),
             ),
@@ -1557,7 +1585,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     return Text(
       title,
       style: AppTextStyles.h5.copyWith(
-        color: AppColors.textPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
         fontWeight: FontWeight.w600,
       ),
     );
@@ -1568,13 +1596,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.textSecondary, size: 16),
+          Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 16),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DesignTokens.textMuted,
               ),
             ),
           ),
@@ -1594,11 +1622,11 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: isAvailable
-                ? AppColors.success.withValues(alpha: 0.12)
-                : AppColors.greyLight.withValues(alpha: 0.6),
+                ? Theme.of(context).colorScheme.secondary.withValues(alpha: 0.12)
+                : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isAvailable ? AppColors.success : AppColors.border,
+              color: isAvailable ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.outlineVariant,
               width: 1.2,
             ),
           ),
@@ -1608,7 +1636,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               Text(
                 entry.key,
                 style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1616,7 +1644,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               Text(
                 isAvailable ? 'Open' : 'Closed',
                 style: AppTextStyles.caption.copyWith(
-                  color: isAvailable ? AppColors.success : AppColors.textSecondary,
+                  color: isAvailable ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -1634,12 +1662,12 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Theme.of(context).shadowColor.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 2),
           ),
@@ -1655,10 +1683,10 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.design_services, color: AppColors.primary),
+                child: Icon(Icons.design_services, color: Theme.of(context).colorScheme.primary),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -1668,15 +1696,15 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     Text(
                       offering.name,
                       style: AppTextStyles.bodyLarge.copyWith(
-                        color: AppColors.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (offering.category != null && offering.category!.isNotEmpty)
                       Text(
                         offering.category!,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                   ],
@@ -1686,8 +1714,8 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 OutlinedButton(
                   onPressed: () => _showBookingDialog(service: offering.name),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                    side: BorderSide(color: AppColors.primary),
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    side: BorderSide(color: Theme.of(context).colorScheme.primary),
                     minimumSize: const Size(80, 36),
                   ),
                   child: const Text('Book'),
@@ -1699,7 +1727,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             Text(
               offering.description!,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DesignTokens.textMuted,
                 height: 1.4,
               ),
             ),
@@ -1733,9 +1761,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1745,10 +1773,10 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.handyman, color: AppColors.primary),
+                child: Icon(Icons.handyman, color: Theme.of(context).colorScheme.primary),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -1756,7 +1784,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   widget.isOwnProfile
                       ? 'Showcase what you offer'
                       : 'Services coming soon',
-                  style: AppTextStyles.h6.copyWith(color: AppColors.textPrimary),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface),
                 ),
               ),
             ],
@@ -1766,7 +1794,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             widget.isOwnProfile
                 ? 'Add your first service so customers know what you specialise in and how you price your work.'
                 : 'This provider has not published their service catalog yet.',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           if (widget.isOwnProfile) ...<Widget>[
             const SizedBox(height: 16),
@@ -1775,7 +1803,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               icon: const Icon(Icons.add),
               label: const Text('Add a service'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Colors.white,
               ),
             ),
@@ -1789,17 +1817,17 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.greyLight.withValues(alpha: 0.5),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 14, color: AppColors.textSecondary),
+          Icon(icon, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
           const SizedBox(width: 6),
           Text(
             label,
-            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -1810,7 +1838,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     return FloatingActionButton(
       heroTag: 'profile-edit-fab',
       onPressed: _handleFabPressed,
-      backgroundColor: AppColors.primary,
+      backgroundColor: Theme.of(context).colorScheme.primary,
       elevation: 4,
       shape: const CircleBorder(),
       child: Transform.translate(
@@ -1990,12 +2018,12 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: progressColor.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Theme.of(context).shadowColor.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -2012,7 +2040,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 'Profile Completion',
                 style: AppTextStyles.h4.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const Spacer(),
@@ -2038,7 +2066,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           const SizedBox(height: 12),
           Text(
             message,
-            style: AppTextStyles.bodySmall.copyWith(color: Colors.black54),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           if (completion < 100) ...[
             const SizedBox(height: 12),
@@ -2068,19 +2096,19 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+        border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.primary),
+          Icon(icon, size: 14, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 4),
           Text(
             label,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.primary,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -2091,7 +2119,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   /// Show business information edit dialog
   Future<void> _showBusinessEditDialog() async {
-    final formKey = GlobalKey<FormState>();
+    final GlobalKey<FormState> formKey = GlobalKey<FormState>();
     String? businessName = _profile.businessName;
     String? gstNumber = _profile.gstNumber;
     String? panNumber = _profile.panNumber;
@@ -2100,7 +2128,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     String? ifsc = _profile.ifscCode;
     String? accountHolder = _profile.bankAccountHolderName;
 
-    final result = await showDialog<bool>(
+    final bool? result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Business Information'),
@@ -2121,16 +2149,6 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
-                  initialValue: businessReg,
-                  decoration: const InputDecoration(
-                    labelText: 'Business Registration Number',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.badge),
-                  ),
-                  onChanged: (value) => businessReg = value,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
                   initialValue: gstNumber,
                   decoration: const InputDecoration(
                     labelText: 'GST Number',
@@ -2138,6 +2156,16 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     prefixIcon: Icon(Icons.receipt_long),
                   ),
                   onChanged: (value) => gstNumber = value,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: businessReg,
+                  decoration: const InputDecoration(
+                    labelText: 'Business Registration Number',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.badge),
+                  ),
+                  onChanged: (value) => businessReg = value,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -2212,7 +2240,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     );
 
     if (result == true && mounted) {
-      // TODO: Update profile with business information
+      // Feature: Update profile with business information (Coming Soon)
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Business information saved! Update feature coming soon.'),

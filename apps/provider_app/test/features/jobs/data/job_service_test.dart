@@ -39,12 +39,19 @@ void main() {
 
   group('JobService status transitions', () {
     test('completeJob promotes job to completed and flags rating requirement', () async {
-  final job = buildJob(status: JobStatus.inProgress);
+      final job = buildJob(status: JobStatus.inProgress);
+      final completedJob = job.copyWith(
+        status: JobStatus.completed,
+        completedAt: DateTime.now(),
+        requiresRating: true,
+      );
+
       when(() => mockFirestoreService.updateJobStatus(any(), any())).thenAnswer((_) async {});
+      when(() => mockFirestoreService.getJobById(job.id)).thenAnswer((_) async => completedJob);
 
       jobService = JobService(
         firestoreService: mockFirestoreService,
-        seedJobs: [job],
+        providerId: 'test-provider-id',
       );
 
       await jobService.completeJob(job.id);
@@ -59,12 +66,17 @@ void main() {
     });
 
     test('startJob moves job into inProgress without toggling rating', () async {
-  final job = buildJob(status: JobStatus.confirmed);
+      final job = buildJob(status: JobStatus.confirmed);
+      final inProgressJob = job.copyWith(
+        status: JobStatus.inProgress,
+      );
+
       when(() => mockFirestoreService.updateJobStatus(any(), any())).thenAnswer((_) async {});
+      when(() => mockFirestoreService.getJobById(job.id)).thenAnswer((_) async => inProgressJob);
 
       jobService = JobService(
         firestoreService: mockFirestoreService,
-        seedJobs: [job],
+        providerId: 'test-provider-id',
       );
 
       await jobService.startJob(job.id);

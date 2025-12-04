@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Service model representing services offered in the Homigo platform
+/// Service model representing services offered in the Homigoe platform
 /// 
 /// This model handles service data including:
 /// - Basic service information (name, description)

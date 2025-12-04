@@ -2,7 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../main.dart' show kUseMockAuth;
+
 import '../../../../shared/theme/theme.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../domain/provider_user.dart';
@@ -28,12 +28,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   @override
   void initState() {
     super.initState();
-    if (kUseMockAuth) {
-      _emailController.text = 'kolkata.provider@homigo.in';
-      _passwordController.text = 'demo123';
-      _confirmPasswordController.text = 'demo123';
-      _acceptTerms = true;
-    }
+
     _authSubscription = ref.listenManual<AuthState>(authControllerProvider, (previous, next) {
       next.whenOrNull(
         error: (message) {
@@ -64,13 +59,13 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     final bool isLoading = state.mapOrNull(loading: (_) => true) ?? false;
 
     return Scaffold(
-      backgroundColor: CupertinoDynamicColor.resolve(HomigoColors.background, context),
+      backgroundColor: CupertinoDynamicColor.resolve(HomigoeColors.background, context),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(CupertinoIcons.back),
-          color: context.homigoPrimaryText,
+          color: context.homigoePrimaryText,
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -88,7 +83,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   const SizedBox(height: 32),
                   CustomTextField(
                     controller: _emailController,
-                    hintText: 'name@homigo.com',
+                    hintText: 'name@homigoe.com',
                     labelText: 'Work email',
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
@@ -119,12 +114,12 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   const SizedBox(height: 20),
                   _buildTermsToggle(context),
                   const SizedBox(height: 24),
-                  HomigoPrimaryButton(
+                  HomigoePrimaryButton(
                     label: isLoading ? 'Creating account…' : 'Create account',
                     onPressed: () => _handleSignUp(isLoading),
                   ),
                   const SizedBox(height: 24),
-                  if (kUseMockAuth) _buildMockModeCard(context),
+
                 ],
               ),
             ),
@@ -138,11 +133,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('Join Homigo Providers', style: HomigoTypography.title2),
+        Text('Join Homigoe Providers', style: HomigoeTypography.title2),
         const SizedBox(height: 8),
         Text(
           'Set up your account to receive job assignments and manage your team.',
-          style: HomigoTypography.body.copyWith(color: context.homigoSecondaryText),
+          style: HomigoeTypography.body.copyWith(color: context.homigoeSecondaryText),
         ),
       ],
     );
@@ -151,7 +146,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   Widget _buildTermsToggle(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.homigoFill,
+        color: context.homigoeFill,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Padding(
@@ -167,15 +162,15 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 });
               },
               activeTrackColor: CupertinoDynamicColor.resolve(
-                HomigoColors.primaryAccent,
+                HomigoeColors.primaryAccent,
                 context,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'I agree to the Homigo Provider Terms of Service and Privacy Policy.',
-                style: HomigoTypography.callout.copyWith(color: context.homigoSecondaryText),
+                'I agree to the Homigoe Provider Terms of Service and Privacy Policy.',
+                style: HomigoeTypography.callout.copyWith(color: context.homigoeSecondaryText),
               ),
             ),
           ],
@@ -184,33 +179,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     );
   }
 
-  Widget _buildMockModeCard(BuildContext context) {
-    final Color accent = CupertinoDynamicColor.resolve(HomigoColors.primaryAccent, context);
-    return HomigoFrostedSurface(
-      borderRadius: BorderRadius.circular(18),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'Demo mode enabled',
-            style: HomigoTypography.callout.copyWith(
-              fontWeight: FontWeight.w600,
-              color: accent,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text('Email: kolkata.provider@homigo.in', style: HomigoTypography.body),
-          Text('Password: demo123', style: HomigoTypography.body),
-          const SizedBox(height: 8),
-          Text(
-            'We pre-filled the form with demo credentials and will cache your next successful login so you can skip this screen later. Update the values to create a new mock provider profile.',
-            style: HomigoTypography.footnote.copyWith(color: context.homigoSecondaryText),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   Future<void> _handleSignUp(bool isLoading) async {
     if (isLoading) {
@@ -280,7 +249,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         content: Text(message),
         backgroundColor: isError
             ? CupertinoColors.systemRed
-            : CupertinoDynamicColor.resolve(HomigoColors.primaryAccent, context),
+            : CupertinoDynamicColor.resolve(HomigoeColors.primaryAccent, context),
       ),
     );
   }

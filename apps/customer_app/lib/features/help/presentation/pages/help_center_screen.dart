@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../shared/widgets/states/empty_state_card_v2.dart';
+import '../../../../shared/widgets/states/empty_state_card.dart';
 
 /// Help Center screen with FAQs and support options
 class HelpCenterScreen extends ConsumerStatefulWidget {
@@ -110,7 +110,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: EmptyStateCardV2(
+          child: EmptyStateCard(
             icon: Icons.search_off,
             title: 'No Results Found',
             message: 'We couldn\'t find any FAQs matching "$_searchQuery". Try different keywords or browse all topics.',
@@ -149,7 +149,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
         _ContactCard(
           icon: Icons.email,
           title: 'Email Support',
-          subtitle: 'support@homigo.app',
+          subtitle: 'support@homigoe.app',
           description: 'We\'ll respond within 24 hours',
           onTap: () => _showComingSoon(context, 'Email Support'),
           color: Colors.orange,
@@ -240,7 +240,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
         _PolicyCard(
           icon: Icons.security,
           title: 'Safety Guidelines',
-          description: 'Stay safe with Homigo',
+          description: 'Stay safe with Homigoe',
           onTap: () => _showComingSoon(context, 'Safety Guidelines'),
         ),
       ],
@@ -302,7 +302,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Help us improve Homigo by sharing your thoughts'),
+            const Text('Help us improve Homigoe by sharing your thoughts'),
             const SizedBox(height: 16),
             TextField(
               controller: feedbackController,

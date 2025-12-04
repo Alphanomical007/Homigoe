@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_spacing.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../../cart/application/cart_provider.dart';
 import '../../../cart/presentation/widgets/cart_bottom_sheet.dart';
 import '../../domain/models/main_category.dart';
@@ -10,8 +10,8 @@ import '../../domain/models/service.dart';
 import '../../domain/models/service_variant.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
-import 'services_listing_wrapper.dart';
-import 'sub_categories_wrapper.dart';
+import 'services_listing_page.dart';
+import 'sub_categories_page.dart';
 
 class ServiceOverviewPage extends ConsumerStatefulWidget {
   final MainCategory mainCategory;
@@ -201,7 +201,7 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
                                   selected: _selectedVariant?.id == variant.id,
                                   onSelected: (_) async {
                                     setState(() => _selectedVariant = variant);
-                                    await HomigoHaptics.selectionChanged();
+                                    await HomigoeHaptics.selectionChanged();
                                   },
                                 ),
                               )
@@ -266,7 +266,7 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
     final notifier = ref.read(cartProvider.notifier);
     final cartItem = widget.service.toSubService(variant: _selectedVariant);
     notifier.addItem(cartItem);
-    await HomigoHaptics.lightImpact();
+    await HomigoeHaptics.lightImpact();
 
     if (!mounted) return;
 
@@ -295,7 +295,7 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
     navigator.popUntil((route) => route.isFirst);
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesWrapper(mainCategory: widget.mainCategory),
+        builder: (_) => SubCategoriesPage(mainCategory: widget.mainCategory),
       ),
     );
   }
@@ -305,12 +305,12 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
     navigator.popUntil((route) => route.isFirst);
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesWrapper(mainCategory: widget.mainCategory),
+        builder: (_) => SubCategoriesPage(mainCategory: widget.mainCategory),
       ),
     );
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingWrapper(
+        builder: (_) => ServicesListingPage(
           mainCategory: widget.mainCategory,
           subCategory: widget.subCategory,
         ),

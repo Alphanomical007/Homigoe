@@ -5,7 +5,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 /// Firebase Emulator configuration for development.
 class FirebaseEmulatorConfig {
-  static const bool useEmulator = true;
+  static const bool useEmulator = false;
 
   /// Check if emulator is enabled.
   static bool get isEmulatorEnabled => useEmulator;
@@ -22,7 +22,7 @@ class FirebaseEmulatorConfig {
     debugPrint('   Host: $host');
     debugPrint('   Platform: ${defaultTargetPlatform.name}');
     debugPrint('   Auth Port: 9099');
-    debugPrint('   Firestore Port: 8080');
+    debugPrint('   Firestore Port: 8085');
     debugPrint('   Storage Port: 9199');
 
     try {
@@ -33,8 +33,8 @@ class FirebaseEmulatorConfig {
     }
 
     try {
-      FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
-      debugPrint('  ✅ Firestore emulator connected: $host:8080');
+      FirebaseFirestore.instance.useFirestoreEmulator(host, 8085);
+      debugPrint('  ✅ Firestore emulator connected: $host:8085');
     } catch (e) {
       debugPrint('  ❌ Firestore emulator connection failed: $e');
     }

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_spacing.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../domain/models/main_category.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
 import '../widgets/sub_category_card.dart';
-import 'services_listing_wrapper.dart';
+import 'services_listing_page.dart';
 
 class SubCategoriesPage extends StatelessWidget {
   final MainCategory mainCategory;
@@ -153,10 +153,10 @@ class SubCategoriesPage extends StatelessWidget {
   }
 
   void _openServices(BuildContext context, SubCategory subCategory) {
-    HomigoHaptics.lightImpact();
+    HomigoeHaptics.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingWrapper(
+        builder: (_) => ServicesListingPage(
           mainCategory: mainCategory,
           subCategory: subCategory,
         ),

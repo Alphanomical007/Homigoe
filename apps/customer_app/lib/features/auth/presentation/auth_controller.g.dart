@@ -6,7 +6,7 @@ part of 'auth_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$authControllerHash() => r'65b5564be432839008c4d6547eb33823057897ce';
+String _$authControllerHash() => r'95938cc7f1ae1e9d4e06f52983783056126dd46f';
 
 /// Controller for authentication operations
 ///
@@ -14,14 +14,14 @@ String _$authControllerHash() => r'65b5564be432839008c4d6547eb33823057897ce';
 @ProviderFor(AuthController)
 final authControllerProvider =
     AutoDisposeNotifierProvider<AuthController, AuthState>.internal(
-      AuthController.new,
-      name: r'authControllerProvider',
-      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-          ? null
-          : _$authControllerHash,
-      dependencies: null,
-      allTransitiveDependencies: null,
-    );
+  AuthController.new,
+  name: r'authControllerProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$authControllerHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
 
 typedef _$AuthController = AutoDisposeNotifier<AuthState>;
 // ignore_for_file: type=lint

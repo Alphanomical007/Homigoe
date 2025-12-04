@@ -1,7 +1,7 @@
 /// App-wide constants for the Customer App
 class AppConstants {
   // App Information
-  static const String appName = 'Homigo Customer';
+  static const String appName = 'Homigoe Customer';
   static const String appVersion = '1.0.0';
   
   // UI Constants

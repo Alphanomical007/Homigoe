@@ -33,11 +33,11 @@ export const createPaymentIntentForJob = functions
       );
     }
 
-  const payload = (data && typeof data === 'object' && data !== null) ? (data as Record<string, unknown>) : {};
-  const jobId = payload['jobId'] as string | undefined;
-  const amount = payload['amount'] as number | undefined;
-  const currencyValue = payload['currency'] as string | undefined;
-  const currency = (currencyValue && typeof currencyValue === 'string') ? currencyValue.toLowerCase() : undefined;
+    const payload = (data && typeof data === 'object' && data !== null) ? (data as Record<string, unknown>) : {};
+    const jobId = payload['jobId'] as string | undefined;
+    const amount = payload['amount'] as number | undefined;
+    const currencyValue = payload['currency'] as string | undefined;
+    const currency = (currencyValue && typeof currencyValue === 'string') ? currencyValue.toLowerCase() : undefined;
 
     if (!jobId || !amount || !currency) {
       throw new functions.https.HttpsError('invalid-argument', 'Job ID, amount and currency are required.');
@@ -94,8 +94,8 @@ export const stripeWebhook = functions
 
     let event: Stripe.Event;
     try {
-  const rawBody = (req as RawBodyRequest).rawBody;
-  event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+      const rawBody = (req as RawBodyRequest).rawBody;
+      event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
     } catch (error) {
       functions.logger.error('Webhook signature verification failed', error);
       res.status(400).send('Invalid signature');
@@ -128,8 +128,8 @@ export const onJobAssigned = functions
       return;
     }
 
-  const beforeData = change.before.exists ? (change.before.data() as FirestoreDocumentData) : undefined;
-  const afterData = change.after.data() as FirestoreDocumentData | undefined;
+    const beforeData = change.before.exists ? (change.before.data() as FirestoreDocumentData) : undefined;
+    const afterData = change.after.data() as FirestoreDocumentData | undefined;
     if (!afterData) {
       return;
     }
@@ -165,8 +165,8 @@ export const onJobCompleted = functions
     change: functions.Change<functions.firestore.DocumentSnapshot>,
     context: functions.EventContext,
   ) => {
-  const beforeData = change.before.data() as FirestoreDocumentData | undefined;
-  const afterData = change.after.data() as FirestoreDocumentData | undefined;
+    const beforeData = change.before.data() as FirestoreDocumentData | undefined;
+    const afterData = change.after.data() as FirestoreDocumentData | undefined;
 
     if (!afterData) {
       return;
@@ -292,13 +292,13 @@ async function createCustomerCompletionNotification(
       message: 'Your service has been completed. Tell us how it went!',
       jobId,
       action: 'rate_service',
-  isRead: false,
+      isRead: false,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
   } else {
     await notificationRef.update({
-  isRead: false,
+      isRead: false,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
   }
@@ -369,7 +369,7 @@ async function sendMulticast(
 
     const invalidTokens: string[] = [];
 
-  response.responses.forEach((resp: admin.messaging.SendResponse, index: number) => {
+    response.responses.forEach((resp: admin.messaging.SendResponse, index: number) => {
       if (!resp.success && resp.error) {
         const code = resp.error.code;
         const token = tokens[index];
@@ -436,49 +436,7 @@ export const onBookingCreated = functions
     });
   });
 
-export const onAdminNotificationCreate = functions
-  .region('asia-south1')
-  .firestore.document('admin/notifications/{notificationId}')
-  .onCreate(async (snapshot, context) => {
-    const data = snapshot.data() ?? {};
-    const target = data['target'];
-    const title = typeof data['title'] === 'string' ? data['title'] : 'Admin Broadcast';
-    const body = typeof data['body'] === 'string' ? data['body'] : 'New admin notification';
-    const metadata = data['metadata'];
-
-    const normalizedTargets: string[] = Array.isArray(target)
-      ? target
-          .filter((value): value is string => typeof value === 'string')
-          .map((value) => value.trim())
-          .filter((value) => value.length > 0)
-      : typeof target === 'string' && target.trim().length > 0
-          ? [target.trim()]
-          : ['all'];
-
-    const notificationsRef = admin.firestore().collection('notifications');
-    const batch = admin.firestore().batch();
-
-  normalizedTargets.slice(0, 50).forEach((targetEntry) => {
-      const docRef = notificationsRef.doc();
-      batch.set(docRef, {
-        target: targetEntry,
-        title,
-        body,
-        metadata: metadata ?? {},
-        adminNotificationId: context.params.notificationId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-  isRead: false,
-        delivery: 'stub-fanout',
-      });
-    });
-
-    await batch.commit();
-
-    functions.logger.info('Admin notification fan-out stub executed', {
-      notificationId: context.params.notificationId,
-      targets: normalizedTargets,
-    });
-  });
+export { onAdminNotificationCreate } from './notifications/adminNotifications';
 
 export const onBookingUpdated = functions
   .region('asia-south1')

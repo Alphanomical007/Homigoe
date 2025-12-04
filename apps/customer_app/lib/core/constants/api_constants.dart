@@ -1,7 +1,7 @@
 /// API endpoints and configuration for the Customer App
 class ApiConstants {
   // Base URLs
-  static const String baseUrl = 'https://api.homigo.com';
+  static const String baseUrl = 'https://api.homigoe.com';
   static const String apiVersion = 'v1';
   static const String apiBaseUrl = '$baseUrl/api/$apiVersion';
   

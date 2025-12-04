@@ -1,8 +1,41 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    // Provider Profiles: Public read (for customers to see), Owner write
+    match /provider_profiles/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isOwner(userId);
+    }
+    
+    // User Profiles: Authenticated read, Owner write
+    match /user_profiles/{userId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId);
+    }
+    
+    // Service Icons: Public read, Admin write (via Admin SDK only)
+    match /services/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+    
+    // Dispute Evidence: Authenticated read/write
+    // Ideally should be restricted to booking participants, but requires Firestore lookup
+    match /disputes/{bookingId}/{allPaths=**} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Default deny all other access
     match /{allPaths=**} {
-      allow read, write: if true;  // Allow all for emulator (development only)
+      allow read, write: if false;
     }
   }
 }

@@ -633,55 +633,6 @@ class ProviderProfile {
     );
   }
 
-  /// Factory for demo/test data
-  factory ProviderProfile.demo() {
-    return ProviderProfile(
-      id: 'demo_provider_123',
-      name: 'Alex Johnson',
-      profileImageUrl: null,
-      email: 'alex.johnson@homigo.com',
-      phone: '+1-555-0123',
-      services: const ['Plumbing', 'Electrical', 'Gas Fitting'],
-      serviceCatalog: const <ProviderServiceOffering>[
-        ProviderServiceOffering(
-          id: 'svc_plumbing',
-          name: 'Plumbing Maintenance',
-          category: 'Home Services',
-          basePrice: 799,
-          durationMinutes: 90,
-          description: 'Fix leaks, replace faucets, and inspect your plumbing system.',
-        ),
-        ProviderServiceOffering(
-          id: 'svc_electrical',
-          name: 'Electrical Repair',
-          category: 'Electrical',
-          basePrice: 999,
-          durationMinutes: 60,
-          description: 'Resolve short circuits, install fixtures, and safety checks.',
-        ),
-      ],
-      portfolio: const <ProviderPortfolioItem>[
-        ProviderPortfolioItem(
-          url: 'https://picsum.photos/800/600?random=901',
-          description: 'Kitchen refit with concealed plumbing',
-        ),
-        ProviderPortfolioItem(
-          url: 'https://picsum.photos/800/600?random=902',
-          description: 'Emergency electrical repair wrap-up',
-        ),
-      ],
-      bio:
-          'Certified handyman with a decade of experience helping homes stay safe and functional.',
-      hourlyRate: 499,
-      rating: 4.8,
-      totalJobs: 127,
-      isOnline: true,
-      address: '123 Main St, San Francisco, CA 94105',
-      createdAt: DateTime.now().subtract(const Duration(days: 365)),
-      updatedAt: DateTime.now(),
-    );
-  }
-
   /// Get formatted rating text
   String get ratingText {
     if (totalJobs == 0) return 'New Provider';

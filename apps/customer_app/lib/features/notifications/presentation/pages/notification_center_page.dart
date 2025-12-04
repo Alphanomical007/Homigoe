@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_spacing.dart';
-import '../../../../shared/widgets/states/empty_state_card_v2.dart';
-import '../../../../shared/widgets/states/error_card_v2.dart';
+import '../../../../shared/widgets/states/empty_state_card.dart';
+import '../../../../shared/widgets/states/error_card.dart';
 import '../../domain/models/notification_model.dart';
 import '../providers/notification_providers.dart';
 import '../widgets/notification_card.dart';
@@ -136,7 +136,7 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
 
   Widget _buildNotificationsList(
     BuildContext context,
-    ProviderListenable<AsyncValue<List<HomigoNotification>>> provider,
+    ProviderListenable<AsyncValue<List<HomigoeNotification>>> provider,
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -165,7 +165,7 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
           error: (error, stackTrace) => Center(
             child: Padding(
               padding: EdgeInsets.all(AppSpacing.lg),
-              child: ErrorCardV2(
+              child: ErrorCard(
                 title: 'Failed to Load Notifications',
                 description: 'Unable to fetch your notifications. Please check your connection and try again.',
                 onRetry: () => ref.invalidate(notificationStateProvider),
@@ -177,7 +177,7 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
               return Center(
                 child: Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),
-                  child: EmptyStateCardV2(
+                  child: EmptyStateCard(
                     icon: Icons.notifications_none_rounded,
                     title: 'No Notifications Yet',
                     message: 'When you get updates, they\'ll show up here. Stay tuned for booking updates and special offers!',
@@ -205,7 +205,7 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
     );
   }
 
-  Future<void> _handleNotificationTap(BuildContext context, HomigoNotification notification) async {
+  Future<void> _handleNotificationTap(BuildContext context, HomigoeNotification notification) async {
     // Mark as read
     await ref.read(notificationStateProvider.notifier).markAsRead(notification.id);
 
@@ -232,12 +232,12 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
 
   Future<void> _handleNotificationDismiss(
     WidgetRef ref,
-    HomigoNotification notification,
+    HomigoeNotification notification,
   ) async {
     await ref.read(notificationStateProvider.notifier).deleteNotification(notification.id);
   }
 
-  void _showNotificationDetails(BuildContext context, HomigoNotification notification) {
+  void _showNotificationDetails(BuildContext context, HomigoeNotification notification) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 

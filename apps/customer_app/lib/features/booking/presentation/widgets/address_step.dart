@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
-import '../../../../shared/widgets/primary_button.dart';
+
 import '../../models/booking_data.dart';
 
 /// Step 2: Address selection with Google Places integration
@@ -162,26 +162,25 @@ class _AddressStepState extends State<AddressStep> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: Text(
-                    'Back',
-                    style: AppTextStyles.buttonMedium,
-                  ),
+                  child: const Text('Previous'),
                 ),
               ),
-              
               const SizedBox(width: 16),
-              
               Expanded(
-                flex: 2,
-                child: PrimaryButton(
-                  title: 'Continue',
+                child: FilledButton(
                   onPressed: _canProceed ? widget.onNext : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text('Next'),
                 ),
               ),
             ],
           ),
-          
-          const SizedBox(height: 24), // Extra padding for bottom
         ],
       ),
     );

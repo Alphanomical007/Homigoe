@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/auth_controller.dart';
-import '../../../../main.dart' show kDemoMode;
+
 import '../../domain/models/notification_model.dart';
 import '../../data/repositories/notification_repository.dart';
 
@@ -10,9 +10,7 @@ import '../../data/repositories/notification_repository.dart';
 /// - Returns the authenticated Firebase UID when available.
 /// - Falls back to a deterministic demo identifier if demo mode is enabled.
 final notificationUserIdProvider = Provider<String?>((ref) {
-  if (kDemoMode) {
-    return 'demo-customer';
-  }
+
 
   final authState = ref.watch(authControllerProvider);
   return authState.maybeWhen(
@@ -22,7 +20,7 @@ final notificationUserIdProvider = Provider<String?>((ref) {
 });
 
 /// Stream provider for unread notifications
-final unreadNotificationsProvider = StreamProvider.autoDispose<List<HomigoNotification>>((ref) {
+final unreadNotificationsProvider = StreamProvider.autoDispose<List<HomigoeNotification>>((ref) {
   final userId = ref.watch(notificationUserIdProvider);
   if (userId == null) {
     return Stream.value([]);
@@ -33,7 +31,7 @@ final unreadNotificationsProvider = StreamProvider.autoDispose<List<HomigoNotifi
 });
 
 /// Stream provider for all notifications
-final allNotificationsProvider = StreamProvider.autoDispose<List<HomigoNotification>>((ref) {
+final allNotificationsProvider = StreamProvider.autoDispose<List<HomigoeNotification>>((ref) {
   final userId = ref.watch(notificationUserIdProvider);
   if (userId == null) {
     return Stream.value([]);
@@ -54,11 +52,11 @@ final unreadCountProvider = Provider.autoDispose<int>((ref) {
 });
 
 /// Computed provider: group notifications by type
-final notificationsByTypeProvider = Provider.autoDispose<Map<NotificationType, List<HomigoNotification>>>((ref) {
+final notificationsByTypeProvider = Provider.autoDispose<Map<NotificationType, List<HomigoeNotification>>>((ref) {
   final notifications = ref.watch(allNotificationsProvider);
   return notifications.when(
     data: (list) {
-      final grouped = <NotificationType, List<HomigoNotification>>{};
+      final grouped = <NotificationType, List<HomigoeNotification>>{};
       for (final notification in list) {
         grouped.putIfAbsent(notification.type, () => []).add(notification);
       }

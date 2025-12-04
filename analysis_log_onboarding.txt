@@ -1,0 +1,34 @@
+﻿Analyzing 5 items...                                            
+
+  error - Undefined name 'homigoFirebaseOptions' - apps\customer_app\lib\main.dart:34:43 - undefined_identifier
+  error - Undefined name 'firebaseMessagingBackgroundHandler' - apps\customer_app\lib\main.dart:36:43 - undefined_identifier
+  error - The getter 'h4' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\document_upload_step.dart:55:33 - undefined_getter
+  error - The getter 'bodySmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\document_upload_step.dart:127:41 - undefined_getter
+  error - The getter 'border' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\document_upload_step.dart:143:58 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\document_upload_step.dart:147:41 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\document_upload_step.dart:164:41 - undefined_getter
+  error - The getter 'textInverse' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\document_upload_step.dart:165:43 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\document_upload_step.dart:234:47 - undefined_getter
+  error - The getter 'bodySmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\document_upload_step.dart:253:43 - undefined_getter
+warning - The value of the local variable 'theme' isn't used - apps\provider_app\lib\features\onboarding_v2\presentation\pages\partner_onboarding_flow.dart:49:11 - unused_local_variable
+  error - The getter 'bodySmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\partner_onboarding_flow.dart:69:39 - undefined_getter
+warning - The value of the local variable 'theme' isn't used - apps\provider_app\lib\features\onboarding_v2\presentation\pages\profile_creation_step.dart:59:11 - unused_local_variable
+  error - The getter 'h4' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\profile_creation_step.dart:70:35 - undefined_getter
+warning - The value of the local variable 'theme' isn't used - apps\provider_app\lib\features\onboarding_v2\presentation\pages\skill_verification_step.dart:61:11 - unused_local_variable
+  error - The getter 'h4' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\skill_verification_step.dart:70:33 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\skill_verification_step.dart:84:33 - undefined_getter
+  error - The getter 'bodySmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\skill_verification_step.dart:115:35 - undefined_getter
+  error - The getter 'h4' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:82:33 - undefined_getter
+  error - The getter 'bodySmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:104:33 - undefined_getter
+  error - The getter 'bodySmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:143:41 - undefined_getter
+  error - The getter 'border' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:159:58 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:163:41 - undefined_getter
+  error - The getter 'textInverse' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:184:49 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:189:47 - undefined_getter
+  error - The getter 'textInverse' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:190:49 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:247:43 - undefined_getter
+  error - The getter 'bodySmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:254:43 - undefined_getter
+  error - The getter 'labelSmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:276:45 - undefined_getter
+  error - The getter 'bodySmall' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\training_step.dart:310:35 - undefined_getter
+warning - The value of the local variable 'theme' isn't used - apps\provider_app\lib\features\onboarding_v2\presentation\widgets\onboarding_progress_indicator.dart:17:11 - unused_local_variable
+

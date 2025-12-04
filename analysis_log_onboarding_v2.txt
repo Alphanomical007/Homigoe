@@ -1,0 +1,7 @@
+﻿Analyzing 5 items...                                            
+
+warning - The value of the local variable 'theme' isn't used - apps\provider_app\lib\features\onboarding_v2\presentation\pages\partner_onboarding_flow.dart:49:11 - unused_local_variable
+warning - The value of the local variable 'theme' isn't used - apps\provider_app\lib\features\onboarding_v2\presentation\pages\profile_creation_step.dart:59:11 - unused_local_variable
+warning - The value of the local variable 'theme' isn't used - apps\provider_app\lib\features\onboarding_v2\presentation\pages\skill_verification_step.dart:61:11 - unused_local_variable
+warning - The value of the local variable 'theme' isn't used - apps\provider_app\lib\features\onboarding_v2\presentation\widgets\onboarding_progress_indicator.dart:17:11 - unused_local_variable
+

@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Wallet model representing a user's wallet in the Homigo platform
+/// Wallet model representing a user's wallet in the Homigoe platform
 /// 
 /// This model handles wallet data including:
 /// - Current balance

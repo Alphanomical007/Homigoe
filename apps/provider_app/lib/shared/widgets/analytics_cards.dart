@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Enhanced analytics card for provider dashboard
 /// Features: Color-coded status, smooth animations, interactive interactions
@@ -95,7 +96,7 @@ class _AnalyticsCardState extends State<AnalyticsCard> with SingleTickerProvider
                     ],
                   ),
                   border: Border.all(
-                    color: widget.accentColor.withValues(
+                    color: DesignTokens.borderSubtle.withValues(
                       alpha: _isHovering ? 0.2 : 0.1,
                     ),
                     width: 1,

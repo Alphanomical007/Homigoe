@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/booking.dart';
+import '../../data/booking_repository.dart';
 import '../../../../core/constants/route_constants.dart';
 import '../../../chat/presentation/pages/chat_room_page.dart';
 import '../../../chat/models/chat_message.dart';
@@ -19,14 +20,18 @@ class BookingDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    
+    // Watch for real-time updates
+    final bookingAsync = ref.watch(bookingStreamProvider(booking.id));
+    final currentBooking = bookingAsync.value ?? booking;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Booking Details'),
         actions: [
-          if (booking.providerId != null)
+          if (currentBooking.providerId != null)
             IconButton(
-              onPressed: () => _openChat(context),
+              onPressed: () => _openChat(context, currentBooking),
               icon: const Icon(Icons.chat_bubble_outline),
               tooltip: 'Chat with Provider',
             ),
@@ -36,31 +41,31 @@ class BookingDetailScreen extends ConsumerWidget {
         child: Column(
           children: [
             // Status header
-            _buildStatusHeader(context, theme, colorScheme),
+            _buildStatusHeader(context, theme, colorScheme, currentBooking),
             
             // OTP Section (if confirmed)
-            if (booking.status == BookingStatus.confirmed && booking.otp != null)
-              _buildOTPSection(context, theme, colorScheme),
+            if (currentBooking.status == BookingStatus.confirmed && currentBooking.otp != null)
+              _buildOTPSection(context, theme, colorScheme, currentBooking),
             
             // Provider card
-            if (booking.providerId != null)
-              _buildProviderCard(context, theme, colorScheme),
+            if (currentBooking.providerId != null)
+              _buildProviderCard(context, theme, colorScheme, currentBooking),
             
             // Service details
-            _buildServiceDetails(context, theme, colorScheme),
+            _buildServiceDetails(context, theme, colorScheme, currentBooking),
             
             // Schedule details
-            _buildScheduleDetails(context, theme, colorScheme),
+            _buildScheduleDetails(context, theme, colorScheme, currentBooking),
             
             // Location details
-            _buildLocationDetails(context, theme, colorScheme),
+            _buildLocationDetails(context, theme, colorScheme, currentBooking),
             
             // Payment summary
-            _buildPaymentSummary(context, theme, colorScheme),
+            _buildPaymentSummary(context, theme, colorScheme, currentBooking),
             
             // Action buttons
-            if (booking.isUpcoming)
-              _buildActionButtons(context, theme, colorScheme),
+            if (currentBooking.isUpcoming)
+              _buildActionButtons(context, theme, colorScheme, currentBooking),
             
             const SizedBox(height: 32),
           ],
@@ -69,7 +74,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatusHeader(BuildContext context, ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildStatusHeader(BuildContext context, ThemeData theme, ColorScheme colorScheme, Booking booking) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -86,7 +91,7 @@ class BookingDetailScreen extends ConsumerWidget {
       child: Column(
         children: [
           Icon(
-            _getStatusIcon(),
+            _getStatusIcon(booking),
             size: 64,
             color: Colors.white,
           ),
@@ -100,7 +105,7 @@ class BookingDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            _getStatusMessage(),
+            _getStatusMessage(booking),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: Colors.white.withValues(alpha: 0.9),
             ),
@@ -111,7 +116,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildOTPSection(BuildContext context, ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildOTPSection(BuildContext context, ThemeData theme, ColorScheme colorScheme, Booking booking) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),
@@ -200,7 +205,7 @@ class BookingDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: () => _copyOTP(context),
+            onPressed: () => _copyOTP(context, booking),
             icon: const Icon(Icons.copy, size: 18),
             label: const Text('Copy Code'),
             style: OutlinedButton.styleFrom(
@@ -213,7 +218,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProviderCard(BuildContext context, ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildProviderCard(BuildContext context, ThemeData theme, ColorScheme colorScheme, Booking booking) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
@@ -295,7 +300,7 @@ class BookingDetailScreen extends ConsumerWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _callProvider(context),
+                  onPressed: () => _callProvider(context, booking),
                   icon: const Icon(Icons.phone, size: 20),
                   label: const Text('Call'),
                   style: OutlinedButton.styleFrom(
@@ -306,7 +311,7 @@ class BookingDetailScreen extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => _openChat(context),
+                  onPressed: () => _openChat(context, booking),
                   icon: const Icon(Icons.chat_bubble, size: 20),
                   label: const Text('Chat'),
                   style: FilledButton.styleFrom(
@@ -321,7 +326,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildServiceDetails(BuildContext context, ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildServiceDetails(BuildContext context, ThemeData theme, ColorScheme colorScheme, Booking booking) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
@@ -401,7 +406,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildScheduleDetails(BuildContext context, ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildScheduleDetails(BuildContext context, ThemeData theme, ColorScheme colorScheme, Booking booking) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
@@ -444,7 +449,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildLocationDetails(BuildContext context, ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildLocationDetails(BuildContext context, ThemeData theme, ColorScheme colorScheme, Booking booking) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
@@ -468,7 +473,7 @@ class BookingDetailScreen extends ConsumerWidget {
                 ),
               ),
               TextButton.icon(
-                onPressed: () => _openInMaps(context),
+                onPressed: () => _openInMaps(context, booking),
                 icon: const Icon(Icons.map, size: 18),
                 label: const Text('Open Map'),
               ),
@@ -525,7 +530,7 @@ class BookingDetailScreen extends ConsumerWidget {
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      onTap: () => _openInMaps(context),
+                      onTap: () => _openInMaps(context, booking),
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
@@ -538,7 +543,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPaymentSummary(BuildContext context, ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildPaymentSummary(BuildContext context, ThemeData theme, ColorScheme colorScheme, Booking booking) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
@@ -615,7 +620,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, ThemeData theme, ColorScheme colorScheme) {
+  Widget _buildActionButtons(BuildContext context, ThemeData theme, ColorScheme colorScheme, Booking booking) {
     return Container(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -623,7 +628,7 @@ class BookingDetailScreen extends ConsumerWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () => _handleReschedule(context),
+              onPressed: () => _handleReschedule(context, booking),
               icon: const Icon(Icons.event),
               label: const Text('Reschedule Booking'),
               style: OutlinedButton.styleFrom(
@@ -636,7 +641,7 @@ class BookingDetailScreen extends ConsumerWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () => _handleCancel(context),
+              onPressed: () => _handleCancel(context, booking),
               icon: const Icon(Icons.close),
               label: const Text('Cancel Booking'),
               style: OutlinedButton.styleFrom(
@@ -650,7 +655,7 @@ class BookingDetailScreen extends ConsumerWidget {
           SizedBox(
             width: double.infinity,
             child: TextButton.icon(
-              onPressed: () => _handleNeedHelp(context),
+              onPressed: () => _handleNeedHelp(context, booking),
               icon: const Icon(Icons.help_outline),
               label: const Text('Need Help?'),
               style: TextButton.styleFrom(
@@ -702,7 +707,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  IconData _getStatusIcon() {
+  IconData _getStatusIcon(Booking booking) {
     switch (booking.status) {
       case BookingStatus.pending:
         return Icons.schedule;
@@ -719,7 +724,7 @@ class BookingDetailScreen extends ConsumerWidget {
     }
   }
 
-  String _getStatusMessage() {
+  String _getStatusMessage(Booking booking) {
     switch (booking.status) {
       case BookingStatus.pending:
         return 'Your booking is being processed';
@@ -741,7 +746,7 @@ class BookingDetailScreen extends ConsumerWidget {
     return ((rating * 50).toInt());
   }
 
-  void _copyOTP(BuildContext context) {
+  void _copyOTP(BuildContext context, Booking booking) {
     if (booking.otp != null) {
       Clipboard.setData(ClipboardData(text: booking.otp!));
       ScaffoldMessenger.of(context).showSnackBar(
@@ -753,7 +758,7 @@ class BookingDetailScreen extends ConsumerWidget {
     }
   }
 
-  void _callProvider(BuildContext context) {
+  void _callProvider(BuildContext context, Booking booking) {
     if (booking.providerPhone != null) {
       // Show a dialog with the phone number
       showDialog(
@@ -799,7 +804,7 @@ class BookingDetailScreen extends ConsumerWidget {
     }
   }
 
-  void _openChat(BuildContext context) {
+  void _openChat(BuildContext context, Booking booking) {
     if (booking.providerId == null) return;
 
     final args = ChatRoomPageArgs(
@@ -818,7 +823,7 @@ class BookingDetailScreen extends ConsumerWidget {
     Navigator.of(context).pushNamed(RouteConstants.chatRoom, arguments: args);
   }
 
-  void _openInMaps(BuildContext context) {
+  void _openInMaps(BuildContext context, Booking booking) {
     // TODO: Open in Google Maps
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -828,7 +833,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _handleReschedule(BuildContext context) {
+  void _handleReschedule(BuildContext context, Booking booking) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Reschedule functionality coming soon'),
@@ -837,7 +842,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _handleCancel(BuildContext context) {
+  void _handleCancel(BuildContext context, Booking booking) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -868,7 +873,7 @@ class BookingDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _handleNeedHelp(BuildContext context) {
+  void _handleNeedHelp(BuildContext context, Booking booking) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Help center coming soon'),

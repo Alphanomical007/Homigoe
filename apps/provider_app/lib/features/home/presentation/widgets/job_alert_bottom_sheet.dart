@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../domain/models/provider_job.dart';
 
 /// Presents a new job alert as a native iOS-style modal dialog.
@@ -74,7 +74,7 @@ class _CupertinoJobAlertDialogState extends State<_CupertinoJobAlertDialog> {
         }
       });
     }
-    HomigoHaptics.lightImpact();
+    HomigoeHaptics.lightImpact();
   }
 
   @override
@@ -85,14 +85,14 @@ class _CupertinoJobAlertDialogState extends State<_CupertinoJobAlertDialog> {
 
   void _handleAccept() async {
     _timer?.cancel();
-    await HomigoHaptics.selectionChanged();
+    await HomigoeHaptics.selectionChanged();
     await widget.onAccept?.call();
   }
 
   void _handleReject({bool autoTriggered = false}) async {
     _timer?.cancel();
     if (!autoTriggered) {
-      await HomigoHaptics.selectionChanged();
+      await HomigoeHaptics.selectionChanged();
     }
     await widget.onReject?.call();
   }

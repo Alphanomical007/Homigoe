@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../main.dart' show kDemoMode;
+
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -43,9 +45,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
   }
 
   void _subscribeToJobUpdates() {
-    if (kDemoMode) {
-      return;
-    }
+
     _jobSubscription?.cancel();
     _jobSubscription = _jobService.watchJobById(widget.job.id).listen((job) {
       if (!mounted || job == null) {
@@ -564,34 +564,97 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
   }
 
   /// Handle call customer action
-  void _handleCallCustomer() {
-    // TODO: Implement phone calling functionality
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Calling ${_currentJob.customerName}...'),
-        action: SnackBarAction(
-          label: 'Copy',
-          onPressed: () {
-            // TODO: Copy phone number to clipboard
-          },
-        ),
-      ),
+  Future<void> _handleCallCustomer() async {
+    final phoneNumber = _currentJob.customerPhone;
+    if (phoneNumber.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No phone number available')),
+      );
+      return;
+    }
+
+    final Uri launchUri = Uri(
+      scheme: 'tel',
+      path: phoneNumber,
     );
+
+    try {
+      if (await canLaunchUrl(launchUri)) {
+        await launchUrl(launchUri);
+      } else {
+        throw 'Could not launch dialer';
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not launch dialer: $e'),
+            action: SnackBarAction(
+              label: 'Copy Number',
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: phoneNumber));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Phone number copied to clipboard')),
+                );
+              },
+            ),
+          ),
+        );
+      }
+    }
   }
 
   /// Handle chat with customer action
   void _handleChatWithCustomer() {
-    // TODO: Open chat interface
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Opening chat with ${_currentJob.customerName}...')),
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Chat Coming Soon'),
+        content: const Text(
+            'In-app chat is currently under development. Please contact the customer directly via phone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _handleCallCustomer();
+            },
+            child: const Text('Call Customer'),
+          ),
+        ],
+      ),
     );
   }
 
   /// Handle open in maps action
-  void _handleOpenInMaps() {
-    // TODO: Open Google Maps with job address
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Opening navigation to ${_currentJob.address}')),
-    );
+  Future<void> _handleOpenInMaps() async {
+    final address = _currentJob.address;
+    if (address.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No address available')),
+      );
+      return;
+    }
+
+    // Create a query string for the address
+    final query = Uri.encodeComponent(address);
+    final googleMapsUrl = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+    
+    try {
+      if (await canLaunchUrl(googleMapsUrl)) {
+        await launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
+      } else {
+        throw 'Could not launch maps';
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open maps: $e')),
+        );
+      }
+    }
   }
 }

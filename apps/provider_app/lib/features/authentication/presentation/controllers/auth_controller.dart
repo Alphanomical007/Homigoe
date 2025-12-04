@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../main.dart' show kUseMockAuth;
+
 import '../../../../shared/notifications/push_notification_service.dart';
-import '../../data/mock_session_manager.dart';
 import '../../domain/auth_repository.dart';
 import '../../domain/provider_user.dart';
 import '../../domain/providers/auth_providers.dart';
@@ -14,13 +13,8 @@ class AuthController extends StateNotifier<AuthState> {
   AuthController(Ref ref)
       : _repository = ref.read(authRepositoryProvider),
         _firestore = FirebaseFirestore.instance,
-        _mockSessionManager = kUseMockAuth ? ref.read(providerMockSessionManagerProvider) : null,
         super(const AuthState.initial()) {
-    if (kUseMockAuth) {
-      state = const AuthState.unauthenticated();
-      _initializeMockSession();
-      return;
-    }
+
 
     final ProviderUser? current = _repository.getCurrentUser();
     if (current != null) {
@@ -41,26 +35,13 @@ class AuthController extends StateNotifier<AuthState> {
   final AuthRepository _repository;
   final FirebaseFirestore _firestore;
   StreamSubscription<ProviderUser?>? _authChangesSubscription;
-  final ProviderMockSessionManager? _mockSessionManager;
   final Set<String> _verifiedProviderIds = <String>{};
 
   Future<void> signInWithEmailAndPassword({
     required String email,
     required String password,
   }) async {
-    if (kUseMockAuth) {
-      state = const AuthState.loading();
-      final AuthResult result =
-          await _mockSessionManager!.signIn(email: email, password: password);
-      await result.when(
-        success: (user) => _handleAuthenticated(user),
-        failure: (message) {
-          state = AuthState.error(message);
-          return Future<void>.value();
-        },
-      );
-      return;
-    }
+
 
     state = const AuthState.loading();
     final AuthResult result = await _repository.signInWithEmailAndPassword(
@@ -80,19 +61,7 @@ class AuthController extends StateNotifier<AuthState> {
     required String email,
     required String password,
   }) async {
-    if (kUseMockAuth) {
-      state = const AuthState.loading();
-      final AuthResult result =
-          await _mockSessionManager!.register(email: email, password: password);
-      await result.when(
-        success: (user) => _handleAuthenticated(user),
-        failure: (message) {
-          state = AuthState.error(message);
-          return Future<void>.value();
-        },
-      );
-      return;
-    }
+
 
     state = const AuthState.loading();
     final AuthResult result = await _repository.registerWithEmailAndPassword(
@@ -109,10 +78,7 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> sendPasswordResetEmail(String email) async {
-    if (kUseMockAuth) {
-      state = const AuthState.error('Password reset is unavailable in mock mode.');
-      return;
-    }
+
     try {
       await _repository.sendPasswordResetEmail(email);
     } catch (error) {
@@ -122,24 +88,13 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> signOut() async {
-    if (kUseMockAuth) {
-      await _mockSessionManager!.signOut();
-      _handleSignedOut();
-      return;
-    }
+
     await _repository.signOut();
     _handleSignedOut();
   }
 
   void clearError() {
-    if (kUseMockAuth) {
-      if (_mockSessionManager?.isAuthenticated ?? false) {
-        unawaited(_handleAuthenticated(_mockSessionManager!.currentUser!));
-      } else {
-        state = const AuthState.unauthenticated();
-      }
-      return;
-    }
+
     final ProviderUser? current = _repository.getCurrentUser();
     if (current != null) {
       unawaited(_handleAuthenticated(current));
@@ -149,14 +104,12 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> _handleAuthenticated(ProviderUser user) async {
-    if (!kUseMockAuth) {
-      final String? guardError = await _verifyProviderAccess(user.uid);
-      if (guardError != null) {
-        await _repository.signOut();
-        PushNotificationService.instance.updateActiveProvider('');
-        state = AuthState.error(guardError);
-        return;
-      }
+    final String? guardError = await _verifyProviderAccess(user.uid);
+    if (guardError != null) {
+      await _repository.signOut();
+      PushNotificationService.instance.updateActiveProvider('');
+      state = AuthState.error(guardError);
+      return;
     }
     PushNotificationService.instance.updateActiveProvider(user.uid);
     state = AuthState.authenticated(user);
@@ -173,16 +126,7 @@ class AuthController extends StateNotifier<AuthState> {
     super.dispose();
   }
 
-  Future<void> _initializeMockSession() async {
-    final ProviderMockSessionManager session = _mockSessionManager!;
-    await session.ensureInitialized();
-    final ProviderUser? cached = session.currentUser;
-    if (cached != null) {
-      await _handleAuthenticated(cached);
-    } else {
-      state = const AuthState.unauthenticated();
-    }
-  }
+
 
   Future<String?> _verifyProviderAccess(String uid) async {
     if (_verifiedProviderIds.contains(uid)) {

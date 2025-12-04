@@ -3,7 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'app_user.freezed.dart';
 part 'app_user.g.dart';
 
-/// User model for the Homigo application
+/// User model for the Homigoe application
 @freezed
 class AppUser with _$AppUser {
   const factory AppUser({

@@ -26,6 +26,8 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
   late final TextEditingController _addressController;
   late final TextEditingController _bioController;
   late final TextEditingController _hourlyRateController;
+  late final TextEditingController _businessNameController;
+  late final TextEditingController _gstNumberController;
 
   bool _isSaving = false;
   String? _errorMessage;
@@ -42,6 +44,8 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
           ? widget.profile.hourlyRate!.toStringAsFixed(0)
           : '',
     );
+    _businessNameController = TextEditingController(text: widget.profile.businessName ?? '');
+    _gstNumberController = TextEditingController(text: widget.profile.gstNumber ?? '');
   }
 
   @override
@@ -51,6 +55,8 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
     _addressController.dispose();
     _bioController.dispose();
     _hourlyRateController.dispose();
+    _businessNameController.dispose();
+    _gstNumberController.dispose();
     super.dispose();
   }
 
@@ -118,6 +124,31 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
                       label: 'Service area',
                       hintText: 'San Francisco, CA',
                       keyboardType: TextInputType.streetAddress,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildTextField(
+                      controller: _businessNameController,
+                      label: 'Business Name (Optional)',
+                      hintText: 'Joe\'s Plumbing',
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildTextField(
+                      controller: _gstNumberController,
+                      label: 'GST Number (Optional)',
+                      hintText: '22AAAAA0000A1Z5',
+                      textCapitalization: TextCapitalization.characters,
+                      validator: (String? value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return null;
+                        }
+                        final String pattern = r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$';
+                        final RegExp regex = RegExp(pattern);
+                        if (!regex.hasMatch(value.trim())) {
+                          return 'Enter a valid GST Number';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 16),
                     _buildTextField(
@@ -229,6 +260,8 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
     final String bio = _bioController.text.trim();
     final String address = _addressController.text.trim();
     final String rateText = _hourlyRateController.text.trim();
+    final String businessName = _businessNameController.text.trim();
+    final String gstNumber = _gstNumberController.text.trim();
 
     try {
       final ProviderProfile? updated = await widget.service.updateProfile(
@@ -237,6 +270,8 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
         address: address.isEmpty ? null : address,
         bio: bio.isEmpty ? null : bio,
         hourlyRate: rateText.isEmpty ? null : double.tryParse(rateText),
+        businessName: businessName.isEmpty ? null : businessName,
+        gstNumber: gstNumber.isEmpty ? null : gstNumber,
       );
 
       if (!mounted) {

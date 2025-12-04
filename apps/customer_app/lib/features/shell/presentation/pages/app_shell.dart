@@ -7,14 +7,14 @@ import '../../../cart/presentation/pages/cart_page.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
-import '../../../../shared/widgets/demo_banner.dart';
-import '../../../../main.dart' show kDemoMode;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
+
 import '../../../location/services/location_service.dart';
 import '../../../../shared/providers/location_provider.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../auth/presentation/auth_controller.dart';
 import '../../../auth/domain/app_user.dart';
+import '../widgets/customer_navigation_bar.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -131,7 +131,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         top: false,
         child: Column(
           children: [
-            if (kDemoMode) const DemoBanner(),
+
             Expanded(
               child: Row(
                 children: <Widget>[
@@ -156,14 +156,11 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   Widget _buildBottomBar(ColorScheme colorScheme) {
-    return NavigationBar(
+    return CustomerNavigationBar(
       selectedIndex: _currentIndex,
       onDestinationSelected: _handleNavigationChange,
-      height: 74,
-      surfaceTintColor: Colors.transparent,
       backgroundColor: colorScheme.surface,
       indicatorColor: colorScheme.primaryContainer,
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       destinations: _destinations
           .map(
             (destination) => NavigationDestination(
@@ -204,7 +201,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (index == _currentIndex) {
       return;
     }
-    HomigoHaptics.selectionChanged();
+    HomigoeHaptics.selectionChanged();
     setState(() => _currentIndex = index);
   }
 
@@ -222,7 +219,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 'Amelia Harper',
                 style: textTheme.titleMedium?.copyWith(color: Colors.white),
               ),
-              accountEmail: const Text('amelia.harper@homigo.app'),
+              accountEmail: const Text('amelia.harper@homigoe.app'),
               currentAccountPicture: CircleAvatar(
                 backgroundColor: theme.colorScheme.primary,
                 child: Text(
@@ -295,7 +292,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   Future<void> _openProfileFromDrawer(BuildContext context) async {
     Navigator.of(context).pop();
     if (!context.mounted) return;
-    await HomigoHaptics.selectionChanged();
+    await HomigoeHaptics.selectionChanged();
     if (!context.mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -309,7 +306,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$feature is coming soon to Homigo!'),
+        content: Text('$feature is coming soon to Homigoe!'),
       ),
     );
   }

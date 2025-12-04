@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/cards/modern_card.dart' as modern;
-import '../../../../shared/widgets/states/empty_state_card_v2.dart';
-import '../../../../shared/widgets/buttons/primary_button_v2.dart';
+import '../../../../shared/widgets/states/empty_state_card.dart';
+import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../widgets/status_header.dart';
 import '../widgets/earnings_chart.dart';
 import '../widgets/job_queue_card.dart';
@@ -117,14 +117,14 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     }
 
     return Scaffold(
-      backgroundColor: DesignTokens.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(dashboardStatsProvider);
           ref.invalidate(jobQueueProvider);
         },
-        color: DesignTokens.primary,
-        backgroundColor: DesignTokens.surface,
+        color: Theme.of(context).colorScheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -158,9 +158,8 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             children: [
                               Text(
                                 'Weekly Earnings',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: DesignTokens.textMuted,
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -168,10 +167,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                               dashboardStats.when(
                                 data: (stats) => Text(
                                   '₹${stats.weeklyEarnings.toStringAsFixed(0)}',
-                                  style: TextStyle(
-                                    fontSize: 32,
+                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                     fontWeight: FontWeight.bold,
-                                    color: DesignTokens.primary,
+                                    color: Theme.of(context).colorScheme.primary,
                                   ),
                                 ),
                                 loading: () =>
@@ -191,7 +189,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: DesignTokens.success.withValues(
+                              color: Theme.of(context).colorScheme.secondary.withValues(
                                 alpha: 0.1,
                               ),
                               borderRadius: BorderRadius.circular(20),
@@ -199,8 +197,8 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             child: dashboardStats.when(
                               data: (stats) => Text(
                                 '+${stats.weeklyGrowth.toStringAsFixed(1)}%',
-                                style: const TextStyle(
-                                  color: DesignTokens.success,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.secondary,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -303,7 +301,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             label: 'Earnings Today',
                             value: '₹${stats.earningsToday.toStringAsFixed(0)}',
                             icon: Icons.account_balance_wallet,
-                            color: DesignTokens.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             trend: stats.earningsTrend > 0
                                 ? '+${stats.earningsTrend.toStringAsFixed(1)}%'
                                 : null,
@@ -314,7 +312,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             label: 'Jobs Done',
                             value: '${stats.jobsCompleted}',
                             icon: Icons.check_circle,
-                            color: DesignTokens.success,
+                            color: Theme.of(context).colorScheme.secondary,
                             trend: stats.jobsTrend > 0
                                 ? '+${stats.jobsTrend.toStringAsFixed(1)}%'
                                 : null,
@@ -325,7 +323,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             label: 'Rating',
                             value: stats.currentRating.toStringAsFixed(1),
                             icon: Icons.star,
-                            color: DesignTokens.warning,
+                            color: Theme.of(context).colorScheme.tertiary,
                             onTap: () => _showRatingInfo(context, stats),
                           ),
                         ],
@@ -351,10 +349,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                   children: [
                     Text(
                       'Job Queue',
-                      style: TextStyle(
-                        fontSize: 20,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: DesignTokens.textHigh,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     Container(
@@ -363,14 +360,14 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: DesignTokens.primary.withValues(alpha: 0.1),
+                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: jobQueue.when(
                         data: (jobs) => Text(
                           '${jobs.length} pending',
-                          style: const TextStyle(
-                            color: DesignTokens.primary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -395,7 +392,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.all(20),
-                        child: EmptyStateCardV2(
+                        child: EmptyStateCard(
                           icon: Icons.inbox_outlined,
                           title: 'No Jobs in Queue',
                           message:
@@ -621,7 +618,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
 
     final selectedJob = await showModalBottomSheet<JobRequest?>(
       context: context,
-      backgroundColor: DesignTokens.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -654,26 +651,24 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: DesignTokens.borderSubtle,
-                          borderRadius: BorderRadius.circular(
-                            DesignTokens.radiusFull,
-                          ),
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(100),
                         ),
                       ),
                     ),
                     SizedBox(height: DesignTokens.spacing16),
                     Text(
                       'Job queue overview',
-                      style: DesignTokens.titleLarge.copyWith(
-                        color: DesignTokens.textHigh,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: DesignTokens.spacing12),
                     if (statusCounts.isEmpty)
                       Text(
                         'You have no jobs waiting right now. Stay online to receive new requests!',
-                        style: DesignTokens.bodyMedium.copyWith(
-                          color: DesignTokens.textMuted,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       )
                     else ...[
@@ -686,12 +681,12 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                           return Chip(
                             label: Text(
                               '$count • ${statusLabel(status)}',
-                              style: DesignTokens.bodyMedium.copyWith(
-                                color: DesignTokens.textHigh,
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            backgroundColor: DesignTokens.surfaceMuted,
+                            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                           );
                         }).toList(),
                       ),
@@ -703,34 +698,32 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                           ),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: DesignTokens.surfaceMuted,
-                              borderRadius: BorderRadius.circular(
-                                DesignTokens.radiusLg,
-                              ),
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                            padding: EdgeInsets.all(DesignTokens.spacing16),
+                            padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   job.serviceName,
-                                  style: DesignTokens.body.copyWith(
-                                    color: DesignTokens.textHigh,
+                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurface,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 SizedBox(height: DesignTokens.spacing4),
                                 Text(
                                   'Customer: ${job.customerName}',
-                                  style: DesignTokens.bodyMedium.copyWith(
-                                    color: DesignTokens.textMuted,
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                                 SizedBox(height: DesignTokens.spacing4),
                                 Text(
                                   'Scheduled: ${DateFormat('MMM d • hh:mm a').format(job.scheduledAt)}',
-                                  style: DesignTokens.caption.copyWith(
-                                    color: DesignTokens.textMedium,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -741,13 +734,13 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                       if (jobs.length > visibleJobs.length)
                         Text(
                           '+${jobs.length - visibleJobs.length} more in queue',
-                          style: DesignTokens.caption.copyWith(
-                            color: DesignTokens.textMuted,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                     ],
                     SizedBox(height: DesignTokens.spacing20),
-                    PrimaryButtonV2(
+                    PrimaryButton(
                       label: statusCounts.isEmpty ? 'Close' : 'Manage queue',
                       onPressed: () {
                         final jobToOpen =
@@ -756,7 +749,6 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             : null;
                         Navigator.of(sheetContext).pop(jobToOpen);
                       },
-                      fullWidth: true,
                     ),
                   ],
                 ),
@@ -782,9 +774,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: DesignTokens.surface,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+            borderRadius: BorderRadius.circular(16),
           ),
           title: Row(
             children: [
@@ -799,15 +791,15 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
             children: [
               Text(
                 'Your current rating is ${stats.currentRating.toStringAsFixed(2)} out of 5.',
-                style: DesignTokens.bodyMedium.copyWith(
-                  color: DesignTokens.textMedium,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               SizedBox(height: DesignTokens.spacing12),
               Text(
                 'Keep delivering great service to maintain your rating. Encourage happy customers to leave feedback to boost visibility.',
-                style: DesignTokens.bodyMedium.copyWith(
-                  color: DesignTokens.textMuted,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -817,7 +809,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Close'),
             ),
-            PrimaryButtonV2(
+            PrimaryButton(
               label: 'Request reviews',
               fullWidth: false,
               onPressed: () {
@@ -873,7 +865,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: DesignTokens.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -910,18 +902,16 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             width: 40,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: DesignTokens.borderSubtle,
-                              borderRadius: BorderRadius.circular(
-                                DesignTokens.radiusFull,
-                              ),
+                              color: Theme.of(context).colorScheme.outlineVariant,
+                              borderRadius: BorderRadius.circular(100),
                             ),
                           ),
                         ),
                         SizedBox(height: DesignTokens.spacing16),
                         Text(
                           'Earnings breakdown',
-                          style: DesignTokens.titleLarge.copyWith(
-                            color: DesignTokens.textHigh,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         SizedBox(height: DesignTokens.spacing12),
@@ -933,10 +923,10 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             return ChoiceChip(
                               label: Text(
                                 labelForRange(range),
-                                style: DesignTokens.label.copyWith(
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
                                   color: isSelected
-                                      ? DesignTokens.primary
-                                      : DesignTokens.textMuted,
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               selected: isSelected,
@@ -950,14 +940,14 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                   DesignTokens.radiusLg,
                                 ),
                               ),
-                              selectedColor: DesignTokens.primary.withValues(
+                              selectedColor: Theme.of(context).colorScheme.primary.withValues(
                                 alpha: 0.12,
                               ),
-                              backgroundColor: DesignTokens.surfaceMuted,
+                              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                               side: BorderSide(
                                 color: isSelected
-                                    ? DesignTokens.primary
-                                    : DesignTokens.borderSubtle,
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).colorScheme.outlineVariant,
                               ),
                             );
                           }).toList(),
@@ -971,22 +961,22 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                             children: [
                               Text(
                                 labelForRange(selectedRange),
-                                style: DesignTokens.bodyMedium.copyWith(
-                                  color: DesignTokens.textMuted,
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               SizedBox(height: DesignTokens.spacing4),
                               Text(
                                 formattedValue,
-                                style: DesignTokens.displayMedium.copyWith(
-                                  color: DesignTokens.textHigh,
+                                style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         SizedBox(height: DesignTokens.spacing16),
-                        Divider(color: DesignTokens.borderSubtle),
+                        Divider(color: Theme.of(context).colorScheme.outlineVariant),
                         SizedBox(height: DesignTokens.spacing16),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1004,14 +994,14 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                 children: [
                                   Text(
                                     labelForRange(range),
-                                    style: DesignTokens.bodyMedium.copyWith(
-                                      color: DesignTokens.textMedium,
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                   Text(
                                     formatted,
-                                    style: DesignTokens.bodyMedium.copyWith(
-                                      color: DesignTokens.textHigh,
+                                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: Theme.of(context).colorScheme.onSurface,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -1021,7 +1011,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                           }).toList(),
                         ),
                         SizedBox(height: DesignTokens.spacing12),
-                        PrimaryButtonV2(
+                        PrimaryButton(
                           label: 'View detailed earnings',
                           onPressed: () {
                             Navigator.of(bottomSheetContext).pop();
@@ -1060,11 +1050,11 @@ class _JobCardSkeleton extends StatelessWidget {
     return Container(
       height: 120,
       decoration: BoxDecoration(
-        color: DesignTokens.surface,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Center(
-        child: CircularProgressIndicator(color: DesignTokens.borderSubtle),
+        child: CircularProgressIndicator(color: Theme.of(context).colorScheme.outlineVariant),
       ),
     );
   }

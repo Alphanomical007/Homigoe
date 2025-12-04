@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../profile/domain/models/customer_profile.dart';
 import '../../../profile/domain/models/saved_address.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../../../profile/presentation/pages/edit_profile_screen.dart';
@@ -24,8 +25,8 @@ class AddressSelectionStep extends ConsumerWidget {
       data: (profile) {
         final addresses = profile?.addresses ?? [];
 
-        if (addresses.isEmpty) {
-          return _buildEmptyState(context, theme);
+        if (addresses.isEmpty || profile == null) {
+          return _buildEmptyState(context, theme, profile);
         }
 
         return SingleChildScrollView(
@@ -47,7 +48,7 @@ class AddressSelectionStep extends ConsumerWidget {
                   )),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: () => _navigateToAddAddress(context),
+                onPressed: () => _navigateToAddAddress(context, profile),
                 icon: const Icon(Icons.add, size: 20),
                 label: const Text('Add New Address'),
                 style: OutlinedButton.styleFrom(
@@ -99,7 +100,7 @@ class AddressSelectionStep extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, ThemeData theme) {
+  Widget _buildEmptyState(BuildContext context, ThemeData theme, CustomerProfile? profile) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -129,7 +130,7 @@ class AddressSelectionStep extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
-              onPressed: () => _navigateToAddAddress(context),
+              onPressed: profile != null ? () => _navigateToAddAddress(context, profile) : null,
               icon: const Icon(Icons.add),
               label: const Text('Add Address'),
             ),
@@ -257,10 +258,10 @@ class AddressSelectionStep extends ConsumerWidget {
     );
   }
 
-  void _navigateToAddAddress(BuildContext context) {
+  void _navigateToAddAddress(BuildContext context, CustomerProfile profile) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => const EditProfileScreen(),
+        builder: (context) => EditProfileScreen(profile: profile),
       ),
     );
   }

@@ -18,7 +18,7 @@ class PaymentConfig {
     /// Optional merchant name surfaced on native payment sheets.
     static const String merchantDisplayName = String.fromEnvironment(
         'STRIPE_MERCHANT_DISPLAY_NAME',
-        defaultValue: 'Homigo Test Store',
+        defaultValue: 'Homigoe Test Store',
     );
 
     /// Razorpay credentials injected via dart-define when enabled.

@@ -372,7 +372,7 @@ class TransactionHistoryPage extends ConsumerWidget {
       final receiptContent = '''
 ╔═══════════════════════════════════════════════════════════════╗
 ║                    PAYMENT RECEIPT                            ║
-║                   Homigo Services Booking                     ║
+║                   Homigoe Services Booking                     ║
 ╚═══════════════════════════════════════════════════════════════╝
 
 TRANSACTION INFORMATION
@@ -406,17 +406,17 @@ REFUND POLICY
 ─────────────────────────────────────────────────────────────────
 Full refunds available within 7 days of booking cancellation.
 Partial refunds may apply based on service terms.
-For refund inquiries, contact support@homigo.com
+For refund inquiries, contact support@homigoe.com
 
 NEED HELP?
 ─────────────────────────────────────────────────────────────────
-Email:                  support@homigo.com
+Email:                  support@homigoe.com
 Phone:                  +91-9876543210
 Available:              24/7 Customer Support
-Website:                www.homigo.com
+Website:                www.homigoe.com
 
 ═══════════════════════════════════════════════════════════════════
-Thank you for using Homigo!
+Thank you for using Homigoe!
 Generated on: ${DateFormat('dd MMM yyyy, hh:mm:ss a').format(DateTime.now())}
 ═══════════════════════════════════════════════════════════════════
 ''';
@@ -428,7 +428,7 @@ Generated on: ${DateFormat('dd MMM yyyy, hh:mm:ss a').format(DateTime.now())}
 
       // Share receipt text
       // ignore: deprecated_member_use
-      final receiptShareText = 'Here is my Homigo payment receipt for booking ${transaction['bookingId']}. Amount: ₹${transaction['amount']}';
+      final receiptShareText = 'Here is my Homigoe payment receipt for booking ${transaction['bookingId']}. Amount: ₹${transaction['amount']}';
       // ignore: deprecated_member_use
       await Share.share(
         receiptShareText,

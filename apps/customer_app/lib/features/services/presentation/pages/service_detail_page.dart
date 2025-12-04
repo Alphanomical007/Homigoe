@@ -1,111 +1,465 @@
 ﻿import 'package:flutter/material.dart';
-
-import 'package:customer_app/config/ui_toggle.dart';
-
+import 'package:table_calendar/table_calendar.dart';
+import '../../../../core/constants/app_spacing.dart';
+import '../../../../shared/widgets/buttons/primary_button.dart';
+import '../../../../shared/widgets/cards/modern_card.dart';
 import '../../../categories/domain/models/service.dart';
-import 'service_detail_page_v3.dart';
+import '../../../categories/domain/models/service_variant.dart';
 
-/// Router/Adapter that maintains backward compatibility
-/// Converts legacy ServiceCategory-based calls to V3
-class ServiceDetailPage extends StatelessWidget {
-  final String serviceName;
-  final String serviceDescription;
-  final IconData serviceIcon;
-  final Gradient serviceGradient;
+/// Enhanced service detail page with rich information display and booking flow
+class ServiceDetailPage extends StatefulWidget {
+  final Service service;
+  final VoidCallback? onAddToCart;
 
   const ServiceDetailPage({
     super.key,
-    required this.serviceName,
-    required this.serviceDescription,
-    required this.serviceIcon,
-    required this.serviceGradient,
+    required this.service,
+    this.onAddToCart,
   });
 
   @override
-  Widget build(BuildContext context) {
-    if (USE_V2_UI) {
-      final service = Service(
-        id: serviceName.toLowerCase().replaceAll(' ', '-'),
-        subCategoryId: '',
-        name: serviceName,
-        description: serviceDescription,
-        imageUrl: '', // Will use icon/gradient as fallback
-        basePrice: 0,
-        durationMinutes: 0,
-        includes: const [],
-        badges: const [],
-        variants: const [],
-      );
-
-      debugPrint('UI-Toggle: ServiceDetailPage -> V3 for $serviceName');
-      return ServiceDetailPageV3(service: service);
-    }
-
-    debugPrint('UI-Toggle: ServiceDetailPage -> legacy for $serviceName');
-    return _LegacyServiceDetailView(
-      serviceName: serviceName,
-      serviceDescription: serviceDescription,
-      serviceIcon: serviceIcon,
-      serviceGradient: serviceGradient,
-    );
-  }
+  State<ServiceDetailPage> createState() =>
+      _ServiceDetailPageState();
 }
 
-class _LegacyServiceDetailView extends StatelessWidget {
-  final String serviceName;
-  final String serviceDescription;
-  final IconData serviceIcon;
-  final Gradient serviceGradient;
+class _ServiceDetailPageState extends State<ServiceDetailPage> {
+  late PageController _imageCarouselController;
+  int _currentImageIndex = 0;
+  DateTime _selectedDate = DateTime.now();
+  String? _selectedTimeSlot;
+  ServiceVariant? _selectedVariant;
 
-  const _LegacyServiceDetailView({
-    required this.serviceName,
-    required this.serviceDescription,
-    required this.serviceIcon,
-    required this.serviceGradient,
-  });
+  @override
+  void initState() {
+    super.initState();
+    _imageCarouselController = PageController();
+    _selectedVariant = widget.service.defaultVariant;
+  }
+
+  @override
+  void dispose() {
+    _imageCarouselController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: Text(serviceName)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: CustomScrollView(
+        slivers: [
+          // Image Carousel App Bar
+          SliverAppBar(
+            expandedHeight: 320,
+            pinned: true,
+            automaticallyImplyLeading: true,
+            backgroundColor: colorScheme.surface,
+            surfaceTintColor: Colors.transparent,
+            flexibleSpace: FlexibleSpaceBar(
+              background: Stack(
+                children: [
+                  // Image carousel
+                  PageView(
+                    controller: _imageCarouselController,
+                    onPageChanged: (index) {
+                      setState(() {
+                        _currentImageIndex = index;
+                      });
+                    },
+                    children: [
+                      Image.network(
+                        widget.service.imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Container(
+                          color: colorScheme.surfaceContainerHighest,
+                          child: const Icon(Icons.image_not_supported),
+                        ),
+                      ),
+                      Container(
+                        color: colorScheme.surfaceContainerHighest,
+                        child: const Center(child: Text('Image 2')),
+                      ),
+                      Container(
+                        color: colorScheme.surfaceContainerHighest,
+                        child: const Center(child: Text('Image 3')),
+                      ),
+                    ],
+                  ),
+                  // Image indicators
+                  Positioned(
+                    bottom: 12,
+                    left: 0,
+                    right: 0,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        3,
+                        (index) => Container(
+                          margin: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs / 2,
+                          ),
+                          width: _currentImageIndex == index ? 24 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: _currentImageIndex == index
+                                ? colorScheme.primary
+                                : Colors.white.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Service Details Content
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title & Badges
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.service.name,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: AppSpacing.sm),
+                            Text(
+                              widget.service.description,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurface
+                                    .withValues(alpha: 0.7),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: AppSpacing.md),
+                      IconButton(
+                        onPressed: () {
+                          // Toggle favorite
+                        },
+                        icon: const Icon(Icons.favorite_border),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: AppSpacing.lg),
+
+                  // Rating & Reviews
+                  ModernCard(
+                    padding: EdgeInsets.all(AppSpacing.md),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _DetailMetric(
+                          icon: Icons.star,
+                          label: 'Rating',
+                          value: widget.service.formattedRating,
+                        ),
+                        _DetailMetric(
+                          icon: Icons.access_time,
+                          label: 'Duration',
+                          value: widget.service.formattedDuration,
+                        ),
+                        _DetailMetric(
+                          icon: Icons.price_change,
+                          label: 'Price',
+                          value: widget.service.formattedBasePrice,
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.lg),
+
+                  // Variants/Options
+                  if (widget.service.hasVariants) ...[
+                    Text(
+                      'Service Variants',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: AppSpacing.md),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: widget.service.variants.map((variant) {
+                        final isSelected =
+                            _selectedVariant?.id == variant.id;
+                        return ChoiceChip(
+                          label: Text(
+                            '${variant.name} - ₹${variant.price.toStringAsFixed(0)}',
+                          ),
+                          selected: isSelected,
+                          onSelected: (_) {
+                            setState(() {
+                              _selectedVariant = variant;
+                            });
+                          },
+                          backgroundColor:
+                              colorScheme.surfaceContainerHighest,
+                          selectedColor: colorScheme.primary,
+                          labelStyle:
+                              theme.textTheme.labelMedium?.copyWith(
+                            color: isSelected
+                                ? colorScheme.onPrimary
+                                : colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    SizedBox(height: AppSpacing.lg),
+                  ],
+
+                  // Date & Time Selection
+                  Text(
+                    'Select Date & Time',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.md),
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: colorScheme.outline.withValues(alpha: 0.3),
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TableCalendar(
+                      firstDay: DateTime.now(),
+                      lastDay:
+                          DateTime.now().add(const Duration(days: 30)),
+                      focusedDay: _selectedDate,
+                      selectedDayPredicate: (day) =>
+                          isSameDay(_selectedDate, day),
+                      onDaySelected: (selectedDay, focusedDay) {
+                        setState(() {
+                          _selectedDate = selectedDay;
+                          _selectedTimeSlot = null;
+                        });
+                      },
+                      calendarStyle: CalendarStyle(
+                        selectedDecoration: BoxDecoration(
+                          color: colorScheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        todayDecoration: BoxDecoration(
+                          color: colorScheme.primary
+                              .withValues(alpha: 0.3),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      headerStyle: HeaderStyle(
+                        titleCentered: true,
+                        formatButtonShowsNext: false,
+                        titleTextStyle:
+                            theme.textTheme.titleMedium!,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.lg),
+
+                  // Time Slots
+                  Text(
+                    'Available Time Slots',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.md),
+                  Wrap(
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.md,
+                    children: [
+                      '09:00 AM',
+                      '10:00 AM',
+                      '11:00 AM',
+                      '02:00 PM',
+                      '03:00 PM',
+                      '04:00 PM',
+                    ]
+                        .map((slot) {
+                          final isSelected = _selectedTimeSlot == slot;
+                          return Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? colorScheme.primary
+                                  : colorScheme
+                                      .surfaceContainerHighest,
+                              border: isSelected
+                                  ? null
+                                  : Border.all(
+                                      color: colorScheme.outline
+                                          .withValues(alpha: 0.2),
+                                    ),
+                              borderRadius:
+                                  BorderRadius.circular(8),
+                            ),
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _selectedTimeSlot = slot;
+                                });
+                              },
+                              child: Text(
+                                slot,
+                                style: theme.textTheme
+                                    .labelMedium
+                                    ?.copyWith(
+                                  color: isSelected
+                                      ? colorScheme.onPrimary
+                                      : colorScheme
+                                          .onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          );
+                        })
+                        .toList(),
+                  ),
+                  SizedBox(height: AppSpacing.xl),
+
+                  // What's Included
+                  ModernCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "What's Included",
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: AppSpacing.md),
+                        ...widget.service.includes.map((item) {
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.check_circle,
+                                  size: 20,
+                                  color: colorScheme.primary,
+                                ),
+                                SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Text(
+                                    item,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: AppSpacing.xl),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      bottomSheet: Container(
+        color: colorScheme.surface,
+        padding: EdgeInsets.all(AppSpacing.lg),
+        child: Row(
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: serviceGradient,
-                borderRadius: BorderRadius.circular(24),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Total Price',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  Text(
+                    _selectedVariant?.price.toStringAsFixed(0) ?? 
+                        widget.service.basePrice.toStringAsFixed(0),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
-              child: SizedBox(
-                height: 180,
-                width: double.infinity,
-                child: Icon(
-                  serviceIcon,
-                  color: Colors.white.withValues(alpha: 0.85),
-                  size: 72,
-                ),
+            ),
+            SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: PrimaryButton(
+                text: 'Add to Cart',
+                onPressed: widget.onAddToCart ?? () {},
               ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              serviceName,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              serviceDescription,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Need more details? Enable the new UI toggle to explore the redesigned experience.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DetailMetric extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _DetailMetric({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Column(
+      children: [
+        Icon(icon, size: 24, color: colorScheme.primary),
+        SizedBox(height: AppSpacing.xs),
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+        SizedBox(height: AppSpacing.xs / 2),
+        Text(
+          value,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }

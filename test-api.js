@@ -14,7 +14,7 @@ process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 
 admin.initializeApp({
-    projectId: 'homigo-admin',
+    projectId: 'homigoe-admin',
 });
 
 const auth = admin.auth();

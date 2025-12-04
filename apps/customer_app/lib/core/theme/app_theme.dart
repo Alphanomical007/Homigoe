@@ -3,17 +3,17 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
-import '../../shared/theme/homigo_shadows.dart';
+import '../../shared/theme/homigoe_shadows.dart';
 
-/// Centralized theme configuration for the Homigo Customer app.
+/// Centralized theme configuration for the Homigoe Customer app.
 ///
-/// This class provides a consistent Material 3 system with refreshed Homigo
+/// This class provides a consistent Material 3 system with refreshed Homigoe
 /// design tokens, Poppins typography, and thoughtful component styling.
-class AppTheme {
-  AppTheme._();
+class HomigoeTheme {
+  HomigoeTheme._();
 
   /// Returns the complete light theme configuration aligned with the brand
-  static ThemeData getAppTheme() {
+  static ThemeData customer() {
     final ColorScheme colorScheme = ColorScheme.light(
       primary: AppColors.primary,
       onPrimary: AppColors.textOnPrimary,
@@ -27,10 +27,10 @@ class AppTheme {
       onTertiary: AppColors.textOnPrimary,
       tertiaryContainer: AppColors.tertiaryContainer,
       onTertiaryContainer: AppColors.onTertiaryContainer,
-  error: AppColors.error,
-  onError: AppColors.textOnPrimary,
-  errorContainer: AppColors.errorContainer,
-  onErrorContainer: AppColors.onErrorContainer,
+      error: AppColors.error,
+      onError: AppColors.textOnPrimary,
+      errorContainer: AppColors.errorContainer,
+      onErrorContainer: AppColors.onErrorContainer,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       outline: AppColors.border,
@@ -51,7 +51,7 @@ class AppTheme {
       textTheme: typography,
       primaryTextTheme: typography,
       scaffoldBackgroundColor: AppColors.background,
-      extensions: const [HomigoShadows.light],
+      extensions: const [HomigoeShadows.light],
 
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surface,

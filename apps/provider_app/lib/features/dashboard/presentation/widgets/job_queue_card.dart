@@ -18,15 +18,17 @@ class JobQueueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final statusColor = _getStatusColor();
     final cardBackground = Color.lerp(
       statusColor,
-      DesignTokens.surface,
+      colorScheme.surface,
       0.92,
     )!;
     final statusTint = Color.lerp(
       statusColor,
-      DesignTokens.surface,
+      colorScheme.surface,
       0.7,
     )!;
 
@@ -61,8 +63,9 @@ class JobQueueCard extends StatelessWidget {
                   children: [
                     Text(
                       job.serviceName,
-                      style: DesignTokens.titleMedium.copyWith(
-                        color: DesignTokens.textHigh,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -70,8 +73,8 @@ class JobQueueCard extends StatelessWidget {
                     SizedBox(height: DesignTokens.spacing4),
                     Text(
                       job.customerName,
-                      style: DesignTokens.bodyMedium.copyWith(
-                        color: DesignTokens.textMuted,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -88,7 +91,7 @@ class JobQueueCard extends StatelessWidget {
                 ),
                 child: Text(
                   _getStatusText(),
-                  style: DesignTokens.caption.copyWith(
+                  style: theme.textTheme.labelSmall?.copyWith(
                     color: statusColor,
                     fontWeight: FontWeight.w700,
                   ),
@@ -120,7 +123,7 @@ class JobQueueCard extends StatelessWidget {
               vertical: DesignTokens.spacing8,
             ),
             decoration: BoxDecoration(
-              color: DesignTokens.primary.withValues(alpha: 0.08),
+              color: colorScheme.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
             ),
             child: Row(
@@ -129,13 +132,13 @@ class JobQueueCard extends StatelessWidget {
                 Icon(
                   Icons.currency_rupee,
                   size: 16,
-                  color: DesignTokens.primary,
+                  color: colorScheme.primary,
                 ),
                 SizedBox(width: DesignTokens.spacing4),
                 Text(
                   job.amount.toStringAsFixed(0),
-                  style: DesignTokens.body.copyWith(
-                    color: DesignTokens.primary,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

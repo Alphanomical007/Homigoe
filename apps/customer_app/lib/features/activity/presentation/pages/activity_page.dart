@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:customer_app/shared/widgets/buttons/primary_button_v2.dart';
+import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import 'package:customer_app/shared/widgets/cards/modern_card.dart';
-import 'package:customer_app/shared/widgets/states/empty_state_card_v2.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import 'package:customer_app/shared/widgets/states/empty_state_card.dart';
+import 'package:customer_app/shared/theme/theme.dart';
 
 class ActivityPage extends StatelessWidget {
   const ActivityPage({super.key});
@@ -83,9 +83,9 @@ class _ActivitySection extends StatelessWidget {
                       Text(title, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                       const Spacer(),
                       if (activities.isNotEmpty)
-                        TextButtonV2(
-                          label: 'Filter',
-                          icon: Icons.filter_list_rounded,
+                        GhostButton(
+                          text: 'Filter',
+                          icon: const Icon(Icons.filter_list_rounded),
                           onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('Filtering $title coming soon')),
                           ),
@@ -97,7 +97,7 @@ class _ActivitySection extends StatelessWidget {
                 if (activities.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: EmptyStateCardV2(
+                    child: EmptyStateCard(
                       icon: title == 'Today' 
                         ? Icons.event_available_outlined 
                         : Icons.calendar_month_outlined,
@@ -138,7 +138,7 @@ class _ActivityListTile extends StatelessWidget {
         color: theme.iconTheme.color?.withValues(alpha: 0.6),
       ),
       onTap: () async {
-        await HomigoHaptics.selectionChanged();
+        await HomigoeHaptics.selectionChanged();
         if (!context.mounted) return;
         Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -198,8 +198,8 @@ class ActivityDetailPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            PrimaryButtonV2(
-              label: activity.primaryActionLabel,
+            PrimaryButton(
+              text: activity.primaryActionLabel,
               onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('${activity.primaryActionLabel} coming soon')),
               ),

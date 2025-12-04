@@ -8,7 +8,7 @@ Write-Host ""
 # Get the script directory
 $SCRIPT_DIR = Split-Path -Parent $MyInvocation.MyCommand.Path
 $FIREBASE_DIR = Join-Path $SCRIPT_DIR "firebase"
-$ADMIN_DIR = Join-Path $SCRIPT_DIR "apps\homigoadmin"
+$ADMIN_DIR = Join-Path $SCRIPT_DIR "apps\homigoeadmin"
 
 # Check if .env.local exists
 $ENV_FILE = Join-Path $ADMIN_DIR ".env.local"
@@ -23,9 +23,9 @@ NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true
 
 # Firebase Project Configuration
 NEXT_PUBLIC_FIREBASE_API_KEY=demo-api-key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=homigo-admin.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=homigo-admin
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=homigo-admin.appspot.com
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=homigoe-admin.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=homigoe-admin
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=homigoe-admin.appspot.com
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
 NEXT_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abcdef
 
@@ -48,7 +48,8 @@ if ($ENV_CONTENT -match "NEXT_PUBLIC_DEMO_MODE=true") {
     $ENV_CONTENT = $ENV_CONTENT -replace "NEXT_PUBLIC_DEMO_MODE=true", "NEXT_PUBLIC_DEMO_MODE=false"
     Set-Content -Path $ENV_FILE -Value $ENV_CONTENT
     Write-Host "✅ Demo mode disabled" -ForegroundColor Green
-} else {
+}
+else {
     Write-Host "✅ Demo mode is OFF" -ForegroundColor Green
 }
 
@@ -57,15 +58,16 @@ if ($ENV_CONTENT -match "NEXT_PUBLIC_USE_FIREBASE_EMULATOR=false") {
     $ENV_CONTENT = $ENV_CONTENT -replace "NEXT_PUBLIC_USE_FIREBASE_EMULATOR=false", "NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true"
     Set-Content -Path $ENV_FILE -Value $ENV_CONTENT
     Write-Host "✅ Emulator mode enabled" -ForegroundColor Green
-} else {
+}
+else {
     Write-Host "✅ Emulator mode is ON" -ForegroundColor Green
 }
 
-# Ensure emulator project identifiers match expected homigo-admin configuration
+# Ensure emulator project identifiers match expected homigoe-admin configuration
 $projectSettings = @{
-    "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN"   = "homigo-admin.firebaseapp.com"
-    "NEXT_PUBLIC_FIREBASE_PROJECT_ID"    = "homigo-admin"
-    "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET" = "homigo-admin.appspot.com"
+    "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN"    = "homigoe-admin.firebaseapp.com"
+    "NEXT_PUBLIC_FIREBASE_PROJECT_ID"     = "homigoe-admin"
+    "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET" = "homigoe-admin.appspot.com"
 }
 
 $updatedProjectSettings = $false
@@ -74,7 +76,8 @@ foreach ($setting in $projectSettings.Keys) {
     if ($ENV_CONTENT -notmatch "${setting}=$expectedValue") {
         if ($ENV_CONTENT -match "${setting}=") {
             $ENV_CONTENT = $ENV_CONTENT -replace "${setting}=.*", "${setting}=$expectedValue"
-        } else {
+        }
+        else {
             $ENV_CONTENT += "`n${setting}=$expectedValue"
         }
         $updatedProjectSettings = $true
@@ -83,9 +86,10 @@ foreach ($setting in $projectSettings.Keys) {
 
 if ($updatedProjectSettings) {
     Set-Content -Path $ENV_FILE -Value $ENV_CONTENT
-    Write-Host "✅ Updated Firebase emulator project settings (homigo-admin)" -ForegroundColor Green
-} else {
-    Write-Host "✅ Firebase emulator project settings already set to homigo-admin" -ForegroundColor Green
+    Write-Host "✅ Updated Firebase emulator project settings (homigoe-admin)" -ForegroundColor Green
+}
+else {
+    Write-Host "✅ Firebase emulator project settings already set to homigoe-admin" -ForegroundColor Green
 }
 
 Write-Host ""
@@ -101,13 +105,15 @@ try {
     if ($response.StatusCode -eq 200) {
         $EMULATOR_RUNNING = $true
     }
-} catch {
+}
+catch {
     $EMULATOR_RUNNING = $false
 }
 
 if ($EMULATOR_RUNNING) {
     Write-Host "✅ Firebase Emulators are already running" -ForegroundColor Green
-} else {
+}
+else {
     Write-Host "🔄 Starting Firebase Emulators..." -ForegroundColor Cyan
     Write-Host "   This will open in a new window..." -ForegroundColor Gray
     
@@ -149,7 +155,7 @@ Write-Host "  Emulator UI:    http://localhost:4000" -ForegroundColor Yellow
 Write-Host "═══════════════════════════════════════════════════════════" -ForegroundColor Green
 Write-Host ""
 Write-Host "📝 Login Credentials:" -ForegroundColor Cyan
-Write-Host "   Email:    admin@homigo.com" -ForegroundColor White
+Write-Host "   Email:    admin@homigoe.com" -ForegroundColor White
 Write-Host "   Password: Admin@123" -ForegroundColor White
 Write-Host ""
 Write-Host "⚡ Starting server..." -ForegroundColor Yellow

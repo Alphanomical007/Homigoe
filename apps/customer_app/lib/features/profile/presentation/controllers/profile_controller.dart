@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import '../../../auth/presentation/auth_providers.dart';
 import '../../data/user_profile_repository.dart';
 import '../../domain/models/customer_profile.dart';
 import '../../domain/models/saved_address.dart';
+import '../../../../core/services/image_upload_service.dart';
 
 /// State notifier responsible for managing the customer profile lifecycle.
 class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
@@ -78,6 +80,34 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
         uid,
         displayName: displayName,
         phoneNumber: phoneNumber,
+        photoUrl: photoUrl,
+      );
+      return updated;
+    });
+  }
+
+  Future<void> uploadProfilePhoto(File imageFile) async {
+    final String? uid = _currentUid;
+    if (uid == null) {
+      return;
+    }
+
+    state = const AsyncValue<CustomerProfile?>.loading();
+    state = await AsyncValue.guard<CustomerProfile?>(() async {
+      // 1. Upload image
+      final imageUploadService = _ref.read(imageUploadServiceProvider);
+      final String photoUrl = await imageUploadService.uploadImage(
+        file: imageFile,
+        pathPrefix: 'user_profiles/$uid',
+        fileName: 'profile_photo.jpg', // Overwrite existing photo
+      );
+
+      // 2. Update profile with new URL
+      final UserProfileRepository repository = _ref.read(
+        userProfileRepositoryProvider,
+      );
+      final CustomerProfile updated = await repository.updateProfile(
+        uid,
         photoUrl: photoUrl,
       );
       return updated;

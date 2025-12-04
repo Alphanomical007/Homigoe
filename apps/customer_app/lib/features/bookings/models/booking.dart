@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -127,22 +126,20 @@ class Booking {
   final List<String>? providerServiceKeys;
   final String? providerMatchedServiceKey;
   final DateTime? providerAssignedAt;
-  final String? preferredProviderId;
   final String? instructions;
-  final String? paymentIntentId;
   final String? paymentStatus;
-  final String? otp; // 6-digit OTP for job verification
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final String? otp;
+  final List<Map<String, dynamic>>? adminLog;
+  final List<Map<String, dynamic>>? statusHistory;
 
-  const Booking({
+  Booking({
     required this.id,
     required this.userId,
     required this.serviceName,
     this.serviceDescription,
     required this.serviceIcon,
-  this.serviceCategory,
-  this.serviceCategoryKey,
+    this.serviceCategory,
+    this.serviceCategoryKey,
     required this.scheduledDate,
     required this.timeSlot,
     required this.address,
@@ -154,58 +151,59 @@ class Booking {
     this.providerPhoto,
     this.providerRating,
     this.providerPhone,
-  this.providerMatchStrategy,
-  this.providerServices,
-  this.providerServiceKeys,
-  this.providerMatchedServiceKey,
-  this.providerAssignedAt,
-  this.preferredProviderId,
+    this.providerMatchStrategy,
+    this.providerServices,
+    this.providerServiceKeys,
+    this.providerMatchedServiceKey,
+    this.providerAssignedAt,
     this.instructions,
-    this.paymentIntentId,
     this.paymentStatus,
     this.otp,
-    required this.createdAt,
-    required this.updatedAt,
+    this.adminLog,
+    this.statusHistory,
   });
 
-  bool get isPast {
-    final now = DateTime.now();
-    if (status == BookingStatus.completed || status == BookingStatus.cancelled) {
-      return true;
-    }
-    return scheduledDate.isBefore(now);
+  bool get isUpcoming {
+    return status == BookingStatus.pending ||
+           status == BookingStatus.paymentProcessing ||
+           status == BookingStatus.confirmed ||
+           status == BookingStatus.rescheduled ||
+           status == BookingStatus.inProgress;
   }
 
-  bool get isUpcoming => !isPast;
-
-  String get formattedDate => DateFormat('dd MMM yyyy').format(scheduledDate);
-
-  String get formattedAmount =>
-      NumberFormat.simpleCurrency(name: currency.toUpperCase())
-          .format(price);
-
-  String get statusText => status.label;
+  bool get isPast {
+    return status == BookingStatus.completed ||
+           status == BookingStatus.cancelled ||
+           status == BookingStatus.paymentFailed;
+  }
 
   Color get statusColor => status.color;
+  String get statusText => status.label;
+  
+  String get formattedAmount {
+    final format = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: currency == 'usd' ? '\$' : '₹',
+      decimalDigits: 0,
+    );
+    return format.format(price);
+  }
+
+  String get formattedDate {
+    return DateFormat('EEE, d MMM').format(scheduledDate);
+  }
 
   IconData get serviceIconData {
+    // Basic mapping for demo purposes
     switch (serviceIcon) {
-      case 'ac':
-      case 'ac_unit':
-        return Icons.ac_unit;
       case 'cleaning':
-      case 'cleaning_services':
         return Icons.cleaning_services;
       case 'plumbing':
         return Icons.plumbing;
       case 'electrical':
-      case 'electrical_services':
         return Icons.electrical_services;
       case 'painting':
-      case 'format_paint':
         return Icons.format_paint;
-      case 'delivery':
-        return Icons.delivery_dining;
       case 'moving':
         return Icons.local_shipping;
       default:
@@ -213,22 +211,53 @@ class Booking {
     }
   }
 
+  factory Booking.fromFirestore(Map<String, dynamic> data, String id) {
+    return Booking(
+      id: id,
+      userId: data['userId'] ?? '',
+      serviceName: data['serviceName'] ?? 'Service',
+      serviceDescription: data['serviceDescription'],
+      serviceIcon: data['serviceIcon'] ?? 'default',
+      serviceCategory: data['serviceCategory'],
+      serviceCategoryKey: data['serviceCategoryKey'],
+      scheduledDate: (data['scheduledDate'] as dynamic)?.toDate() ?? DateTime.now(),
+      timeSlot: data['timeSlot'] ?? 'To be scheduled',
+      address: data['address'] is Map 
+          ? (data['address']['line1'] ?? 'Address unavailable')
+          : (data['address'] ?? 'Address unavailable'),
+      currency: data['currency'] ?? 'inr',
+      price: (data['price'] as num?)?.toDouble() ?? 0.0,
+      status: BookingStatusMapper.fromString(data['status'] ?? 'pending'),
+      providerId: data['providerId'],
+      providerName: data['providerName'],
+      providerPhoto: data['providerPhoto'],
+      providerRating: (data['providerRating'] as num?)?.toDouble(),
+      providerPhone: data['providerPhone'],
+      providerMatchStrategy: data['providerMatchStrategy'],
+      providerServices: (data['providerServices'] as List<dynamic>?)?.map((e) => e.toString()).toList(),
+      providerServiceKeys: (data['providerServiceKeys'] as List<dynamic>?)?.map((e) => e.toString()).toList(),
+      providerMatchedServiceKey: data['providerMatchedServiceKey'],
+      providerAssignedAt: (data['providerAssignedAt'] as dynamic)?.toDate(),
+      instructions: data['instructions'],
+      paymentStatus: data['paymentStatus'],
+      otp: data['otp'],
+      adminLog: (data['adminLog'] as List<dynamic>?)?.map((e) => e as Map<String, dynamic>).toList(),
+      statusHistory: (data['statusHistory'] as List<dynamic>?)?.map((e) => e as Map<String, dynamic>).toList(),
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
-      'id': id,
-      'customerId': userId,
+      'userId': userId,
       'serviceName': serviceName,
-      'service': serviceName,
       'serviceDescription': serviceDescription,
       'serviceIcon': serviceIcon,
       'serviceCategory': serviceCategory,
       'serviceCategoryKey': serviceCategoryKey,
-      'scheduledAt': Timestamp.fromDate(scheduledDate),
-      'scheduledDate': Timestamp.fromDate(scheduledDate),
+      'scheduledDate': scheduledDate,
       'timeSlot': timeSlot,
       'address': address,
       'currency': currency,
-      'totalAmount': price,
       'price': price,
       'status': status.firestoreValue,
       'providerId': providerId,
@@ -240,186 +269,12 @@ class Booking {
       'providerServices': providerServices,
       'providerServiceKeys': providerServiceKeys,
       'providerMatchedServiceKey': providerMatchedServiceKey,
-      'providerAssignedAt': providerAssignedAt == null
-          ? null
-          : Timestamp.fromDate(providerAssignedAt!),
-      'preferredProviderId': preferredProviderId,
+      'providerAssignedAt': providerAssignedAt,
       'instructions': instructions,
+      'paymentStatus': paymentStatus,
       'otp': otp,
-      'payment': {
-        'intentId': paymentIntentId,
-        'status': paymentStatus,
-      },
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      'adminLog': adminLog,
+      'statusHistory': statusHistory,
     };
-  }
-
-  factory Booking.fromFirestore(
-    DocumentSnapshot<Map<String, dynamic>> snapshot,
-  ) {
-    final Map<String, dynamic> data = snapshot.data() ?? <String, dynamic>{};
-    final Map<String, dynamic> payment = data['payment'] is Map
-      ? Map<String, dynamic>.from(data['payment'] as Map)
-      : <String, dynamic>{};
-    final Map<String, dynamic> pricing = data['pricing'] is Map
-      ? Map<String, dynamic>.from(data['pricing'] as Map)
-      : <String, dynamic>{};
-    final Map<String, dynamic> serviceCategoryData =
-      data['serviceCategory'] is Map
-        ? Map<String, dynamic>.from(data['serviceCategory'] as Map)
-        : <String, dynamic>{};
-
-    final DateTime scheduledAt =
-        (data['scheduledDate'] as Timestamp?)?.toDate() ??
-        (data['scheduledAt'] as Timestamp?)?.toDate() ??
-        (data['scheduledTime'] as Timestamp?)?.toDate() ??
-        DateTime.now();
-    final DateTime createdAt =
-        (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now();
-    final DateTime updatedAt =
-        (data['updatedAt'] as Timestamp?)?.toDate() ?? createdAt;
-
-    return Booking(
-      id: snapshot.id,
-      userId: (data['customerId'] as String?) ?? '',
-      serviceName: (data['serviceName'] as String?) ?? 'Service',
-      serviceDescription: data['serviceDescription'] as String?,
-      serviceIcon: (data['serviceIcon'] as String?) ?? 'home_repair_service',
-      serviceCategory: _readCategory(data['serviceCategory']),
-      serviceCategoryKey: (data['serviceCategoryKey'] as String?) ??
-          (serviceCategoryData['key'] as String?) ??
-          (serviceCategoryData['id'] as String?),
-      scheduledDate: scheduledAt,
-      timeSlot: _readTimeSlot(data['timeSlot'] ?? data['scheduledTimeSlot']),
-      address: _readAddress(data['address']),
-      currency: _readCurrency(data['currency'] ?? pricing['currency']),
-      price: _readDouble(
-        data['price'] ??
-            data['totalAmount'] ??
-            data['totalPrice'] ??
-            pricing['total'],
-      ),
-      status: BookingStatusMapper.fromString(
-        (data['status'] as String?) ?? 'pending',
-      ),
-      providerId: data['providerId'] as String?,
-      providerName: data['providerName'] as String?,
-      providerPhoto: data['providerPhoto'] as String?,
-      providerRating: (data['providerRating'] as num?)?.toDouble(),
-      providerPhone: data['providerPhone'] as String?,
-      providerMatchStrategy: data['providerMatchStrategy'] as String?,
-      providerServices: _readStringList(data['providerServices']),
-      providerServiceKeys: _readStringList(data['providerServiceKeys']),
-      providerMatchedServiceKey: data['providerMatchedServiceKey'] as String?,
-      providerAssignedAt:
-          (data['providerAssignedAt'] as Timestamp?)?.toDate(),
-      preferredProviderId: data['preferredProviderId'] as String?,
-      instructions: data['instructions'] as String?,
-      otp: data['otp'] as String?,
-      paymentIntentId: (data['paymentIntentId'] as String?) ??
-          (payment['intentId'] as String?),
-      paymentStatus: (data['paymentStatus'] as String?) ??
-          (payment['status'] as String?),
-      createdAt: createdAt,
-      updatedAt: updatedAt,
-    );
-  }
-
-  static double _readDouble(dynamic value) {
-    if (value is int) {
-      return value.toDouble();
-    }
-    if (value is num) {
-      return value.toDouble();
-    }
-    if (value is String) {
-      return double.tryParse(value) ?? 0;
-    }
-    return 0;
-  }
-
-  static List<String>? _readStringList(dynamic value) {
-    if (value == null) {
-      return null;
-    }
-    if (value is List) {
-      return value.map((e) => e.toString()).toList(growable: false);
-    }
-    if (value is Iterable) {
-      return value.map((e) => e.toString()).toList(growable: false);
-    }
-    if (value is Map) {
-      // If it's a map, try to extract string values
-      return value.values.map((e) => e.toString()).toList(growable: false);
-    }
-    if (value is String) {
-      return [value];
-    }
-    return null;
-  }
-
-  static String? _readCategory(dynamic value) {
-    if (value is String) {
-      return value;
-    }
-    if (value is Map) {
-      final map = value.cast<String, dynamic>();
-      return (map['name'] as String?) ??
-          (map['label'] as String?) ??
-          (map['title'] as String?);
-    }
-    return null;
-  }
-
-  static String _readAddress(dynamic value) {
-    if (value is String && value.trim().isNotEmpty) {
-      return value;
-    }
-    if (value is Map) {
-      final map = value.cast<String, dynamic>();
-      final parts = <String>[];
-      for (final key in ['line1', 'line2', 'city', 'state', 'postalCode']) {
-        final part = map[key];
-        if (part is String && part.trim().isNotEmpty) {
-          parts.add(part.trim());
-        }
-      }
-      if (parts.isNotEmpty) {
-        return parts.join(', ');
-      }
-    }
-    return 'Address unavailable';
-  }
-
-  static String _readTimeSlot(dynamic value) {
-    if (value is String && value.trim().isNotEmpty) {
-      return value;
-    }
-    if (value is Map) {
-      final map = value.cast<String, dynamic>();
-      final start = map['start'];
-      final end = map['end'];
-      if (start is String && end is String) {
-        return '$start - $end';
-      }
-    }
-    return 'To be scheduled';
-  }
-
-  static String _readCurrency(dynamic value) {
-    if (value is String && value.trim().isNotEmpty) {
-      return value.toLowerCase();
-    }
-    if (value is Map) {
-      final map = value.cast<String, dynamic>();
-      final code = (map['code'] as String?) ??
-          (map['currency'] as String?) ??
-          (map['symbol'] as String?);
-      if (code != null && code.trim().isNotEmpty) {
-        return code.toLowerCase();
-      }
-    }
-    return 'inr';
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_text_styles.dart';
 import '../../core/constants/app_colors.dart';
 
-/// A custom text field widget that follows the Homigo design system
+/// A custom text field widget that follows the Homigoe design system
 /// 
 /// Features:
 /// - Consistent styling with theme colors

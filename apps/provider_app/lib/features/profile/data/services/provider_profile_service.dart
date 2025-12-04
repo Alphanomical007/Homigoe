@@ -5,7 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../main.dart' show kDemoMode;
+
 import '../../domain/models/provider_profile.dart';
 import '../../domain/models/provider_service_offering.dart';
 
@@ -49,18 +49,7 @@ class ProviderProfileService {
     String providerId = _defaultProviderId,
     String? userId,
   }) async {
-    // DEMO MODE: Return demo profile immediately to prevent Firebase connection issues
-    if (kDemoMode) {
-      debugPrint(
-        '🔧 ProviderProfileService: Demo mode detected, returning demo profile',
-      );
-      if (_cachedProfile == null) {
-        final demo = ProviderProfile.demo();
-        _cachedProfile = demo;
-        _cachedProviderId = providerId;
-      }
-      return _cachedProfile;
-    }
+
 
     String lookupId = providerId;
     if (lookupId == _defaultProviderId) {
@@ -132,10 +121,7 @@ class ProviderProfileService {
       return _cachedProfile;
     }
 
-    final demoProfile = ProviderProfile.demo();
-    _cachedProfile = demoProfile;
-    _cachedProviderId = fallbackKey;
-    return demoProfile;
+    return null;
   }
 
   /// Resolve provider profile using the associated auth user identifier.
@@ -144,9 +130,7 @@ class ProviderProfileService {
       return null;
     }
 
-    if (kDemoMode) {
-      return getCurrentProfile(providerId: userId);
-    }
+
 
     if (_cachedProfile != null) {
       final String cachedId = _cachedProfile!.id;
@@ -215,26 +199,13 @@ class ProviderProfileService {
   Stream<ProviderProfile?> watchProfile({
     String providerId = _defaultProviderId,
   }) async* {
-    // DEMO MODE: Return demo profile stream to prevent Firebase connection issues
-    if (kDemoMode) {
-      debugPrint(
-        '🔧 ProviderProfileService: Demo mode - streaming demo profile',
-      );
-      final demo = ProviderProfile.demo();
-      _cachedProfile = demo;
-      _cachedProviderId = providerId;
-      yield demo;
-      return; // Don't try to connect to Firebase in demo mode
-    }
+
 
     final cached = await _loadFromCache(providerId);
     if (cached != null) {
       yield cached;
     } else if (_cachedProfile == null) {
-      final demo = ProviderProfile.demo();
-      _cachedProfile = demo;
-      _cachedProviderId = providerId;
-      yield demo;
+      // Don't yield demo data
     }
 
     try {
@@ -243,7 +214,7 @@ class ProviderProfileService {
       await for (final snapshot
           in _firestore.collection('users').doc(providerId).snapshots()) {
         if (!snapshot.exists || snapshot.data() == null) {
-          yield _cachedProfile ?? ProviderProfile.demo();
+          yield _cachedProfile;
           continue;
         }
 
@@ -256,12 +227,12 @@ class ProviderProfileService {
     } on TimeoutException catch (e) {
       debugPrint('⚠️  Firebase stream operation timed out: $e');
       debugPrint('   Yielding cached or demo profile to prevent infinite loop');
-      yield _cachedProfile ?? ProviderProfile.demo();
+      yield _cachedProfile;
     } catch (e, stack) {
       debugPrint('⚠️  Error streaming profile for $providerId: $e');
       debugPrintStack(stackTrace: stack);
       // Yield cached or demo profile and stop stream to prevent infinite loop
-      yield _cachedProfile ?? ProviderProfile.demo();
+      yield _cachedProfile;
     }
   }
 
@@ -284,30 +255,11 @@ class ProviderProfileService {
     String? bio,
     double? hourlyRate,
     List<ProviderServiceOffering>? serviceCatalog,
+    String? businessName,
+    String? gstNumber,
+    bool? notificationsEnabled,
   }) async {
-    // DEMO MODE: Update cached demo profile only, don't hit Firebase
-    if (kDemoMode) {
-      debugPrint(
-        '🔧 ProviderProfileService: Demo mode - updating demo profile in cache only',
-      );
-      final now = DateTime.now();
-      final existing = _cachedProfile ?? ProviderProfile.demo();
 
-      final updated = existing.copyWith(
-        name: name ?? existing.name,
-        phone: phone ?? existing.phone,
-        services: services ?? existing.services,
-        address: address ?? existing.address,
-        email: email ?? existing.email,
-        profileImageUrl: profileImageUrl ?? existing.profileImageUrl,
-        updatedAt: now,
-      );
-
-      _cachedProfile = updated;
-      _cachedProviderId = providerId;
-      await _cacheProfile(providerId, updated);
-      return updated;
-    }
 
     final now = DateTime.now();
     final existing = await getCurrentProfile(providerId: providerId);
@@ -342,6 +294,9 @@ class ProviderProfileService {
       bio: bio ?? baseline.bio,
       hourlyRate: hourlyRate ?? baseline.hourlyRate,
       serviceCatalog: serviceCatalog ?? baseline.serviceCatalog,
+      businessName: businessName ?? baseline.businessName,
+      gstNumber: gstNumber ?? baseline.gstNumber,
+      notificationsEnabled: notificationsEnabled ?? baseline.notificationsEnabled,
       updatedAt: now,
     );
 
@@ -353,6 +308,9 @@ class ProviderProfileService {
           if (existing == null) 'createdAt': FieldValue.serverTimestamp(),
           if (services != null) 'services': services,
           if (bio != null) 'bio': bio,
+          if (businessName != null) 'businessName': businessName,
+          if (gstNumber != null) 'gstNumber': gstNumber,
+          if (notificationsEnabled != null) 'notificationsEnabled': notificationsEnabled,
           if (hourlyRate != null) 'hourlyRate': hourlyRate,
           if (serviceCatalog != null)
             'serviceCatalog': serviceCatalog
@@ -400,18 +358,7 @@ class ProviderProfileService {
     String providerId = _defaultProviderId,
     required ProviderServiceOffering offering,
   }) async {
-    if (kDemoMode) {
-      final ProviderProfile demo = _cachedProfile ?? ProviderProfile.demo();
-      final ProviderProfile updated = demo.copyWith(
-        services: <String>{...demo.services, offering.name}.toList(),
-        serviceCatalog: <ProviderServiceOffering>[...demo.serviceCatalog, offering],
-        updatedAt: DateTime.now(),
-      );
-      _cachedProfile = updated;
-      _cachedProviderId = providerId;
-      await _cacheProfile(providerId, updated);
-      return updated;
-    }
+
 
     final DateTime now = DateTime.now();
     final ProviderServiceOffering withMeta = offering.copyWith(createdAt: now);
@@ -471,20 +418,7 @@ class ProviderProfileService {
     bool isOnline, {
     String providerId = _defaultProviderId,
   }) async {
-    // DEMO MODE: Update cached demo profile only
-    if (kDemoMode) {
-      debugPrint(
-        '🔧 ProviderProfileService: Demo mode - updating online status in cache only',
-      );
-      if (_cachedProfile != null) {
-        _cachedProfile = _cachedProfile!.copyWith(
-          isOnline: isOnline,
-          updatedAt: DateTime.now(),
-        );
-        await _cacheProfile(providerId, _cachedProfile!);
-      }
-      return true;
-    }
+
 
     try {
       await _firestore
@@ -512,6 +446,42 @@ class ProviderProfileService {
       return false;
     } catch (e, stack) {
       debugPrint('Failed to update online status: $e');
+      debugPrintStack(stackTrace: stack);
+      return false;
+    }
+  }
+
+  /// Update weekly availability map
+  Future<bool> updateAvailability(
+    Map<String, bool> availability, {
+    String providerId = _defaultProviderId,
+  }) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(providerId)
+          .set({
+            'availability': availability,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true))
+          .timeout(_operationTimeout);
+
+      final profile = await getCurrentProfile(providerId: providerId);
+      if (profile != null) {
+        final updated = profile.copyWith(
+          availability: availability,
+          updatedAt: DateTime.now(),
+        );
+        _cachedProfile = updated;
+        _cachedProviderId = providerId;
+        await _cacheProfile(providerId, updated);
+      }
+      return true;
+    } on TimeoutException catch (e) {
+      debugPrint('⚠️  Firebase operation timed out updating availability: $e');
+      return false;
+    } catch (e, stack) {
+      debugPrint('Failed to update availability: $e');
       debugPrintStack(stackTrace: stack);
       return false;
     }

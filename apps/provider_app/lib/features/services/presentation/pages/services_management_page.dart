@@ -1,114 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../authentication/domain/providers/auth_providers.dart';
+import '../../../profile/data/services/provider_profile_service.dart';
+import '../../../profile/domain/models/provider_profile.dart';
+import '../../../profile/domain/models/provider_service_offering.dart';
 
-/// Service model for display
-class ServiceModel {
-  final String id;
-  final String name;
-  final String description;
-  final double hourlyRate;
-  final bool isAvailable;
-  final String category;
-
-  const ServiceModel({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.hourlyRate,
-    required this.isAvailable,
-    required this.category,
-  });
-
-  ServiceModel copyWith({
-    String? id,
-    String? name,
-    String? description,
-    double? hourlyRate,
-    bool? isAvailable,
-    String? category,
-  }) {
-    return ServiceModel(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      description: description ?? this.description,
-      hourlyRate: hourlyRate ?? this.hourlyRate,
-      isAvailable: isAvailable ?? this.isAvailable,
-      category: category ?? this.category,
-    );
-  }
-}
-
-/// Riverpod provider for services list
-final servicesListProvider = StateProvider<List<ServiceModel>>((ref) {
-  return [
-    ServiceModel(
-      id: '1',
-      name: 'Plumbing Repairs',
-      description: 'General plumbing maintenance and repairs',
-      hourlyRate: 45.00,
-      isAvailable: true,
-      category: 'Plumbing',
-    ),
-    ServiceModel(
-      id: '2',
-      name: 'Electrical Work',
-      description: 'Wiring, installation, troubleshooting',
-      hourlyRate: 55.00,
-      isAvailable: true,
-      category: 'Electrical',
-    ),
-    ServiceModel(
-      id: '3',
-      name: 'Cleaning Service',
-      description: 'House and office cleaning',
-      hourlyRate: 30.00,
-      isAvailable: false,
-      category: 'Cleaning',
-    ),
-  ];
+/// Provider for the current provider's profile
+final providerProfileStreamProvider = StreamProvider.autoDispose<ProviderProfile?>((ref) {
+  final providerId = ref.watch(currentProviderIdProvider);
+  if (providerId.isEmpty) return Stream.value(null);
+  return ProviderProfileService().watchProfile(providerId: providerId);
 });
 
-/// Provider to toggle service availability
-final toggleServiceProvider = Provider<Function>((ref) {
-  return (ServiceModel service) {
-    final services = ref.read(servicesListProvider);
-    final index = services.indexWhere((s) => s.id == service.id);
-    if (index != -1) {
-      final updated = services[index].copyWith(isAvailable: !services[index].isAvailable);
-      final newList = [...services];
-      newList[index] = updated;
-      ref.read(servicesListProvider.notifier).state = newList;
-    }
-  };
-});
-
-class ServicesManagementPage extends ConsumerWidget {
+class ServicesManagementPage extends ConsumerStatefulWidget {
   static const routeName = '/services';
 
   const ServicesManagementPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final services = ref.watch(servicesListProvider);
-    final toggleService = ref.watch(toggleServiceProvider);
+  ConsumerState<ServicesManagementPage> createState() => _ServicesManagementPageState();
+}
+
+class _ServicesManagementPageState extends ConsumerState<ServicesManagementPage> {
+  final ProviderProfileService _profileService = ProviderProfileService();
+
+  @override
+  Widget build(BuildContext context) {
+    final profileAsync = ref.watch(providerProfileStreamProvider);
+    final providerId = ref.watch(currentProviderIdProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
         elevation: 0,
-        title: Text('Services', style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600)),
+        title: Text(
+          'Services',
+          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: IconButton(
               icon: const Icon(Icons.add_circle_outline),
               onPressed: () {
-                // Add service dialog
-                _showAddServiceDialog(context, ref);
+                if (providerId.isNotEmpty) {
+                  _showAddServiceDialog(context, providerId);
+                }
               },
               tooltip: 'Add new service',
             ),
@@ -116,102 +57,177 @@ class ServicesManagementPage extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: services.isEmpty
-            ? Center(
+        child: profileAsync.when(
+          data: (profile) {
+            if (profile == null) {
+              return const Center(child: Text('Profile not found'));
+            }
+
+            final services = profile.serviceCatalog;
+
+            if (services.isEmpty) {
+              return Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.handyman_outlined, size: 72, color: AppColors.textSecondary.withValues(alpha: 0.4)),
+                    Icon(
+                      Icons.handyman_outlined,
+                      size: 72,
+                      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                    ),
                     const SizedBox(height: 12),
-                    Text('No services added yet', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+                    Text(
+                      'No services added yet',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
-                      onPressed: () => _showAddServiceDialog(context, ref),
+                      onPressed: () => _showAddServiceDialog(context, providerId),
                       icon: const Icon(Icons.add),
                       label: const Text('Add Your First Service'),
                     ),
                   ],
                 ),
-              )
-            : ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: services.length,
-                itemBuilder: (context, index) {
-                  final service = services[index];
-                  return _ServiceCard(
-                    service: service,
-                    onToggleAvailability: () => toggleService(service),
-                    onEdit: () => _showEditServiceDialog(context, ref, service),
-                    onDelete: () => _showDeleteConfirmation(context, ref, service),
-                  );
-                },
-              ),
+              );
+            }
+
+            return ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: services.length,
+              itemBuilder: (context, index) {
+                final service = services[index];
+                return _ServiceCard(
+                  service: service,
+                  onToggleAvailability: () => _toggleServiceAvailability(providerId, profile, service),
+                  onEdit: () => _showEditServiceDialog(context, providerId, profile, service),
+                  onDelete: () => _showDeleteConfirmation(context, providerId, profile, service),
+                );
+              },
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) => Center(child: Text('Error: $error')),
+        ),
       ),
     );
   }
 
-  void _showAddServiceDialog(BuildContext context, WidgetRef ref) {
+  Future<void> _toggleServiceAvailability(
+    String providerId,
+    ProviderProfile profile,
+    ProviderServiceOffering service,
+  ) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Availability toggling not supported yet')),
+    );
+  }
+
+  void _showAddServiceDialog(BuildContext context, String providerId) {
     showDialog(
       context: context,
-      builder: (context) => _ServiceFormDialog(
-        onSave: (name, description, rate) {
-          final newService = ServiceModel(
+      builder: (dialogContext) => _ServiceFormDialog(
+        onSave: (name, description, rate, duration) async {
+          final newService = ProviderServiceOffering(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
             name: name,
             description: description,
-            hourlyRate: double.parse(rate),
-            isAvailable: true,
-            category: 'General',
+            basePrice: double.parse(rate),
+            durationMinutes: int.tryParse(duration) ?? 60,
+            category: 'General', // Default category
+            createdAt: DateTime.now(),
           );
-          final services = ref.read(servicesListProvider);
-          ref.read(servicesListProvider.notifier).state = [...services, newService];
-          Navigator.pop(context);
+          
+          try {
+            await _profileService.addServiceOffering(offering: newService, providerId: providerId);
+            if (!context.mounted) return;
+            Navigator.pop(dialogContext);
+          } catch (e) {
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Failed to add service: $e')),
+            );
+          }
         },
       ),
     );
   }
 
-  void _showEditServiceDialog(BuildContext context, WidgetRef ref, ServiceModel service) {
+  void _showEditServiceDialog(
+    BuildContext context,
+    String providerId,
+    ProviderProfile profile,
+    ProviderServiceOffering service,
+  ) {
     showDialog(
       context: context,
-      builder: (context) => _ServiceFormDialog(
+      builder: (dialogContext) => _ServiceFormDialog(
         initialName: service.name,
         initialDescription: service.description,
-        initialRate: service.hourlyRate.toString(),
-        onSave: (name, description, rate) {
-          final updated = service.copyWith(
+        initialRate: service.basePrice?.toString() ?? '',
+        initialDuration: service.durationMinutes?.toString() ?? '60',
+        onSave: (name, description, rate, duration) async {
+          final updatedService = service.copyWith(
             name: name,
             description: description,
-            hourlyRate: double.parse(rate),
+            basePrice: double.tryParse(rate) ?? 0.0,
+            durationMinutes: int.tryParse(duration) ?? 60,
           );
-          final services = ref.read(servicesListProvider);
-          final index = services.indexWhere((s) => s.id == service.id);
-          if (index != -1) {
-            final newList = [...services];
-            newList[index] = updated;
-            ref.read(servicesListProvider.notifier).state = newList;
+          
+          final updatedCatalog = profile.serviceCatalog.map((s) {
+            return s.id == service.id ? updatedService : s;
+          }).toList();
+
+          try {
+            await _profileService.updateProfile(
+              providerId: providerId,
+              serviceCatalog: updatedCatalog,
+            );
+            if (context.mounted) Navigator.pop(dialogContext);
+          } catch (e) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Failed to update service: $e')),
+              );
+            }
           }
-          Navigator.pop(context);
         },
       ),
     );
   }
 
-  void _showDeleteConfirmation(BuildContext context, WidgetRef ref, ServiceModel service) {
+  void _showDeleteConfirmation(
+    BuildContext context,
+    String providerId,
+    ProviderProfile profile,
+    ProviderServiceOffering service,
+  ) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Service'),
         content: Text('Are you sure you want to delete "${service.name}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
           TextButton(
-            onPressed: () {
-              final services = ref.read(servicesListProvider);
-              ref.read(servicesListProvider.notifier).state = services.where((s) => s.id != service.id).toList();
-              Navigator.pop(context);
+            onPressed: () async {
+              final updatedCatalog = profile.serviceCatalog.where((s) => s.id != service.id).toList();
+              try {
+                await _profileService.updateProfile(
+                  providerId: providerId,
+                  serviceCatalog: updatedCatalog,
+                );
+                if (context.mounted) Navigator.pop(dialogContext);
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to delete service: $e')),
+                  );
+                }
+              }
             },
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: Text('Delete', style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ),
         ],
       ),
@@ -219,9 +235,9 @@ class ServicesManagementPage extends ConsumerWidget {
   }
 }
 
-/// Service card widget with availability toggle
+/// Service card widget
 class _ServiceCard extends StatelessWidget {
-  final ServiceModel service;
+  final ProviderServiceOffering service;
   final VoidCallback onToggleAvailability;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -235,47 +251,30 @@ class _ServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Card(
-      color: AppColors.surface,
+      color: colorScheme.surfaceContainer,
+      elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header: Name and availability toggle
+            // Header: Name
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
                   child: Text(
                     service.name,
-                    style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: onToggleAvailability,
-                  child: Semantics(
-                    button: true,
-                    enabled: true,
-                    label: 'Toggle ${service.name} availability',
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: service.isAvailable ? AppColors.success.withValues(alpha: 0.2) : AppColors.error.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: service.isAvailable ? AppColors.success : AppColors.error,
-                        ),
-                      ),
-                      child: Text(
-                        service.isAvailable ? 'Available' : 'Unavailable',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: service.isAvailable ? AppColors.success : AppColors.error,
-                        ),
-                      ),
-                    ),
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -283,22 +282,32 @@ class _ServiceCard extends StatelessWidget {
             const SizedBox(height: 8),
 
             // Description
-            Text(
-              service.description,
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-            ),
+            if (service.description != null)
+              Text(
+                service.description!,
+                style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+              ),
             const SizedBox(height: 12),
 
             // Rate and actions
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '\$${service.hourlyRate.toStringAsFixed(2)}/hr',
-                  style: AppTextStyles.bodyLarge.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '\$${service.basePrice?.toStringAsFixed(2) ?? '0.00'}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                    Text(
+                      '${service.durationMinutes ?? 60} min',
+                      style: theme.textTheme.labelSmall?.copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ],
                 ),
                 Row(
                   children: [
@@ -307,13 +316,14 @@ class _ServiceCard extends StatelessWidget {
                       onPressed: onEdit,
                       tooltip: 'Edit service',
                       iconSize: 20,
+                      color: colorScheme.onSurfaceVariant,
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete_outline),
                       onPressed: onDelete,
                       tooltip: 'Delete service',
                       iconSize: 20,
-                      color: AppColors.error,
+                      color: colorScheme.error,
                     ),
                   ],
                 ),
@@ -331,12 +341,14 @@ class _ServiceFormDialog extends StatefulWidget {
   final String? initialName;
   final String? initialDescription;
   final String? initialRate;
-  final Function(String name, String description, String rate) onSave;
+  final String? initialDuration;
+  final Function(String name, String description, String rate, String duration) onSave;
 
   const _ServiceFormDialog({
     this.initialName,
     this.initialDescription,
     this.initialRate,
+    this.initialDuration,
     required this.onSave,
   });
 
@@ -348,6 +360,7 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
   late TextEditingController nameController;
   late TextEditingController descriptionController;
   late TextEditingController rateController;
+  late TextEditingController durationController;
 
   @override
   void initState() {
@@ -355,6 +368,7 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
     nameController = TextEditingController(text: widget.initialName ?? '');
     descriptionController = TextEditingController(text: widget.initialDescription ?? '');
     rateController = TextEditingController(text: widget.initialRate ?? '');
+    durationController = TextEditingController(text: widget.initialDuration ?? '60');
   }
 
   @override
@@ -362,6 +376,7 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
     nameController.dispose();
     descriptionController.dispose();
     rateController.dispose();
+    durationController.dispose();
     super.dispose();
   }
 
@@ -390,13 +405,30 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
               maxLines: 2,
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: rateController,
-              decoration: InputDecoration(
-                labelText: 'Hourly Rate (\$)',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: rateController,
+                    decoration: InputDecoration(
+                      labelText: 'Price (\$)',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: durationController,
+                    decoration: InputDecoration(
+                      labelText: 'Duration (min)',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -413,6 +445,7 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
                 nameController.text,
                 descriptionController.text,
                 rateController.text,
+                durationController.text,
               );
             }
           },

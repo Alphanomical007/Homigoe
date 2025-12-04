@@ -6,20 +6,26 @@ import '../../models/booking.dart';
 /// Rich booking card widget with all booking information and actions
 class BookingCard extends StatelessWidget {
   final Booking booking;
+  final VoidCallback? onTap;
   final VoidCallback? onReschedule;
   final VoidCallback? onChat;
+  final VoidCallback? onCall;
   final VoidCallback? onViewDetails;
   final VoidCallback? onRate;
   final VoidCallback? onRebook;
+  final VoidCallback? onNeedHelp;
 
   const BookingCard({
     super.key,
     required this.booking,
+    this.onTap,
     this.onReschedule,
     this.onChat,
+    this.onCall,
     this.onViewDetails,
     this.onRate,
     this.onRebook,
+    this.onNeedHelp,
   });
 
   @override
@@ -30,33 +36,41 @@ class BookingCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.border.withValues(alpha: 0.5),
+      child: InkWell(
+        onTap: onTap ?? onViewDetails,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.border.withValues(alpha: 0.5),
+            ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header with service info and status
-            _buildHeader(),
-            
-            // Provider info (if assigned)
-            if (booking.providerName != null) _buildProviderInfo(),
-            
-            // Schedule and address info
-            _buildScheduleInfo(),
-            
-            // Instructions (if any)
-            if (booking.instructions != null && booking.instructions!.isNotEmpty)
-              _buildInstructions(),
-            
-            // Action buttons
-            _buildActionButtons(),
-          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header with service info and status
+              _buildHeader(),
+              
+              // Provider info (if assigned)
+              if (booking.providerName != null) _buildProviderInfo(),
+              
+              // Schedule and address info
+              _buildScheduleInfo(),
+              
+              // Provider Services Chips (Enhanced Feature)
+              if (booking.providerServices != null && booking.providerServices!.isNotEmpty)
+                _buildProviderServices(),
+
+              // Instructions (if any)
+              if (booking.instructions != null && booking.instructions!.isNotEmpty)
+                _buildInstructions(),
+              
+              // Action buttons
+              _buildActionButtons(),
+            ],
+          ),
         ),
       ),
     );
@@ -225,7 +239,7 @@ class BookingCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Service Provider',
+                  _buildProviderMatchLabel(booking),
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -248,8 +262,8 @@ class BookingCard extends StatelessWidget {
                   Icons.phone,
                   size: 18,
                   color: AppColors.primary,
-                ),
-                onPressed: () {
+                  ),
+                onPressed: onCall ?? () {
                   // TODO: Implement phone call functionality
                 },
               ),
@@ -257,6 +271,28 @@ class BookingCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _buildProviderMatchLabel(Booking booking) {
+    final String strategy = switch (booking.providerMatchStrategy) {
+      'preferred' => 'Preferred provider',
+      'auto' => 'Auto-matched provider',
+      String value => value[0].toUpperCase() + value.substring(1),
+      null => 'Service Provider',
+    };
+
+    if (booking.providerMatchedServiceKey == null ||
+        booking.providerMatchedServiceKey!.isEmpty) {
+      return strategy;
+    }
+
+    final String key = booking.providerMatchedServiceKey!
+        .replaceAll('-', ' ')
+        .split(' ')
+        .map((word) => word.isEmpty ? word : word[0].toUpperCase() + word.substring(1))
+        .join(' ');
+
+    return '$strategy • $key';
   }
 
   /// Build provider avatar fallback
@@ -311,6 +347,29 @@ class BookingCard extends StatelessWidget {
             isPrice: true,
           ),
         ],
+      ),
+    );
+  }
+
+  /// Build provider services chips
+  Widget _buildProviderServices() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: booking.providerServices!
+            .take(6)
+            .map(
+              (service) => Chip(
+                label: Text(service),
+                labelStyle: AppTextStyles.labelSmall,
+                visualDensity: VisualDensity.compact,
+                backgroundColor: AppColors.background,
+                side: BorderSide(color: AppColors.border.withValues(alpha: 0.5)),
+              ),
+            )
+            .toList(),
       ),
     );
   }

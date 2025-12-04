@@ -1,20 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
-import '../../../shared/widgets/primary_button.dart';
 import '../providers/wallet_provider.dart';
-import '../widgets/wallet_balance_card.dart';
 import '../widgets/transaction_list_item.dart';
 import '../widgets/add_money_sheet.dart';
 
-/// Wallet screen for customer app
-/// 
-/// Features:
-/// - Display current wallet balance prominently
-/// - Show transaction history
-/// - Add money functionality
-/// - Real-time balance updates
+/// Enhanced wallet screen with transaction filters and better UX
 class WalletScreen extends ConsumerStatefulWidget {
   final String userId;
 
@@ -27,138 +18,319 @@ class WalletScreen extends ConsumerStatefulWidget {
   ConsumerState<WalletScreen> createState() => _WalletScreenState();
 }
 
-class _WalletScreenState extends ConsumerState<WalletScreen> {
+class _WalletScreenState extends ConsumerState<WalletScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  String _selectedFilter = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 4, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final walletAsync = ref.watch(walletStreamProvider(widget.userId));
     final transactionsAsync = ref.watch(transactionStreamProvider(widget.userId));
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(
-          'My Wallet',
-          style: AppTextStyles.h5.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: AppColors.surface,
+        title: const Text('My Wallet'),
+        backgroundColor: colorScheme.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_ios, color: colorScheme.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: AppColors.primary),
+            icon: Icon(Icons.history, color: colorScheme.primary),
+            onPressed: () => _showFilterOptions(context),
+            tooltip: 'Filter Transactions',
+          ),
+          IconButton(
+            icon: Icon(Icons.refresh, color: colorScheme.primary),
             onPressed: () {
               ref.invalidate(walletStreamProvider(widget.userId));
               ref.invalidate(transactionStreamProvider(widget.userId));
             },
+            tooltip: 'Refresh',
           ),
         ],
       ),
       body: RefreshIndicator(
-        color: AppColors.primary,
+        color: colorScheme.primary,
         onRefresh: () async {
           ref.invalidate(walletStreamProvider(widget.userId));
           ref.invalidate(transactionStreamProvider(widget.userId));
         },
         child: CustomScrollView(
           slivers: [
-            // Wallet Balance Section
+            // Wallet Balance Section with gradient
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Balance Card
-                    walletAsync.when(
-                      data: (wallet) => WalletBalanceCard(
-                        balance: wallet?.formattedBalance ?? '\$0.00',
-                        onAddMoney: () => _showAddMoneySheet(context),
-                      ),
-                      loading: () => const _LoadingBalanceCard(),
-                      error: (error, stack) => _ErrorBalanceCard(
-                        error: error.toString(),
-                        onRetry: () {
-                          ref.invalidate(walletStreamProvider(widget.userId));
-                        },
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 32),
-                    
-                    // Transactions Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      colorScheme.primary,
+                      colorScheme.primary.withValues(alpha: 0.8),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(30),
+                    bottomRight: Radius.circular(30),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: walletAsync.when(
+                    data: (wallet) => Column(
                       children: [
                         Text(
-                          'Recent Transactions',
-                          style: AppTextStyles.h6.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w600,
+                          'Available Balance',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.9),
                           ),
                         ),
-                        TextButton(
-                          onPressed: () {
-                            // Navigate to full transaction history
-                            _showAllTransactions(context);
-                          },
-                          child: Text(
-                            'View All',
-                            style: AppTextStyles.labelMedium.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w500,
-                            ),
+                        const SizedBox(height: 12),
+                        Text(
+                          wallet?.formattedBalance ?? '₹0.00',
+                          style: theme.textTheme.displayMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
                           ),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _ActionButton(
+                                icon: Icons.add_circle,
+                                label: 'Add Money',
+                                onTap: () => _showAddMoneySheet(context),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _ActionButton(
+                                icon: Icons.send,
+                                label: 'Send Money',
+                                onTap: () => _showComingSoon(context, 'Send Money'),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    loading: () => const SizedBox(
+                      height: 200,
+                      child: Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      ),
+                    ),
+                    error: (error, stack) => Container(
+                      height: 200,
+                      alignment: Alignment.center,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.error_outline, color: Colors.white, size: 48),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Failed to load balance',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: () {
+                              ref.invalidate(walletStreamProvider(widget.userId));
+                            },
+                            child: const Text(
+                              'Retry',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Transaction Filters
+            SliverToBoxAdapter(
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 16),
+                height: 50,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    _FilterChip(
+                      label: 'All',
+                      isSelected: _selectedFilter == 'All',
+                      onTap: () => setState(() => _selectedFilter = 'All'),
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterChip(
+                      label: 'Credits',
+                      isSelected: _selectedFilter == 'Credits',
+                      onTap: () => setState(() => _selectedFilter = 'Credits'),
+                      icon: Icons.arrow_downward,
+                      color: Colors.green,
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterChip(
+                      label: 'Debits',
+                      isSelected: _selectedFilter == 'Debits',
+                      onTap: () => setState(() => _selectedFilter = 'Debits'),
+                      icon: Icons.arrow_upward,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterChip(
+                      label: 'Pending',
+                      isSelected: _selectedFilter == 'Pending',
+                      onTap: () => setState(() => _selectedFilter = 'Pending'),
+                      icon: Icons.schedule,
+                      color: Colors.orange,
+                    ),
                   ],
                 ),
               ),
             ),
-            
-            // Transactions List
-            transactionsAsync.when(
-              data: (transactions) => transactions.isEmpty
-                  ? const SliverToBoxAdapter(
-                      child: _EmptyTransactionsView(),
-                    )
-                  : SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final transaction = transactions[index];
-                          return Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              20,
-                              index == 0 ? 0 : 4,
-                              20,
-                              index == transactions.length - 1 ? 20 : 4,
-                            ),
-                            child: TransactionListItem(
-                              transaction: transaction,
-                            ),
-                          );
-                        },
-                        childCount: transactions.length > 10 ? 10 : transactions.length,
+
+            // Transaction List Header
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Transaction History',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-              loading: () => const SliverToBoxAdapter(
-                child: _LoadingTransactionsList(),
-              ),
-              error: (error, stack) => SliverToBoxAdapter(
-                child: _ErrorTransactionsView(
-                  error: error.toString(),
-                  onRetry: () {
-                    ref.invalidate(transactionStreamProvider(widget.userId));
-                  },
+                    if (_selectedFilter != 'All')
+                      TextButton(
+                        onPressed: () => setState(() => _selectedFilter = 'All'),
+                        child: const Text('Clear Filter'),
+                      ),
+                  ],
                 ),
               ),
+            ),
+
+            // Transactions List
+            transactionsAsync.when(
+              data: (transactions) {
+                if (transactions.isEmpty) {
+                  return SliverFillRemaining(
+                    child: _EmptyTransactions(
+                      onAddMoney: () => _showAddMoneySheet(context),
+                    ),
+                  );
+                }
+
+                // Filter transactions based on selected filter
+                final filteredTransactions = _filterTransactions(transactions);
+
+                if (filteredTransactions.isEmpty) {
+                  return SliverFillRemaining(
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.filter_list_off,
+                            size: 64,
+                            color: colorScheme.onSurface.withValues(alpha: 0.3),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No $_selectedFilter transactions',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: colorScheme.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                return SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final transaction = filteredTransactions[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: TransactionListItem(
+                            transaction: transaction,
+                            onTap: () => _showTransactionDetail(context, transaction),
+                          ),
+                        );
+                      },
+                      childCount: filteredTransactions.length,
+                    ),
+                  ),
+                );
+              },
+              loading: () => const SliverFillRemaining(
+                child: Center(
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (error, stack) => SliverFillRemaining(
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: colorScheme.error,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Failed to load transactions',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: () {
+                          ref.invalidate(transactionStreamProvider(widget.userId));
+                        },
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // Bottom padding
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 32),
             ),
           ],
         ),
@@ -166,7 +338,19 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     );
   }
 
-  /// Show add money bottom sheet
+  List<dynamic> _filterTransactions(List<dynamic> transactions) {
+    switch (_selectedFilter) {
+      case 'Credits':
+        return transactions.where((t) => t.type == 'credit').toList();
+      case 'Debits':
+        return transactions.where((t) => t.type == 'debit').toList();
+      case 'Pending':
+        return transactions.where((t) => t.status == 'pending').toList();
+      default:
+        return transactions;
+    }
+  }
+
   void _showAddMoneySheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -176,268 +360,316 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     );
   }
 
-  /// Show all transactions screen
-  void _showAllTransactions(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => _AllTransactionsScreen(userId: widget.userId),
-      ),
-    );
-  }
-}
-
-/// Loading state for balance card
-class _LoadingBalanceCard extends StatelessWidget {
-  const _LoadingBalanceCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 160,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primary, AppColors.primaryDark],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppColors.white),
-        ),
-      ),
-    );
-  }
-}
-
-/// Error state for balance card
-class _ErrorBalanceCard extends StatelessWidget {
-  final String error;
-  final VoidCallback onRetry;
-
-  const _ErrorBalanceCard({
-    required this.error,
-    required this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 160,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.error.withValues(alpha: 0.3),
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.error_outline,
-            color: AppColors.error,
-            size: 32,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Failed to load balance',
-            style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.error,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Tap to retry',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Loading state for transactions list
-class _LoadingTransactionsList extends StatelessWidget {
-  const _LoadingTransactionsList();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: List.generate(5, (index) => 
-          Container(
-            height: 72,
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: AppColors.greyLight,
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Empty state for transactions
-class _EmptyTransactionsView extends StatelessWidget {
-  const _EmptyTransactionsView();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(40),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.receipt_long_outlined,
-              color: AppColors.primary,
-              size: 40,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'No Transactions Yet',
-            style: AppTextStyles.h6.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Your transaction history will appear here\nonce you start using your wallet.',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Error state for transactions list
-class _ErrorTransactionsView extends StatelessWidget {
-  final String error;
-  final VoidCallback onRetry;
-
-  const _ErrorTransactionsView({
-    required this.error,
-    required this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: AppColors.error.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.error_outline,
-              color: AppColors.error,
-              size: 30,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Failed to load transactions',
-            style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.error,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SecondaryButton(
-            title: 'Retry',
-            onPressed: onRetry,
-            width: 120,
-            height: 40,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Full transactions screen
-class _AllTransactionsScreen extends ConsumerWidget {
-  final String userId;
-
-  const _AllTransactionsScreen({required this.userId});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final transactionsAsync = ref.watch(transactionStreamProvider(userId));
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(
-          'All Transactions',
-          style: AppTextStyles.h5.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: transactionsAsync.when(
-        data: (transactions) => transactions.isEmpty
-            ? const Center(child: _EmptyTransactionsView())
-            : ListView.separated(
-                padding: const EdgeInsets.all(20),
-                itemCount: transactions.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final transaction = transactions[index];
-                  return TransactionListItem(transaction: transaction);
-                },
+  void _showFilterOptions(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Filter Transactions',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
               ),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: _ErrorTransactionsView(
-            error: error.toString(),
-            onRetry: () {
-              ref.invalidate(transactionStreamProvider(userId));
-            },
+            ),
+            const SizedBox(height: 20),
+            ListTile(
+              leading: const Icon(Icons.all_inclusive),
+              title: const Text('All Transactions'),
+              trailing: _selectedFilter == 'All'
+                  ? const Icon(Icons.check, color: Colors.green)
+                  : null,
+              onTap: () {
+                setState(() => _selectedFilter = 'All');
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.arrow_downward, color: Colors.green),
+              title: const Text('Credits Only'),
+              trailing: _selectedFilter == 'Credits'
+                  ? const Icon(Icons.check, color: Colors.green)
+                  : null,
+              onTap: () {
+                setState(() => _selectedFilter = 'Credits');
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.arrow_upward, color: Colors.red),
+              title: const Text('Debits Only'),
+              trailing: _selectedFilter == 'Debits'
+                  ? const Icon(Icons.check, color: Colors.green)
+                  : null,
+              onTap: () {
+                setState(() => _selectedFilter = 'Debits');
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.schedule, color: Colors.orange),
+              title: const Text('Pending'),
+              trailing: _selectedFilter == 'Pending'
+                  ? const Icon(Icons.check, color: Colors.green)
+                  : null,
+              onTap: () {
+                setState(() => _selectedFilter = 'Pending');
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showTransactionDetail(BuildContext context, dynamic transaction) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (context, scrollController) => Container(
+          padding: const EdgeInsets.all(24),
+          child: ListView(
+            controller: scrollController,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Transaction Details',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 24),
+              _DetailRow(label: 'Amount', value: transaction.formattedAmount),
+              _DetailRow(label: 'Type', value: transaction.type.toUpperCase()),
+              _DetailRow(label: 'Status', value: transaction.status),
+              _DetailRow(label: 'Date', value: transaction.formattedDate),
+              _DetailRow(label: 'Description', value: transaction.description),
+              if (transaction.referenceId != null)
+                _DetailRow(label: 'Reference ID', value: transaction.referenceId!),
+              const SizedBox(height: 24),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _showComingSoon(BuildContext context, String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$feature coming soon!'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.2),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+    this.icon,
+    this.color,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final chipColor = color ?? theme.colorScheme.primary;
+
+    return Material(
+      color: isSelected
+          ? chipColor
+          : chipColor.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 16,
+                  color: isSelected ? Colors.white : chipColor,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : chipColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyTransactions extends StatelessWidget {
+  const _EmptyTransactions({required this.onAddMoney});
+
+  final VoidCallback onAddMoney;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 80,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'No Transactions Yet',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Your transaction history will appear here',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            FilledButton.icon(
+              onPressed: onAddMoney,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Money'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

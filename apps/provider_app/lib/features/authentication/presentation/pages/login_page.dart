@@ -25,8 +25,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   void initState() {
     super.initState();
-    _emailController.text = 'hello@shuddhicleaners.in';
-    _passwordController.text = 'password123';
     _authSubscription = ref.listenManual<AuthState>(authControllerProvider, (
       previous,
       next,
@@ -61,7 +59,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     return Scaffold(
       backgroundColor: CupertinoDynamicColor.resolve(
-        HomigoColors.background,
+        HomigoeColors.background,
         context,
       ),
       body: SafeArea(
@@ -80,7 +78,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   const SizedBox(height: 32),
                   CustomTextField(
                     controller: _emailController,
-                    hintText: 'name@homigo.com',
+                    hintText: 'name@homigoe.com',
                     labelText: 'Email address',
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
@@ -105,9 +103,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       onPressed: isLoading ? null : _handleForgotPassword,
                       child: Text(
                         'Forgot password?',
-                        style: HomigoTypography.callout.copyWith(
+                        style: HomigoeTypography.callout.copyWith(
                           color: CupertinoDynamicColor.resolve(
-                            HomigoColors.primaryAccent,
+                            HomigoeColors.primaryAccent,
                             context,
                           ),
                         ),
@@ -115,13 +113,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  HomigoPrimaryButton(
+                  HomigoePrimaryButton(
                     label: isLoading ? 'Signing in…' : 'Sign in',
                     onPressed: () => _handleLogin(isLoading),
                   ),
                   const SizedBox(height: 24),
-                  _buildDemoCredentialsCard(context),
-                  const SizedBox(height: 24),
+                  // Demo credentials removed for production
                   _buildFooter(context, isLoading),
                 ],
               ),
@@ -134,24 +131,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Widget _buildHeader(BuildContext context) {
     final Color accent = CupertinoDynamicColor.resolve(
-      HomigoColors.primaryAccent,
+      HomigoeColors.primaryAccent,
       context,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        HomigoFrostedSurface(
+        HomigoeFrostedSurface(
           borderRadius: BorderRadius.circular(24),
           padding: const EdgeInsets.all(20),
           child: Icon(CupertinoIcons.briefcase_fill, size: 42, color: accent),
         ),
         const SizedBox(height: 16),
-        Text('Homigo Provider', style: HomigoTypography.title2),
+        Text('Homigoe Provider', style: HomigoeTypography.title2),
         const SizedBox(height: 4),
         Text(
           'Sign in to manage jobs and schedules',
-          style: HomigoTypography.subHeadline.copyWith(
-            color: context.homigoSecondaryText,
+          style: HomigoeTypography.subHeadline.copyWith(
+            color: context.homigoeSecondaryText,
           ),
           textAlign: TextAlign.center,
         ),
@@ -163,12 +160,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('Welcome back', style: HomigoTypography.title3),
+        Text('Welcome back', style: HomigoeTypography.title3),
         const SizedBox(height: 8),
         Text(
           'Enter your credentials to access the provider dashboard.',
-          style: HomigoTypography.body.copyWith(
-            color: context.homigoSecondaryText,
+          style: HomigoeTypography.body.copyWith(
+            color: context.homigoeSecondaryText,
           ),
         ),
       ],
@@ -181,8 +178,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       children: <Widget>[
         Text(
           'Need an account?',
-          style: HomigoTypography.callout.copyWith(
-            color: context.homigoSecondaryText,
+          style: HomigoeTypography.callout.copyWith(
+            color: context.homigoeSecondaryText,
           ),
         ),
         TextButton(
@@ -193,9 +190,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
           child: Text(
             'Create one',
-            style: HomigoTypography.callout.copyWith(
+            style: HomigoeTypography.callout.copyWith(
               color: CupertinoDynamicColor.resolve(
-                HomigoColors.primaryAccent,
+                HomigoeColors.primaryAccent,
                 context,
               ),
               fontWeight: FontWeight.w600,
@@ -206,38 +203,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  Widget _buildDemoCredentialsCard(BuildContext context) {
-    final Color accent = CupertinoDynamicColor.resolve(
-      HomigoColors.primaryAccent,
-      context,
-    );
-    return HomigoFrostedSurface(
-      borderRadius: BorderRadius.circular(18),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'Demo credentials',
-            style: HomigoTypography.callout.copyWith(
-              fontWeight: FontWeight.w600,
-              color: accent,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text('Email: hello@shuddhicleaners.in', style: HomigoTypography.body),
-          Text('Password: password123', style: HomigoTypography.body),
-          const SizedBox(height: 8),
-          Text(
-            'Update the credentials or sign up to create a new provider profile. The app saves your last successful login so you can jump straight into the dashboard next time.',
-            style: HomigoTypography.footnote.copyWith(
-              color: context.homigoSecondaryText,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   Future<void> _handleLogin(bool isLoading) async {
     if (isLoading) {
@@ -315,7 +281,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         backgroundColor: isError
             ? CupertinoColors.systemRed
             : CupertinoDynamicColor.resolve(
-                HomigoColors.primaryAccent,
+                HomigoeColors.primaryAccent,
                 context,
               ),
       ),

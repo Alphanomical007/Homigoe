@@ -116,7 +116,7 @@ final getBookingFromTransactionProvider = FutureProvider.family<Booking?, String
         return null;
       }
 
-      return Booking.fromFirestore(doc);
+      return Booking.fromFirestore(doc.data()!, doc.id);
     } catch (e) {
       // Return null if booking not found
       return null;
@@ -138,7 +138,7 @@ final bookingStatusStreamProvider = StreamProvider.family<Booking?, String>(
           if (!snapshot.exists) {
             return null;
           }
-          return Booking.fromFirestore(snapshot);
+          return Booking.fromFirestore(snapshot.data()!, snapshot.id);
         });
   },
 );
@@ -230,7 +230,7 @@ final cancelBookingWithRefundProvider = FutureProvider.family<void, String>(
         throw Exception('Booking not found');
       }
 
-      final booking = Booking.fromFirestore(bookingDoc);
+      final booking = Booking.fromFirestore(bookingDoc.data()!, bookingDoc.id);
       
       // Only allow refunds for confirmed bookings (not pending or already refunded)
       if (booking.status != BookingStatus.confirmed) {

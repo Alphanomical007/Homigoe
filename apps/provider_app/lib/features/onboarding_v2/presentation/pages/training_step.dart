@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Step 4: Training
 class TrainingStep extends StatefulWidget {
@@ -28,6 +29,7 @@ class _TrainingStepState extends State<TrainingStep> {
       'duration': '10 min',
       'description': 'Learn essential safety practices for service providers',
       'icon': Icons.health_and_safety_outlined,
+      'content': 'Safety is our top priority. Always wear protective gear, assess the site for hazards, and follow local safety regulations. Report any incidents immediately.',
     },
     {
       'id': 'customer_service',
@@ -35,13 +37,15 @@ class _TrainingStepState extends State<TrainingStep> {
       'duration': '15 min',
       'description': 'Master communication and customer satisfaction',
       'icon': Icons.support_agent_outlined,
+      'content': 'Great service starts with a smile. Be punctual, polite, and professional. Listen to customer needs and clean up after the job is done.',
     },
     {
       'id': 'platform',
       'title': 'Platform Navigation',
       'duration': '8 min',
-      'description': 'Get familiar with the Homigo partner app',
+      'description': 'Get familiar with the Homigoe partner app',
       'icon': Icons.phone_android_outlined,
+      'content': 'Learn how to accept jobs, manage your schedule, track earnings, and update your profile. Keep your app updated for the best experience.',
     },
     {
       'id': 'payments',
@@ -49,6 +53,7 @@ class _TrainingStepState extends State<TrainingStep> {
       'duration': '5 min',
       'description': 'Understand how payments and earnings work',
       'icon': Icons.payments_outlined,
+      'content': 'Earnings are transferred weekly. You can track daily earnings in the dashboard. Ensure your bank details are correct to avoid delays.',
     },
   ];
 
@@ -63,7 +68,6 @@ class _TrainingStepState extends State<TrainingStep> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final allCompleted = _trainingModules.every(
       (module) => _completedModules[module['id'] as String] == true,
     );
@@ -75,29 +79,30 @@ class _TrainingStepState extends State<TrainingStep> {
         children: [
           Text(
             'Training Modules',
-            style: theme.textTheme.headlineMedium?.copyWith(
+            style: DesignTokens.displayMedium.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Complete all training modules to get started',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurface,
+            style: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.textHigh,
             ),
           ),
           const SizedBox(height: 32),
           LinearProgressIndicator(
             value: _completedModules.length / _trainingModules.length,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            backgroundColor: DesignTokens.surfaceMuted,
+            color: DesignTokens.primary,
             minHeight: 8,
             borderRadius: BorderRadius.circular(4),
           ),
           const SizedBox(height: 8),
           Text(
             '${_completedModules.length} of ${_trainingModules.length} modules completed',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface,
+            style: DesignTokens.caption.copyWith(
+              color: DesignTokens.textMuted,
             ),
           ),
           const SizedBox(height: 24),
@@ -111,7 +116,7 @@ class _TrainingStepState extends State<TrainingStep> {
                 context,
                 module: module,
                 isCompleted: isCompleted,
-                onTap: () => _handleModuleTap(moduleId),
+                onTap: () => _handleModuleTap(module),
               ),
             );
           }),
@@ -119,24 +124,24 @@ class _TrainingStepState extends State<TrainingStep> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+              color: DesignTokens.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                color: DesignTokens.primary.withValues(alpha: 0.3),
               ),
             ),
             child: Row(
               children: [
                 Icon(
                   Icons.workspace_premium,
-                  color: theme.colorScheme.primary,
+                  color: DesignTokens.primary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Complete all modules to submit your application for approval',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
+                    style: DesignTokens.caption.copyWith(
+                      color: DesignTokens.primary,
                     ),
                   ),
                 ),
@@ -151,8 +156,14 @@ class _TrainingStepState extends State<TrainingStep> {
                   onPressed: _isSubmitting ? null : widget.onBack,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(56),
+                    side: BorderSide(color: DesignTokens.borderSubtle),
                   ),
-                  child: const Text('Back'),
+                  child: Text(
+                    'Back',
+                    style: DesignTokens.label.copyWith(
+                      color: DesignTokens.textHigh,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 16),
@@ -161,17 +172,24 @@ class _TrainingStepState extends State<TrainingStep> {
                 child: FilledButton(
                   onPressed: allCompleted && !_isSubmitting ? _handleFinish : null,
                   style: FilledButton.styleFrom(
+                    backgroundColor: DesignTokens.primary,
                     minimumSize: const Size.fromHeight(56),
                   ),
                   child: _isSubmitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
+                            color: DesignTokens.textOnPrimary,
                           ),
                         )
-                      : const Text('Finish & Submit'),
+                      : Text(
+                          'Finish & Submit',
+                          style: DesignTokens.label.copyWith(
+                            color: DesignTokens.textOnPrimary,
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -187,9 +205,13 @@ class _TrainingStepState extends State<TrainingStep> {
     required bool isCompleted,
     required VoidCallback onTap,
   }) {
-    final theme = Theme.of(context);
-
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: DesignTokens.borderSubtle),
+      ),
+      color: DesignTokens.surface,
       child: InkWell(
         onTap: isCompleted ? null : onTap,
         borderRadius: BorderRadius.circular(12),
@@ -202,8 +224,8 @@ class _TrainingStepState extends State<TrainingStep> {
                 height: 48,
                 decoration: BoxDecoration(
                   color: isCompleted
-                      ? theme.colorScheme.primaryContainer
-                      : theme.colorScheme.surfaceContainerHighest,
+                      ? DesignTokens.primary.withValues(alpha: 0.1)
+                      : DesignTokens.surfaceMuted,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
@@ -211,8 +233,8 @@ class _TrainingStepState extends State<TrainingStep> {
                       ? Icons.check_circle
                       : module['icon'] as IconData,
                   color: isCompleted
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface,
+                      ? DesignTokens.primary
+                      : DesignTokens.textMuted,
                 ),
               ),
               const SizedBox(width: 16),
@@ -222,15 +244,15 @@ class _TrainingStepState extends State<TrainingStep> {
                   children: [
                     Text(
                       module['title'] as String,
-                      style: theme.textTheme.titleMedium?.copyWith(
+                      style: DesignTokens.body.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       module['description'] as String,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
+                      style: DesignTokens.caption.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                   ],
@@ -246,20 +268,20 @@ class _TrainingStepState extends State<TrainingStep> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.secondaryContainer,
+                        color: DesignTokens.surfaceMuted,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         module['duration'] as String,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSecondaryContainer,
+                        style: DesignTokens.caption.copyWith(
+                          color: DesignTokens.textMuted,
                         ),
                       ),
                     ),
                   if (isCompleted)
                     Icon(
                       Icons.verified,
-                      color: theme.colorScheme.primary,
+                      color: DesignTokens.primary,
                     ),
                 ],
               ),
@@ -270,17 +292,55 @@ class _TrainingStepState extends State<TrainingStep> {
     );
   }
 
-  void _handleModuleTap(String moduleId) {
-    // Simulate module completion
+  void _handleModuleTap(Map<String, dynamic> module) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(module['title'] as String),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(module['content'] as String),
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(), // Simulate progress
+            const SizedBox(height: 8),
+            Text(
+              'Training in progress...',
+              style: DesignTokens.caption.copyWith(
+                color: DesignTokens.textMuted,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _completeModule(module['id'] as String);
+            },
+            child: const Text('Complete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _completeModule(String moduleId) {
     setState(() {
       _completedModules[moduleId] = true;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Module completed!'),
+        content: const Text('Module completed!'),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: DesignTokens.success,
       ),
     );
   }

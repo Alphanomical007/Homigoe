@@ -3,7 +3,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../domain/models/notification_model.dart';
 
 class NotificationCard extends StatelessWidget {
-  final HomigoNotification notification;
+  final HomigoeNotification notification;
   final VoidCallback? onTap;
   final VoidCallback? onDismiss;
 

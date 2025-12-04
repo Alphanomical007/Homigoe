@@ -1,0 +1,44 @@
+﻿Analyzing customer_app...
+
+  error - lib\features\auth\presentation\auth_controller.dart:25:16 - Undefined name 'authStateChangesProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_controller.dart:26:16 - The property 'hasValue' can't be unconditionally accessed because the receiver can be 'null'. Try making the access conditional (using '?.') or adding a null check to the target ('!'). - unchecked_use_of_nullable_value
+  error - lib\features\auth\presentation\auth_controller.dart:27:27 - The property 'value' can't be unconditionally accessed because the receiver can be 'null'. Try making the access conditional (using '?.') or adding a null check to the target ('!'). - unchecked_use_of_nullable_value
+  error - lib\features\auth\presentation\auth_controller.dart:32:42 - The getter 'value' isn't defined for the type 'Object'. Try importing the library that defines 'value', correcting the name to the name of an existing getter, or defining a getter or field named 'value'. - undefined_getter
+  error - lib\features\auth\presentation\auth_controller.dart:44:34 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_controller.dart:61:37 - Undefined name 'authRepositoryProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_controller.dart:90:37 - Undefined name 'authRepositoryProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_controller.dart:116:37 - Undefined name 'authRepositoryProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_controller.dart:137:37 - Undefined name 'authRepositoryProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_controller.dart:138:30 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_controller.dart:151:39 - Undefined name 'authRepositoryProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_controller.dart:163:38 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\auth\presentation\auth_providers.dart:10:6 - Target of URI hasn't been generated: 'package:customer_app/features/auth/presentation/auth_providers.g.dart'. Try running the generator that will generate the file referenced by the URI. - uri_has_not_been_generated
+  error - lib\features\auth\presentation\auth_providers.dart:13:3 - 'return' can't be used as an identifier because it's a keyword. Try renaming this to be an identifier that isn't a keyword. - expected_identifier_but_got_keyword
+  error - lib\features\auth\presentation\auth_providers.dart:13:3 - Expected to find ';'. - expected_token
+  error - lib\features\auth\presentation\auth_providers.dart:13:3 - Variables must be declared using the keywords 'const', 'final', 'var' or a type name. Try adding the name of the type of the variable or the keyword 'var'. - missing_const_final_var_or_type
+  error - lib\features\auth\presentation\auth_providers.dart:13:10 - Functions must have an explicit list of parameters. Try adding a parameter list. - missing_function_parameters
+  error - lib\features\auth\presentation\auth_providers.dart:13:24 - A function body must be provided. Try adding a function body. - missing_function_body
+  error - lib\features\auth\presentation\auth_providers.dart:13:24 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - lib\features\auth\presentation\auth_providers.dart:13:25 - Variables must be declared using the keywords 'const', 'final', 'var' or a type name. Try adding the name of the type of the variable or the keyword 'var'. - missing_const_final_var_or_type
+  error - lib\features\auth\presentation\auth_providers.dart:14:1 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - lib\features\booking\application\booking_flow_coordinator.dart:33:28 - Undefined name 'firebaseAuthProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\bookings\data\booking_repository.dart:659:29 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\chat\presentation\pages\chat_room_page.dart:58:29 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\chat\presentation\pages\chat_room_page.dart:72:40 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\chat\presentation\pages\chat_room_page.dart:99:34 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\chat\presentation\pages\chat_room_page.dart:145:34 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\chat\presentation\pages\chat_room_page.dart:218:35 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\profile\presentation\controllers\profile_controller.dart:17:37 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\profile\presentation\controllers\profile_controller.dart:50:37 - Undefined name 'currentUserProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - lib\features\profile\presentation\controllers\profile_controller.dart:286:40 - Undefined name 'authStateChangesProvider'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+warning - lib\features\auth\presentation\auth_providers.dart:1:8 - Unused import: 'package:firebase_auth/firebase_auth.dart'. Try removing the import directive. - unused_import
+warning - lib\features\auth\presentation\auth_providers.dart:2:8 - Unused import: 'package:flutter_riverpod/flutter_riverpod.dart'. Try removing the import directive. - unused_import
+warning - lib\features\auth\presentation\auth_providers.dart:3:8 - Unused import: 'package:google_sign_in/google_sign_in.dart'. Try removing the import directive. - unused_import
+warning - lib\features\auth\presentation\auth_providers.dart:4:8 - Unused import: 'package:riverpod_annotation/riverpod_annotation.dart'. Try removing the import directive. - unused_import
+warning - lib\features\auth\presentation\auth_providers.dart:5:8 - Unused import: '../data/firebase_auth_repository.dart'. Try removing the import directive. - unused_import
+warning - lib\features\auth\presentation\auth_providers.dart:7:8 - Unused import: '../domain/auth_repository.dart'. Try removing the import directive. - unused_import
+warning - lib\features\auth\presentation\auth_providers.dart:8:8 - Unused import: '../domain/app_user.dart'. Try removing the import directive. - unused_import
+   info - lib\features\auth\presentation\auth_providers.dart:13:3 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+   info - lib\features\auth\presentation\auth_providers.dart:13:25 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+
+40 issues found.

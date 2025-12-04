@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Screen shown while partner application is under review
 class PendingReviewScreen extends StatelessWidget {
@@ -13,8 +14,6 @@ class PendingReviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -26,19 +25,19 @@ class PendingReviewScreen extends StatelessWidget {
                 width: 120,
                 height: 120,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
+                  color: DesignTokens.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.hourglass_empty,
                   size: 60,
-                  color: theme.colorScheme.primary,
+                  color: DesignTokens.primary,
                 ),
               ),
               const SizedBox(height: 32),
               Text(
                 'Application Under Review',
-                style: theme.textTheme.headlineMedium?.copyWith(
+                style: DesignTokens.displayMedium.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
@@ -46,8 +45,8 @@ class PendingReviewScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Text(
                 'Thank you for completing your application! Our team is currently reviewing your submission.',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurface,
+                style: DesignTokens.body.copyWith(
+                  color: DesignTokens.textHigh,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -77,8 +76,14 @@ class PendingReviewScreen extends StatelessWidget {
                 onPressed: onClose ?? () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
+                  side: BorderSide(color: DesignTokens.borderSubtle),
                 ),
-                child: Text(closeLabel),
+                child: Text(
+                  closeLabel,
+                  style: DesignTokens.label.copyWith(
+                    color: DesignTokens.textHigh,
+                  ),
+                ),
               ),
             ],
           ),
@@ -93,22 +98,20 @@ class PendingReviewScreen extends StatelessWidget {
     required String title,
     required String description,
   }) {
-    final theme = Theme.of(context);
-
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        color: DesignTokens.surfaceMuted,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.2),
+          color: DesignTokens.borderSubtle,
         ),
       ),
       child: Row(
         children: [
           Icon(
             icon,
-            color: theme.colorScheme.primary,
+            color: DesignTokens.primary,
             size: 28,
           ),
           const SizedBox(width: 16),
@@ -118,15 +121,15 @@ class PendingReviewScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: theme.textTheme.titleSmall?.copyWith(
+                  style: DesignTokens.body.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface,
+                  style: DesignTokens.caption.copyWith(
+                    color: DesignTokens.textMuted,
                   ),
                 ),
               ],

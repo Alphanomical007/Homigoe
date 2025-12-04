@@ -1,0 +1,12 @@
+﻿Analyzing provider_profile_page.dart...                         
+
+  error - Target of URI doesn't exist: '../../../../shared/widgets/buttons/secondary_button.dart' - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:11:8 - uri_does_not_exist
+  error - The getter 'border' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:624:69 - undefined_getter
+  error - The getter 'border' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:633:69 - undefined_getter
+  error - The named parameter 'label' is required, but there's no corresponding argument - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:691:26 - missing_required_argument
+  error - The named parameter 'title' isn't defined - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:692:21 - undefined_named_parameter
+  error - The named parameter 'label' is required, but there's no corresponding argument - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:698:17 - missing_required_argument
+  error - The named parameter 'title' isn't defined - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:699:19 - undefined_named_parameter
+  error - The getter 'textPrimary' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:756:37 - undefined_getter
+  error - The getter 'textPrimary' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\profile\presentation\pages\provider_profile_page.dart:784:35 - undefined_getter
+

@@ -5,7 +5,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
-import '../../../categories/presentation/pages/service_overview_wrapper.dart';
+import '../../../categories/presentation/pages/service_overview_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../categories/presentation/widgets/breadcrumb_navigation.dart';
 
@@ -147,7 +147,7 @@ class PopularServicesPage extends ConsumerWidget {
   void _openService(BuildContext context, _ResolvedPopularService entry) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServiceOverviewWrapper(
+        builder: (_) => ServiceOverviewPage(
           mainCategory: entry.mainCategory,
           subCategory: entry.subCategory,
           service: entry.service,

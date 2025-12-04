@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../../../../shared/theme/design_tokens.dart';
-import '../../../../shared/widgets/buttons/primary_button_v2.dart';
+import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/cards/modern_card.dart' as modern;
 
 /// Job card widget for displaying job information in the My Jobs screen
@@ -369,14 +369,14 @@ class JobCard extends StatelessWidget {
       children: [
         if (job.status == JobStatus.inProgress ||
             (job.status == JobStatus.confirmed && job.isToday))
-          PrimaryButtonV2(
+          PrimaryButton(
             label: 'Mark Job as Complete',
             onPressed: onViewDetails,
             icon: Icons.done_all,
             height: DesignTokens.buttonHeightMd,
           )
         else
-          PrimaryButtonV2(
+          PrimaryButton(
             label: 'Start Navigation',
             onPressed: onStartNavigation,
             icon: Icons.navigation_outlined,

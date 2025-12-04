@@ -11,7 +11,7 @@ final bookingDetailProvider = FutureProvider.family<Booking, String>((ref, booki
     throw Exception('Booking not found');
   }
   
-  return Booking.fromFirestore(doc);
+  return Booking.fromFirestore(doc.data()!, doc.id);
 });
 
 /// Stream provider for real-time booking updates
@@ -22,7 +22,7 @@ final bookingStreamProvider = StreamProvider.family<Booking, String>((ref, booki
       if (!snapshot.exists) {
         throw Exception('Booking not found');
       }
-      return Booking.fromFirestore(snapshot);
+      return Booking.fromFirestore(snapshot.data()!, snapshot.id);
     },
   );
 });
@@ -32,7 +32,7 @@ final allBookingsProvider = FutureProvider<List<Booking>>((ref) async {
   final firestore = FirebaseFirestore.instance;
   final docs = await firestore.collection('bookings').get();
   return docs.docs
-      .map((doc) => Booking.fromFirestore(doc))
+      .map((doc) => Booking.fromFirestore(doc.data(), doc.id))
       .toList();
 });
 
@@ -42,7 +42,7 @@ final allBookingsStreamProvider = StreamProvider<List<Booking>>((ref) {
   return firestore.collection('bookings').snapshots().map(
     (snapshot) {
       return snapshot.docs
-          .map((doc) => Booking.fromFirestore(doc))
+          .map((doc) => Booking.fromFirestore(doc.data(), doc.id))
           .toList();
     },
   );

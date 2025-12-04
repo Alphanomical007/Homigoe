@@ -421,7 +421,7 @@ class ReferralScreen extends ConsumerWidget {
   void _shareCode(String code) {
     // Copy to clipboard and show share message
     Clipboard.setData(ClipboardData(
-      text: 'Hey! Use my referral code $code on Homigo and get ₹50 off on your first booking. Download now: https://homigo.app',
+      text: 'Hey! Use my referral code $code on Homigoe and get ₹50 off on your first booking. Download now: https://homigoe.app',
     ));
     
     // In production, use share_plus package or native share

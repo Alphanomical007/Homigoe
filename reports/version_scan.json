@@ -1,0 +1,29 @@
+{
+    "versioned_files": [
+        "apps/provider_app/lib/shared/widgets/states/error_card_v2.dart",
+        "apps/provider_app/lib/shared/widgets/states/empty_state_card_v2.dart",
+        "apps/provider_app/lib/shared/widgets/buttons/primary_button_v2.dart",
+        "apps/customer_app/lib/shared/widgets/states/error_card_v2.dart",
+        "apps/customer_app/lib/shared/widgets/states/empty_state_card_v2.dart",
+        "apps/customer_app/lib/shared/widgets/buttons/primary_button_v2.dart",
+        "apps/customer_app/lib/features/services/presentation/pages/service_detail_page_v3.dart"
+    ],
+    "demo_files": [
+        "apps/customer_app/lib/shared/widgets/demo_banner.dart",
+        "apps/provider_app/lib/shared/widgets/demo_banner.dart",
+        "apps/customer_app/lib/features/demo/demo_home_page.dart",
+        "apps/customer_app/lib/features/chat/presentation/pages/demo_chat_screen.dart",
+        "apps/customer_app/lib/features/auth/domain/demo_credentials.dart"
+    ],
+    "mock_files": [
+        "apps/provider_app/lib/features/authentication/data/mock_session_manager.dart",
+        "apps/customer_app/lib/features/categories/data/mock_category_repository.dart",
+        "apps/customer_app/lib/features/auth/data/mock_session_manager.dart",
+        "apps/customer_app/lib/features/auth/data/mock_auth_repository.dart"
+    ],
+    "directories": [
+        "apps/customer_app/lib/features/demo/",
+        "apps/provider_app/lib/features/demo/",
+        "apps/customer_app/lib/demo/"
+    ]
+}

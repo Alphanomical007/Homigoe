@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Step 3: Document Upload
 class DocumentUploadStep extends StatefulWidget {
@@ -22,6 +23,13 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
   bool _proofOfAddressUploaded = false;
   bool _certificationUploaded = false;
   bool _insuranceUploaded = false;
+  
+  final Map<String, bool> _isUploading = {
+    'id': false,
+    'address': false,
+    'certification': false,
+    'insurance': false,
+  };
 
   @override
   void initState() {
@@ -37,8 +45,6 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -46,15 +52,15 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
         children: [
           Text(
             'Document Upload',
-            style: theme.textTheme.headlineMedium?.copyWith(
+            style: DesignTokens.displayMedium.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Upload required documents for verification',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurface,
+            style: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.textHigh,
             ),
           ),
           const SizedBox(height: 32),
@@ -64,6 +70,7 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
             subtitle: 'Driver\'s license, passport, or state ID',
             icon: Icons.badge_outlined,
             isUploaded: _idUploaded,
+            isUploading: _isUploading['id'] ?? false,
             isRequired: true,
             onUpload: () => _handleUpload('id'),
           ),
@@ -74,6 +81,7 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
             subtitle: 'Utility bill or bank statement (within 3 months)',
             icon: Icons.home_outlined,
             isUploaded: _proofOfAddressUploaded,
+            isUploading: _isUploading['address'] ?? false,
             isRequired: true,
             onUpload: () => _handleUpload('address'),
           ),
@@ -84,6 +92,7 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
             subtitle: 'Relevant trade or skill certifications',
             icon: Icons.workspace_premium_outlined,
             isUploaded: _certificationUploaded,
+            isUploading: _isUploading['certification'] ?? false,
             isRequired: false,
             onUpload: () => _handleUpload('certification'),
           ),
@@ -94,6 +103,7 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
             subtitle: 'Liability insurance (if applicable)',
             icon: Icons.shield_outlined,
             isUploaded: _insuranceUploaded,
+            isUploading: _isUploading['insurance'] ?? false,
             isRequired: false,
             onUpload: () => _handleUpload('insurance'),
           ),
@@ -101,21 +111,21 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+              color: DesignTokens.surfaceMuted,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
                 Icon(
                   Icons.info_outline,
-                  color: theme.colorScheme.primary,
+                  color: DesignTokens.primary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Your documents are encrypted and securely stored. They will only be used for verification purposes.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
+                    style: DesignTokens.caption.copyWith(
+                      color: DesignTokens.textMuted,
                     ),
                   ),
                 ),
@@ -130,8 +140,14 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
                   onPressed: widget.onBack,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(56),
+                    side: BorderSide(color: DesignTokens.borderSubtle),
                   ),
-                  child: const Text('Back'),
+                  child: Text(
+                    'Back',
+                    style: DesignTokens.label.copyWith(
+                      color: DesignTokens.textHigh,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 16),
@@ -140,9 +156,15 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
                 child: FilledButton(
                   onPressed: _handleNext,
                   style: FilledButton.styleFrom(
+                    backgroundColor: DesignTokens.primary,
                     minimumSize: const Size.fromHeight(56),
                   ),
-                  child: const Text('Continue'),
+                  child: Text(
+                    'Continue',
+                    style: DesignTokens.label.copyWith(
+                      color: DesignTokens.textOnPrimary,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -158,14 +180,19 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
     required String subtitle,
     required IconData icon,
     required bool isUploaded,
+    required bool isUploading,
     required bool isRequired,
     required VoidCallback onUpload,
   }) {
-    final theme = Theme.of(context);
-
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: DesignTokens.borderSubtle),
+      ),
+      color: DesignTokens.surface,
       child: InkWell(
-        onTap: isUploaded ? null : onUpload,
+        onTap: (isUploaded || isUploading) ? null : onUpload,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -176,16 +203,24 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
                 height: 48,
                 decoration: BoxDecoration(
                   color: isUploaded
-                      ? theme.colorScheme.primaryContainer
-                      : theme.colorScheme.surfaceContainerHighest,
+                      ? DesignTokens.primary.withValues(alpha: 0.1)
+                      : DesignTokens.surfaceMuted,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  isUploaded ? Icons.check_circle : icon,
-                  color: isUploaded
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface,
-                ),
+                child: isUploading
+                    ? Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: DesignTokens.primary,
+                        ),
+                      )
+                    : Icon(
+                        isUploaded ? Icons.check_circle : icon,
+                        color: isUploaded
+                            ? DesignTokens.primary
+                            : DesignTokens.textMuted,
+                      ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -196,7 +231,7 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
                       children: [
                         Text(
                           title,
-                          style: theme.textTheme.titleMedium?.copyWith(
+                          style: DesignTokens.body.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -205,7 +240,7 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
                           Text(
                             '*',
                             style: TextStyle(
-                              color: theme.colorScheme.error,
+                              color: DesignTokens.error,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -215,17 +250,17 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
+                      style: DesignTokens.caption.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              if (!isUploaded)
+              if (!isUploaded && !isUploading)
                 Icon(
                   Icons.upload_file_outlined,
-                  color: theme.colorScheme.primary,
+                  color: DesignTokens.primary,
                 ),
             ],
           ),
@@ -234,9 +269,18 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
     );
   }
 
-  void _handleUpload(String docType) {
-    // Simulate document upload
+  Future<void> _handleUpload(String docType) async {
     setState(() {
+      _isUploading[docType] = true;
+    });
+
+    // Simulate network delay
+    await Future.delayed(const Duration(seconds: 2));
+
+    if (!mounted) return;
+
+    setState(() {
+      _isUploading[docType] = false;
       switch (docType) {
         case 'id':
           _idUploaded = true;
@@ -255,9 +299,9 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Document uploaded successfully'),
+        content: const Text('Document uploaded successfully'),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: DesignTokens.success,
       ),
     );
   }
@@ -265,9 +309,10 @@ class _DocumentUploadStepState extends State<DocumentUploadStep> {
   void _handleNext() {
     if (!_idUploaded || !_proofOfAddressUploaded) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please upload all required documents'),
+        SnackBar(
+          content: const Text('Please upload all required documents'),
           behavior: SnackBarBehavior.floating,
+          backgroundColor: DesignTokens.error,
         ),
       );
       return;

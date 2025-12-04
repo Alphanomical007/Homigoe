@@ -5,7 +5,7 @@ process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 
 // Initialize Firebase Admin SDK
-admin.initializeApp({ projectId: 'demo-homigo' });
+admin.initializeApp({ projectId: 'demo-homigoe' });
 
 const auth = admin.auth();
 const firestore = admin.firestore();
@@ -24,7 +24,7 @@ async function setupUsers() {
       emailVerified: true,
     });
     await auth.setCustomUserClaims('admin-001', { admin: true });
-    
+
     // Create admin profile in Firestore
     await firestore.collection('users').doc('admin-001').set({
       uid: 'admin-001',
@@ -34,7 +34,7 @@ async function setupUsers() {
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
-    
+
     console.log('✅ Admin user created');
     console.log('   Email: admin@homigo.com');
     console.log('   Password: Admin123!');
@@ -49,11 +49,11 @@ async function setupUsers() {
       displayName: "John's Cleaning Services",
       emailVerified: true,
     });
-    await auth.setCustomUserClaims('provider-001', { 
-      provider: true, 
-      providerId: 'provider-001' 
+    await auth.setCustomUserClaims('provider-001', {
+      provider: true,
+      providerId: 'provider-001'
     });
-    
+
     // Create provider profile in Firestore
     await firestore.collection('providers').doc('provider-001').set({
       uid: 'provider-001',
@@ -69,7 +69,7 @@ async function setupUsers() {
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
-    
+
     console.log('✅ Provider user created');
     console.log('   Email: provider@homigo.com');
     console.log('   Password: Provider123!');
@@ -84,7 +84,7 @@ async function setupUsers() {
       displayName: 'Jane Doe',
       emailVerified: true,
     });
-    
+
     // Create customer profile in Firestore
     await firestore.collection('users').doc('customer-001').set({
       uid: 'customer-001',
@@ -108,7 +108,7 @@ async function setupUsers() {
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
-    
+
     console.log('✅ Customer user created');
     console.log('   Email: customer@homigo.com');
     console.log('   Password: Customer123!');
@@ -116,7 +116,7 @@ async function setupUsers() {
 
     // Create some sample services
     console.log('[Bonus] Creating sample services...');
-    
+
     const services = [
       {
         id: 'service-001',
@@ -164,12 +164,12 @@ async function setupUsers() {
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       },
     ];
-    
+
     for (const service of services) {
       await firestore.collection('services').doc(service.id).set(service);
       console.log(`   ✓ Created service: ${service.name}`);
     }
-    
+
     console.log('\n🎉 Setup complete! All test users and sample data created.\n');
     console.log('📋 Test Credentials Summary:');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');

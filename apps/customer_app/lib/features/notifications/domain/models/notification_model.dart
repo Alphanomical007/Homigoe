@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Represents a notification in the Homigo system
-class HomigoNotification {
+/// Represents a notification in the Homigoe system
+class HomigoeNotification {
   final String id;
   final String userId;
   final String title;
@@ -13,7 +13,7 @@ class HomigoNotification {
   final DateTime? readAt;
   final String? relatedEntityId;
 
-  HomigoNotification({
+  HomigoeNotification({
     required this.id,
     required this.userId,
     required this.title,
@@ -29,7 +29,7 @@ class HomigoNotification {
   bool get isRead => readAt != null;
 
   /// Create a copy with modifications
-  HomigoNotification copyWith({
+  HomigoeNotification copyWith({
     String? id,
     String? userId,
     String? title,
@@ -41,7 +41,7 @@ class HomigoNotification {
     DateTime? readAt,
     String? relatedEntityId,
   }) {
-    return HomigoNotification(
+    return HomigoeNotification(
       id: id ?? this.id,
       userId: userId ?? this.userId,
       title: title ?? this.title,
@@ -71,9 +71,9 @@ class HomigoNotification {
   }
 
   /// Create from Firestore document
-  factory HomigoNotification.fromFirestore(DocumentSnapshot doc) {
+  factory HomigoeNotification.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
-    return HomigoNotification(
+    return HomigoeNotification(
       id: doc.id,
       userId: data['userId'] ?? '',
       title: data['title'] ?? '',
@@ -88,7 +88,7 @@ class HomigoNotification {
   }
 
   @override
-  String toString() => 'HomigoNotification(id: $id, type: $type, title: $title, isRead: $isRead)';
+  String toString() => 'HomigoeNotification(id: $id, type: $type, title: $title, isRead: $isRead)';
 }
 
 /// Types of notifications in the system
@@ -175,10 +175,10 @@ enum NotificationType {
 
 /// Demo notifications for development/testing
 class DemoNotifications {
-  static List<HomigoNotification> generateDemoNotifications(String userId) {
+  static List<HomigoeNotification> generateDemoNotifications(String userId) {
     final now = DateTime.now();
     return [
-      HomigoNotification(
+      HomigoeNotification(
         id: 'demo_1',
         userId: userId,
         title: 'Booking Confirmed',
@@ -188,7 +188,7 @@ class DemoNotifications {
         readAt: now.subtract(const Duration(hours: 1)),
         relatedEntityId: 'booking_123',
       ),
-      HomigoNotification(
+      HomigoeNotification(
         id: 'demo_2',
         userId: userId,
         title: 'Provider On Way',
@@ -198,7 +198,7 @@ class DemoNotifications {
         imageUrl: 'https://via.placeholder.com/100',
         relatedEntityId: 'booking_123',
       ),
-      HomigoNotification(
+      HomigoeNotification(
         id: 'demo_3',
         userId: userId,
         title: 'Job Completed',
@@ -207,7 +207,7 @@ class DemoNotifications {
         createdAt: now.subtract(const Duration(minutes: 5)),
         relatedEntityId: 'booking_123',
       ),
-      HomigoNotification(
+      HomigoeNotification(
         id: 'demo_4',
         userId: userId,
         title: 'Special Offer: 20% Off',
@@ -215,7 +215,7 @@ class DemoNotifications {
         type: NotificationType.promotionalOffer,
         createdAt: now.subtract(const Duration(days: 1)),
       ),
-      HomigoNotification(
+      HomigoeNotification(
         id: 'demo_5',
         userId: userId,
         title: 'New Announcement',

@@ -19,6 +19,12 @@ _$JobRequestImpl _$$JobRequestImplFromJson(Map<String, dynamic> json) =>
       serviceDescription: json['serviceDescription'] as String?,
       instructions: json['instructions'] as String?,
       currency: json['currency'] as String? ?? 'INR',
+      adminLog: (json['adminLog'] as List<dynamic>?)
+          ?.map((e) => e as Map<String, dynamic>)
+          .toList(),
+      statusHistory: (json['statusHistory'] as List<dynamic>?)
+          ?.map((e) => e as Map<String, dynamic>)
+          .toList(),
     );
 
 Map<String, dynamic> _$$JobRequestImplToJson(_$JobRequestImpl instance) =>
@@ -34,6 +40,8 @@ Map<String, dynamic> _$$JobRequestImplToJson(_$JobRequestImpl instance) =>
       'serviceDescription': instance.serviceDescription,
       'instructions': instance.instructions,
       'currency': instance.currency,
+      'adminLog': instance.adminLog,
+      'statusHistory': instance.statusHistory,
     };
 
 const _$JobStatusEnumMap = {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
-import '../pages/checkout_flow_page.dart';
+
+import '../../domain/models/checkout_models.dart';
 
 /// Schedule selection step for checkout (date and time slot)
 class ScheduleSelectionStep extends StatelessWidget {

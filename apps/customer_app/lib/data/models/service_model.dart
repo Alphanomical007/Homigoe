@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Service model representing services offered in the Homigo platform
+/// Service model representing services offered in the Homigoe platform
 /// 
 /// This model handles service data including:
 /// - Basic service information (name, description)
@@ -114,12 +114,12 @@ class ServiceModel {
   factory ServiceModel.fromJson(Map<String, dynamic> json, {String? id}) {
     final pricingRaw = json['pricing'];
     final Map<String, dynamic>? pricing = pricingRaw is Map
-      ? Map<String, dynamic>.from(pricingRaw as Map)
+      ? Map<String, dynamic>.from(pricingRaw)
       : null;
 
     final durationRaw = json['duration'];
     final Map<String, dynamic>? duration = durationRaw is Map
-      ? Map<String, dynamic>.from(durationRaw as Map)
+      ? Map<String, dynamic>.from(durationRaw)
       : null;
 
     final String resolvedId = id ?? _readString(json['id']) ?? '';

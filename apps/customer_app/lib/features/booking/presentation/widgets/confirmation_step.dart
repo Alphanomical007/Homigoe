@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
-import '../../../../shared/widgets/primary_button.dart';
+import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../models/booking_data.dart';
 
 /// Step 3: Confirmation with booking summary and instructions
@@ -145,14 +145,14 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
                     style: AppTextStyles.buttonMedium,
                   ),
                 ),
-              ),
+                ),
               
               const SizedBox(width: 16),
               
               Expanded(
                 flex: 2,
                 child: PrimaryButton(
-                  title: 'Confirm Booking',
+                  text: 'Confirm Booking',
                   onPressed: widget.onConfirm,
                 ),
               ),
@@ -366,7 +366,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
               hintText: 'Add any special instructions or problem details...',
               hintStyle: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.textSecondary,
-              ),
+                ),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.all(16),
             ),

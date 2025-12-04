@@ -1,17 +1,32 @@
 {
-  "projectId": "homigoe-dev",
-  "apiKey": "<DEV_API_KEY_PLACEHOLDER>",
-  "authDomain": "homigoe-dev.firebaseapp.com",
-  "databaseURL": "http://localhost:9000?ns=homigoe-dev",
-  "storageBucket": "homigoe-dev.appspot.com",
-  "messagingSenderId": "<SENDER_ID>",
-  "appId": "<APP_ID_PLACEHOLDER>",
+  "projectId": "homigo-admin",
+  "apiKey": "AIzaSyD0i-x_pZQ_oIliuyFrUr4li-nmCjeWE54",
+  "authDomain": "homigo-admin.firebaseapp.com",
+  "databaseURL": "https://homigo-admin.firebaseio.com",
+  "storageBucket": "homigo-admin.appspot.com",
+  "messagingSenderId": "152329461763",
+  "appId": "1:152329461763:android:64a0767f485cf99adb724a",
   "useEmulator": true,
   "emulator": {
-    "firestore": {"host": "localhost", "port": 8080},
-    "functions": {"host": "localhost", "port": 5001},
-    "auth": {"host": "localhost", "port": 9099},
-    "storage": {"host": "localhost", "port": 9199},
-    "messaging": {"host": "localhost", "port": 8085}
+    "firestore": {
+      "host": "localhost",
+      "port": 8080
+    },
+    "functions": {
+      "host": "localhost",
+      "port": 5001
+    },
+    "auth": {
+      "host": "localhost",
+      "port": 9099
+    },
+    "storage": {
+      "host": "localhost",
+      "port": 9199
+    },
+    "messaging": {
+      "host": "localhost",
+      "port": 8085
+    }
   }
 }

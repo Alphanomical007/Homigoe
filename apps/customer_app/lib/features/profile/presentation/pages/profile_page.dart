@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +10,13 @@ import '../../../auth/presentation/auth_controller.dart';
 import '../../../wallet/screens/wallet_screen.dart';
 import '../../../referral/presentation/pages/referral_screen.dart';
 import '../../domain/models/customer_profile.dart';
-import '../../domain/models/saved_address.dart';
 import '../controllers/profile_controller.dart';
+import 'package:customer_app/shared/theme/design_tokens.dart';
+import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
+import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
+import 'edit_profile_screen.dart';
+import 'manage_addresses_screen.dart';
+import 'payment_options_screen.dart';
 
 /// Comprehensive profile page with extensive user data display
 class ProfilePage extends ConsumerStatefulWidget {
@@ -161,14 +167,23 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
       if (image != null && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Photo selected! Upload feature coming soon.'),
+            content: Text('Uploading photo...'),
             backgroundColor: Colors.blue,
+            duration: Duration(seconds: 1),
           ),
         );
-        // TODO: Upload to Firebase Storage
-        // final photoUrl = await uploadToFirebaseStorage(image.path);
-        // await ref.read(profileControllerProvider.notifier)
-        //   .updatePersonalInfo(profile.displayName, profile.phoneNumber, photoUrl);
+        
+        await ref.read(profileControllerProvider.notifier)
+          .uploadProfilePhoto(File(image.path));
+          
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Profile photo updated!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       }
     } catch (e) {
       if (context.mounted) {
@@ -277,426 +292,34 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
   }
 
   static void _showEditPersonalInfo(BuildContext context, WidgetRef ref, CustomerProfile profile) {
-    final nameController = TextEditingController(text: profile.displayName ?? '');
-    final dobController = TextEditingController(
-      text: profile.dateOfBirth != null 
-          ? DateFormat('yyyy-MM-dd').format(profile.dateOfBirth!) 
-          : '',
-    );
-    String? selectedGender = profile.gender;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        ),
-        child: StatefulBuilder(
-          builder: (context, setState) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Edit Personal Information',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
-              TextField(
-                controller: nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Full Name',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: dobController,
-                decoration: const InputDecoration(
-                  labelText: 'Date of Birth (YYYY-MM-DD)',
-                  border: OutlineInputBorder(),
-                ),
-                readOnly: true,
-                onTap: () async {
-                  final date = await showDatePicker(
-                    context: context,
-                    initialDate: profile.dateOfBirth ?? DateTime.now(),
-                    firstDate: DateTime(1900),
-                    lastDate: DateTime.now(),
-                  );
-                  if (date != null) {
-                    dobController.text = DateFormat('yyyy-MM-dd').format(date);
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: selectedGender,
-                decoration: const InputDecoration(
-                  labelText: 'Gender',
-                  border: OutlineInputBorder(),
-                ),
-                items: ['Male', 'Female', 'Other', 'Prefer not to say']
-                    .map((g) => DropdownMenuItem(value: g, child: Text(g)))
-                    .toList(),
-                onChanged: (value) {
-                  setState(() => selectedGender = value);
-                },
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final updatedProfile = profile.copyWith(
-                        displayName: nameController.text.trim().isEmpty 
-                            ? null 
-                            : nameController.text.trim(),
-                        dateOfBirth: dobController.text.isEmpty
-                            ? null
-                            : DateTime.tryParse(dobController.text),
-                        gender: selectedGender,
-                        updatedAt: DateTime.now(),
-                      );
-                      await ref.read(profileControllerProvider.notifier).updateProfile(updatedProfile);
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                    child: const Text('Save'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => EditProfileScreen(profile: profile),
       ),
     );
   }
 
   static void _showEditContactInfo(BuildContext context, WidgetRef ref, CustomerProfile profile) {
-    final phoneController = TextEditingController(text: profile.phoneNumber ?? '');
-    final altPhoneController = TextEditingController(text: profile.alternatePhone ?? '');
-    final emergencyNameController = TextEditingController(text: profile.emergencyContactName ?? '');
-    final emergencyPhoneController = TextEditingController(text: profile.emergencyContactPhone ?? '');
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Edit Contact Information',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
-              TextField(
-                controller: phoneController,
-                decoration: const InputDecoration(
-                  labelText: 'Primary Phone',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.phone),
-                ),
-                keyboardType: TextInputType.phone,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: altPhoneController,
-                decoration: const InputDecoration(
-                  labelText: 'Alternate Phone',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.phone_outlined),
-                ),
-                keyboardType: TextInputType.phone,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: emergencyNameController,
-                decoration: const InputDecoration(
-                  labelText: 'Emergency Contact Name',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: emergencyPhoneController,
-                decoration: const InputDecoration(
-                  labelText: 'Emergency Contact Phone',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.emergency_outlined),
-                ),
-                keyboardType: TextInputType.phone,
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final updatedProfile = profile.copyWith(
-                        phoneNumber: phoneController.text.trim().isEmpty 
-                            ? null 
-                            : phoneController.text.trim(),
-                        alternatePhone: altPhoneController.text.trim().isEmpty 
-                            ? null 
-                            : altPhoneController.text.trim(),
-                        emergencyContactName: emergencyNameController.text.trim().isEmpty 
-                            ? null 
-                            : emergencyNameController.text.trim(),
-                        emergencyContactPhone: emergencyPhoneController.text.trim().isEmpty 
-                            ? null 
-                            : emergencyPhoneController.text.trim(),
-                        updatedAt: DateTime.now(),
-                      );
-                      await ref.read(profileControllerProvider.notifier).updateProfile(updatedProfile);
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                    child: const Text('Save'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+    // Reusing EditProfileScreen as it covers contact info as well
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => EditProfileScreen(profile: profile),
       ),
     );
   }
 
   static void _showEditAddress(BuildContext context, WidgetRef ref, CustomerProfile profile) {
-    final address = profile.addresses.isNotEmpty ? profile.addresses.first : null;
-    
-    final line1Controller = TextEditingController(text: address?.line1 ?? '');
-    final line2Controller = TextEditingController(text: address?.line2 ?? '');
-    final cityController = TextEditingController(text: address?.city ?? '');
-    final stateController = TextEditingController(text: address?.state ?? '');
-    final postalCodeController = TextEditingController(text: address?.postalCode ?? '');
-    final countryController = TextEditingController(text: address?.country ?? 'India');
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Edit Service Address',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
-              TextField(
-                controller: line1Controller,
-                decoration: const InputDecoration(
-                  labelText: 'Address Line 1',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: line2Controller,
-                decoration: const InputDecoration(
-                  labelText: 'Address Line 2 (Optional)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: cityController,
-                decoration: const InputDecoration(
-                  labelText: 'City',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: stateController,
-                      decoration: const InputDecoration(
-                        labelText: 'State',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: postalCodeController,
-                      decoration: const InputDecoration(
-                        labelText: 'Postal Code',
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: countryController,
-                decoration: const InputDecoration(
-                  labelText: 'Country',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () async {
-                      final newAddress = SavedAddress(
-                        id: address?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-                        label: 'Home',
-                        line1: line1Controller.text.trim(),
-                        line2: line2Controller.text.trim().isEmpty ? null : line2Controller.text.trim(),
-                        city: cityController.text.trim(),
-                        state: stateController.text.trim(),
-                        postalCode: postalCodeController.text.trim(),
-                        country: countryController.text.trim(),
-                        isDefault: true,
-                      );
-                      
-                      final updatedProfile = profile.copyWith(
-                        addresses: [newAddress],
-                        updatedAt: DateTime.now(),
-                      );
-                      
-                      await ref.read(profileControllerProvider.notifier).updateProfile(updatedProfile);
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                    child: const Text('Save'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const ManageAddressesScreen(),
       ),
     );
   }
 
   static void _showEditBilling(BuildContext context, WidgetRef ref, CustomerProfile profile) {
-    final paymentMethodController = TextEditingController(
-      text: profile.preferredPaymentMethod ?? '',
-    );
-    final gstController = TextEditingController(text: profile.gstNumber ?? '');
-    final panController = TextEditingController(text: profile.panNumber ?? '');
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Edit Billing Information',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 24),
-            TextField(
-              controller: paymentMethodController,
-              decoration: const InputDecoration(
-                labelText: 'Preferred Payment Method',
-                hintText: 'e.g., UPI, Card, Cash',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: gstController,
-              decoration: const InputDecoration(
-                labelText: 'GST Number (Optional)',
-                hintText: 'Enter 15-digit GST number',
-                border: OutlineInputBorder(),
-              ),
-              maxLength: 15,
-              textCapitalization: TextCapitalization.characters,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: panController,
-              decoration: const InputDecoration(
-                labelText: 'PAN Number (Optional)',
-                hintText: 'Enter 10-character PAN',
-                border: OutlineInputBorder(),
-              ),
-              maxLength: 10,
-              textCapitalization: TextCapitalization.characters,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () async {
-                final updatedProfile = profile.copyWith(
-                  preferredPaymentMethod: paymentMethodController.text.trim().isNotEmpty
-                      ? paymentMethodController.text.trim()
-                      : null,
-                  gstNumber: gstController.text.trim().isNotEmpty
-                      ? gstController.text.trim().toUpperCase()
-                      : null,
-                  panNumber: panController.text.trim().isNotEmpty
-                      ? panController.text.trim().toUpperCase()
-                      : null,
-                );
-
-                await ref
-                    .read(profileControllerProvider.notifier)
-                    .updateProfile(updatedProfile);
-
-                if (context.mounted) {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Billing information updated!')),
-                  );
-                }
-              },
-              child: const Padding(
-                padding: EdgeInsets.all(12.0),
-                child: Text('Save Changes'),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const PaymentOptionsScreen(),
       ),
     );
   }
@@ -711,6 +334,9 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (context) => Padding(
         padding: const EdgeInsets.all(16),
         child: StatefulBuilder(
@@ -718,8 +344,19 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
               Text('Edit Preferences',
-                  style: Theme.of(context).textTheme.titleLarge),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               SwitchListTile(
                 title: const Text('Enable Notifications'),
@@ -738,7 +375,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: selectedLanguage,
+                initialValue: selectedLanguage,
                 decoration: const InputDecoration(
                   labelText: 'Language',
                   border: OutlineInputBorder(),
@@ -750,7 +387,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: selectedServiceTime,
+                initialValue: selectedServiceTime,
                 decoration: const InputDecoration(
                   labelText: 'Preferred Service Time',
                   border: OutlineInputBorder(),
@@ -764,12 +401,13 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(
+                  SecondaryButton(
+                    text: 'Cancel',
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
+                  const SizedBox(width: DesignTokens.spacing8),
+                  PrimaryButton(
+                    text: 'Save',
                     onPressed: () async {
                       final updatedProfile = profile.copyWith(
                         notificationsEnabled: notificationsEnabled,
@@ -782,10 +420,10 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
                       await ref.read(profileControllerProvider.notifier).updateProfile(updatedProfile);
                       if (context.mounted) Navigator.pop(context);
                     },
-                    child: const Text('Save'),
                   ),
                 ],
               ),
+              SizedBox(height: MediaQuery.of(context).viewInsets.bottom),
             ],
           ),
         ),
@@ -888,7 +526,7 @@ class _ProfileCompletionCard extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: completion / 100,
                 minHeight: 8,
-                backgroundColor: color.withOpacity(0.2),
+                backgroundColor: color.withValues(alpha: 0.2),
                 valueColor: AlwaysStoppedAnimation<Color>(color),
               ),
             ),

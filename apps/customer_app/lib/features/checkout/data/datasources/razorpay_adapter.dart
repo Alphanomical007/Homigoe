@@ -13,7 +13,7 @@ class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
   final String _razorpayKeyId;
   final String _razorpayKeySecret;
   
-  static const MethodChannel _paymentChannel = MethodChannel('com.homigo.customer/payments');
+  static const MethodChannel _paymentChannel = MethodChannel('com.homigoe.customer/payments');
 
   RazorpayPaymentAdapter({
     required FirebaseFirestore firestore,

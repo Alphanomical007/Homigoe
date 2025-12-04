@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Progress indicator widget showing dots for each onboarding step
 class OnboardingProgressIndicator extends StatelessWidget {
@@ -13,7 +14,7 @@ class OnboardingProgressIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -28,8 +29,8 @@ class OnboardingProgressIndicator extends StatelessWidget {
           height: 8,
           decoration: BoxDecoration(
             color: isCompleted || isActive
-                ? theme.colorScheme.primary
-                : theme.colorScheme.surfaceContainerHighest,
+                ? DesignTokens.primary
+                : DesignTokens.surfaceMuted,
             borderRadius: BorderRadius.circular(4),
           ),
         );

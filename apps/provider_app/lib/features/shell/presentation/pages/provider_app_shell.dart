@@ -1,8 +1,7 @@
 import 'package:flutter/cupertino.dart';
 
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
-import '../../../../shared/widgets/demo_banner.dart';
-import '../../../../main.dart' show kDemoMode;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
+
 import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
 import '../../../jobs/presentation/pages/my_jobs_screen.dart';
 import '../../../profile/presentation/pages/provider_profile_tab.dart';
@@ -64,7 +63,7 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
     return CupertinoPageScaffold(
       child: Column(
         children: [
-          if (kDemoMode) const DemoBanner(),
+
           Expanded(
             child: CupertinoTabScaffold(
               controller: _controller,
@@ -74,7 +73,7 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
                 inactiveColor: CupertinoColors.systemGrey,
                 onTap: (int index) async {
                   if (_controller.index != index) {
-                    await HomigoHaptics.selectionChanged();
+                    await HomigoeHaptics.selectionChanged();
                   }
                   ProviderShellController.tabIndex.value = index;
                   _controller.index = index;

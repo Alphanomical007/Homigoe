@@ -32,6 +32,10 @@ mixin _$JobRequest {
   String? get serviceDescription => throw _privateConstructorUsedError;
   String? get instructions => throw _privateConstructorUsedError;
   String get currency => throw _privateConstructorUsedError;
+  List<Map<String, dynamic>>? get adminLog =>
+      throw _privateConstructorUsedError;
+  List<Map<String, dynamic>>? get statusHistory =>
+      throw _privateConstructorUsedError;
 
   /// Serializes this JobRequest to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -62,6 +66,8 @@ abstract class $JobRequestCopyWith<$Res> {
     String? serviceDescription,
     String? instructions,
     String currency,
+    List<Map<String, dynamic>>? adminLog,
+    List<Map<String, dynamic>>? statusHistory,
   });
 }
 
@@ -91,6 +97,8 @@ class _$JobRequestCopyWithImpl<$Res, $Val extends JobRequest>
     Object? serviceDescription = freezed,
     Object? instructions = freezed,
     Object? currency = null,
+    Object? adminLog = freezed,
+    Object? statusHistory = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -138,6 +146,14 @@ class _$JobRequestCopyWithImpl<$Res, $Val extends JobRequest>
                 ? _value.currency
                 : currency // ignore: cast_nullable_to_non_nullable
                       as String,
+            adminLog: freezed == adminLog
+                ? _value.adminLog
+                : adminLog // ignore: cast_nullable_to_non_nullable
+                      as List<Map<String, dynamic>>?,
+            statusHistory: freezed == statusHistory
+                ? _value.statusHistory
+                : statusHistory // ignore: cast_nullable_to_non_nullable
+                      as List<Map<String, dynamic>>?,
           )
           as $Val,
     );
@@ -165,6 +181,8 @@ abstract class _$$JobRequestImplCopyWith<$Res>
     String? serviceDescription,
     String? instructions,
     String currency,
+    List<Map<String, dynamic>>? adminLog,
+    List<Map<String, dynamic>>? statusHistory,
   });
 }
 
@@ -193,6 +211,8 @@ class __$$JobRequestImplCopyWithImpl<$Res>
     Object? serviceDescription = freezed,
     Object? instructions = freezed,
     Object? currency = null,
+    Object? adminLog = freezed,
+    Object? statusHistory = freezed,
   }) {
     return _then(
       _$JobRequestImpl(
@@ -240,6 +260,14 @@ class __$$JobRequestImplCopyWithImpl<$Res>
             ? _value.currency
             : currency // ignore: cast_nullable_to_non_nullable
                   as String,
+        adminLog: freezed == adminLog
+            ? _value._adminLog
+            : adminLog // ignore: cast_nullable_to_non_nullable
+                  as List<Map<String, dynamic>>?,
+        statusHistory: freezed == statusHistory
+            ? _value._statusHistory
+            : statusHistory // ignore: cast_nullable_to_non_nullable
+                  as List<Map<String, dynamic>>?,
       ),
     );
   }
@@ -260,7 +288,10 @@ class _$JobRequestImpl implements _JobRequest {
     this.serviceDescription,
     this.instructions,
     this.currency = 'INR',
-  });
+    final List<Map<String, dynamic>>? adminLog,
+    final List<Map<String, dynamic>>? statusHistory,
+  }) : _adminLog = adminLog,
+       _statusHistory = statusHistory;
 
   factory _$JobRequestImpl.fromJson(Map<String, dynamic> json) =>
       _$$JobRequestImplFromJson(json);
@@ -288,10 +319,29 @@ class _$JobRequestImpl implements _JobRequest {
   @override
   @JsonKey()
   final String currency;
+  final List<Map<String, dynamic>>? _adminLog;
+  @override
+  List<Map<String, dynamic>>? get adminLog {
+    final value = _adminLog;
+    if (value == null) return null;
+    if (_adminLog is EqualUnmodifiableListView) return _adminLog;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  final List<Map<String, dynamic>>? _statusHistory;
+  @override
+  List<Map<String, dynamic>>? get statusHistory {
+    final value = _statusHistory;
+    if (value == null) return null;
+    if (_statusHistory is EqualUnmodifiableListView) return _statusHistory;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
 
   @override
   String toString() {
-    return 'JobRequest(id: $id, serviceName: $serviceName, customerName: $customerName, address: $address, scheduledAt: $scheduledAt, amount: $amount, status: $status, customerPhone: $customerPhone, serviceDescription: $serviceDescription, instructions: $instructions, currency: $currency)';
+    return 'JobRequest(id: $id, serviceName: $serviceName, customerName: $customerName, address: $address, scheduledAt: $scheduledAt, amount: $amount, status: $status, customerPhone: $customerPhone, serviceDescription: $serviceDescription, instructions: $instructions, currency: $currency, adminLog: $adminLog, statusHistory: $statusHistory)';
   }
 
   @override
@@ -316,7 +366,12 @@ class _$JobRequestImpl implements _JobRequest {
             (identical(other.instructions, instructions) ||
                 other.instructions == instructions) &&
             (identical(other.currency, currency) ||
-                other.currency == currency));
+                other.currency == currency) &&
+            const DeepCollectionEquality().equals(other._adminLog, _adminLog) &&
+            const DeepCollectionEquality().equals(
+              other._statusHistory,
+              _statusHistory,
+            ));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -334,6 +389,8 @@ class _$JobRequestImpl implements _JobRequest {
     serviceDescription,
     instructions,
     currency,
+    const DeepCollectionEquality().hash(_adminLog),
+    const DeepCollectionEquality().hash(_statusHistory),
   );
 
   /// Create a copy of JobRequest
@@ -363,6 +420,8 @@ abstract class _JobRequest implements JobRequest {
     final String? serviceDescription,
     final String? instructions,
     final String currency,
+    final List<Map<String, dynamic>>? adminLog,
+    final List<Map<String, dynamic>>? statusHistory,
   }) = _$JobRequestImpl;
 
   factory _JobRequest.fromJson(Map<String, dynamic> json) =
@@ -390,6 +449,10 @@ abstract class _JobRequest implements JobRequest {
   String? get instructions;
   @override
   String get currency;
+  @override
+  List<Map<String, dynamic>>? get adminLog;
+  @override
+  List<Map<String, dynamic>>? get statusHistory;
 
   /// Create a copy of JobRequest
   /// with the given fields replaced by the non-null parameter values.

@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 
 // Initialize Firebase Admin
-const isEmulator = process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8080';
+const isEmulator = process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8085';
 
 if (fs.existsSync('./service-account-key.json')) {
     // Production mode with service account
@@ -27,7 +27,7 @@ if (fs.existsSync('./service-account-key.json')) {
     console.log('✓ Initialized Firebase Admin with service account (Production mode)');
 } else {
     // Emulator mode
-    process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+    process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
     admin.initializeApp({ projectId: 'homigo-admin' });
     console.log('✓ Initialized Firebase Admin for Emulator');
     console.log(`  Connecting to: ${isEmulator}`);
@@ -161,7 +161,7 @@ async function importCollection(collectionName, data, idField = 'id') {
         const docRef = db.collection(collectionName).doc(docId);
 
         // Remove the ID field from the document data
-        const docData = {...item };
+        const docData = { ...item };
         delete docData[idField];
         delete docData.uid;
 
@@ -455,11 +455,11 @@ async function createNotificationFixtures() {
                 unreadCount: inbox.unreadCount,
                 lastNotification: inbox.latest
                     ? {
-                          notificationId: inbox.latest.id,
-                          title: inbox.latest.title,
-                          type: inbox.latest.type,
-                          createdAt: admin.firestore.Timestamp.fromDate(inbox.latest.createdAt)
-                      }
+                        notificationId: inbox.latest.id,
+                        title: inbox.latest.title,
+                        type: inbox.latest.type,
+                        createdAt: admin.firestore.Timestamp.fromDate(inbox.latest.createdAt)
+                    }
                     : null,
                 updatedAt: admin.firestore.FieldValue.serverTimestamp()
             },
@@ -499,7 +499,7 @@ async function importAllData() {
         console.log(`\n📂 Importing service categories with headings...`);
         for (const category of categorySeeds) {
             const { id, headings, ...categoryData } = category;
-            
+
             // Import the main category
             const categoryRef = db.collection('serviceCategories').doc(id);
             await categoryRef.set({
@@ -508,7 +508,7 @@ async function importAllData() {
                 updatedAt: admin.firestore.Timestamp.now()
             });
             console.log(`  ✅ Imported category: ${categoryData.name}`);
-            
+
             // Import headings as subcollection
             if (headings && headings.length > 0) {
                 for (const heading of headings) {
@@ -537,7 +537,7 @@ async function importAllData() {
                 'appliance-repair': { categoryId: 'appliance-repair', headingId: 'ac-repair' },
                 'pest-control': { categoryId: 'pest-control', headingId: 'general-pest' }
             };
-            
+
             const mapping = categoryMapping[service.category] || { categoryId: 'cleaning', headingId: 'deep-cleaning' };
             return {
                 ...service,
@@ -559,10 +559,10 @@ async function importAllData() {
         const orders = normalizeDocumentsWithProviderId(orderSeeds);
         await importCollection('orders', orders);
 
-    // Import bookings for provider app job streams
-    const bookingSeeds = readJsonFile('bookings-proper.json');
-    const bookings = normalizeDocumentsWithProviderId(bookingSeeds);
-    await importCollection('bookings', bookings);
+        // Import bookings for provider app job streams
+        const bookingSeeds = readJsonFile('bookings-proper.json');
+        const bookings = normalizeDocumentsWithProviderId(bookingSeeds);
+        await importCollection('bookings', bookings);
 
         // Import disputes
         const disputeSeeds = readJsonFile('disputes.json');
@@ -582,7 +582,7 @@ async function importAllData() {
         console.log(`  • ${providers.length} providers`);
         console.log(`  • ${services.length} services`);
         console.log(`  • ${orders.length} orders`);
-    console.log(`  • ${bookings.length} bookings`);
+        console.log(`  • ${bookings.length} bookings`);
         console.log(`  • ${disputes.length} disputes`);
         console.log(`  • 3 sample reviews`);
         console.log(`  • ${notificationsCreated} notifications (with feeds & inbox snapshots)`);

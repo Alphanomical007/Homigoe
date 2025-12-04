@@ -1,12 +1,12 @@
-# Homigo Shared Widgets
+# Homigoe Shared Widgets
 
-This directory contains the shared UI components used across both customer and provider apps in the Homigo platform.
+This directory contains the shared UI components used across both customer and provider apps in the Homigoe platform.
 
 ## Available Widgets
 
 ### 1. PrimaryButton
 
-A custom ElevatedButton that follows the Homigo design system.
+A custom ElevatedButton that follows the Homigoe design system.
 
 #### Features:
 - ✅ Consistent theming with primary colors
@@ -76,7 +76,7 @@ SecondaryButton(
 
 ### 3. CustomTextField
 
-A styled TextFormField that integrates with the Homigo theme.
+A styled TextFormField that integrates with the Homigoe theme.
 
 #### Features:
 - ✅ Consistent styling with theme colors

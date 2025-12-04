@@ -6,7 +6,6 @@ import '../../../../core/constants/app_colors.dart';
 import '../../domain/app_user.dart';
 import '../auth_controller.dart';
 import 'signup_page.dart';
-import '../../domain/demo_credentials.dart';
 
 /// Login page for email/password and Google authentication
 class LoginPage extends ConsumerStatefulWidget {
@@ -25,9 +24,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   void initState() {
     super.initState();
-  _emailController.text = demoCustomerEmail;
-  _passwordController.text = demoCustomerPassword;
-  _authSubscription = ref.listenManual<AuthState>(authControllerProvider, (previous, next) {
+    _authSubscription = ref.listenManual<AuthState>(authControllerProvider, (previous, next) {
       next.whenOrNull(
         authenticated: (user) {
           if (!mounted) {
@@ -76,10 +73,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 // Welcome Text
                 _buildWelcomeText(),
                     
-                    const SizedBox(height: 32),
+                const SizedBox(height: 32),
                         
-                        // Email Field
-                        CustomTextField(
+                // Email Field
+                CustomTextField(
                   controller: _emailController,
                   hintText: 'Enter your email',
                   labelText: 'Email Address',
@@ -105,6 +102,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 
                 const SizedBox(height: 8),
                 
+                
                 // Forgot Password
                 _buildForgotPassword(),
                 
@@ -112,7 +110,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 
                 // Login Button
                 PrimaryButton(
-                  title: 'Sign In',
+                  text: 'Sign In',
                   isLoading: isLoading,
                   onPressed: isLoading ? null : _handleEmailLogin,
                 ),
@@ -121,11 +119,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 
                 // Divider
                 _buildDivider(),
-                const SizedBox(height: 24),
-                
-                // Demo credentials helper
-                _buildDemoCredentialsHint(),
-                
                 const SizedBox(height: 32),
                 
                 // Sign Up Link
@@ -166,7 +159,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Homigo',
+          'Homigoe',
           style: AppTextStyles.h2.copyWith(
             color: AppColors.primary,
             fontWeight: FontWeight.bold,
@@ -251,43 +244,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildDemoCredentialsHint() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Demo access',
-            style: AppTextStyles.labelLarge.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Email: $demoCustomerEmail',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
-          ),
-          Text(
-            'Password: $demoCustomerPassword',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'You can update these values or create your own account with Sign Up. The app remembers your last successful login for next time.',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-          ),
-        ],
-      ),
     );
   }
 

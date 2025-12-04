@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../demo/rating_demo_page.dart';
-import '../../../../features/demo/theme_showcase_page.dart';
-import '../../../../features/demo/widget_showcase_page.dart';
+
 import '../../../../features/empty_states/presentation/widgets/empty_state_widgets.dart';
 import '../../../../features/bookings/presentation/pages/my_bookings_page.dart';
 
@@ -19,27 +17,7 @@ class MorePage extends StatelessWidget {
       body: SafeArea(
         child: ListView(
         children: [
-          const _SectionHeader('Demos'),
-          _NavTile(
-            title: 'Rating Demo',
-            subtitle: 'Rate & review flow with bottom sheet',
-            icon: Icons.star_rate_outlined,
-            builder: (_) => const RatingDemoPage(),
-          ),
 
-          const _SectionHeader('Showcases'),
-          _NavTile(
-            title: 'Theme Showcase',
-            subtitle: 'Typography, colors, components',
-            icon: Icons.palette_outlined,
-            builder: (_) => const ThemeShowcasePage(),
-          ),
-          _NavTile(
-            title: 'Widget Showcase',
-            subtitle: 'Buttons, inputs, cards, etc.',
-            icon: Icons.widgets_outlined,
-            builder: (_) => const WidgetShowcasePage(),
-          ),
 
           const _SectionHeader('Utilities'),
           _NavTile(

@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../core/constants/route_constants.dart';
-import '../../../../shared/widgets/states/empty_state_card_v2.dart';
+import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../chat/presentation/pages/chat_room_page.dart';
 import '../../../chat/models/chat_message.dart';
 import '../../../reviews/presentation/widgets/rating_review_bottom_sheet.dart';
 import '../../../reviews/services/review_service.dart';
 import '../../../reviews/models/review.dart';
-import '../widgets/enhanced_booking_card.dart';
+import '../widgets/booking_card.dart';
 import '../widgets/filter_tabs.dart';
 import '../../models/booking.dart';
 import '../../data/booking_repository.dart';
@@ -150,7 +150,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
           final booking = bookings[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: EnhancedBookingCard(
+            child: BookingCard(
               booking: booking,
               onTap: () => _handleViewDetails(booking),
               onCall: booking.providerPhone != null
@@ -223,11 +223,11 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
         padding: const EdgeInsets.symmetric(horizontal: 24),
         children: [
           const SizedBox(height: 72),
-          EmptyStateCardV2(
+          EmptyStateCard(
             icon: isUpcoming ? Icons.event_available : Icons.history,
             title: isUpcoming ? 'No Upcoming Bookings' : 'No Past Bookings',
             message: isUpcoming
-                ? 'Browse Homigo services and schedule your next visit in a tap.'
+                ? 'Browse Homigoe services and schedule your next visit in a tap.'
                 : 'Wrap up a service and it will appear here for easy rebooking.',
             actionLabel: isUpcoming ? 'Explore services' : null,
             onAction: isUpcoming ? _navigateToHome : null,

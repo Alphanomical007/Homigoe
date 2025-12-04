@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/cart_provider.dart';
-import '../../../checkout/presentation/models/checkout_models.dart';
-import '../../../checkout/presentation/pages/checkout_flow_page_enhanced.dart';
+import '../../../checkout/domain/models/checkout_models.dart';
+import '../../../checkout/presentation/pages/checkout_page.dart';
 import '../../domain/models/cart.dart';
 import '../widgets/quantity_controls.dart';
 
@@ -208,7 +208,7 @@ class CartPage extends ConsumerWidget {
                           final result = await Navigator.of(context)
                               .push<CheckoutResult?>(
                             MaterialPageRoute(
-                              builder: (context) => CheckoutFlowPageEnhanced(
+                              builder: (context) => CheckoutPage(
                                 items: checkoutItems,
                                 onCheckoutComplete: cartNotifier.clear,
                               ),

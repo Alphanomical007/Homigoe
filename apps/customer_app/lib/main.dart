@@ -5,7 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
-import 'shared/theme/homigo_scroll_behavior.dart';
+import 'shared/theme/homigoe_scroll_behavior.dart';
 import 'core/services/app_initialization_service.dart';
 import 'core/services/push_notification_service.dart';
 import 'features/shell/presentation/pages/app_shell.dart';
@@ -17,16 +17,10 @@ import 'features/location/presentation/pages/location_loading_screen.dart';
 import 'shared/providers/location_provider.dart';
 import 'config/firebase_options.dart';
 
-// Demo mode configuration - disable to use real backend data
-const bool kDemoMode = false;
-
-/// When true, the app uses the local mock auth pipeline with cached sessions.
-const bool kUseMockAuth = false;
-
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  // Firebase should already be initialized by main()
-  // Background message received
+  await Firebase.initializeApp(options: homigoeFirebaseOptions);
+  debugPrint('Handling a background message: ${message.messageId}');
 }
 
 /// Main entry point - async to ensure Firebase initialization completes before running app
@@ -44,7 +38,7 @@ Future<void> main() async {
   final bool emulatorEnabled = FirebaseEmulatorConfig.isEmulatorEnabled;
   bool disableNetwork = false;
   try {
-    await Firebase.initializeApp(options: homigoFirebaseOptions);
+    await Firebase.initializeApp(options: homigoeFirebaseOptions);
     await FirebaseEmulatorConfig.configureEmulators();
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (error, stackTrace) {
@@ -97,12 +91,12 @@ class _MyAppState extends ConsumerState<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Homigo Customer',
-      theme: AppTheme.getAppTheme(),
-      scrollBehavior: const HomigoScrollBehavior(),
+      title: 'Homigoe Customer',
+      theme: HomigoeTheme.customer(),
+      scrollBehavior: const HomigoeScrollBehavior(),
       home: Consumer(
         builder: (context, ref, _) => DecryptSplash(
-          text: 'HOMIGO',
+          text: 'HOMIGOE',
           onComplete: () {
             final authState = ref.read(authControllerProvider);
             final bool isAuthenticated =

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/theme/app_text_styles.dart';
-import '../../../../shared/widgets/primary_button.dart';
+import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../models/booking_data.dart';
 
 /// Step 1: Schedule selection with calendar and time slots
@@ -180,7 +180,7 @@ class _ScheduleStepState extends State<ScheduleStep> {
           
           // Continue button
           PrimaryButton(
-            title: 'Continue',
+            text: 'Continue',
             onPressed: _canProceed ? widget.onNext : null,
           ),
           

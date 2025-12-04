@@ -4,7 +4,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import 'package:customer_app/features/location/presentation/pages/location_picker_page.dart';
 
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 /// Represents a booking request populated from the booking modal.
 class BookingRequest {
@@ -217,7 +217,7 @@ class _BookingSheetState extends State<BookingSheet> {
       leading: CupertinoButton(
         padding: EdgeInsets.zero,
         onPressed: () {
-          HomigoHaptics.lightImpact();
+          HomigoeHaptics.lightImpact();
           Navigator.of(context).pop();
         },
         child: const Text('Cancel'),
@@ -247,7 +247,7 @@ class _BookingSheetState extends State<BookingSheet> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () async {
-          await HomigoHaptics.selectionChanged();
+          await HomigoeHaptics.selectionChanged();
           await onTap();
         },
         child: Container(
@@ -299,7 +299,7 @@ class _BookingSheetState extends State<BookingSheet> {
   }
 
   Future<void> _handlePickOnMap() async {
-    HomigoHaptics.selectionChanged();
+    HomigoeHaptics.selectionChanged();
     final String? currentAddress = _addressController.text.trim().isEmpty
         ? null
         : _addressController.text.trim();
@@ -414,7 +414,7 @@ class _PickerToolbar extends StatelessWidget {
       child: CupertinoButton(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         onPressed: () {
-          HomigoHaptics.selectionChanged();
+          HomigoeHaptics.selectionChanged();
           onDone();
         },
         child: const Text('Done'),

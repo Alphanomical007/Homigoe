@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/firebase_auth_repository.dart';
-import '../../data/mock_session_manager.dart';
+
 import '../auth_repository.dart';
 import '../provider_user.dart';
 import '../../presentation/controllers/auth_controller.dart';
@@ -24,10 +24,7 @@ final authControllerProvider =
 });
 
 /// Local session manager used when the app runs with mock authentication.
-final providerMockSessionManagerProvider =
-    Provider<ProviderMockSessionManager>((ref) {
-  return ProviderMockSessionManager();
-});
+
 
 /// Currently authenticated provider user, if any.
 final currentUserProvider = Provider<ProviderUser?>((ref) {

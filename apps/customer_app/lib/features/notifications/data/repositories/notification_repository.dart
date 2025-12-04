@@ -15,16 +15,16 @@ class NotificationRepository {
   }
 
   /// Listen to unread notifications stream
-  Stream<List<HomigoNotification>> watchUnreadNotifications(String userId) {
+  Stream<List<HomigoeNotification>> watchUnreadNotifications(String userId) {
     return _userNotificationsCollection(userId)
         .where('readAt', isNull: true)
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => HomigoNotification.fromFirestore(doc)).toList());
+        .map((snapshot) => snapshot.docs.map((doc) => HomigoeNotification.fromFirestore(doc)).toList());
   }
 
   /// Listen to all notifications (with pagination)
-  Stream<List<HomigoNotification>> watchNotifications(
+  Stream<List<HomigoeNotification>> watchNotifications(
     String userId, {
     int limit = 50,
   }) {
@@ -32,7 +32,7 @@ class NotificationRepository {
         .orderBy('createdAt', descending: true)
         .limit(limit)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => HomigoNotification.fromFirestore(doc)).toList());
+        .map((snapshot) => snapshot.docs.map((doc) => HomigoeNotification.fromFirestore(doc)).toList());
   }
 
   /// Mark notification as read

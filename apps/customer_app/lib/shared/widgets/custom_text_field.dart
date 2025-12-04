@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import '../theme/app_text_styles.dart';
 import '../../core/constants/app_colors.dart';
 
-/// A custom text field widget that follows the Homigo design system
+/// A custom text field widget that follows the Homigoe design system
 /// 
 /// Features:
 /// - Consistent styling with theme colors
@@ -107,14 +106,17 @@ class _CustomTextFieldState extends State<CustomTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.labelText != null) ...[
           Text(
             widget.labelText!,
-            style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textPrimary,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -133,20 +135,20 @@ class _CustomTextFieldState extends State<CustomTextField> {
           onChanged: widget.onChanged,
           onFieldSubmitted: widget.onSubmitted,
           autofocus: widget.autofocus,
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: widget.enabled ? AppColors.textPrimary : AppColors.textSecondary,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: widget.enabled ? colorScheme.onSurface : colorScheme.onSurface.withValues(alpha: 0.6),
           ),
           decoration: InputDecoration(
             hintText: widget.hintText,
-            hintStyle: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+            hintStyle: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
             ),
             prefixIcon: widget.leadingIcon != null
                 ? Icon(
                     widget.leadingIcon,
                     color: _isFocused 
-                        ? Theme.of(context).primaryColor 
-                        : AppColors.textSecondary,
+                        ? colorScheme.primary 
+                        : colorScheme.onSurfaceVariant,
                     size: 20,
                   )
                 : null,
@@ -154,48 +156,48 @@ class _CustomTextFieldState extends State<CustomTextField> {
             filled: true,
             fillColor: widget.enabled 
                 ? (_isFocused 
-                    ? Theme.of(context).primaryColor.withValues(alpha: 0.05)
-                    : AppColors.greyLight)
-                : AppColors.greyLight.withValues(alpha: 0.5),
+                    ? colorScheme.primary.withValues(alpha: 0.05)
+                    : colorScheme.surfaceContainerHighest.withValues(alpha: 0.3))
+                : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: AppColors.border,
+                color: colorScheme.outline,
                 width: 1,
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: AppColors.border,
+                color: colorScheme.outline,
                 width: 1,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: Theme.of(context).primaryColor,
+                color: colorScheme.primary,
                 width: 2,
               ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: Theme.of(context).colorScheme.error,
+                color: colorScheme.error,
                 width: 1,
               ),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: Theme.of(context).colorScheme.error,
+                color: colorScheme.error,
                 width: 2,
               ),
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: AppColors.border.withValues(alpha: 0.5),
+                color: colorScheme.outline.withValues(alpha: 0.5),
                 width: 1,
               ),
             ),
@@ -203,8 +205,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
               horizontal: 16,
               vertical: 16,
             ),
-            errorStyle: AppTextStyles.bodySmall.copyWith(
-              color: Theme.of(context).colorScheme.error,
+            errorStyle: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.error,
             ),
           ),
         ),

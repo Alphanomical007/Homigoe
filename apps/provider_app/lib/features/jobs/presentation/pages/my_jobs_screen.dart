@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../main.dart' show kDemoMode;
+
 import '../../../../shared/theme/design_tokens.dart';
-import '../../../../shared/widgets/states/empty_state_card_v2.dart';
+import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
@@ -27,7 +29,7 @@ class MyJobsScreen extends ConsumerStatefulWidget {
 class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final JobService _jobService = JobService();
+  JobService? _jobService;
   final JobFirestoreService _jobStreamService = JobFirestoreService();
   final ProviderProfileService _profileService = ProviderProfileService();
   StreamSubscription<List<ProviderJob>>? _upcomingSubscription;
@@ -36,7 +38,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
   List<ProviderJob> _upcomingJobs = [];
   List<ProviderJob> _completedJobs = [];
   bool _isLoading = true;
-  bool _usingDemoData = false;
+
   String? _providerId;
 
   @override
@@ -82,22 +84,19 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
       _providerId = resolvedProfileId ??
           (authProviderUid.isNotEmpty ? authProviderUid : null);
 
-      if (kDemoMode || _providerId == null || _providerId!.isEmpty) {
+      if (_providerId == null || _providerId!.isEmpty) {
         setState(() {
-          _usingDemoData = true;
-          _upcomingJobs = List<ProviderJob>.from(demoUpcomingJobs);
-          _completedJobs = List<ProviderJob>.from(demoCompletedJobs);
           _isLoading = false;
         });
         return;
       }
 
+      _jobService = JobService(providerId: _providerId);
+
       await _upcomingSubscription?.cancel();
       await _completedSubscription?.cancel();
 
-      setState(() {
-        _usingDemoData = false;
-      });
+
 
       _upcomingSubscription =
           _jobStreamService.getUpcomingJobs(_providerId!).listen((jobs) {
@@ -149,15 +148,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
     }
   }
 
-  Future<void> _refreshDemoData() async {
-    final upcoming = await _jobService.getUpcomingJobs();
-    final completed = await _jobService.getCompletedJobs();
-    if (!mounted) return;
-    setState(() {
-      _upcomingJobs = upcoming;
-      _completedJobs = completed;
-    });
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -343,7 +334,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
     String? actionText,
     VoidCallback? onAction,
   }) {
-    return EmptyStateCardV2(
+    return EmptyStateCard(
       icon: icon,
       title: title,
       message: subtitle,
@@ -354,44 +345,58 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
 
   /// Handle filter action
   void _handleFilter() {
-    // TODO: Implement filter functionality
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Filter feature coming soon!'),
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.only(
-          bottom: 80,
-          left: DesignTokens.spacing16,
-          right: DesignTokens.spacing16,
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Filter Jobs',
+              style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.schedule),
+              title: const Text('Upcoming'),
+              onTap: () {
+                Navigator.pop(context);
+                _tabController.animateTo(0);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.check_circle_outline),
+              title: const Text('Completed'),
+              onTap: () {
+                Navigator.pop(context);
+                _tabController.animateTo(1);
+              },
+            ),
+          ],
         ),
-        duration: const Duration(seconds: 2),
       ),
     );
   }
 
   /// Handle search action
   void _handleSearch() {
-    // TODO: Implement search functionality
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Search feature coming soon!'),
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.only(
-          bottom: 80,
-          left: DesignTokens.spacing16,
-          right: DesignTokens.spacing16,
-        ),
-        duration: const Duration(seconds: 2),
+    showSearch(
+      context: context,
+      delegate: JobSearchDelegate(
+        jobs: [..._upcomingJobs, ..._completedJobs],
+        onJobSelected: (job) => _handleViewJobDetails(job),
       ),
     );
   }
 
   /// Handle refresh
   Future<void> _handleRefresh() async {
-    if (_usingDemoData) {
-      await _refreshDemoData();
-      return;
-    }
+
 
     if (_providerId?.isNotEmpty ?? false) {
       await _initializeJobStreams(showLoader: false);
@@ -401,26 +406,54 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
   }
 
   /// Handle start navigation for upcoming job
-  void _handleStartNavigation(ProviderJob job) {
-    // TODO: Open Google Maps with job address
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Opening navigation to ${job.address}')),
-    );
+  Future<void> _handleStartNavigation(ProviderJob job) async {
+    final address = job.address;
+    if (address.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No address available')),
+      );
+      return;
+    }
+
+    final query = Uri.encodeComponent(address);
+    final googleMapsUrl = Uri.parse('https://www.google.com/maps/search/?api=1&query=$query');
+
+    try {
+      if (await canLaunchUrl(googleMapsUrl)) {
+        await launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
+      } else {
+        throw 'Could not launch maps';
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open maps: $e')),
+        );
+      }
+    }
   }
 
   /// Handle chat with customer for upcoming job
   void _handleChatWithCustomer(ProviderJob job) {
-    // TODO: Open chat interface
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Opening chat with ${job.customerName}'),
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.only(
-          bottom: 80,
-          left: DesignTokens.spacing16,
-          right: DesignTokens.spacing16,
-        ),
-        duration: const Duration(seconds: 2),
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Chat Coming Soon'),
+        content: Text(
+            'In-app chat with ${job.customerName} is currently under development. Please contact the customer directly via phone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _handleCallCustomer(job);
+            },
+            child: const Text('Call Customer'),
+          ),
+        ],
       ),
     );
   }
@@ -434,9 +467,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
     ).then((result) {
       // Refresh jobs if status was updated
       if (result == true) {
-        if (_usingDemoData) {
-          _refreshDemoData();
-        }
+
       }
     });
   }
@@ -444,10 +475,9 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
   /// Handle update job status
   Future<void> _handleUpdateJobStatus(ProviderJob job, JobStatus status) async {
     try {
-      await _jobService.updateJobStatus(job.id, status);
-      if (_usingDemoData) {
-        await _refreshDemoData();
-      }
+      if (_jobService == null) return;
+      await _jobService!.updateJobStatus(job.id, status);
+
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -465,7 +495,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
 
   /// Handle view receipt for completed job
   void _handleViewReceipt(ProviderJob job) {
-    // TODO: Show receipt
+    // Feature: Show receipt (Coming Soon)
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Viewing receipt for ${job.serviceName}')),
     );
@@ -473,38 +503,146 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
 
   /// Handle contact customer for completed job
   void _handleContactCustomer(ProviderJob job) {
-    // TODO: Show contact options
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Contacting ${job.customerName}')),
-    );
+    _handleCallCustomer(job);
   }
 
   /// Handle call customer
-  void _handleCallCustomer(ProviderJob job) {
-    // TODO: Launch phone dialer with customer phone number
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Call: ${job.customerPhone}'),
-        action: SnackBarAction(
-          label: 'Copy',
-          onPressed: () {
-            // TODO: Copy phone number to clipboard
-          },
-        ),
-      ),
+  Future<void> _handleCallCustomer(ProviderJob job) async {
+    final phoneNumber = job.customerPhone;
+    if (phoneNumber.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No phone number available')),
+      );
+      return;
+    }
+
+    final Uri launchUri = Uri(
+      scheme: 'tel',
+      path: phoneNumber,
     );
+
+    try {
+      if (await canLaunchUrl(launchUri)) {
+        await launchUrl(launchUri);
+      } else {
+        throw 'Could not launch dialer';
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not launch dialer: $e'),
+            action: SnackBarAction(
+              label: 'Copy Number',
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: phoneNumber));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Phone number copied to clipboard')),
+                );
+              },
+            ),
+          ),
+        );
+      }
+    }
   }
 
   /// Handle update services action
   void _handleUpdateServices() {
-    // TODO: Navigate to services management
     Navigator.of(context).pushNamed(ServicesManagementPage.routeName);
   }
 
   /// Handle view services action
   void _handleViewServices() {
-    // TODO: Navigate to services
     Navigator.of(context).pushNamed(ServicesManagementPage.routeName);
+  }
+}
+
+class JobSearchDelegate extends SearchDelegate<ProviderJob?> {
+  final List<ProviderJob> jobs;
+  final Function(ProviderJob) onJobSelected;
+
+  JobSearchDelegate({required this.jobs, required this.onJobSelected});
+
+  @override
+  List<Widget> buildActions(BuildContext context) {
+    return [
+      IconButton(
+        icon: const Icon(Icons.clear),
+        onPressed: () {
+          query = '';
+        },
+      ),
+    ];
+  }
+
+  @override
+  Widget buildLeading(BuildContext context) {
+    return IconButton(
+      icon: const Icon(Icons.arrow_back),
+      onPressed: () {
+        close(context, null);
+      },
+    );
+  }
+
+  @override
+  Widget buildResults(BuildContext context) {
+    return _buildSearchResults();
+  }
+
+  @override
+  Widget buildSuggestions(BuildContext context) {
+    return _buildSearchResults();
+  }
+
+  Widget _buildSearchResults() {
+    final results = jobs.where((job) {
+      final queryLower = query.toLowerCase();
+      return job.customerName.toLowerCase().contains(queryLower) ||
+          job.serviceName.toLowerCase().contains(queryLower) ||
+          job.id.toLowerCase().contains(queryLower);
+    }).toList();
+
+    if (results.isEmpty) {
+      return const Center(
+        child: Text('No jobs found'),
+      );
+    }
+
+    return ListView.builder(
+      itemCount: results.length,
+      itemBuilder: (context, index) {
+        final job = results[index];
+        return ListTile(
+          leading: CircleAvatar(
+            backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
+            child: Icon(job.serviceIconData, color: DesignTokens.primary),
+          ),
+          title: Text(job.customerName),
+          subtitle: Text('${job.serviceName} • ${job.formattedDate}'),
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: job.statusColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              job.statusText,
+              style: TextStyle(
+                color: job.statusColor,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          onTap: () {
+            close(context, job);
+            onJobSelected(job);
+          },
+        );
+      },
+    );
   }
 }
 

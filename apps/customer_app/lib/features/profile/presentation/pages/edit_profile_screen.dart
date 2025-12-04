@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../domain/models/customer_profile.dart';
+import '../controllers/profile_controller.dart';
 
 /// Edit Profile Screen
 /// 
@@ -10,14 +12,10 @@ import 'package:intl/intl.dart';
 /// - Birthday
 /// - Email
 /// - Profile photo
-/// 
-/// Features:
-/// - Form validation
-/// - Date picker for birthday
-/// - Photo upload/URL input
-/// - Save changes with feedback
 class EditProfileScreen extends ConsumerStatefulWidget {
-  const EditProfileScreen({super.key});
+  const EditProfileScreen({super.key, required this.profile});
+
+  final CustomerProfile profile;
 
   @override
   ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -25,10 +23,10 @@ class EditProfileScreen extends ConsumerStatefulWidget {
 
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _photoUrlController = TextEditingController();
+  late TextEditingController _nameController;
+  late TextEditingController _phoneController;
+  late TextEditingController _emailController;
+  late TextEditingController _photoUrlController;
   
   DateTime? _selectedBirthday;
   bool _isLoading = false;
@@ -36,7 +34,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    _nameController = TextEditingController(text: widget.profile.displayName);
+    _phoneController = TextEditingController(text: widget.profile.phoneNumber);
+    _emailController = TextEditingController(text: widget.profile.email);
+    _photoUrlController = TextEditingController(text: widget.profile.photoUrl);
+    _selectedBirthday = widget.profile.dateOfBirth;
   }
   
   @override
@@ -48,16 +50,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.dispose();
   }
   
-  void _loadUserData() {
-    // In demo mode, load mock data
-    // In production, load from profileController
-    _nameController.text = 'Aniket Kumar';
-    _phoneController.text = '9876543210';
-    _emailController.text = 'aniket@example.com';
-    _photoUrlController.text = 'https://ui-avatars.com/api/?name=Aniket+Kumar&size=200';
-    _selectedBirthday = DateTime(1995, 6, 15);
-  }
-  
   Future<void> _selectBirthday() async {
     final now = DateTime.now();
     final eighteenYearsAgo = DateTime(now.year - 18, now.month, now.day);
@@ -66,18 +58,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       context: context,
       initialDate: _selectedBirthday ?? eighteenYearsAgo,
       firstDate: DateTime(1940),
-      lastDate: eighteenYearsAgo,
+      lastDate: now,
       helpText: 'Select your birthday',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
     
     if (picked != null && picked != _selectedBirthday) {
@@ -94,9 +76,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (value.length < 2) {
       return 'Name must be at least 2 characters';
     }
-    if (value.length > 50) {
-      return 'Name must be less than 50 characters';
-    }
     return null;
   }
   
@@ -104,7 +83,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (value == null || value.isEmpty) {
       return 'Phone number is required';
     }
-    // Remove all non-digit characters
     final digitsOnly = value.replaceAll(RegExp(r'\D'), '');
     if (digitsOnly.length != 10) {
       return 'Phone number must be 10 digits';
@@ -133,33 +111,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     });
     
     try {
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 2));
-      
-      // In production:
-      // await ref.read(profileControllerProvider.notifier).updateProfile({
-      //   'name': _nameController.text,
-      //   'phone': _phoneController.text,
-      //   'email': _emailController.text,
-      //   'birthday': _selectedBirthday?.toIso8601String(),
-      //   'photoUrl': _photoUrlController.text,
-      // });
+      final updatedProfile = widget.profile.copyWith(
+        displayName: _nameController.text.trim(),
+        phoneNumber: _phoneController.text.trim(),
+        // email: _emailController.text.trim(), // Email usually not editable directly or requires verification
+        dateOfBirth: _selectedBirthday,
+        photoUrl: _photoUrlController.text.trim().isNotEmpty ? _photoUrlController.text.trim() : null,
+        updatedAt: DateTime.now(),
+      );
+
+      await ref.read(profileControllerProvider.notifier).updateProfile(updatedProfile);
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Profile updated successfully'),
-              ],
-            ),
+          const SnackBar(
+            content: Text('Profile updated successfully'),
             backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
           ),
         );
         Navigator.of(context).pop();
@@ -168,20 +135,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error, color: Colors.white),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text('Failed to update profile: ${e.toString()}'),
-                ),
-              ],
-            ),
+            content: Text('Failed to update profile: $e'),
             backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
           ),
         );
       }

@@ -5,7 +5,7 @@ import '../../shared/theme/design_tokens.dart';
 /// Extended color palette with status colors, gradients, and semantic colors.
 ///
 /// Use these tokens alongside `Theme.of(context).colorScheme` to keep the
-/// customer app aligned with the refreshed Homigo visual language.
+/// customer app aligned with the refreshed Homigoe visual language.
 class AppColors {
   AppColors._();
 
@@ -13,7 +13,7 @@ class AppColors {
   // BRAND COLORS
   // ============================================
 
-  /// Primary brand color - Refined Homigo blue
+  /// Primary brand color - Refined Homigoe blue
   static const Color primary = DesignTokens.primary;
 
   /// Secondary accent - Energetic aqua

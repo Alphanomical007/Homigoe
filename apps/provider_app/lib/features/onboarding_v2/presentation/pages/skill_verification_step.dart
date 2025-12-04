@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Step 2: Skill Verification
 class SkillVerificationStep extends StatefulWidget {
@@ -57,7 +58,7 @@ class _SkillVerificationStepState extends State<SkillVerificationStep> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -66,21 +67,21 @@ class _SkillVerificationStepState extends State<SkillVerificationStep> {
         children: [
           Text(
             'Skill Verification',
-            style: theme.textTheme.headlineMedium?.copyWith(
+            style: DesignTokens.displayMedium.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Select your skills and provide verification details',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurface,
+            style: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.textHigh,
             ),
           ),
           const SizedBox(height: 32),
           Text(
             'Select Your Skills',
-            style: theme.textTheme.titleMedium?.copyWith(
+            style: DesignTokens.body.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -102,8 +103,8 @@ class _SkillVerificationStepState extends State<SkillVerificationStep> {
                     }
                   });
                 },
-                selectedColor: theme.colorScheme.primaryContainer,
-                checkmarkColor: theme.colorScheme.primary,
+                selectedColor: DesignTokens.primary.withValues(alpha: 0.1),
+                checkmarkColor: DesignTokens.primary,
               );
             }).toList(),
           ),
@@ -111,8 +112,8 @@ class _SkillVerificationStepState extends State<SkillVerificationStep> {
             const SizedBox(height: 8),
             Text(
               'Please select at least one skill',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
+              style: DesignTokens.caption.copyWith(
+                color: DesignTokens.error,
               ),
             ),
           ],

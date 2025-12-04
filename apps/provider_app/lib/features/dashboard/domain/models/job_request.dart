@@ -18,6 +18,8 @@ class JobRequest with _$JobRequest {
     String? serviceDescription,
     String? instructions,
     @Default('INR') String currency,
+    List<Map<String, dynamic>>? adminLog,
+    List<Map<String, dynamic>>? statusHistory,
   }) = _JobRequest;
 
   factory JobRequest.fromJson(Map<String, dynamic> json) =>

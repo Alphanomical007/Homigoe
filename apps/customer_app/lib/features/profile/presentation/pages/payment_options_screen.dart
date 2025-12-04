@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../controllers/payment_controller.dart';
+import '../controllers/profile_controller.dart';
+import '../../domain/models/saved_payment_method.dart';
 
 /// Payment Options Screen
 /// 
@@ -8,12 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// - Add new payment methods (Card, UPI, Net Banking, Wallet)
 /// - Delete payment methods
 /// - Set default payment method
-/// 
-/// Features:
-/// - Multiple payment types
-/// - Secure card display (masked)
-/// - Default payment indicator
-/// - Add payment method flow
 class PaymentOptionsScreen extends ConsumerStatefulWidget {
   const PaymentOptionsScreen({super.key});
 
@@ -22,74 +19,40 @@ class PaymentOptionsScreen extends ConsumerStatefulWidget {
 }
 
 class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
-  // Mock payment methods for demo
-  final List<Map<String, dynamic>> _paymentMethods = [
-    {
-      'id': '1',
-      'type': 'card',
-      'cardNumber': '**** **** **** 1234',
-      'cardHolder': 'ANIKET KUMAR',
-      'expiry': '12/25',
-      'brand': 'Visa',
-      'isDefault': true,
-    },
-    {
-      'id': '2',
-      'type': 'upi',
-      'upiId': 'aniket@paytm',
-      'isDefault': false,
-    },
-    {
-      'id': '3',
-      'type': 'wallet',
-      'walletName': 'Paytm Wallet',
-      'balance': '₹1,250',
-      'isDefault': false,
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+  }
 
   void _addPaymentMethod() {
-    showModalBottomSheet<Map<String, dynamic>>(
+    showModalBottomSheet<SavedPaymentMethod>(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) => const _AddPaymentMethodSheet(),
-    ).then((newMethod) {
+    ).then((newMethod) async {
       if (newMethod != null) {
-        setState(() {
-          _paymentMethods.add({
-            ...newMethod,
-            'id': DateTime.now().millisecondsSinceEpoch.toString(),
-            'isDefault': _paymentMethods.isEmpty,
-          });
-        });
-      // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Payment method added'),
-              ],
+        await ref.read(paymentControllerProvider.notifier).addPaymentMethod(newMethod);
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Payment method added'),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
             ),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        );
+          );
+        }
       }
     });
   }
 
-  void _deletePaymentMethod(Map<String, dynamic> method) {
+  void _deletePaymentMethod(SavedPaymentMethod method) {
     showDialog<void>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Delete Payment Method'),
           content: const Text(
@@ -97,35 +60,23 @@ class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                setState(() {
-                  _paymentMethods.removeWhere((m) => m['id'] == method['id']);
-                  // If deleted method was default, set first method as default
-                  if (method['isDefault'] == true && _paymentMethods.isNotEmpty) {
-                    _paymentMethods[0]['isDefault'] = true;
-                  }
-                });
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: const Row(
-                      children: [
-                        Icon(Icons.check_circle, color: Colors.white),
-                        SizedBox(width: 12),
-                        Text('Payment method deleted'),
-                      ],
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+                await ref.read(paymentControllerProvider.notifier).deletePaymentMethod(method.id);
+                
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Payment method deleted'),
+                      backgroundColor: Colors.orange,
+                      behavior: SnackBarBehavior.floating,
                     ),
-                    backgroundColor: Colors.orange.shade700,
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                );
+                  );
+                }
               },
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.red,
@@ -138,94 +89,100 @@ class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
     );
   }
 
-  void _setDefaultPaymentMethod(Map<String, dynamic> method) {
-    if (method['isDefault'] == true) return;
+  void _setDefaultPaymentMethod(SavedPaymentMethod method) async {
+    if (method.isDefault) return;
 
-    setState(() {
-      for (final m in _paymentMethods) {
-        m['isDefault'] = false;
-      }
-      method['isDefault'] = true;
-    });
+    await ref.read(paymentControllerProvider.notifier).setDefaultPaymentMethod(method.id);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(Icons.check_circle, color: Colors.white),
-            SizedBox(width: 12),
-            Text('Default payment method updated'),
-          ],
+    // Update profile with preferred payment method
+    final profile = ref.read(profileControllerProvider).value;
+    if (profile != null) {
+      final updatedProfile = profile.copyWith(
+        preferredPaymentMethod: method.type,
+        updatedAt: DateTime.now(),
+      );
+      await ref.read(profileControllerProvider.notifier).updateProfile(updatedProfile);
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Default payment method updated'),
+          backgroundColor: Colors.blue,
+          behavior: SnackBarBehavior.floating,
         ),
-        backgroundColor: Colors.blue,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
-      ),
-    );
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final paymentMethodsAsync = ref.watch(paymentMethodsProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Payment Options'),
         elevation: 0,
       ),
-      body: _paymentMethods.isEmpty
-          ? _buildEmptyState(colorScheme)
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // Info Card
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: colorScheme.primary.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.security,
-                        color: colorScheme.primary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Your payment information is encrypted and secure',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
+      body: paymentMethodsAsync.when(
+        data: (paymentMethods) {
+          if (paymentMethods.isEmpty) {
+            return _buildEmptyState(colorScheme);
+          }
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Info Card
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colorScheme.primary.withValues(alpha: 0.3),
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // Payment Methods List
-                ...List.generate(_paymentMethods.length, (index) {
-                  final method = _paymentMethods[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _PaymentMethodCard(
-                      method: method,
-                      onSetDefault: () => _setDefaultPaymentMethod(method),
-                      onDelete: () => _deletePaymentMethod(method),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.security,
+                      color: colorScheme.primary,
+                      size: 20,
                     ),
-                  );
-                }),
-              ],
-            ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Your payment information is encrypted and secure',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Payment Methods List
+              ...List.generate(paymentMethods.length, (index) {
+                final method = paymentMethods[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _PaymentMethodCard(
+                    method: method,
+                    onSetDefault: () => _setDefaultPaymentMethod(method),
+                    onDelete: () => _deletePaymentMethod(method),
+                  ),
+                );
+              }),
+            ],
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => Center(child: Text('Error: $error')),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addPaymentMethod,
         icon: const Icon(Icons.add),
@@ -281,7 +238,7 @@ class _PaymentMethodCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  final Map<String, dynamic> method;
+  final SavedPaymentMethod method;
   final VoidCallback onSetDefault;
   final VoidCallback onDelete;
 
@@ -289,8 +246,8 @@ class _PaymentMethodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDefault = method['isDefault'] == true;
-    final type = method['type'] as String;
+    final isDefault = method.isDefault;
+    final type = method.type;
 
     return Card(
       elevation: 0,
@@ -408,7 +365,7 @@ class _PaymentMethodCard extends StatelessWidget {
             if (type == 'card') ...[
               const SizedBox(height: 12),
               Text(
-                method['cardNumber'] ?? '',
+                method.last4 != null ? '**** **** **** ${method.last4}' : '',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   letterSpacing: 2,
@@ -418,50 +375,21 @@ class _PaymentMethodCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    method['cardHolder'] ?? '',
+                    method.holderName ?? '',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const Spacer(),
                   Text(
-                    'Exp: ${method['expiry']}',
+                    'Exp: ${method.expiryMonth}/${method.expiryYear}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
-            ] else if (type == 'wallet') ...[
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.account_balance_wallet,
-                      size: 16,
-                      color: Colors.green,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Balance: ${method['balance']}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.green.shade700,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // Wallet balance display removed as it's not supported in SavedPaymentMethod yet
             ],
           ],
         ),
@@ -470,15 +398,15 @@ class _PaymentMethodCard extends StatelessWidget {
   }
 
   String _getSecondaryText() {
-    switch (method['type']) {
+    switch (method.type) {
       case 'card':
-        return method['brand'] ?? 'Card';
+        return method.cardBrand ?? 'Card';
       case 'upi':
-        return method['upiId'] ?? '';
+        return 'UPI';
       case 'netbanking':
-        return method['bankName'] ?? '';
+        return 'Net Banking';
       case 'wallet':
-        return method['walletName'] ?? '';
+        return 'Wallet';
       default:
         return '';
     }
@@ -643,17 +571,14 @@ class _AddPaymentMethodSheetState extends State<_AddPaymentMethodSheet> {
           onSubmit: (data) => Navigator.pop(context, data),
         );
       case 'upi':
-        return _UPIForm(
-          onSubmit: (data) => Navigator.pop(context, data),
-        );
+        // TODO: Implement UPI Form
+        return const Center(child: Text('UPI Coming Soon'));
       case 'netbanking':
-        return _NetBankingForm(
-          onSubmit: (data) => Navigator.pop(context, data),
-        );
+        // TODO: Implement Net Banking Form
+        return const Center(child: Text('Net Banking Coming Soon'));
       case 'wallet':
-        return _WalletForm(
-          onSubmit: (data) => Navigator.pop(context, data),
-        );
+        // TODO: Implement Wallet Form
+        return const Center(child: Text('Wallet Coming Soon'));
       default:
         return const SizedBox();
     }
@@ -699,7 +624,7 @@ class _PaymentTypeChip extends StatelessWidget {
 class _CardForm extends StatefulWidget {
   const _CardForm({required this.onSubmit});
 
-  final Function(Map<String, dynamic>) onSubmit;
+  final Function(SavedPaymentMethod) onSubmit;
 
   @override
   State<_CardForm> createState() => _CardFormState();
@@ -725,15 +650,25 @@ class _CardFormState extends State<_CardForm> {
     if (!_formKey.currentState!.validate()) return;
 
     final cardNumber = _cardNumberController.text.replaceAll(' ', '');
-    final maskedNumber = '**** **** **** ${cardNumber.substring(cardNumber.length - 4)}';
+    final last4 = cardNumber.length >= 4 ? cardNumber.substring(cardNumber.length - 4) : '0000';
+    
+    // Parse expiry
+    final expiryParts = _expiryController.text.split('/');
+    final expiryMonth = int.tryParse(expiryParts[0]);
+    final expiryYear = int.tryParse(expiryParts[1]);
 
-    widget.onSubmit({
-      'type': 'card',
-      'cardNumber': maskedNumber,
-      'cardHolder': _cardHolderController.text.toUpperCase(),
-      'expiry': _expiryController.text,
-      'brand': 'Visa', // In production, detect from card number
-    });
+    final method = SavedPaymentMethod(
+      id: '', // Will be generated by Firestore
+      type: 'card',
+      last4: last4,
+      cardBrand: 'Visa', // In production, detect from card number
+      expiryMonth: expiryMonth,
+      expiryYear: expiryYear,
+      holderName: _cardHolderController.text.toUpperCase(),
+      createdAt: DateTime.now(),
+    );
+
+    widget.onSubmit(method);
   }
 
   @override
@@ -857,224 +792,4 @@ class _CardFormState extends State<_CardForm> {
   }
 }
 
-class _UPIForm extends StatefulWidget {
-  const _UPIForm({required this.onSubmit});
 
-  final Function(Map<String, dynamic>) onSubmit;
-
-  @override
-  State<_UPIForm> createState() => _UPIFormState();
-}
-
-class _UPIFormState extends State<_UPIForm> {
-  final _formKey = GlobalKey<FormState>();
-  final _upiIdController = TextEditingController();
-
-  @override
-  void dispose() {
-    _upiIdController.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-
-    widget.onSubmit({
-      'type': 'upi',
-      'upiId': _upiIdController.text,
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Form(
-      key: _formKey,
-      child: Column(
-        children: [
-          TextFormField(
-            controller: _upiIdController,
-            decoration: InputDecoration(
-              labelText: 'UPI ID',
-              hintText: 'username@upi',
-              prefixIcon: const Icon(Icons.alternate_email),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              filled: true,
-              fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-            ),
-            keyboardType: TextInputType.emailAddress,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'UPI ID is required';
-              }
-              if (!value.contains('@')) {
-                return 'Enter valid UPI ID';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _submit,
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              minimumSize: const Size.fromHeight(50),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Add UPI'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NetBankingForm extends StatefulWidget {
-  const _NetBankingForm({required this.onSubmit});
-
-  final Function(Map<String, dynamic>) onSubmit;
-
-  @override
-  State<_NetBankingForm> createState() => _NetBankingFormState();
-}
-
-class _NetBankingFormState extends State<_NetBankingForm> {
-  String? _selectedBank;
-  final List<String> _banks = [
-    'State Bank of India',
-    'HDFC Bank',
-    'ICICI Bank',
-    'Axis Bank',
-    'Kotak Mahindra Bank',
-  ];
-
-  void _submit() {
-    if (_selectedBank == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a bank')),
-      );
-      return;
-    }
-
-    widget.onSubmit({
-      'type': 'netbanking',
-      'bankName': _selectedBank,
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Column(
-      children: [
-        DropdownButtonFormField<String>(
-          initialValue: _selectedBank,
-          decoration: InputDecoration(
-            labelText: 'Select Bank',
-            prefixIcon: const Icon(Icons.account_balance),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            filled: true,
-            fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-          ),
-          items: _banks.map((bank) {
-            return DropdownMenuItem(value: bank, child: Text(bank));
-          }).toList(),
-          onChanged: (value) => setState(() => _selectedBank = value),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: _submit,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: const Text('Add Net Banking'),
-        ),
-      ],
-    );
-  }
-}
-
-class _WalletForm extends StatefulWidget {
-  const _WalletForm({required this.onSubmit});
-
-  final Function(Map<String, dynamic>) onSubmit;
-
-  @override
-  State<_WalletForm> createState() => _WalletFormState();
-}
-
-class _WalletFormState extends State<_WalletForm> {
-  String? _selectedWallet;
-  final List<String> _wallets = [
-    'Paytm Wallet',
-    'PhonePe Wallet',
-    'Google Pay',
-    'Amazon Pay',
-    'Mobikwik',
-  ];
-
-  void _submit() {
-    if (_selectedWallet == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a wallet')),
-      );
-      return;
-    }
-
-    widget.onSubmit({
-      'type': 'wallet',
-      'walletName': _selectedWallet,
-      'balance': '₹0', // In production, fetch actual balance
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Column(
-      children: [
-        DropdownButtonFormField<String>(
-          initialValue: _selectedWallet,
-          decoration: InputDecoration(
-            labelText: 'Select Wallet',
-            prefixIcon: const Icon(Icons.account_balance_wallet),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            filled: true,
-            fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-          ),
-          items: _wallets.map((wallet) {
-            return DropdownMenuItem(value: wallet, child: Text(wallet));
-          }).toList(),
-          onChanged: (value) => setState(() => _selectedWallet = value),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: _submit,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: const Text('Add Wallet'),
-        ),
-      ],
-    );
-  }
-}

@@ -1,41 +1,34 @@
-# Homigo Cloud Functions
+# Cloud Functions for Homigo
 
-Serverless functions backing the customer booking flow. They create Stripe payment intents for newly created jobs and process webhook callbacks to update Firestore job statuses.
+This directory contains the Firebase Cloud Functions for the Homigo platform.
 
-## Prerequisites
+## Key Functions
 
-1. Install dependencies:
-
-```bash
-cd cloud_functions
-npm install
-```
-
-1. Configure Stripe credentials in Firebase:
-
-```bash
-firebase functions:config:set \
-  stripe.secret="sk_test_..." \
-  stripe.webhook="whsec_..."
-```
-
-1. (Optional) Run locally with the Emulator Suite:
-
-```bash
-npm run build
-firebase emulators:start --only functions
-```
+- **`createPaymentIntentForJob`**: Handles Stripe payment intent creation.
+- **`stripeWebhook`**: Listens for Stripe webhook events (payment success/failure).
+- **`onJobAssigned`**: Notifies providers when a job is assigned to them.
+- **`onJobCompleted`**: Notifies customers when a job is marked as completed.
+- **`onAdminNotificationCreate`**: Handles fan-out of admin broadcast notifications to users.
+- **`onBookingCreated`**: Stub handler for booking creation logging.
+- **`onBookingUpdated`**: Updates earnings records when a booking is completed.
 
 ## Deployment
 
+To deploy these functions:
+
 ```bash
-npm run build
 firebase deploy --only functions
 ```
 
-## Environment variables
+## Configuration
 
-- `stripe.secret` – Stripe **secret** API key (test mode).
-- `stripe.webhook` – Webhook signing secret for the Cloud Function endpoint.
+Ensure the following environment variables are set:
 
-Make sure to add the HTTPS webhook URL from your Firebase project into the Stripe Dashboard using the same signing secret.
+- `stripe.secret`: Your Stripe Secret Key.
+- `stripe.webhook`: Your Stripe Webhook Secret.
+
+Set them using:
+
+```bash
+firebase functions:config:set stripe.secret="sk_test_..." stripe.webhook="whsec_..."
+```

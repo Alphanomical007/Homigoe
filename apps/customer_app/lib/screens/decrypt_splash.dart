@@ -11,7 +11,7 @@ enum RevealDirection { centerOut, leftToRight, rightToLeft }
 class DecryptSplash extends StatefulWidget {
   const DecryptSplash({
     super.key,
-    this.text = 'HOMIGO',
+    this.text = 'HOMIGOE',
     this.onComplete,
     this.dropDuration = const Duration(milliseconds: 700),
     this.bounceDuration = const Duration(milliseconds: 180),
@@ -50,7 +50,7 @@ class DecryptSplash extends StatefulWidget {
 
 class _DecryptSplashState extends State<DecryptSplash>
     with TickerProviderStateMixin {
-  static const _glyphPool = 'HOMIGO';
+  static const _glyphPool = 'HOMIGOE';
   static const Duration _settleDuration = Duration(milliseconds: 250);
   static const Duration _fallbackTimeout = Duration(seconds: 6);
   static const Duration _scrambleLeadIn = Duration(milliseconds: 320);

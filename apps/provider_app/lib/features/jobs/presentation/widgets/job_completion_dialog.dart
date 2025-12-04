@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../home/domain/models/provider_job.dart';
-import '../../../../shared/widgets/primary_button.dart';
-import '../../../../core/constants/app_colors.dart';
+
+import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Confirmation dialog for marking job as complete
 class JobCompletionDialog extends StatelessWidget {
@@ -16,7 +17,7 @@ class JobCompletionDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: DesignTokens.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -32,7 +33,7 @@ class JobCompletionDialog extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
+                color: DesignTokens.primary.withValues(alpha: 0.1),
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(16),
                   topRight: Radius.circular(16),
@@ -44,7 +45,7 @@ class JobCompletionDialog extends StatelessWidget {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
+                      color: DesignTokens.primary,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -75,10 +76,10 @@ class JobCompletionDialog extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: DesignTokens.background,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.border.withValues(alpha: 0.3),
+                        color: DesignTokens.borderSubtle,
                       ),
                     ),
                     child: Column(
@@ -88,7 +89,7 @@ class JobCompletionDialog extends StatelessWidget {
                           children: [
                             Icon(
                               job.serviceIconData,
-                              color: AppColors.primary,
+                              color: DesignTokens.primary,
                               size: 20,
                             ),
                             const SizedBox(width: 8),
@@ -109,13 +110,13 @@ class JobCompletionDialog extends StatelessWidget {
                             Text(
                               'Customer: ${job.customerName}',
                               style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.textSecondary,
+                                color: DesignTokens.textMuted,
                               ),
                             ),
                             Text(
                               job.formattedPrice,
                               style: AppTextStyles.labelLarge.copyWith(
-                                color: AppColors.primary,
+                                color: DesignTokens.primary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -132,17 +133,17 @@ class JobCompletionDialog extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.warning.withValues(alpha: 0.1),
+                      color: DesignTokens.warning.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.warning.withValues(alpha: 0.3),
+                        color: DesignTokens.warning.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           Icons.info_outline,
-                          color: AppColors.warning,
+                          color: DesignTokens.warning,
                           size: 20,
                         ),
                         const SizedBox(width: 12),
@@ -150,7 +151,7 @@ class JobCompletionDialog extends StatelessWidget {
                           child: Text(
                             'Are you sure you have completed the job and received payment?',
                             style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.warning,
+                              color: DesignTokens.warning,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -165,7 +166,7 @@ class JobCompletionDialog extends StatelessWidget {
                   Text(
                     'This action cannot be undone. The customer will be notified and prompted to rate your service.',
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: DesignTokens.textMuted,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -177,14 +178,14 @@ class JobCompletionDialog extends StatelessWidget {
                     children: [
                       Expanded(
                         child: SecondaryButton(
-                          title: 'Cancel',
+                          label: 'Cancel',
                           onPressed: () => Navigator.of(context).pop(false),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: PrimaryButton(
-                          title: 'Yes, Complete',
+                          label: 'Yes, Complete',
                           onPressed: () => Navigator.of(context).pop(true),
                         ),
                       ),

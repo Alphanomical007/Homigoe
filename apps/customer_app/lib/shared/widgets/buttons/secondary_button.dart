@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../theme/app_text_styles.dart';
-import '../../../core/constants/app_dimensions.dart';
-import '../../../core/constants/app_spacing.dart';
+import 'package:customer_app/core/constants/app_colors.dart';
+import 'package:customer_app/core/constants/app_dimensions.dart';
+import 'package:customer_app/core/constants/app_spacing.dart';
+import 'package:customer_app/shared/theme/app_text_styles.dart';
 
 /// Secondary button widget with outline styling
 class SecondaryButton extends StatelessWidget {

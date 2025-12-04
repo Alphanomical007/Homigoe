@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../domain/models/promotional_banner.dart';
 
+
 /// Promotional banner carousel item
-class PromotionalBannerCard extends StatelessWidget {
+/// Enhanced with parallax and modern design
+class PromotionalBannerCard extends StatefulWidget {
   final PromotionalBanner banner;
   final VoidCallback onTap;
 
@@ -14,11 +16,40 @@ class PromotionalBannerCard extends StatelessWidget {
   });
 
   @override
+  State<PromotionalBannerCard> createState() => _PromotionalBannerCardState();
+}
+
+class _PromotionalBannerCardState extends State<PromotionalBannerCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<Offset> _offsetAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 3000),
+      vsync: this,
+    )..repeat(reverse: true);
+
+    _offsetAnimation = Tween<Offset>(
+      begin: const Offset(0, 0),
+      end: const Offset(0, -10),
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
@@ -36,9 +67,9 @@ class PromotionalBannerCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Banner image
+              // Banner image with parallax effect (simulated)
               CachedNetworkImage(
-                imageUrl: banner.imageUrl,
+                imageUrl: widget.banner.imageUrl,
                 fit: BoxFit.cover,
                 placeholder: (context, url) => Container(
                   color: theme.colorScheme.surfaceContainerHighest,
@@ -53,6 +84,23 @@ class PromotionalBannerCard extends StatelessWidget {
                       Icons.image_not_supported,
                       size: 48,
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                    ),
+                  ),
+                ),
+              ),
+              
+              // Animated background circles (subtle overlay)
+              Positioned(
+                top: -50,
+                right: -50,
+                child: SlideTransition(
+                  position: _offsetAnimation,
+                  child: Container(
+                    width: 200,
+                    height: 200,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.05),
                     ),
                   ),
                 ),
@@ -81,7 +129,7 @@ class PromotionalBannerCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      banner.title,
+                      widget.banner.title,
                       style: theme.textTheme.headlineMedium?.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -95,7 +143,7 @@ class PromotionalBannerCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      banner.subtitle,
+                      widget.banner.subtitle,
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: Colors.white.withValues(alpha: 0.95),
                         shadows: [
@@ -115,6 +163,13 @@ class PromotionalBannerCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(25),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

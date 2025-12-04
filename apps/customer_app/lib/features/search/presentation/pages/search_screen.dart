@@ -9,14 +9,14 @@ import 'package:customer_app/features/search/application/service_search_controll
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
-import '../../../categories/presentation/pages/service_overview_wrapper.dart';
-import '../../../categories/presentation/pages/services_listing_wrapper.dart';
-import '../../../categories/presentation/pages/sub_categories_wrapper.dart';
+import '../../../categories/presentation/pages/service_overview_page.dart';
+import '../../../categories/presentation/pages/services_listing_page.dart';
+import '../../../categories/presentation/pages/sub_categories_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../application/search_interaction_tracker.dart';
 import '../widgets/recent_search_chips.dart';
-import '../../../services/presentation/pages/service_detail_wrapper.dart';
+import '../../../services/presentation/pages/service_detail_page.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.initialQuery});
@@ -520,7 +520,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (domainService != null && subCategory != null && mainCategory != null) {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => ServiceOverviewWrapper(
+          builder: (_) => ServiceOverviewPage(
             mainCategory: mainCategory,
             subCategory: subCategory,
             service: domainService,
@@ -534,7 +534,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     // Fallback for services not yet migrated to the new domain model.
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ServiceDetailWrapper(
+        builder: (_) => ServiceDetailPage(
           service: Service(
             id: legacyService.id,
             subCategoryId: legacyService.category,
@@ -547,22 +547,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             badges: const [],
             variants: const [],
           ),
-          legacyIcon: _iconFromString(legacyService.icon),
-          legacyGradient: LinearGradient(
-            colors: [
-              Theme.of(context).colorScheme.primary.withValues(alpha: 0.85),
-              Theme.of(context).colorScheme.primary,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+
         ),
       ),
     );
   }
 
   Future<void> _openMainCategory(MainCategory category) async {
-    await HomigoHaptics.selectionChanged();
+    await HomigoeHaptics.selectionChanged();
     ref
         .read(searchInteractionTrackerProvider.notifier)
         .recordMainCategoryTap(id: category.id, label: category.name);
@@ -572,7 +564,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesWrapper(mainCategory: category),
+        builder: (_) => SubCategoriesPage(mainCategory: category),
       ),
     );
   }
@@ -581,7 +573,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     MainCategory mainCategory,
     SubCategory subCategory,
   ) async {
-    await HomigoHaptics.selectionChanged();
+    await HomigoeHaptics.selectionChanged();
     ref
         .read(searchInteractionTrackerProvider.notifier)
         .recordSubCategoryTap(id: subCategory.id, label: subCategory.name);
@@ -591,7 +583,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingWrapper(
+        builder: (_) => ServicesListingPage(
           mainCategory: mainCategory,
           subCategory: subCategory,
         ),

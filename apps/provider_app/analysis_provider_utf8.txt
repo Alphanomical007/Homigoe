@@ -1,0 +1,5 @@
+﻿Analyzing provider_app...
+
+  error - lib\shared\theme\theme.dart:93:18 - The method 'CardThemeData' isn't defined for the type 'HomigoeTheme'. Try correcting the name to the name of an existing method, or defining a method named 'CardThemeData'. - undefined_method
+
+1 issue found.

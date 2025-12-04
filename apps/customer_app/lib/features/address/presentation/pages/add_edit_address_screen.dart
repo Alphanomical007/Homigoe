@@ -82,22 +82,31 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.existingAddress != null;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isEditing ? 'Edit Address' : 'Add Address'),
+        backgroundColor: colorScheme.surface,
+        scrolledUnderElevation: 0,
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           children: [
+            _buildSectionHeader(context, 'Details'),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _labelController,
               decoration: const InputDecoration(
                 labelText: 'Address Label',
                 hintText: 'e.g., Home, Work, Office',
                 prefixIcon: Icon(Icons.label_outline),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                ),
               ),
               textCapitalization: TextCapitalization.words,
               validator: (value) {
@@ -107,13 +116,66 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                 return null;
               },
             ),
+            const SizedBox(height: 24),
+            _buildSectionHeader(context, 'Location'),
             const SizedBox(height: 16),
+            InkWell(
+              onTap: _openMapPicker,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.map_outlined, color: colorScheme.primary),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pin on Map',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _locationSummaryController.text.isNotEmpty
+                                ? _locationSummaryController.text
+                                : 'Tap to select location on map',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: _locationSummaryController.text.isNotEmpty
+                                  ? colorScheme.onSurface
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: colorScheme.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
             TextFormField(
               controller: _line1Controller,
               decoration: const InputDecoration(
                 labelText: 'Address Line 1',
                 hintText: 'Street address, P.O. box',
                 prefixIcon: Icon(Icons.home_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                ),
               ),
               textCapitalization: TextCapitalization.words,
               validator: (value) {
@@ -125,27 +187,14 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
             ),
             const SizedBox(height: 16),
             TextFormField(
-              controller: _locationSummaryController,
-              readOnly: true,
-              decoration: InputDecoration(
-                labelText: 'Location (Map)',
-                hintText: 'Tap to drop a pin',
-                prefixIcon: const Icon(Icons.map_outlined),
-                suffixIcon: IconButton(
-                  onPressed: _openMapPicker,
-                  icon: const Icon(Icons.place),
-                  tooltip: 'Select on map',
-                ),
-              ),
-              onTap: _openMapPicker,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
               controller: _line2Controller,
               decoration: const InputDecoration(
                 labelText: 'Address Line 2 (Optional)',
                 hintText: 'Apartment, suite, unit',
                 prefixIcon: Icon(Icons.apartment_outlined),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                ),
               ),
               textCapitalization: TextCapitalization.words,
             ),
@@ -159,6 +208,9 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                     decoration: const InputDecoration(
                       labelText: 'City',
                       prefixIcon: Icon(Icons.location_city_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
                     ),
                     textCapitalization: TextCapitalization.words,
                     validator: (value) {
@@ -175,6 +227,9 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                     controller: _stateController,
                     decoration: const InputDecoration(
                       labelText: 'State',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
                     ),
                     textCapitalization: TextCapitalization.words,
                     validator: (value) {
@@ -196,6 +251,9 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Postal Code',
                       prefixIcon: Icon(Icons.pin_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
                     ),
                     keyboardType: TextInputType.number,
                     validator: (value) {
@@ -214,6 +272,9 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Country',
                       prefixIcon: Icon(Icons.public_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
                     ),
                     textCapitalization: TextCapitalization.words,
                     validator: (value) {
@@ -227,7 +288,16 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
               ],
             ),
             const SizedBox(height: 24),
+            _buildSectionHeader(context, 'Preferences'),
+            const SizedBox(height: 16),
             Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
               child: SwitchListTile(
                 value: _isDefault,
                 onChanged: (value) {
@@ -237,7 +307,10 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                 },
                 title: const Text('Set as Default Address'),
                 subtitle: const Text('Use this address for all deliveries by default'),
-                secondary: const Icon(Icons.star_outline),
+                secondary: Icon(Icons.star_outline, color: colorScheme.primary),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
             const SizedBox(height: 32),
@@ -249,16 +322,31 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
+                        color: Colors.white,
                       ),
                     )
                   : const Icon(Icons.check),
               label: Text(isEditing ? 'Update Address' : 'Save Address'),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
+            const SizedBox(height: 24),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    return Text(
+      title,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).colorScheme.primary,
       ),
     );
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/earnings_model.dart';
-import '../../../core/constants/app_colors.dart';
+import '../../../shared/theme/design_tokens.dart';
 import '../../../shared/theme/app_text_styles.dart';
 
 /// Earnings chart widget showing monthly earnings trend
@@ -25,12 +25,12 @@ class EarningsChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -45,12 +45,12 @@ class EarningsChart extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: DesignTokens.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
                   Icons.show_chart,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                   size: 20,
                 ),
               ),
@@ -62,14 +62,14 @@ class EarningsChart extends StatelessWidget {
                     Text(
                       'Monthly Earnings',
                       style: AppTextStyles.h6.copyWith(
-                        color: AppColors.textPrimary,
+                        color: DesignTokens.textHigh,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       'Last 6 months performance',
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                   ],
@@ -103,7 +103,7 @@ class EarningsChart extends StatelessWidget {
                             Text(
                               '₹${month.amount.toStringAsFixed(0)}',
                               style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
+                                color: DesignTokens.textMuted,
                                 fontSize: 10,
                               ),
                               textAlign: TextAlign.center,
@@ -123,15 +123,15 @@ class EarningsChart extends StatelessWidget {
                                   begin: Alignment.bottomCenter,
                                   end: Alignment.topCenter,
                                   colors: [
-                                    AppColors.primary,
-                                    AppColors.primaryLight,
+                                    DesignTokens.primary,
+                                    DesignTokens.primaryLight,
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(4),
                                 boxShadow: [
                                   if (month.amount > 0)
                                     BoxShadow(
-                                      color: AppColors.primary.withValues(alpha: 0.3),
+                                      color: DesignTokens.primary.withValues(alpha: 0.3),
                                       blurRadius: 4,
                                       offset: const Offset(0, 2),
                                     ),
@@ -146,7 +146,7 @@ class EarningsChart extends StatelessWidget {
                           Text(
                             month.monthName,
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                              color: DesignTokens.textMuted,
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
                             ),
@@ -167,7 +167,7 @@ class EarningsChart extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.greyLight,
+              color: DesignTokens.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -177,19 +177,19 @@ class EarningsChart extends StatelessWidget {
                   label: 'Total',
                   value: '₹${monthlyData.fold(0.0, (sum, month) => sum + month.amount).toStringAsFixed(0)}',
                   icon: Icons.account_balance_wallet,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
                 _SummaryItem(
                   label: 'Avg',
                   value: '₹${(monthlyData.fold(0.0, (sum, month) => sum + month.amount) / (monthlyData.isEmpty ? 1 : monthlyData.length)).toStringAsFixed(0)}',
                   icon: Icons.trending_up,
-                  color: AppColors.success,
+                  color: DesignTokens.success,
                 ),
                 _SummaryItem(
                   label: 'Best',
                   value: '₹${maxAmount.toStringAsFixed(0)}',
                   icon: Icons.star,
-                  color: AppColors.accent,
+                  color: DesignTokens.accentPurple,
                 ),
               ],
             ),
@@ -234,10 +234,10 @@ class _EmptyChart extends StatelessWidget {
     return Container(
       height: 180,
       decoration: BoxDecoration(
-        color: AppColors.greyLight.withValues(alpha: 0.3),
+        color: DesignTokens.surfaceMuted.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: AppColors.border,
+          color: DesignTokens.borderSubtle,
           style: BorderStyle.solid,
         ),
       ),
@@ -247,20 +247,20 @@ class _EmptyChart extends StatelessWidget {
           children: [
             Icon(
               Icons.show_chart,
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
+              color: DesignTokens.textMuted.withValues(alpha: 0.5),
               size: 48,
             ),
             const SizedBox(height: 8),
             Text(
               'No earnings data yet',
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+                color: DesignTokens.textMuted,
               ),
             ),
             Text(
               'Complete jobs to see your earnings chart',
               style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary.withValues(alpha: 0.7),
+                color: DesignTokens.textMuted.withValues(alpha: 0.7),
               ),
             ),
           ],
@@ -297,14 +297,14 @@ class _SummaryItem extends StatelessWidget {
         Text(
           value,
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textPrimary,
+            color: DesignTokens.textHigh,
             fontWeight: FontWeight.w600,
           ),
         ),
         Text(
           label,
           style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.textSecondary,
+            color: DesignTokens.textMuted,
             fontSize: 10,
           ),
         ),

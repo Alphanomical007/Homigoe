@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_spacing.dart';
-import '../../../../shared/theme/theme.dart' show HomigoHaptics;
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../../cart/application/cart_provider.dart';
 import '../../../cart/presentation/widgets/cart_bottom_sheet.dart';
 import '../../domain/models/main_category.dart';
@@ -10,7 +10,7 @@ import '../../domain/models/service.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
 import '../widgets/service_card.dart';
-import 'service_overview_wrapper.dart';
+import 'service_overview_page.dart';
 
 enum _ServiceSortOption { recommended, priceLowHigh, priceHighLow, duration }
 
@@ -164,7 +164,7 @@ class _ServicesListingPageState extends ConsumerState<ServicesListingPage> {
                             activeSort: _activeSort,
                             onChanged: (next) {
                               setState(() => _activeSort = next);
-                              HomigoHaptics.selectionChanged();
+                              HomigoeHaptics.selectionChanged();
                             },
                           ),
                         ],
@@ -238,7 +238,7 @@ class _ServicesListingPageState extends ConsumerState<ServicesListingPage> {
     final notifier = ref.read(cartProvider.notifier);
     final cartItem = service.toSubService();
     notifier.addItem(cartItem);
-    HomigoHaptics.lightImpact();
+    HomigoeHaptics.lightImpact();
 
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
@@ -262,10 +262,10 @@ class _ServicesListingPageState extends ConsumerState<ServicesListingPage> {
   }
 
   void _openServiceDetail(Service service) {
-    HomigoHaptics.lightImpact();
+    HomigoeHaptics.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServiceOverviewWrapper(
+        builder: (_) => ServiceOverviewPage(
           mainCategory: widget.mainCategory,
           subCategory: widget.subCategory,
           service: service,

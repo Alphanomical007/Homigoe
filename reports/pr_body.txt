@@ -1,0 +1,33 @@
+# Monorepo Cleanup: Canonicalization & Mock Removal
+
+## Summary
+This PR performs a comprehensive cleanup of the Homigo monorepo, removing legacy versioned files (`_v2`, `_v3`), demo/mock implementations, and consolidating the codebase to use canonical production files.
+
+## Key Changes
+
+### 1. Canonicalization
+- Renamed `*_v2.dart` and `*_v3.dart` files to their canonical names (e.g., `primary_button.dart`, `service_detail_page.dart`).
+- Updated all imports and class names to match the canonical versions.
+- Removed feature toggles (`USE_V2_UI`) and wrapper widgets.
+
+### 2. Mock Removal
+- Removed `kUseMockAuth` and related demo authentication logic from Customer and Provider apps.
+- Refactored `ServicesRepository` (Customer) and `JobService` (Provider) to remove in-memory mock data and enforce Firestore usage.
+- Removed `demo` directories and artifacts.
+
+### 3. Cloud Functions & Admin
+- Verified and optimized Admin Panel broadcast logic (offloaded fan-out to Cloud Functions).
+- Updated `cloud_functions/src/index.ts` to export robust notification handlers.
+- Created `cloud_functions/README.md`.
+
+### 4. Configuration
+- Unified `firebase/unified_project_config.json` to match production settings (`homigo-admin`).
+- Verified route definitions and removed unused example files.
+
+## Verification
+- **Automated Script**: `tools/verify_cleanup.ps1` passed (checks for backups, file removal, and canonical files).
+- **Static Analysis**: `flutter analyze` and `npm run lint` were run to identify issues.
+- **Manual Review**: Verified key flows (Auth, Services, Jobs) in code.
+
+## Backup
+All modified/deleted files are backed up in `.final_backup/`.

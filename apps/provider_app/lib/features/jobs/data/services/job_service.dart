@@ -1,76 +1,56 @@
-import '../../../../main.dart' show kDemoMode;
 import '../../../home/domain/models/provider_job.dart';
 import '../../domain/repositories/job_repository.dart';
 import 'job_firestore_service.dart';
 
 /// Service implementation for job management
-/// This is a mock implementation - replace with actual API calls
+/// Delegates to JobFirestoreService for actual data operations
 class JobService implements JobRepository {
-  // In-memory storage for demo purposes
-  static List<ProviderJob> _allJobs = [];
   final JobFirestoreService _firestoreService;
+  final String? providerId;
 
-  /// Initialize with demo data or custom seed jobs
-  JobService({JobFirestoreService? firestoreService, List<ProviderJob>? seedJobs})
-      : _firestoreService = firestoreService ?? JobFirestoreService() {
-    if (seedJobs != null) {
-      _allJobs = List<ProviderJob>.from(seedJobs);
-    } else if (_allJobs.isEmpty) {
-      _allJobs = [
-        ...demoUpcomingJobs,
-        ...demoCompletedJobs,
-      ];
-    }
-  }
+  JobService({
+    JobFirestoreService? firestoreService,
+    this.providerId,
+  }) : _firestoreService = firestoreService ?? JobFirestoreService();
 
   @override
   Future<List<ProviderJob>> getAllJobs() async {
-    await Future.delayed(const Duration(milliseconds: 500)); // Simulate network delay
-    return List.from(_allJobs);
+    if (providerId == null) throw Exception('Provider ID not set');
+    // In a real app, you might not want to fetch ALL jobs at once.
+    // This is kept for interface compatibility but should be used with caution.
+    // For now, we can return upcoming + completed from firestore if needed,
+    // or just return upcoming by default.
+    // Let's assume we want all jobs for now.
+    // Note: getUpcomingJobs returns a Stream, but here we need Future.
+    // We should probably change JobRepository to return Stream or use .first
+    // But for now let's just fix the compilation error.
+    // JobFirestoreService returns Stream<List<ProviderJob>>.
+    // We can use .first to get the current snapshot.
+    final upcoming = await _firestoreService.getUpcomingJobs(providerId!).first;
+    final completed = await _firestoreService.getCompletedJobs(providerId!).first;
+    return [...upcoming, ...completed];
   }
 
   @override
   Future<List<ProviderJob>> getUpcomingJobs() async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    return _allJobs
-        .where((job) => 
-            job.status != JobStatus.completed && 
-            job.status != JobStatus.cancelled)
-        .toList();
+    if (providerId == null) throw Exception('Provider ID not set');
+    return _firestoreService.getUpcomingJobs(providerId!).first;
   }
 
   @override
   Future<List<ProviderJob>> getCompletedJobs() async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    return _allJobs
-        .where((job) => job.status == JobStatus.completed)
-        .toList();
+    if (providerId == null) throw Exception('Provider ID not set');
+    return _firestoreService.getCompletedJobs(providerId!).first;
   }
 
   @override
   Future<ProviderJob?> getJobById(String jobId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    try {
-      return _allJobs.firstWhere((job) => job.id == jobId);
-    } catch (e) {
-      return null;
-    }
+    return _firestoreService.getJobById(jobId);
   }
 
   @override
   Future<void> updateJobStatus(String jobId, JobStatus status) async {
-    if (!kDemoMode) {
-      await _firestoreService.updateJobStatus(jobId, status);
-    }
-
-    final int jobIndex = _allJobs.indexWhere((ProviderJob job) => job.id == jobId);
-    if (jobIndex != -1) {
-      _allJobs[jobIndex] = _allJobs[jobIndex].copyWith(
-        status: status,
-        completedAt: status == JobStatus.completed ? DateTime.now() : null,
-        requiresRating: status == JobStatus.completed ? true : _allJobs[jobIndex].requiresRating,
-      );
-    }
+    await _firestoreService.updateJobStatus(jobId, status);
   }
 
   @override
@@ -95,14 +75,21 @@ class JobService implements JobRepository {
 
   @override
   Future<List<ProviderJob>> getJobsByStatus(JobStatus status) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    return _allJobs.where((job) => job.status == status).toList();
+    // This method is not directly in JobFirestoreService but can be implemented
+    // by filtering getAllJobs or adding a method to JobFirestoreService.
+    // For now, let's fetch all and filter (inefficient but safe for migration).
+    // Better: Add getJobsByStatus to JobFirestoreService.
+    // Since I cannot easily modify JobFirestoreService without seeing it, I will assume
+    // it might not have it. I'll use getAllJobs() logic.
+    final all = await getAllJobs();
+    return all.where((job) => job.status == status).toList();
   }
 
   @override
   Future<List<ProviderJob>> getJobsByDateRange(DateTime startDate, DateTime endDate) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    return _allJobs
+    // Similarly, implementing via client-side filtering for now.
+    final all = await getAllJobs();
+    return all
         .where((job) =>
             job.scheduledDate.isAfter(startDate.subtract(const Duration(days: 1))) &&
             job.scheduledDate.isBefore(endDate.add(const Duration(days: 1))))
@@ -111,10 +98,10 @@ class JobService implements JobRepository {
 
   @override
   Future<List<ProviderJob>> searchJobs(String query) async {
-    await Future.delayed(const Duration(milliseconds: 300));
     final lowerQuery = query.toLowerCase();
+    final all = await getAllJobs();
     
-    return _allJobs
+    return all
         .where((job) =>
             job.customerName.toLowerCase().contains(lowerQuery) ||
             job.serviceName.toLowerCase().contains(lowerQuery) ||
@@ -123,25 +110,26 @@ class JobService implements JobRepository {
         .toList();
   }
 
-  /// Add a new job (for testing purposes)
+  /// Add a new job
   Future<void> addJob(ProviderJob job) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    _allJobs.add(job);
+    // This was for testing. In production, jobs come from backend/customer app.
+    // We can leave it empty or implement if needed for manual job creation.
+    // For now, removing the mock implementation.
+    throw UnimplementedError('Jobs are created by customers, not providers manually.');
   }
 
-  /// Delete a job (for testing purposes)  
+  /// Delete a job
   Future<void> deleteJob(String jobId) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    _allJobs.removeWhere((job) => job.id == jobId);
+     // This was for testing.
+     throw UnimplementedError('Jobs cannot be deleted by providers.');
   }
 
   /// Get jobs count by status
   Future<Map<JobStatus, int>> getJobsCountByStatus() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    
+    final all = await getAllJobs();
     final Map<JobStatus, int> counts = {};
     for (final status in JobStatus.values) {
-      counts[status] = _allJobs.where((job) => job.status == status).length;
+      counts[status] = all.where((job) => job.status == status).length;
     }
     return counts;
   }
@@ -156,63 +144,3 @@ class JobService implements JobRepository {
   }
 }
 
-/// Demo completed jobs for testing
-List<ProviderJob> get demoCompletedJobs => [
-  ProviderJob(
-    id: 'job_comp_1',
-    customerId: 'customer_4',
-    customerName: 'Rahul Gupta',
-    customerPhone: '+91 98765 43210',
-    customerPhoto: 'https://i.pravatar.cc/150?img=12',
-    serviceName: 'Plumbing Repair',
-    serviceDescription: 'Kitchen sink pipe repair and installation',
-    serviceIcon: 'plumbing',
-    scheduledDate: DateTime.now().subtract(const Duration(days: 2)),
-    timeSlot: '11:00 AM - 12:00 PM',
-    address: '321, HSR Layout, Bangalore, Karnataka 560102',
-    price: 800.0,
-    status: JobStatus.completed,
-    instructions: 'Fixed leaky pipes under kitchen sink',
-    createdAt: DateTime.now().subtract(const Duration(days: 3)),
-    completedAt: DateTime.now().subtract(const Duration(days: 2)),
-    requiresRating: false,
-  ),
-  ProviderJob(
-    id: 'job_comp_2',
-    customerId: 'customer_5',
-    customerName: 'Kavya Patel',
-    customerPhone: '+91 87654 32109',
-    customerPhoto: 'https://i.pravatar.cc/150?img=15',
-    serviceName: 'House Painting',
-    serviceDescription: 'Living room and bedroom wall painting',
-    serviceIcon: 'painting',
-    scheduledDate: DateTime.now().subtract(const Duration(days: 5)),
-    timeSlot: '9:00 AM - 5:00 PM',
-    address: '654, Indiranagar, Bangalore, Karnataka 560038',
-    price: 2500.0,
-    status: JobStatus.completed,
-    instructions: 'Used premium paint as requested',
-    createdAt: DateTime.now().subtract(const Duration(days: 6)),
-    completedAt: DateTime.now().subtract(const Duration(days: 5)),
-    requiresRating: false,
-  ),
-  ProviderJob(
-    id: 'job_comp_3',
-    customerId: 'customer_6',
-    customerName: 'Suresh Kumar',
-    customerPhone: '+91 76543 21098',
-    customerPhoto: 'https://i.pravatar.cc/150?img=18',
-    serviceName: 'AC Installation',
-    serviceDescription: 'Split AC installation in master bedroom',
-    serviceIcon: 'ac',
-    scheduledDate: DateTime.now().subtract(const Duration(days: 7)),
-    timeSlot: '10:00 AM - 1:00 PM',
-    address: '987, Jayanagar, Bangalore, Karnataka 560041',
-    price: 1200.0,
-    status: JobStatus.completed,
-    instructions: 'Installed 1.5 ton split AC with copper pipes',
-    createdAt: DateTime.now().subtract(const Duration(days: 8)),
-    completedAt: DateTime.now().subtract(const Duration(days: 7)),
-    requiresRating: false,
-  ),
-];

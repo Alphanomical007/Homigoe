@@ -13,7 +13,7 @@ class ReceiptService {
 
     return '''
 ════════════════════════════════════
-       HOMIGO - PAYMENT RECEIPT
+       HOMIGOE - PAYMENT RECEIPT
 ════════════════════════════════════
 
 Receipt ID: ${transaction.id}
@@ -36,7 +36,7 @@ Method: ${transaction.paymentMethod.toString().split('.').last.toUpperCase()}
 Status: ${transaction.status.toString().split('.').last.toUpperCase()}
 
 ════════════════════════════════════
-      Thank you for using Homigo!
+      Thank you for using Homigoe!
 ════════════════════════════════════
 ''';
   }
@@ -46,7 +46,7 @@ Status: ${transaction.status.toString().split('.').last.toUpperCase()}
     try {
       // Add WhatsApp specific formatting
       final whatsappText = '''
-🧾 *HOMIGO PAYMENT RECEIPT*
+🧾 *HOMIGOE PAYMENT RECEIPT*
 
 Receipt ID: `${transaction.id}`
 Status: ✅ ${transaction.status.toString().split('.').last.toUpperCase()}
@@ -58,7 +58,7 @@ Booking ID: ${transaction.bookingId}
 
 Date: ${DateFormat('dd MMM yyyy').format(transaction.createdAt)}
 
-Thank you for using Homigo! 🙏
+Thank you for using Homigoe! 🙏
       ''';
 
       await SharePlus.instance.share(
@@ -86,12 +86,13 @@ Please find your payment receipt below:
 $receiptText
 
 Best regards,
-Homigo Team
+Homigoe Team
       ''';
 
       // Use share_plus to open email client
-      // ignore: deprecated_member_use
-      await Share.share(emailContent);
+      await SharePlus.instance.share(
+        ShareParams(text: emailContent),
+      );
     } catch (e) {
       throw Exception('Failed to share receipt via email: $e');
     }

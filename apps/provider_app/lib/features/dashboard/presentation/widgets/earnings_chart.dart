@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Beautiful line chart showing earnings over the last 7 days
 class EarningsChart extends StatelessWidget {
@@ -33,7 +34,7 @@ class EarningsChart extends StatelessWidget {
             horizontalInterval: _calculateInterval(chartData),
             getDrawingHorizontalLine: (value) {
               return FlLine(
-                color: Colors.grey[200]!,
+                color: DesignTokens.borderSubtle,
                 strokeWidth: 1,
               );
             },
@@ -59,7 +60,7 @@ class EarningsChart extends StatelessWidget {
                       child: Text(
                         days[value.toInt()],
                         style: TextStyle(
-                          color: Colors.grey[600],
+                          color: DesignTokens.textMuted,
                           fontWeight: FontWeight.w500,
                           fontSize: 12,
                         ),
@@ -79,7 +80,7 @@ class EarningsChart extends StatelessWidget {
                   return Text(
                     '₹${value.toInt()}',
                     style: TextStyle(
-                      color: Colors.grey[600],
+                      color: DesignTokens.textMuted,
                       fontWeight: FontWeight.w500,
                       fontSize: 11,
                     ),
@@ -99,10 +100,10 @@ class EarningsChart extends StatelessWidget {
             LineChartBarData(
               spots: _generateSpots(chartData),
               isCurved: true,
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 colors: [
-                  Color(0xFF3B82F6),
-                  Color(0xFF2563EB),
+                  DesignTokens.primary,
+                  DesignTokens.primary.withValues(alpha: 0.7),
                 ],
               ),
               barWidth: 4,
@@ -112,9 +113,9 @@ class EarningsChart extends StatelessWidget {
                 getDotPainter: (spot, percent, barData, index) {
                   return FlDotCirclePainter(
                     radius: 6,
-                    color: Colors.white,
+                    color: DesignTokens.surface,
                     strokeWidth: 3,
-                    strokeColor: const Color(0xFF2563EB),
+                    strokeColor: DesignTokens.primary,
                   );
                 },
               ),
@@ -124,8 +125,8 @@ class EarningsChart extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    const Color(0xFF3B82F6).withValues(alpha: 0.3),
-                    const Color(0xFF3B82F6).withValues(alpha: 0.0),
+                    DesignTokens.primary.withValues(alpha: 0.25),
+                    DesignTokens.primary.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -148,8 +149,7 @@ class EarningsChart extends StatelessWidget {
                 }).toList();
               },
               tooltipPadding: const EdgeInsets.all(8),
-              getTooltipColor: (touchedSpot) =>
-                  const Color(0xFF2563EB),
+              getTooltipColor: (touchedSpot) => DesignTokens.primary,
             ),
             handleBuiltInTouches: true,
             getTouchLineStart: (data, index) => 0,

@@ -1,0 +1,194 @@
+﻿Analyzing theme.dart...
+
+  error - theme.dart:1:5 - 'super' can't be used as an identifier because it's a keyword. Try renaming this to be an identifier that isn't a keyword. - expected_identifier_but_got_keyword
+  error - theme.dart:1:5 - Functions must have an explicit list of parameters. Try adding a parameter list. - missing_function_parameters
+  error - theme.dart:1:10 - A function body must be provided. Try adding a function body. - missing_function_body
+  error - theme.dart:1:10 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - theme.dart:1:11 - Variables must be declared using the keywords 'const', 'final', 'var' or a type name. Try adding the name of the type of the variable or the keyword 'var'. - missing_const_final_var_or_type
+  error - theme.dart:2:5 - Expected to find ';'. - expected_token
+  error - theme.dart:2:14 - 'this' can't be used as an identifier because it's a keyword. Try renaming this to be an identifier that isn't a keyword. - expected_identifier_but_got_keyword
+  error - theme.dart:2:14 - Functions must have an explicit list of parameters. Try adding a parameter list. - missing_function_parameters
+  error - theme.dart:2:18 - A function body must be provided. Try adding a function body. - missing_function_body
+  error - theme.dart:2:18 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - theme.dart:2:19 - Variables must be declared using the keywords 'const', 'final', 'var' or a type name. Try adding the name of the type of the variable or the keyword 'var'. - missing_const_final_var_or_type
+  error - theme.dart:3:5 - 'this' can't be used as an identifier because it's a keyword. Try renaming this to be an identifier that isn't a keyword. - expected_identifier_but_got_keyword
+  error - theme.dart:3:5 - Expected to find ';'. - expected_token
+  error - theme.dart:3:5 - The name 'this' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:2:14.
+  error - theme.dart:3:9 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - theme.dart:3:10 - Variables must be declared using the keywords 'const', 'final', 'var' or a type name. Try adding the name of the type of the variable or the keyword 'var'. - missing_const_final_var_or_type
+  error - theme.dart:4:5 - 'this' can't be used as an identifier because it's a keyword. Try renaming this to be an identifier that isn't a keyword. - expected_identifier_but_got_keyword
+  error - theme.dart:4:5 - Expected to find ';'. - expected_token
+  error - theme.dart:4:5 - The name 'this' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:2:14.
+  error - theme.dart:4:9 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - theme.dart:4:10 - Variables must be declared using the keywords 'const', 'final', 'var' or a type name. Try adding the name of the type of the variable or the keyword 'var'. - missing_const_final_var_or_type
+  error - theme.dart:5:5 - 'this' can't be used as an identifier because it's a keyword. Try renaming this to be an identifier that isn't a keyword. - expected_identifier_but_got_keyword
+  error - theme.dart:5:5 - Expected to find ';'. - expected_token
+  error - theme.dart:5:5 - The name 'this' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:2:14.
+  error - theme.dart:5:9 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - theme.dart:5:10 - Variables must be declared using the keywords 'const', 'final', 'var' or a type name. Try adding the name of the type of the variable or the keyword 'var'. - missing_const_final_var_or_type
+  error - theme.dart:5:31 - The name 'all' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:5:48 - Undefined name 'Radius'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:6:5 - 'this' can't be used as an identifier because it's a keyword. Try renaming this to be an identifier that isn't a keyword. - expected_identifier_but_got_keyword
+  error - theme.dart:6:5 - Expected to find ';'. - expected_token
+  error - theme.dart:6:5 - The name 'this' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:2:14.
+  error - theme.dart:6:9 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - theme.dart:6:10 - Variables must be declared using the keywords 'const', 'final', 'var' or a type name. Try adding the name of the type of the variable or the keyword 'var'. - missing_const_final_var_or_type
+  error - theme.dart:6:20 - Undefined name 'EdgeInsets'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:7:3 - Expected an identifier. - missing_identifier
+  error - theme.dart:7:3 - Expected to find ';'. - expected_token
+  error - theme.dart:7:4 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - theme.dart:7:5 - Unexpected text ';'. Try removing the text. - unexpected_token
+  error - theme.dart:9:9 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:9:16 - The final variable 'child' must be initialized. Try initializing the variable. - final_not_initialized
+  error - theme.dart:9:16 - The name 'child' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:2:19.
+  error - theme.dart:10:16 - The final variable 'opacity' must be initialized. Try initializing the variable. - final_not_initialized
+  error - theme.dart:10:16 - The name 'opacity' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:3:10.
+  error - theme.dart:11:16 - The final variable 'blurSigma' must be initialized. Try initializing the variable. - final_not_initialized
+  error - theme.dart:11:16 - The name 'blurSigma' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:4:10.
+  error - theme.dart:12:9 - Undefined class 'BorderRadius'. Try changing the name to the name of an existing class, or creating a class with the name 'BorderRadius'. - undefined_class
+  error - theme.dart:12:22 - The final variable 'borderRadius' must be initialized. Try initializing the variable. - final_not_initialized
+  error - theme.dart:12:22 - The name 'borderRadius' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:5:10.
+  error - theme.dart:13:9 - Undefined class 'EdgeInsetsGeometry'. Try changing the name to the name of an existing class, or creating a class with the name 'EdgeInsetsGeometry'. - undefined_class
+  error - theme.dart:13:28 - The final variable 'padding' must be initialized. Try initializing the variable. - final_not_initialized
+  error - theme.dart:13:28 - The name 'padding' is already defined. Try renaming one of the declarations. - duplicate_definition
+           - The first definition of this name at theme.dart:6:10.
+  error - theme.dart:16:3 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:16:16 - Undefined class 'BuildContext'. Try changing the name to the name of an existing class, or creating a class with the name 'BuildContext'. - undefined_class
+  error - theme.dart:17:11 - Undefined class 'Color'. Try changing the name to the name of an existing class, or creating a class with the name 'Color'. - undefined_class
+  error - theme.dart:17:38 - Undefined name 'CupertinoDynamicColor'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:18:7 - Undefined name 'HomigoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:22:11 - Undefined class 'Color'. Try changing the name to the name of an existing class, or creating a class with the name 'Color'. - undefined_class
+  error - theme.dart:22:31 - Undefined name 'CupertinoDynamicColor'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:23:7 - Undefined name 'HomigoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:27:12 - The function 'ClipRRect' isn't defined. Try importing the library that defines 'ClipRRect', correcting the name to the name of an existing function, or defining a function named 'ClipRRect'. - undefined_function
+  error - theme.dart:29:14 - The function 'BackdropFilter' isn't defined. Try importing the library that defines 'BackdropFilter', correcting the name to the name of an existing function, or defining a function named 'BackdropFilter'. - undefined_function
+  error - theme.dart:30:17 - Undefined name 'ImageFilter'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:31:16 - The function 'DecoratedBox' isn't defined. Try importing the library that defines 'DecoratedBox', correcting the name to the name of an existing function, or defining a function named 'DecoratedBox'. - undefined_function
+  error - theme.dart:32:23 - The function 'BoxDecoration' isn't defined. Try importing the library that defines 'BoxDecoration', correcting the name to the name of an existing function, or defining a function named 'BoxDecoration'. - undefined_function
+  error - theme.dart:34:27 - Undefined name 'BorderRadius'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:35:21 - Undefined name 'Border'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:37:18 - The function 'Padding' isn't defined. Try importing the library that defines 'Padding', correcting the name to the name of an existing function, or defining a function named 'Padding'. - undefined_function
+  error - theme.dart:45:1 - Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it. - expected_executable
+  error - theme.dart:48:35 - Classes can only extend other classes. Try specifying a different superclass, or removing the extends clause. - extends_non_class
+  error - theme.dart:50:11 - No associated named super constructor parameter. Try changing the name to the name of an existing named super constructor parameter, or creating such named parameter. - super_formal_parameter_without_associated_named
+  error - theme.dart:59:9 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:60:9 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:62:9 - Undefined class 'VoidCallback'. Try changing the name to the name of an existing class, or creating a class with the name 'VoidCallback'. - undefined_class
+  error - theme.dart:65:3 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:65:16 - Undefined class 'BuildContext'. Try changing the name to the name of an existing class, or creating a class with the name 'BuildContext'. - undefined_class
+  error - theme.dart:66:11 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:68:11 - The method 'GestureDetector' isn't defined for the type 'HomigoNavigationBar'. Try correcting the name to the name of an existing method, or defining a method named 'GestureDetector'. - undefined_method
+  error - theme.dart:69:23 - Undefined name 'HitTestBehavior'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:71:21 - Undefined name 'HomigoHaptics'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:77:12 - The method 'CupertinoSliverNavigationBar' isn't defined for the type 'HomigoNavigationBar'. Try correcting the name to the name of an existing method, or defining a method named 'CupertinoSliverNavigationBar'. - undefined_method
+  error - theme.dart:78:19 - The method 'Text' isn't defined for the type 'HomigoNavigationBar'. Try correcting the name to the name of an existing method, or defining a method named 'Text'. - undefined_method
+  error - theme.dart:78:43 - Undefined name 'HomigoTypography'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:82:21 - The name 'Border' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:83:17 - The method 'BorderSide' isn't defined for the type 'HomigoNavigationBar'. Try correcting the name to the name of an existing method, or defining a method named 'BorderSide'. - undefined_method
+  error - theme.dart:83:35 - Undefined name 'CupertinoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:85:24 - Undefined name 'CupertinoDynamicColor'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:86:9 - Undefined name 'HomigoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:94:35 - Classes can only extend other classes. Try specifying a different superclass, or removing the extends clause. - extends_non_class
+  error - theme.dart:96:11 - No associated named super constructor parameter. Try changing the name to the name of an existing named super constructor parameter, or creating such named parameter. - super_formal_parameter_without_associated_named
+  error - theme.dart:99:26 - The name 'symmetric' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:103:9 - Undefined class 'VoidCallback'. Try changing the name to the name of an existing class, or creating a class with the name 'VoidCallback'. - undefined_class
+  error - theme.dart:104:9 - Undefined class 'EdgeInsetsGeometry'. Try changing the name to the name of an existing class, or creating a class with the name 'EdgeInsetsGeometry'. - undefined_class
+  error - theme.dart:107:3 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:107:16 - Undefined class 'BuildContext'. Try changing the name to the name of an existing class, or creating a class with the name 'BuildContext'. - undefined_class
+  error - theme.dart:108:12 - Undefined name 'CupertinoButton'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:110:21 - Undefined name 'BorderRadius'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:112:15 - Undefined name 'HomigoHaptics'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:115:14 - The method 'Text' isn't defined for the type 'HomigoPrimaryButton'. Try correcting the name to the name of an existing method, or defining a method named 'Text'. - undefined_method
+  error - theme.dart:115:33 - Undefined name 'HomigoTypography'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:115:75 - Undefined name 'CupertinoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:121:30 - Classes can only extend other classes. Try specifying a different superclass, or removing the extends clause. - extends_non_class
+  error - theme.dart:123:11 - No associated named super constructor parameter. Try changing the name to the name of an existing named super constructor parameter, or creating such named parameter. - super_formal_parameter_without_associated_named
+  error - theme.dart:133:9 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:134:9 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:135:9 - Undefined class 'VoidCallback'. Try changing the name to the name of an existing class, or creating a class with the name 'VoidCallback'. - undefined_class
+  error - theme.dart:138:3 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:138:16 - Undefined class 'BuildContext'. Try changing the name to the name of an existing class, or creating a class with the name 'BuildContext'. - undefined_class
+  error - theme.dart:139:11 - Undefined class 'Color'. Try changing the name to the name of an existing class, or creating a class with the name 'Color'. - undefined_class
+  error - theme.dart:139:27 - Undefined name 'CupertinoDynamicColor'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:140:7 - Undefined name 'HomigoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:144:12 - The method 'GestureDetector' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'GestureDetector'. - undefined_method
+  error - theme.dart:145:17 - Undefined name 'HitTestBehavior'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:147:15 - Undefined name 'HomigoHaptics'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:150:14 - The method 'Container' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'Container'. - undefined_method
+  error - theme.dart:151:24 - The name 'symmetric' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:152:21 - The method 'BoxDecoration' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'BoxDecoration'. - undefined_method
+  error - theme.dart:153:19 - The method 'Border' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'Border'. - undefined_method
+  error - theme.dart:153:34 - The method 'BorderSide' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'BorderSide'. - undefined_method
+  error - theme.dart:155:16 - The method 'Row' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'Row'. - undefined_method
+  error - theme.dart:156:31 - Undefined name 'CrossAxisAlignment'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:157:22 - The name 'Widget' isn't a type, so it can't be used as a type argument. Try correcting the name to an existing type, or defining a type named 'Widget'. - non_type_as_type_argument
+  error - theme.dart:158:38 - The name 'Widget' isn't a type, so it can't be used as a type argument. Try correcting the name to an existing type, or defining a type named 'Widget'. - non_type_as_type_argument
+  error - theme.dart:160:21 - The name 'SizedBox' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:162:13 - The method 'Expanded' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'Expanded'. - undefined_method
+  error - theme.dart:163:22 - The method 'Column' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'Column'. - undefined_method
+  error - theme.dart:164:37 - Undefined name 'CrossAxisAlignment'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:165:28 - The name 'Widget' isn't a type, so it can't be used as a type argument. Try correcting the name to an existing type, or defining a type named 'Widget'. - non_type_as_type_argument
+  error - theme.dart:166:19 - The method 'Text' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'Text'. - undefined_method
+  error - theme.dart:166:38 - Undefined name 'HomigoTypography'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:168:21 - The method 'Padding' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'Padding'. - undefined_method
+  error - theme.dart:169:38 - The name 'only' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:170:30 - The method 'Text' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'Text'. - undefined_method
+  error - theme.dart:172:32 - Undefined name 'HomigoTypography'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:173:34 - Undefined name 'CupertinoDynamicColor'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:174:29 - Undefined name 'HomigoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:183:39 - The name 'Widget' isn't a type, so it can't be used as a type argument. Try correcting the name to an existing type, or defining a type named 'Widget'. - non_type_as_type_argument
+  error - theme.dart:184:21 - The name 'SizedBox' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:185:15 - The method 'IconTheme' isn't defined for the type 'HomigoListTile'. Try correcting the name to the name of an existing method, or defining a method named 'IconTheme'. - undefined_method
+  error - theme.dart:186:29 - The name 'IconThemeData' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:186:60 - Undefined name 'CupertinoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:198:32 - Classes can only extend other classes. Try specifying a different superclass, or removing the extends clause. - extends_non_class
+  error - theme.dart:200:11 - No associated named super constructor parameter. Try changing the name to the name of an existing named super constructor parameter, or creating such named parameter. - super_formal_parameter_without_associated_named
+  error - theme.dart:204:9 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:207:3 - Undefined class 'Widget'. Try changing the name to the name of an existing class, or creating a class with the name 'Widget'. - undefined_class
+  error - theme.dart:207:16 - Undefined class 'BuildContext'. Try changing the name to the name of an existing class, or creating a class with the name 'BuildContext'. - undefined_class
+  error - theme.dart:208:12 - The method 'HomigoFrostedSurface' isn't defined for the type 'HomigoModalSheet'. Try correcting the name to the name of an existing method, or defining a method named 'HomigoFrostedSurface'. - undefined_method
+  error - theme.dart:209:27 - The name 'vertical' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:209:54 - Undefined name 'Radius'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:210:22 - The name 'fromLTRB' isn't a class. Try correcting the name to match an existing class. - creation_with_non_type
+  error - theme.dart:211:14 - The method 'SafeArea' isn't defined for the type 'HomigoModalSheet'. Try correcting the name to the name of an existing method, or defining a method named 'SafeArea'. - undefined_method
+  error - theme.dart:217:35 - Undefined class 'BuildContext'. Try changing the name to the name of an existing class, or creating a class with the name 'BuildContext'. - undefined_class
+  error - theme.dart:218:3 - Undefined class 'CupertinoThemeData'. Try changing the name to the name of an existing class, or creating a class with the name 'CupertinoThemeData'. - undefined_class
+  error - theme.dart:218:41 - Undefined name 'CupertinoTheme'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:219:3 - Undefined class 'TextStyle'. Try changing the name to the name of an existing class, or creating a class with the name 'TextStyle'. - undefined_class
+  error - theme.dart:219:37 - Undefined name 'HomigoTypography'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:220:3 - Undefined class 'TextStyle'. Try changing the name to the name of an existing class, or creating a class with the name 'TextStyle'. - undefined_class
+  error - theme.dart:220:31 - Undefined name 'HomigoTypography'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:221:3 - Undefined class 'TextStyle'. Try changing the name to the name of an existing class, or creating a class with the name 'TextStyle'. - undefined_class
+  error - theme.dart:221:35 - Undefined name 'HomigoTypography'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:223:3 - Undefined class 'Color'. Try changing the name to the name of an existing class, or creating a class with the name 'Color'. - undefined_class
+  error - theme.dart:223:34 - Undefined name 'CupertinoDynamicColor'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:224:9 - Undefined name 'HomigoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:228:3 - Undefined class 'Color'. Try changing the name to the name of an existing class, or creating a class with the name 'Color'. - undefined_class
+  error - theme.dart:228:36 - Undefined name 'CupertinoDynamicColor'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:229:9 - Undefined name 'HomigoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:233:3 - Undefined class 'Color'. Try changing the name to the name of an existing class, or creating a class with the name 'Color'. - undefined_class
+  error - theme.dart:233:27 - Undefined name 'CupertinoDynamicColor'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+  error - theme.dart:234:9 - Undefined name 'HomigoColors'. Try correcting the name to one that is defined, or defining the name. - undefined_identifier
+warning - theme.dart:1:1 - The declaration '<unnamed>' isn't referenced. Try removing the declaration of '<unnamed>'. - unused_element
+warning - theme.dart:65:10 - The method doesn't override an inherited method. Try updating this class to match the superclass, or removing the override annotation. - override_on_non_overriding_member
+warning - theme.dart:107:10 - The method doesn't override an inherited method. Try updating this class to match the superclass, or removing the override annotation. - override_on_non_overriding_member
+warning - theme.dart:138:10 - The method doesn't override an inherited method. Try updating this class to match the superclass, or removing the override annotation. - override_on_non_overriding_member
+warning - theme.dart:207:10 - The method doesn't override an inherited method. Try updating this class to match the superclass, or removing the override annotation. - override_on_non_overriding_member
+   info - theme.dart:1:11 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+   info - theme.dart:2:5 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+   info - theme.dart:2:19 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+   info - theme.dart:3:5 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+   info - theme.dart:4:5 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+   info - theme.dart:5:5 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+   info - theme.dart:6:5 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+   info - theme.dart:7:4 - An uninitialized variable should have an explicit type annotation. Try adding a type annotation. - prefer_typing_uninitialized_variables
+
+181 issues found.
