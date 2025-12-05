@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import 'package:table_calendar/table_calendar.dart';
+import 'package:intl/intl.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
 import '../../../profile/domain/models/provider_profile.dart';
@@ -23,6 +24,11 @@ class SchedulePage extends ConsumerStatefulWidget {
 class _SchedulePageState extends ConsumerState<SchedulePage> {
   final ProviderProfileService _profileService = ProviderProfileService();
   
+  // Calendar state
+  CalendarFormat _calendarFormat = CalendarFormat.twoWeeks;
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _selectedDay;
+
   // Ordered days of week
   final List<String> _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -32,11 +38,11 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
     final providerId = ref.watch(currentProviderIdProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        title: Text('Schedule & Availability', style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600)),
+        backgroundColor: DesignTokens.surface,
+        foregroundColor: DesignTokens.textHigh,
+        title: Text('Schedule & Availability', style: DesignTokens.headlineSmall.copyWith(fontWeight: FontWeight.w600)),
         elevation: 0,
       ),
       body: SafeArea(
@@ -51,10 +57,12 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                _buildCalendar(),
+                const SizedBox(height: 24),
                 _buildSectionHeader('Weekly Availability'),
                 const SizedBox(height: 8),
                 Card(
-                  color: AppColors.surface,
+                  color: DesignTokens.surface,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   child: Column(
                     children: _days.map((day) {
@@ -62,9 +70,9 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                       return Column(
                         children: [
                           SwitchListTile(
-                            title: Text(day, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w500)),
+                            title: Text(day, style: DesignTokens.bodyMedium.copyWith(fontWeight: FontWeight.w500)),
                             value: isAvailable,
-                            activeThumbColor: AppColors.primary,
+                            activeThumbColor: DesignTokens.primary,
                             onChanged: (value) => _updateAvailability(providerId, profile, day, value),
                           ),
                           if (day != _days.last)
@@ -78,19 +86,19 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                 _buildSectionHeader('Status'),
                 const SizedBox(height: 8),
                 Card(
-                  color: AppColors.surface,
+                  color: DesignTokens.surface,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   child: SwitchListTile(
                     title: const Text('Go Online'),
                     subtitle: Text(
                       profile.isOnline ? 'You are visible to customers' : 'You are currently offline',
-                      style: AppTextStyles.caption,
+                      style: DesignTokens.bodySmall,
                     ),
                     value: profile.isOnline,
-                    activeThumbColor: AppColors.success,
+                    activeThumbColor: DesignTokens.success,
                     secondary: Icon(
                       Icons.circle,
-                      color: profile.isOnline ? AppColors.success : AppColors.textDisabled,
+                      color: profile.isOnline ? DesignTokens.success : DesignTokens.textDisabled,
                       size: 12,
                     ),
                     onChanged: (value) => _updateOnlineStatus(providerId, value),
@@ -106,14 +114,69 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
     );
   }
 
+  Widget _buildCalendar() {
+    return Card(
+      color: DesignTokens.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: TableCalendar(
+          firstDay: DateTime.now().subtract(const Duration(days: 365)),
+          lastDay: DateTime.now().add(const Duration(days: 365)),
+          focusedDay: _focusedDay,
+          calendarFormat: _calendarFormat,
+          selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+          onDaySelected: (selectedDay, focusedDay) {
+            setState(() {
+              _selectedDay = selectedDay;
+              _focusedDay = focusedDay;
+            });
+            // Here we would filter jobs by selectedDay
+          },
+          onFormatChanged: (format) {
+            if (_calendarFormat != format) {
+              setState(() => _calendarFormat = format);
+            }
+          },
+          onPageChanged: (focusedDay) {
+            _focusedDay = focusedDay;
+          },
+          eventLoader: (day) {
+            // Mock events
+            if (day.day % 2 == 0) return ['Job 1'];
+            return [];
+          },
+          calendarStyle: CalendarStyle(
+            todayDecoration: BoxDecoration(
+              color: DesignTokens.primary.withValues(alpha: 0.5),
+              shape: BoxShape.circle,
+            ),
+            selectedDecoration: const BoxDecoration(
+              color: DesignTokens.primary,
+              shape: BoxShape.circle,
+            ),
+            markerDecoration: const BoxDecoration(
+              color: DesignTokens.secondary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          headerStyle: const HeaderStyle(
+            formatButtonVisible: false,
+            titleCentered: true,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 4),
       child: Text(
         title,
-        style: AppTextStyles.h6.copyWith(
+        style: DesignTokens.headlineSmall.copyWith(
           fontSize: 16,
-          color: AppColors.textSecondary,
+          color: DesignTokens.textMuted,
           fontWeight: FontWeight.w600,
         ),
       ),

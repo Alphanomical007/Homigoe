@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../shared/theme/design_tokens.dart';
 
 /// Enhanced analytics card for provider dashboard
@@ -91,7 +89,7 @@ class _AnalyticsCardState extends State<AnalyticsCard> with SingleTickerProvider
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Colors.white,
+                      DesignTokens.surface,
                       widget.accentColor.withValues(alpha: 0.04),
                     ],
                   ),
@@ -129,8 +127,8 @@ class _AnalyticsCardState extends State<AnalyticsCard> with SingleTickerProvider
                             Expanded(
                               child: Text(
                                 widget.title,
-                                style: AppTextStyles.bodyMedium.copyWith(
-                                  color: AppColors.textSecondary,
+                                style: DesignTokens.bodyMedium.copyWith(
+                                  color: DesignTokens.textMedium,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -153,8 +151,8 @@ class _AnalyticsCardState extends State<AnalyticsCard> with SingleTickerProvider
                         // Main value
                         Text(
                           widget.value,
-                          style: AppTextStyles.h4.copyWith(
-                            color: AppColors.textPrimary,
+                          style: DesignTokens.headlineSmall.copyWith(
+                            color: DesignTokens.textHigh,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -164,8 +162,8 @@ class _AnalyticsCardState extends State<AnalyticsCard> with SingleTickerProvider
                           children: [
                             Text(
                               widget.subtitle,
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.textSecondary,
+                              style: DesignTokens.bodySmall.copyWith(
+                                color: DesignTokens.textMedium,
                               ),
                             ),
                             if (widget.percentChange != null) ...[
@@ -176,29 +174,18 @@ class _AnalyticsCardState extends State<AnalyticsCard> with SingleTickerProvider
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: (widget.isPositive ? Colors.green : Colors.red)
+                                  color: (widget.isPositive ? DesignTokens.success : DesignTokens.error)
                                       .withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      widget.isPositive
-                                          ? Icons.trending_up
-                                          : Icons.trending_down,
-                                      size: 14,
-                                      color: widget.isPositive ? Colors.green : Colors.red,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '${widget.percentChange!.toStringAsFixed(1)}%',
-                                      style: AppTextStyles.labelSmall.copyWith(
-                                        color: widget.isPositive ? Colors.green : Colors.red,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
+                                child: Text(
+                                  widget.percentChange! >= 0 
+                                      ? '+${widget.percentChange}%' 
+                                      : '${widget.percentChange}%',
+                                  style: DesignTokens.labelSmall.copyWith(
+                                    color: widget.isPositive ? DesignTokens.success : DesignTokens.error,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
@@ -293,14 +280,14 @@ class _RealtimeEarningsCardState extends State<RealtimeEarningsCard>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.success.withValues(alpha: 0.95),
-            AppColors.success.withValues(alpha: 0.7),
+            DesignTokens.success.withValues(alpha: 0.95),
+            DesignTokens.success.withValues(alpha: 0.7),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.success.withValues(alpha: 0.3),
+            color: DesignTokens.success.withValues(alpha: 0.3),
             blurRadius: 12,
             spreadRadius: 2,
           ),
@@ -316,20 +303,20 @@ class _RealtimeEarningsCardState extends State<RealtimeEarningsCard>
             children: [
               Text(
                 'Total Earnings',
-                style: AppTextStyles.bodyLarge.copyWith(
-                  color: Colors.white,
+                style: DesignTokens.body.copyWith(
+                  color: DesignTokens.textOnPrimary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: DesignTokens.textOnPrimary.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.trending_up,
-                  color: Colors.white,
+                  color: DesignTokens.textOnPrimary,
                   size: 20,
                 ),
               ),
@@ -341,8 +328,8 @@ class _RealtimeEarningsCardState extends State<RealtimeEarningsCard>
             animation: _countAnimation,
             builder: (context, child) => Text(
               '₹${_countAnimation.value.toStringAsFixed(2)}',
-              style: AppTextStyles.h2.copyWith(
-                color: Colors.white,
+              style: DesignTokens.headlineLarge.copyWith(
+                color: DesignTokens.textOnPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -374,7 +361,7 @@ class _RealtimeEarningsCardState extends State<RealtimeEarningsCard>
                 child: _buildJobsBreakdown(
                   'Completed',
                   widget.completedJobs,
-                  Colors.green,
+                  DesignTokens.success,
                 ),
               ),
               const SizedBox(width: 12),
@@ -382,7 +369,7 @@ class _RealtimeEarningsCardState extends State<RealtimeEarningsCard>
                 child: _buildJobsBreakdown(
                   'Pending',
                   widget.pendingJobs,
-                  Colors.orange,
+                  DesignTokens.warning,
                 ),
               ),
             ],
@@ -394,8 +381,8 @@ class _RealtimeEarningsCardState extends State<RealtimeEarningsCard>
             child: ElevatedButton(
               onPressed: widget.onWithdrawTap,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.success,
+                backgroundColor: DesignTokens.surface,
+                foregroundColor: DesignTokens.success,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -427,15 +414,15 @@ class _RealtimeEarningsCardState extends State<RealtimeEarningsCard>
         children: [
           Text(
             label,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: Colors.white.withValues(alpha: 0.8),
+            style: DesignTokens.labelSmall.copyWith(
+              color: DesignTokens.textOnPrimary.withValues(alpha: 0.8),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             amount,
-            style: AppTextStyles.bodyLarge.copyWith(
-              color: Colors.white,
+            style: DesignTokens.body.copyWith(
+              color: DesignTokens.textOnPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -456,14 +443,14 @@ class _RealtimeEarningsCardState extends State<RealtimeEarningsCard>
         children: [
           Text(
             label,
-            style: AppTextStyles.labelSmall.copyWith(
+            style: DesignTokens.labelSmall.copyWith(
               color: color,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             count.toString(),
-            style: AppTextStyles.bodyLarge.copyWith(
+            style: DesignTokens.body.copyWith(
               color: color,
               fontWeight: FontWeight.bold,
             ),

@@ -5,6 +5,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import UserDetailDrawer from '@/components/users/UserDetailDrawer';
 import { UserService, User } from '@/services/userService';
+import { AuditLogService } from '@/services/db/auditLogService';
 import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 import {
   Box,
@@ -17,6 +18,7 @@ import {
   TextField,
   InputAdornment,
   useTheme,
+  Button,
 } from '@mui/material';
 import {
   DataGrid,
@@ -24,10 +26,13 @@ import {
   GridActionsCellItem,
   GridRowParams,
   GridPaginationModel,
+  GridRowSelectionModel,
+  GridRowId,
 } from '@mui/x-data-grid';
 import {
   MoreVert as MoreVertIcon,
   Search as SearchIcon,
+  Clear as ClearIcon,
   Block as BlockIcon,
   CheckCircle as CheckCircleIcon,
   Info as InfoIcon,
@@ -45,6 +50,7 @@ const UsersPage = () => {
     pageSize: 10,
   });
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchInput, setSearchInput] = useState('');
 
   // Action Menu State
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -80,6 +86,16 @@ const UsersPage = () => {
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => setSearchQuery(searchInput.trim()), 280);
+    return () => window.clearTimeout(handle);
+  }, [searchInput]);
+
+  const clearSearch = useCallback(() => {
+    setSearchInput('');
+    setSearchQuery('');
+  }, []);
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, user: User) => {
     setAnchorEl(event.currentTarget);
@@ -201,6 +217,27 @@ const UsersPage = () => {
     },
   ];
 
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+  const [rowSelectionModel, setRowSelectionModel] = useState<any>([]);
+
+  const handleBulkAction = async (action: 'activate' | 'deactivate') => {
+    if (!rowSelectionModel.length) return;
+    try {
+      if (action === 'activate') {
+        await UserService.bulkActivateUsers(rowSelectionModel as string[]);
+        await AuditLogService.logAction('Bulk Activate Users', undefined, { count: rowSelectionModel.length, ids: rowSelectionModel });
+      } else {
+        await UserService.bulkDeactivateUsers(rowSelectionModel as string[]);
+        await AuditLogService.logAction('Bulk Deactivate Users', undefined, { count: rowSelectionModel.length, ids: rowSelectionModel });
+      }
+      await fetchUsers();
+      setRowSelectionModel([]);
+      showSnackbar(`Bulk ${action} successful`, 'success');
+    } catch (e) {
+      showSnackbar(`Failed to ${action} users`, 'error');
+    }
+  };
+
   return (
     <ProtectedRoute>
       <DashboardLayout>
@@ -230,14 +267,33 @@ const UsersPage = () => {
                 <TextField
                   placeholder="Search users..."
                   size="small"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      clearSearch();
+                    }
+                  }}
                   InputProps={{
                     startAdornment: (
                       <InputAdornment position="start">
                         <SearchIcon fontSize="small" />
                       </InputAdornment>
                     ),
+                    endAdornment: searchInput ? (
+                      <InputAdornment position="end">
+                        <Button
+                          onClick={clearSearch}
+                          size="small"
+                          color="inherit"
+                          sx={{ minWidth: 0, p: 0.5, color: 'text.secondary' }}
+                          aria-label="Clear search"
+                        >
+                          <ClearIcon fontSize="small" />
+                        </Button>
+                      </InputAdornment>
+                    ) : undefined,
                   }}
                   sx={{ width: { xs: '100%', md: 300 } }}
                 />
@@ -245,12 +301,31 @@ const UsersPage = () => {
             </ParticleCard>
 
             <Box sx={{ mb: 2 }}>
-              <ShadcnCallout
-                title="Live user telemetry"
-                description={syncDescription}
-                badge="API sync"
-                tone="info"
-              />
+              {rowSelectionModel.length > 0 ? (
+                <ShadcnCallout
+                  title={`${rowSelectionModel.length} users selected`}
+                  description="Choose an action to apply to all selected users."
+                  badge="Bulk Mode"
+                  tone="info"
+                  icon={<CheckCircleIcon fontSize="small" />}
+                >
+                  <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+                    <Button variant="contained" color="success" size="small" onClick={() => handleBulkAction('activate')}>
+                      Activate Selected
+                    </Button>
+                    <Button variant="contained" color="error" size="small" onClick={() => handleBulkAction('deactivate')}>
+                      Deactivate Selected
+                    </Button>
+                  </Box>
+                </ShadcnCallout>
+              ) : (
+                <ShadcnCallout
+                  title="Live user telemetry"
+                  description={syncDescription}
+                  badge="API sync"
+                  tone="info"
+                />
+              )}
             </Box>
 
             {/* Data Grid Section */}
@@ -265,7 +340,11 @@ const UsersPage = () => {
                     onPaginationModelChange={setPaginationModel}
                     pageSizeOptions={[10, 25, 50]}
                     loading={loading}
+                    checkboxSelection
+                    rowSelectionModel={rowSelectionModel}
+                    onRowSelectionModelChange={(newSelection) => setRowSelectionModel(newSelection)}
                     disableRowSelectionOnClick
+                    slots={{ noRowsOverlay: NoRowsOverlay }}
                     sx={{
                       border: 'none',
                       '& .MuiDataGrid-columnHeaders': {
@@ -275,6 +354,9 @@ const UsersPage = () => {
                       },
                       '& .MuiDataGrid-cell': {
                         color: 'text.primary',
+                      },
+                      '& .MuiDataGrid-row.Mui-selected': {
+                        backgroundColor: (t) => t.palette.action.selected,
                       },
                     }}
                   />
@@ -339,3 +421,21 @@ const UsersPage = () => {
 };
 
 export default UsersPage;
+
+const NoRowsOverlay = () => (
+  <Box
+    sx={{
+      height: '100%',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'column',
+      color: 'text.secondary',
+      gap: 1,
+      p: 2,
+    }}
+  >
+    <Typography variant="body2" sx={{ fontWeight: 600 }}>No users found</Typography>
+    <Typography variant="caption" color="text.secondary">Adjust search or try a different filter.</Typography>
+  </Box>
+);

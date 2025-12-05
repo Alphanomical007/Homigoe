@@ -55,6 +55,10 @@ class ServiceSearchController extends StateNotifier<ServiceSearchQuery> {
   void setLocation(GeoPoint? center) {
     state = state.copyWith(center: center ?? _defaultCenter);
   }
+
+  void toggleAvailableToday(bool enabled) {
+    state = state.copyWith(availableToday: enabled);
+  }
 }
 
 final serviceSearchControllerProvider =

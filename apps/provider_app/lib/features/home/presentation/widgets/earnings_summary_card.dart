@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../earnings/domain/models/earnings_summary.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Earnings summary card showing today's earnings and statistics
 class EarningsSummaryCard extends StatelessWidget {
@@ -32,8 +32,8 @@ class EarningsSummaryCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.green.withValues(alpha: 0.05),
-                Colors.green.withValues(alpha: 0.1),
+                DesignTokens.success.withValues(alpha: 0.05),
+                DesignTokens.success.withValues(alpha: 0.1),
               ],
             ),
           ),
@@ -46,14 +46,14 @@ class EarningsSummaryCard extends StatelessWidget {
                 children: [
                   Text(
                     'Today\'s Earnings',
-                    style: AppTextStyles.h6.copyWith(
+                    style: DesignTokens.titleLarge.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: Colors.grey[800],
+                      color: DesignTokens.textHigh,
                     ),
                   ),
                   Icon(
                     Icons.trending_up,
-                    color: Colors.green[700],
+                    color: DesignTokens.success,
                     size: 24,
                   ),
                 ],
@@ -66,9 +66,9 @@ class EarningsSummaryCard extends StatelessWidget {
                 children: [
                   Text(
                     '\$${earningsSummary.todayEarnings.toStringAsFixed(2)}',
-                    style: AppTextStyles.h3.copyWith(
+                    style: DesignTokens.headlineLarge.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: Colors.green[800],
+                      color: DesignTokens.success,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -79,13 +79,13 @@ class EarningsSummaryCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.green.withValues(alpha: 0.2),
+                        color: DesignTokens.success.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '+${earningsSummary.todayJobs} jobs',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: Colors.green[700],
+                        style: DesignTokens.labelSmall.copyWith(
+                          color: DesignTokens.success,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -109,7 +109,7 @@ class EarningsSummaryCard extends StatelessWidget {
                   Container(
                     width: 1,
                     height: 40,
-                    color: Colors.grey[300],
+                    color: DesignTokens.borderSubtle,
                     margin: const EdgeInsets.symmetric(horizontal: 16),
                   ),
                   Expanded(
@@ -132,9 +132,9 @@ class EarningsSummaryCard extends StatelessWidget {
                   children: [
                     Text(
                       'Recent Activity',
-                      style: AppTextStyles.labelLarge.copyWith(
+                      style: DesignTokens.labelLarge.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: Colors.grey[700],
+                        color: DesignTokens.textMedium,
                       ),
                     ),
                     if (onTap != null)
@@ -142,8 +142,8 @@ class EarningsSummaryCard extends StatelessWidget {
                         onPressed: onTap,
                         child: Text(
                           'View All',
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: Colors.green[700],
+                          style: DesignTokens.labelMedium.copyWith(
+                            color: DesignTokens.success,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -164,7 +164,7 @@ class EarningsSummaryCard extends StatelessWidget {
                                 width: 6,
                                 height: 6,
                                 decoration: BoxDecoration(
-                                  color: Colors.green[600],
+                                  color: DesignTokens.success,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -172,16 +172,16 @@ class EarningsSummaryCard extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   earning.formattedDate,
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    color: Colors.grey[600],
+                                  style: DesignTokens.bodySmall.copyWith(
+                                    color: DesignTokens.textMuted,
                                   ),
                                 ),
                               ),
                               Text(
                                 '+\$${earning.amount.toStringAsFixed(2)}',
-                                style: AppTextStyles.bodySmall.copyWith(
+                                style: DesignTokens.bodySmall.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.green[700],
+                                  color: DesignTokens.success,
                                 ),
                               ),
                             ],
@@ -214,8 +214,8 @@ class EarningsSummaryCard extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               label,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: Colors.grey[600],
+              style: DesignTokens.labelSmall.copyWith(
+                color: DesignTokens.textMuted,
               ),
             ),
           ],
@@ -223,7 +223,7 @@ class EarningsSummaryCard extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           value,
-          style: AppTextStyles.bodyMedium.copyWith(
+          style: DesignTokens.bodyMedium.copyWith(
             fontWeight: FontWeight.w700,
             color: color.withValues(alpha: 0.9),
           ),
@@ -260,7 +260,7 @@ class CompactEarningsCard extends StatelessWidget {
             children: [
               Icon(
                 Icons.account_balance_wallet,
-                color: Colors.green[600],
+                color: DesignTokens.success,
                 size: 24,
               ),
               const SizedBox(width: 12),
@@ -270,15 +270,15 @@ class CompactEarningsCard extends StatelessWidget {
                   children: [
                     Text(
                       'Today\'s Earnings',
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: Colors.grey[600],
+                      style: DesignTokens.labelMedium.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                     Text(
                       '\$${earningsSummary.todayEarnings.toStringAsFixed(2)}',
-                      style: AppTextStyles.h4.copyWith(
+                      style: DesignTokens.headlineMedium.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: Colors.green[700],
+                        color: DesignTokens.success,
                       ),
                     ),
                   ],
@@ -286,7 +286,7 @@ class CompactEarningsCard extends StatelessWidget {
               ),
               Icon(
                 Icons.arrow_forward_ios,
-                color: Colors.grey[400],
+                color: DesignTokens.textMuted,
                 size: 16,
               ),
             ],

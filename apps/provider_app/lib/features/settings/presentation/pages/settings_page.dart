@@ -1,8 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../authentication/presentation/pages/login_page.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
@@ -18,11 +17,11 @@ class SettingsPage extends ConsumerWidget {
     final service = ProviderProfileService();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        title: Text('Settings', style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600)),
+        backgroundColor: DesignTokens.surface,
+        foregroundColor: DesignTokens.textHigh,
+        title: Text('Settings', style: DesignTokens.headlineSmall.copyWith(fontWeight: FontWeight.w600)),
         elevation: 0,
       ),
       body: providerId.isEmpty
@@ -84,7 +83,7 @@ class SettingsPage extends ConsumerWidget {
                                 notificationsEnabled: val,
                               );
                             },
-                            activeTrackColor: AppColors.primary,
+                            activeTrackColor: DesignTokens.primary,
                           ),
                         ),
                         
@@ -109,10 +108,10 @@ class SettingsPage extends ConsumerWidget {
                         SizedBox(
                           width: double.infinity,
                           child: CupertinoButton(
-                            color: AppColors.error.withValues(alpha: 0.1),
+                            color: DesignTokens.error.withValues(alpha: 0.1),
                             child: Text(
                               'Log Out',
-                              style: AppTextStyles.buttonLarge.copyWith(color: AppColors.error),
+                              style: DesignTokens.labelLarge.copyWith(color: DesignTokens.error),
                             ),
                             onPressed: () => _handleLogout(context, ref),
                           ),
@@ -122,7 +121,7 @@ class SettingsPage extends ConsumerWidget {
                         Center(
                           child: Text(
                             'Version 1.0.0',
-                            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                            style: DesignTokens.caption.copyWith(color: DesignTokens.textMedium),
                           ),
                         ),
                       ],
@@ -139,9 +138,9 @@ class SettingsPage extends ConsumerWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         title.toUpperCase(),
-        style: AppTextStyles.caption.copyWith(
+        style: DesignTokens.labelSmall.copyWith(
           fontWeight: FontWeight.bold,
-          color: AppColors.textSecondary,
+          color: DesignTokens.textMedium,
           letterSpacing: 1.2,
         ),
       ),
@@ -158,15 +157,9 @@ class SettingsPage extends ConsumerWidget {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: DesignTokens.shadowSm,
       ),
       child: Material(
         color: Colors.transparent,
@@ -180,10 +173,10 @@ class SettingsPage extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
+                    color: DesignTokens.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: AppColors.primary, size: 20),
+                  child: Icon(icon, color: DesignTokens.primary, size: 20),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -192,14 +185,14 @@ class SettingsPage extends ConsumerWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600),
+                        style: DesignTokens.body.copyWith(fontWeight: FontWeight.w600),
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
                         Text(
-                          subtitle,
-                          style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
-                        ),
+                            subtitle,
+                            style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMedium),
+                          ),
                       ],
                     ],
                   ),
@@ -207,7 +200,7 @@ class SettingsPage extends ConsumerWidget {
                 if (trailing != null)
                   trailing
                 else
-                  Icon(CupertinoIcons.chevron_right, color: AppColors.textSecondary, size: 16),
+                  Icon(CupertinoIcons.chevron_right, color: DesignTokens.textMedium, size: 16),
               ],
             ),
           ),
@@ -229,7 +222,7 @@ class SettingsPage extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Log Out', style: TextStyle(color: AppColors.error)),
+            child: const Text('Log Out', style: TextStyle(color: DesignTokens.error)),
           ),
         ],
       ),

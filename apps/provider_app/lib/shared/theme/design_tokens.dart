@@ -17,7 +17,8 @@ class DesignTokens {
   
   /// Primary light for hover/pressed states
   static const Color primaryLight = Color(0xFF60A5FA);
-  
+  static const Color secondary = Color(0xFF00BCD4); // Added from AppColors
+
   /// Background colors
   static const Color background = Color(0xFFF9FAFB);
   static const Color surface = Colors.white;
@@ -39,7 +40,9 @@ class DesignTokens {
   static const Color accentPurple = Color(0xFF8B5CF6); // Added
   
   /// Border colors
+  /// Border colors
   static const Color borderSubtle = Color(0xFFE5E7EB); // Added
+  static const Color border = borderSubtle; // Alias for legacy support
   
   // ============================================
   // SPACING
@@ -98,60 +101,114 @@ class DesignTokens {
   // ============================================
   
   static const TextStyle displayLarge = TextStyle(
-    fontSize: 32,
-    fontWeight: FontWeight.w700,
-    height: 1.2,
-    letterSpacing: -0.5,
+    fontSize: 57,
+    fontWeight: FontWeight.w400,
+    height: 1.12,
+    letterSpacing: -0.25,
   );
-  
+
   static const TextStyle displayMedium = TextStyle(
+    fontSize: 45,
+    fontWeight: FontWeight.w400,
+    height: 1.16,
+    letterSpacing: 0,
+  );
+
+  static const TextStyle displaySmall = TextStyle(
+    fontSize: 36,
+    fontWeight: FontWeight.w400,
+    height: 1.22,
+    letterSpacing: 0,
+  );
+
+  static const TextStyle headlineLarge = TextStyle(
+    fontSize: 32,
+    fontWeight: FontWeight.w700, // Homigoe Branding
+    height: 1.25,
+    letterSpacing: 0,
+  );
+
+  static const TextStyle headlineMedium = TextStyle(
     fontSize: 28,
     fontWeight: FontWeight.w700,
-    height: 1.2,
-    letterSpacing: -0.3,
+    height: 1.3,
+    letterSpacing: 0,
   );
-  
+
+  static const TextStyle headlineSmall = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
+    height: 1.33,
+    letterSpacing: 0,
+  );
+
   static const TextStyle titleLarge = TextStyle(
     fontSize: 22,
-    fontWeight: FontWeight.w700,
-    height: 1.3,
-    letterSpacing: 0,
-  );
-  
-  static const TextStyle titleMedium = TextStyle(
-    fontSize: 18,
     fontWeight: FontWeight.w600,
-    height: 1.3,
+    height: 1.27,
     letterSpacing: 0,
   );
-  
-  static const TextStyle body = TextStyle(
+
+  static const TextStyle titleMedium = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: 0.15,
+  );
+
+  static const TextStyle titleSmall = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.43,
+    letterSpacing: 0.1,
+  );
+
+  static const TextStyle bodyLarge = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w400,
     height: 1.5,
-    letterSpacing: 0,
+    letterSpacing: 0.5,
   );
-  
+
   static const TextStyle bodyMedium = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w400,
-    height: 1.5,
-    letterSpacing: 0,
+    height: 1.43,
+    letterSpacing: 0.25,
   );
-  
-  static const TextStyle caption = TextStyle(
+
+  static const TextStyle bodySmall = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w400,
-    height: 1.4,
-    letterSpacing: 0.3,
+    height: 1.33,
+    letterSpacing: 0.4,
   );
-  
-  static const TextStyle label = TextStyle(
+
+  static const TextStyle labelLarge = TextStyle(
     fontSize: 14,
-    fontWeight: FontWeight.w600,
-    height: 1.4,
+    fontWeight: FontWeight.w500,
+    height: 1.43,
+    letterSpacing: 0.1,
+  );
+
+  static const TextStyle labelMedium = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    height: 1.33,
     letterSpacing: 0.5,
   );
+
+  static const TextStyle labelSmall = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 1.45,
+    letterSpacing: 0.5,
+  );
+
+  // Aliases for legacy support (if any)
+  static const TextStyle body = bodyLarge;
+  static const TextStyle caption = bodySmall; 
+  static const TextStyle label = labelLarge;
   
   // ============================================
   // BUTTON DIMENSIONS

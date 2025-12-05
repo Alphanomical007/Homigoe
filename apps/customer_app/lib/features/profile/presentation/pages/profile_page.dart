@@ -13,6 +13,7 @@ import '../../domain/models/customer_profile.dart';
 import '../controllers/profile_controller.dart';
 import 'package:customer_app/shared/theme/design_tokens.dart';
 import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
+import '../../features/favorites/presentation/pages/favorites_screen.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
 import '../../../../shared/widgets/cards/modern_card.dart';
 import 'edit_profile_screen.dart';
@@ -1064,34 +1065,57 @@ class _QuickActionsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _QuickActionCard(
-            icon: Icons.account_balance_wallet,
-            label: 'Wallet',
-            onTap: userId != null
-                ? () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => WalletScreen(userId: userId!),
-                      ),
-                    )
-                : null,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _QuickActionCard(
-            icon: Icons.card_giftcard,
-            label: 'Refer & Earn',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const ReferralScreen(),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickActionCard(
+                icon: Icons.account_balance_wallet,
+                label: 'Wallet',
+                onTap: userId != null
+                    ? () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => WalletScreen(userId: userId!),
+                          ),
+                        )
+                    : null,
               ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionCard(
+                icon: Icons.favorite_border,
+                label: 'Favorites',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const FavoritesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickActionCard(
+                icon: Icons.card_giftcard,
+                label: 'Refer & Earn',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ReferralScreen(),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(child: SizedBox()), // Placeholder for balance
+          ],
         ),
       ],
     );

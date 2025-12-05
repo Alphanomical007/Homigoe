@@ -229,6 +229,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             const SizedBox(height: DesignTokens.spacing16),
             _buildRatingFilter(context),
             const SizedBox(height: DesignTokens.spacing16),
+            _buildAvailabilityFilter(context),
+            const SizedBox(height: DesignTokens.spacing16),
             _buildRadiusFilter(context),
           ],
         ),
@@ -339,6 +341,31 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           style: DesignTokens.bodySmall.copyWith(
             color: DesignTokens.textMuted,
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAvailabilityFilter(BuildContext context) {
+    final query = ref.watch(serviceSearchControllerProvider);
+    return Row(
+      children: [
+        Icon(Icons.event_available_rounded, size: 20, color: DesignTokens.primary),
+        const SizedBox(width: DesignTokens.spacing8),
+        Text(
+          'Available Today',
+          style: DesignTokens.titleSmall.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const Spacer(),
+        Switch(
+          value: query.availableToday,
+          onChanged: (value) {
+            ref
+                .read(serviceSearchControllerProvider.notifier)
+                .toggleAvailableToday(value);
+          },
         ),
       ],
     );

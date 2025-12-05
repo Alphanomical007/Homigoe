@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_profile.dart';
+import '../pages/service_area_page.dart';
 
 class ProviderProfileEditSheet extends StatefulWidget {
   const ProviderProfileEditSheet({
@@ -74,11 +74,11 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Edit profile', style: AppTextStyles.h4),
+              Text('Edit profile', style: DesignTokens.headlineMedium),
               const SizedBox(height: 4),
               Text(
                 'Update the details providers share with customers.',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
               ),
               const SizedBox(height: 24),
               if (_errorMessage != null)
@@ -87,12 +87,12 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
                   padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: AppColors.error.withValues(alpha: 0.12),
+                    color: DesignTokens.error.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     _errorMessage!,
-                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                    style: DesignTokens.bodySmall.copyWith(color: DesignTokens.error),
                   ),
                 ),
               Form(
@@ -119,11 +119,30 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
                       keyboardType: TextInputType.phone,
                     ),
                     const SizedBox(height: 16),
-                    _buildTextField(
-                      controller: _addressController,
-                      label: 'Service area',
-                      hintText: 'San Francisco, CA',
-                      keyboardType: TextInputType.streetAddress,
+                    const SizedBox(height: 16),
+                    InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ServiceAreaPage(
+                              profile: widget.profile,
+                              service: widget.service,
+                            ),
+                          ),
+                        ).then((_) {
+                          // Ideally refresh locally if returned value
+                        });
+                      },
+                      child: IgnorePointer(
+                        child: _buildTextField(
+                          controller: _addressController,
+                          label: 'Service area (Tap to edit)',
+                          hintText: 'San Francisco, CA',
+                          keyboardType: TextInputType.streetAddress,
+                          suffixIcon: const Icon(Icons.map),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     _buildTextField(
@@ -186,8 +205,8 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
                     child: OutlinedButton(
                       onPressed: _isSaving ? null : () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        side: BorderSide(color: AppColors.border),
+                        foregroundColor: DesignTokens.textMuted,
+                        side: BorderSide(color: DesignTokens.borderSubtle),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       child: const Text('Cancel'),
@@ -198,7 +217,7 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _handleSavePressed,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: DesignTokens.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -231,6 +250,7 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
     TextInputType? keyboardType,
     String? Function(String?)? validator,
     int maxLines = 1,
+    Widget? suffixIcon,
   }) {
     return TextFormField(
       controller: controller,
@@ -242,6 +262,7 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
         labelText: label,
         hintText: hintText,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        suffixIcon: suffixIcon,
       ),
     );
   }

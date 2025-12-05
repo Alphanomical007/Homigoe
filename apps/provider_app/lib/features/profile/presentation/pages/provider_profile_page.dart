@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+
 import '../../../../shared/widgets/buttons/primary_button.dart';
 
 import '../../data/services/provider_profile_service.dart';
@@ -546,7 +546,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 const SizedBox(height: 16),
                 Text(
                   _profile.name,
-                  style: AppTextStyles.h3.copyWith(
+                  style: DesignTokens.headlineLarge.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
@@ -554,7 +554,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 const SizedBox(height: 4),
                 Text(
                   _servicesHeadline,
-                  style: AppTextStyles.bodyMedium.copyWith(
+                  style: DesignTokens.bodyMedium.copyWith(
                     color: Colors.white.withValues(alpha: 0.9),
                   ),
                   textAlign: TextAlign.center,
@@ -1085,14 +1085,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     widget.isOwnProfile
                         ? 'Collect your first review'
                         : 'No reviews yet',
-                    style: AppTextStyles.h6.copyWith(color: DesignTokens.textHigh),
+                    style: DesignTokens.titleLarge.copyWith(color: DesignTokens.textHigh),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     widget.isOwnProfile
                         ? 'Finish jobs through Homigoe to collect verified customer reviews.'
                         : 'Customers have not left any reviews for this provider yet.',
-                    style: AppTextStyles.bodyMedium.copyWith(color: DesignTokens.textMuted),
+                    style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
                   ),
                 ],
               ),
@@ -1111,7 +1111,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     children: [
                       Text(
                         _profile.rating.toStringAsFixed(1),
-                        style: AppTextStyles.h1.copyWith(
+                        style: DesignTokens.headlineLarge.copyWith(
                           color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1129,7 +1129,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                       ),
                       Text(
                         '$_reviewCount reviews',
-                        style: AppTextStyles.bodySmall.copyWith(
+                        style: DesignTokens.bodySmall.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -1165,7 +1165,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             width: 50,
             child: Text(
               label,
-              style: AppTextStyles.bodySmall.copyWith(
+              style: DesignTokens.bodySmall.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
@@ -1181,7 +1181,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           const SizedBox(width: 8),
           Text(
             '${(percentage * 100).toInt()}%',
-            style: AppTextStyles.bodySmall.copyWith(
+            style: DesignTokens.bodySmall.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
@@ -1235,7 +1235,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
                 child: Text(
                   review['name'].toString().substring(0, 1),
-                  style: AppTextStyles.bodyMedium.copyWith(
+                  style: DesignTokens.bodyMedium.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1250,7 +1250,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   children: [
                     Text(
                       review['name'].toString(),
-                      style: AppTextStyles.bodyMedium.copyWith(
+                      style: DesignTokens.bodyMedium.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1285,7 +1285,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           
           Text(
             review['comment'].toString(),
-            style: AppTextStyles.bodyMedium.copyWith(
+            style: DesignTokens.bodyMedium.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
@@ -1360,7 +1360,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               widget.isOwnProfile
                   ? 'Showcase your recent projects'
                   : 'No work samples shared yet',
-              style: AppTextStyles.bodyMedium.copyWith(
+              style: DesignTokens.bodyMedium.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
@@ -1369,7 +1369,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               const SizedBox(height: 8),
               Text(
                 'Add photos from completed jobs using the provider dashboard to build trust.',
-                style: AppTextStyles.caption.copyWith(
+                style: DesignTokens.labelSmall.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,
@@ -1480,7 +1480,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       columnChildren.add(
         Text(
           isError ? 'Tap to retry' : 'Awaiting image',
-          style: AppTextStyles.caption.copyWith(
+          style: DesignTokens.labelSmall.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           textAlign: TextAlign.center,
@@ -1540,7 +1540,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         ),
         child: Text(
           description,
-          style: AppTextStyles.bodySmall.copyWith(
+          style: DesignTokens.bodySmall.copyWith(
             color: Colors.white,
             fontWeight: FontWeight.w600,
           ),
@@ -1570,7 +1570,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           Expanded(
             child: Text(
               'Upload or remove work samples from the provider dashboard. Images stored in Firebase Storage will resolve automatically here.',
-              style: AppTextStyles.bodySmall.copyWith(
+              style: DesignTokens.bodySmall.copyWith(
                 color: DesignTokens.textMuted,
                 height: 1.4,
               ),
@@ -1584,7 +1584,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
-      style: AppTextStyles.h5.copyWith(
+      style: DesignTokens.headlineSmall.copyWith(
         color: Theme.of(context).colorScheme.onSurface,
         fontWeight: FontWeight.w600,
       ),
@@ -1601,7 +1601,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           Expanded(
             child: Text(
               text,
-              style: AppTextStyles.bodyMedium.copyWith(
+              style: DesignTokens.bodyMedium.copyWith(
                 color: DesignTokens.textMuted,
               ),
             ),
@@ -1635,7 +1635,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             children: <Widget>[
               Text(
                 entry.key,
-                style: AppTextStyles.bodySmall.copyWith(
+                style: DesignTokens.bodySmall.copyWith(
                   color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1643,7 +1643,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               const SizedBox(height: 4),
               Text(
                 isAvailable ? 'Open' : 'Closed',
-                style: AppTextStyles.caption.copyWith(
+                style: DesignTokens.labelSmall.copyWith(
                   color: isAvailable ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -1695,7 +1695,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   children: <Widget>[
                     Text(
                       offering.name,
-                      style: AppTextStyles.bodyLarge.copyWith(
+                      style: DesignTokens.bodyLarge.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1726,7 +1726,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             const SizedBox(height: 12),
             Text(
               offering.description!,
-              style: AppTextStyles.bodyMedium.copyWith(
+              style: DesignTokens.bodyMedium.copyWith(
                 color: DesignTokens.textMuted,
                 height: 1.4,
               ),
@@ -2038,7 +2038,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               const SizedBox(width: 8),
               Text(
                 'Profile Completion',
-                style: AppTextStyles.h4.copyWith(
+                style: DesignTokens.headlineMedium.copyWith(
                   fontWeight: FontWeight.w600,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
@@ -2046,7 +2046,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               const Spacer(),
               Text(
                 '${completion.toInt()}%',
-                style: AppTextStyles.h4.copyWith(
+                style: DesignTokens.headlineMedium.copyWith(
                   fontWeight: FontWeight.bold,
                   color: progressColor,
                 ),
@@ -2176,16 +2176,6 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     prefixIcon: Icon(Icons.credit_card),
                   ),
                   onChanged: (value) => panNumber = value,
-                ),
-                const SizedBox(height: 16),
-                const Divider(),
-                const SizedBox(height: 8),
-                const Text(
-                  'Bank Account Details',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Online/Offline toggle widget - most prominent element in the dashboard
 class OnlineToggleWidget extends StatefulWidget {
@@ -87,19 +87,19 @@ class _OnlineToggleWidgetState extends State<OnlineToggleWidget>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: isOnline 
-                    ? Colors.green.withValues(alpha: 0.1)
-                    : Colors.grey.withValues(alpha: 0.1),
+                    ? DesignTokens.success.withValues(alpha: 0.1)
+                    : DesignTokens.textDisabled.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(30),
                 border: Border.all(
                   color: isOnline 
-                      ? Colors.green.withValues(alpha: 0.3)
-                      : Colors.grey.withValues(alpha: 0.3),
+                      ? DesignTokens.success.withValues(alpha: 0.3)
+                      : DesignTokens.textDisabled.withValues(alpha: 0.3),
                   width: 2,
                 ),
                 boxShadow: [
                   if (isOnline)
                     BoxShadow(
-                      color: Colors.green.withValues(alpha: 0.2),
+                      color: DesignTokens.success.withValues(alpha: 0.2),
                       blurRadius: 8,
                       spreadRadius: 2,
                     ),
@@ -113,12 +113,12 @@ class _OnlineToggleWidgetState extends State<OnlineToggleWidget>
                     width: 12,
                     height: 12,
                     decoration: BoxDecoration(
-                      color: isOnline ? Colors.green : Colors.grey,
+                      color: isOnline ? DesignTokens.success : DesignTokens.textDisabled,
                       shape: BoxShape.circle,
                       boxShadow: [
                         if (isOnline)
                           BoxShadow(
-                            color: Colors.green.withValues(alpha: 0.4),
+                            color: DesignTokens.success.withValues(alpha: 0.4),
                             blurRadius: 4,
                             spreadRadius: 1,
                           ),
@@ -140,8 +140,8 @@ class _OnlineToggleWidgetState extends State<OnlineToggleWidget>
                   // Status text
                   Text(
                     isOnline ? 'ONLINE' : 'OFFLINE',
-                    style: AppTextStyles.labelLarge.copyWith(
-                      color: isOnline ? Colors.green[700] : Colors.grey[600],
+                    style: DesignTokens.labelLarge.copyWith(
+                      color: isOnline ? DesignTokens.success : DesignTokens.textDisabled,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.5,
                     ),
@@ -157,14 +157,14 @@ class _OnlineToggleWidgetState extends State<OnlineToggleWidget>
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          isOnline ? Colors.green : Colors.grey,
+                          isOnline ? DesignTokens.success : DesignTokens.textDisabled,
                         ),
                       ),
                     )
                   else
                     Icon(
                       isOnline ? Icons.toggle_on : Icons.toggle_off,
-                      color: isOnline ? Colors.green[700] : Colors.grey[600],
+                      color: isOnline ? DesignTokens.success : DesignTokens.textDisabled,
                       size: 24,
                     ),
                 ],
@@ -193,10 +193,10 @@ class CompactOnlineToggle extends StatelessWidget {
     return Switch.adaptive(
       value: isOnline,
       onChanged: onToggle,
-      activeThumbColor: Colors.green,
-      activeTrackColor: Colors.green.withValues(alpha: 0.3),
-      inactiveThumbColor: Colors.grey,
-      inactiveTrackColor: Colors.grey.withValues(alpha: 0.3),
+      activeThumbColor: DesignTokens.success,
+      activeTrackColor: DesignTokens.success.withValues(alpha: 0.3),
+      inactiveThumbColor: DesignTokens.textDisabled,
+      inactiveTrackColor: DesignTokens.textDisabled.withValues(alpha: 0.3),
     );
   }
 }

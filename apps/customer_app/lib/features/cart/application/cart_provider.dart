@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/models/cart.dart';
 import '../domain/models/cart_item.dart';
@@ -8,20 +9,37 @@ class CartNotifier extends StateNotifier<Cart> {
   CartNotifier() : super(const Cart());
 
   /// Add item to cart
-  void addItem(SubService service, {int quantity = 1}) {
+  void addItem(SubService service, {
+    int quantity = 1,
+    DateTime? date,
+    TimeOfDay? time,
+    String? recurrence,
+  }) {
     final items = List<CartItem>.from(state.items);
     
-    // Check if item already exists
+    // Check if item already exists (matching service ID AND recurrence options)
+    // For now, simplicity: duplicate service ID overrides, or we can allow multiples if date differs
+    // Let's assume Unique Service ID for now to keep it simple, or update logic
     final existingIndex = items.indexWhere((item) => item.service.id == service.id);
     
+    final defaultDate = DateTime.now().add(const Duration(days: 1)); // Tomorrow
+    final defaultTime = const TimeOfDay(hour: 10, minute: 0); // 10 AM
+
     if (existingIndex >= 0) {
       // Update quantity
       items[existingIndex] = items[existingIndex].copyWith(
         quantity: items[existingIndex].quantity + quantity,
+        // Optional: Update date/time if provided? For now, keep existing unless explicit replace
       );
     } else {
       // Add new item
-      items.add(CartItem(service: service, quantity: quantity));
+      items.add(CartItem(
+        service: service,
+        quantity: quantity,
+        date: date ?? defaultDate,
+        time: time ?? defaultTime,
+        recurrence: recurrence,
+      ));
     }
     
     state = Cart(items: items);

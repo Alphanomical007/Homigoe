@@ -33,17 +33,13 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.fanOutNotification = exports.sendBookingNotification = exports.createPaymentIntent = exports.stripeWebhook = void 0;
+exports.verifyRazorpayPayment = exports.createRazorpayOrder = exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.fanOutNotification = exports.sendBookingNotification = void 0;
 const admin = __importStar(require("firebase-admin"));
 // Initialize Firebase Admin as early as possible so other modules that import
 // this file (or sibling modules) don't attempt to use admin services before
 // the default app exists. This prevents "The default Firebase app does not
 // exist" runtime errors when compiled modules are loaded in the emulator.
 admin.initializeApp();
-const webhook_1 = require("./stripe/webhook");
-Object.defineProperty(exports, "stripeWebhook", { enumerable: true, get: function () { return webhook_1.stripeWebhook; } });
-const paymentIntent_1 = require("./stripe/paymentIntent");
-Object.defineProperty(exports, "createPaymentIntent", { enumerable: true, get: function () { return paymentIntent_1.createPaymentIntent; } });
 const bookingNotifications_1 = require("./notifications/bookingNotifications");
 Object.defineProperty(exports, "sendBookingNotification", { enumerable: true, get: function () { return bookingNotifications_1.sendBookingNotification; } });
 const invoiceGenerator_1 = require("./documents/invoiceGenerator");
@@ -52,7 +48,6 @@ const fanOutNotifications_1 = require("./notifications/processors/fanOutNotifica
 Object.defineProperty(exports, "fanOutNotification", { enumerable: true, get: function () { return fanOutNotifications_1.fanOutNotification; } });
 const providerStats_1 = require("./analytics/providerStats");
 Object.defineProperty(exports, "updateProviderStats", { enumerable: true, get: function () { return providerStats_1.updateProviderStats; } });
-// Import new API functions
 const index_1 = require("./api/index");
 Object.defineProperty(exports, "createOrder", { enumerable: true, get: function () { return index_1.createOrder; } });
 Object.defineProperty(exports, "getMyOrders", { enumerable: true, get: function () { return index_1.getMyOrders; } });
@@ -63,12 +58,12 @@ Object.defineProperty(exports, "searchServices", { enumerable: true, get: functi
 Object.defineProperty(exports, "getProviders", { enumerable: true, get: function () { return index_1.getProviders; } });
 Object.defineProperty(exports, "getProviderProfile", { enumerable: true, get: function () { return index_1.getProviderProfile; } });
 Object.defineProperty(exports, "updateProviderAvailability", { enumerable: true, get: function () { return index_1.updateProviderAvailability; } });
-// Import dashboard stats triggers
 const dashboardStats_1 = require("./triggers/dashboardStats");
 Object.defineProperty(exports, "updateDashboardStatsOnBookingChange", { enumerable: true, get: function () { return dashboardStats_1.updateDashboardStatsOnBookingChange; } });
 Object.defineProperty(exports, "recalculateDashboardStatsDaily", { enumerable: true, get: function () { return dashboardStats_1.recalculateDashboardStatsDaily; } });
-// Use require here because VS Code sometimes fails to resolve the sibling TypeScript file while the
-// Firebase compiler handles it correctly. Casting keeps the exported symbol typed for consumers.
+const razorpay_1 = require("./razorpay");
+Object.defineProperty(exports, "createRazorpayOrder", { enumerable: true, get: function () { return razorpay_1.createRazorpayOrder; } });
+Object.defineProperty(exports, "verifyRazorpayPayment", { enumerable: true, get: function () { return razorpay_1.verifyRazorpayPayment; } });
 const { adminProxy } = require('./adminProxy');
 exports.adminProxy = adminProxy;
 //# sourceMappingURL=index.js.map

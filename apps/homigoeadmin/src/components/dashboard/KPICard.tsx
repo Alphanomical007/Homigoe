@@ -36,10 +36,16 @@ export default function KPICard({
         position: 'relative',
         overflow: 'hidden',
         cursor: clickable && !loading ? 'pointer' : 'default',
+        background: `linear-gradient(145deg, ${color}0F 0%, ${color}1F 45%, rgba(255,255,255,0.02) 100%)`,
+        border: '1px solid',
+        borderColor: 'rgba(255,255,255,0.05)',
+        boxShadow: '0 20px 60px rgba(0,0,0,0.22)',
+        backdropFilter: 'blur(14px)',
+        transition: 'transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease',
         '&:hover': {
-          transform: clickable && !loading ? 'translateY(-4px)' : 'none',
-          transition: 'transform 0.3s ease',
-          boxShadow: clickable && !loading ? '0px 8px 24px rgba(0, 0, 0, 0.12)' : undefined,
+          transform: clickable && !loading ? 'translateY(-6px)' : 'translateY(-3px)',
+          boxShadow: '0 25px 70px rgba(0,0,0,0.28)',
+          borderColor: 'rgba(255,255,255,0.15)',
         },
       }}
     >
@@ -53,8 +59,9 @@ export default function KPICard({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: `linear-gradient(135deg, ${color}15 0%, ${color}30 100%)`,
-              color: color,
+              background: `linear-gradient(135deg, ${color} 0%, ${color}90 100%)`,
+              color: '#0b1021',
+              boxShadow: `0 10px 30px ${color}55`,
             }}
           >
             {icon}
@@ -85,14 +92,14 @@ export default function KPICard({
           )}
         </Box>
 
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontWeight: 500 }}>
+        <Typography variant="body2" color="rgba(255,255,255,0.72)" sx={{ mb: 1, fontWeight: 600 }}>
           {title}
         </Typography>
 
         {loading ? (
-          <Skeleton variant="rectangular" width="60%" height={40} sx={{ borderRadius: 1 }} />
+          <Skeleton variant="rectangular" width="60%" height={40} sx={{ borderRadius: 1, bgcolor: 'rgba(255,255,255,0.08)' }} />
         ) : (
-          <Typography variant="h4" fontWeight={700} color="text.primary">
+          <Typography variant="h4" fontWeight={800} color="white">
             {value}
           </Typography>
         )}
@@ -106,7 +113,20 @@ export default function KPICard({
           right: 0,
           width: 100,
           height: 100,
-          background: `radial-gradient(circle at bottom right, ${color}08 0%, transparent 70%)`,
+          background: `radial-gradient(circle at bottom right, ${color}28 0%, transparent 70%)`,
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Soft top sheen */}
+      <Box
+        sx={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 70,
+          background: 'linear-gradient(180deg, rgba(255,255,255,0.12) 0%, transparent 100%)',
           pointerEvents: 'none',
         }}
       />

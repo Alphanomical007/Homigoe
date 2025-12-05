@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_profile.dart';
@@ -18,7 +18,7 @@ class ProviderProfileTab extends ConsumerWidget {
     // If we don't have a provider ID yet, show loading
     if (providerId.isEmpty) {
       return const Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: DesignTokens.background,
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -28,7 +28,7 @@ class ProviderProfileTab extends ConsumerWidget {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
           return Scaffold(
-            backgroundColor: AppColors.background,
+            backgroundColor: DesignTokens.background,
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -59,7 +59,7 @@ class ProviderProfileTab extends ConsumerWidget {
 
         if (snapshot.hasError) {
           return Scaffold(
-            backgroundColor: AppColors.background,
+            backgroundColor: DesignTokens.background,
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -85,7 +85,7 @@ class ProviderProfileTab extends ConsumerWidget {
 
         if (profile == null) {
           return Scaffold(
-            backgroundColor: AppColors.background,
+            backgroundColor: DesignTokens.background,
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

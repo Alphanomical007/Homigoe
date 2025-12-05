@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../../data/providers/earnings_provider.dart';
 import '../../../../data/providers/analytics_provider.dart';
+import '../../reports/application/earnings_report_generator.dart';
+import '../../reports/domain/models/earnings_report_data.dart';
 
 /// Withdrawal request model for demo
 class WithdrawalRequest {
@@ -105,12 +106,19 @@ class EarningsPage extends ConsumerWidget {
     final paymentMethods = ref.watch(paymentMethodsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: DesignTokens.surface,
+        foregroundColor: DesignTokens.textHigh,
         elevation: 0,
-        title: Text('Earnings & Withdrawals', style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600)),
+        title: Text('Earnings & Withdrawals', style: DesignTokens.headlineSmall.copyWith(fontWeight: FontWeight.w600)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.picture_as_pdf),
+            tooltip: 'Export Report',
+            onPressed: () => _generateReport(context, ref, providerId),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -151,6 +159,57 @@ class EarningsPage extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _generateReport(BuildContext context, WidgetRef ref, String providerId) async {
+    final earningsState = ref.read(earningsProvider(providerId));
+    
+    // Check if data is loaded
+    if (!earningsState.hasValue) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please wait for data to load')),
+      );
+      return;
+    }
+
+    final earnings = earningsState.value!;
+    final withdrawals = ref.read(withdrawalHistoryProvider);
+
+    // Map withdrawals to transactions for report
+    final transactions = withdrawals.map((w) {
+      return ReportTransaction(
+        date: w.date,
+        description: 'Withdrawal Request (${w.status})',
+        amount: w.amount,
+        type: 'Debit',
+      );
+    }).toList();
+
+    // Create report data
+    final reportData = EarningsReportData(
+      providerName: 'Current Provider', // In real app, fetch from profile
+      periodStart: DateTime.now().subtract(const Duration(days: 30)),
+      periodEnd: DateTime.now(),
+      totalEarnings: earnings.totalEarnings,
+      completedJobs: earnings.completedJobs,
+      dailyEarnings: [
+        // Mock daily earnings since main provider doesn't expose it yet
+        DailyEarning(date: DateTime.now(), amount: earnings.todayEarnings),
+        DailyEarning(date: DateTime.now().subtract(const Duration(days: 1)), amount: earnings.weeklyEarnings / 7),
+        DailyEarning(date: DateTime.now().subtract(const Duration(days: 2)), amount: earnings.weeklyEarnings / 5),
+      ],
+      transactions: transactions,
+    );
+
+    try {
+      await EarningsReportGenerator().generateAndShare(reportData);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error generating report: $e')),
+        );
+      }
+    }
+  }
 }
 
 /// Earnings overview card with key metrics
@@ -162,13 +221,13 @@ class _EarningsOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: AppColors.surface,
+      color: DesignTokens.surface,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Earnings Overview', style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600)),
+            Text('Earnings Overview', style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -179,13 +238,13 @@ class _EarningsOverviewCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Divider(color: AppColors.border),
+            Divider(color: DesignTokens.borderSubtle),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _MetricColumn(label: 'Completed Jobs', value: earnings.completedJobs.toString(), color: AppColors.success),
-                _MetricColumn(label: 'Pending Jobs', value: earnings.pendingJobs.toString(), color: AppColors.warning),
+                _MetricColumn(label: 'Completed Jobs', value: earnings.completedJobs.toString(), color: DesignTokens.success),
+                _MetricColumn(label: 'Pending Jobs', value: earnings.pendingJobs.toString(), color: DesignTokens.warning),
               ],
             ),
           ],
@@ -206,7 +265,7 @@ class _AnalyticsMetricsRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Performance Metrics', style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
+        Text('Performance Metrics', style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -215,7 +274,7 @@ class _AnalyticsMetricsRow extends StatelessWidget {
                 icon: Icons.star,
                 label: 'Rating',
                 value: '${analytics.rating.toStringAsFixed(1)}/5.0',
-                color: AppColors.accent,
+                color: DesignTokens.secondary,
               ),
             ),
             const SizedBox(width: 12),
@@ -224,7 +283,7 @@ class _AnalyticsMetricsRow extends StatelessWidget {
                 icon: Icons.trending_up,
                 label: 'Completion Rate',
                 value: '${analytics.completionRate.toStringAsFixed(1)}%',
-                color: AppColors.success,
+                color: DesignTokens.success,
               ),
             ),
             const SizedBox(width: 12),
@@ -233,7 +292,7 @@ class _AnalyticsMetricsRow extends StatelessWidget {
                 icon: Icons.star_rate,
                 label: 'Reviews',
                 value: analytics.reviewCount.toString(),
-                color: AppColors.info,
+                color: DesignTokens.info,
               ),
             ),
           ],
@@ -270,7 +329,7 @@ class _PaymentMethodsSectionState extends State<_PaymentMethodsSection> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Payment Methods', style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
+            Text('Payment Methods', style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
             TextButton.icon(
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -287,14 +346,14 @@ class _PaymentMethodsSectionState extends State<_PaymentMethodsSection> {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Card(
-              color: AppColors.surface,
+              color: DesignTokens.surface,
               child: ListTile(
                 leading: Icon(
                   method.type == 'bank' ? Icons.account_balance : Icons.phone_android,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
-                title: Text(method.displayName, style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-                subtitle: Text('****${method.lastFour}', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+                title: Text(method.displayName, style: DesignTokens.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                subtitle: Text('****${method.lastFour}', style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMedium)),
                 trailing: Checkbox(
                   value: selectedMethodId == int.parse(method.id),
                   onChanged: (value) {
@@ -340,17 +399,17 @@ class _WithdrawalRequestSectionState extends State<_WithdrawalRequestSection> {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: AppColors.surface,
+      color: DesignTokens.surface,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Request Withdrawal', style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
+            Text('Request Withdrawal', style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
             Text(
               'Minimum withdrawal: \$100',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -376,8 +435,8 @@ class _WithdrawalRequestSectionState extends State<_WithdrawalRequestSection> {
               child: ElevatedButton(
                 onPressed: isProcessing ? null : () => _submitWithdrawal(),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.textOnPrimary,
+                  backgroundColor: DesignTokens.primary,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 child: isProcessing ? const CircularProgressIndicator(color: Colors.white) : const Text('Request Withdrawal'),
@@ -407,7 +466,7 @@ class _WithdrawalRequestSectionState extends State<_WithdrawalRequestSection> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Withdrawal request submitted successfully!'),
-            backgroundColor: AppColors.success,
+            backgroundColor: DesignTokens.success,
           ),
         );
       }
@@ -426,19 +485,19 @@ class _WithdrawalHistorySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Withdrawal History', style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
+        Text('Withdrawal History', style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         ...withdrawals.map((withdrawal) {
           final statusColor = withdrawal.status == 'Completed'
-              ? AppColors.success
+              ? DesignTokens.success
               : withdrawal.status == 'Processing'
-                  ? AppColors.warning
+                  ? DesignTokens.warning
                   : withdrawal.status == 'Pending'
-                      ? AppColors.info
-                      : AppColors.error;
+                      ? DesignTokens.info
+                      : DesignTokens.error;
 
           return Card(
-            color: AppColors.surface,
+            color: DesignTokens.surface,
             margin: const EdgeInsets.only(bottom: 8),
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -450,7 +509,7 @@ class _WithdrawalHistorySection extends StatelessWidget {
                     children: [
                       Text(
                         '\$${withdrawal.amount.toStringAsFixed(2)}',
-                        style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600),
+                        style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w600),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -461,7 +520,7 @@ class _WithdrawalHistorySection extends StatelessWidget {
                         ),
                         child: Text(
                           withdrawal.status,
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: DesignTokens.bodySmall.copyWith(
                             fontWeight: FontWeight.w600,
                             color: statusColor,
                           ),
@@ -475,12 +534,12 @@ class _WithdrawalHistorySection extends StatelessWidget {
                     children: [
                       Text(
                         withdrawal.date.toString().split('.')[0],
-                        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                        style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
                       ),
                       if (withdrawal.transactionId != null)
                         Text(
                           'ID: ${withdrawal.transactionId}',
-                          style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                          style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
                         ),
                     ],
                   ),
@@ -503,16 +562,16 @@ class _MetricColumn extends StatelessWidget {
   const _MetricColumn({
     required this.label,
     required this.value,
-    this.color = AppColors.primary,
+    this.color = DesignTokens.primary,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Text(value, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700, color: color)),
+        Text(value, style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w700, color: color)),
         const SizedBox(height: 4),
-        Text(label, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+        Text(label, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
       ],
     );
   }
@@ -545,9 +604,9 @@ class _MetricCard extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 24),
           const SizedBox(height: 8),
-          Text(value, style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w700, color: color)),
+          Text(value, style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w700, color: color)),
           const SizedBox(height: 4),
-          Text(label, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+          Text(label, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
         ],
       ),
     );
@@ -563,11 +622,11 @@ class _LoadingCard extends StatelessWidget {
     return Container(
       height: 150,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+        child: CircularProgressIndicator(color: DesignTokens.primary),
       ),
     );
   }
@@ -584,17 +643,17 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+        border: Border.all(color: DesignTokens.error.withValues(alpha: 0.3)),
       ),
       child: Column(
         children: [
-          Icon(Icons.error_outline, color: AppColors.error, size: 32),
+          Icon(Icons.error_outline, color: DesignTokens.error, size: 32),
           const SizedBox(height: 8),
-          Text('Error loading data', style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+          Text('Error loading data', style: DesignTokens.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          Text(error, style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+          Text(error, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
         ],
       ),
     );

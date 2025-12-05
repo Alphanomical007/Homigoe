@@ -9,7 +9,36 @@ class ServiceSearchQuery {
     this.ratingBand,
     this.center,
     this.radiusKm,
+    this.availableToday = false,
   });
+
+  // ... (existing properties)
+
+  // ... (existing getters)
+
+  bool get hasFilter => hasPriceFilter || hasRatingFilter || hasLocationFilter || availableToday;
+
+  // ... (existing methods)
+
+  ServiceSearchQuery copyWith({
+    String? text,
+    double? minPrice,
+    double? maxPrice,
+    String? ratingBand,
+    GeoPoint? center,
+    double? radiusKm,
+    bool? availableToday,
+  }) {
+    return ServiceSearchQuery(
+      text: text ?? this.text,
+      minPrice: minPrice ?? this.minPrice,
+      maxPrice: maxPrice ?? this.maxPrice,
+      ratingBand: ratingBand ?? this.ratingBand,
+      center: center ?? this.center,
+      radiusKm: radiusKm ?? this.radiusKm,
+      availableToday: availableToday ?? this.availableToday,
+    );
+  }
 
   final String text;
   final double? minPrice;
@@ -17,6 +46,7 @@ class ServiceSearchQuery {
   final String? ratingBand;
   final GeoPoint? center;
   final double? radiusKm;
+  final bool availableToday;
 
   bool get hasText => text.trim().isNotEmpty;
 

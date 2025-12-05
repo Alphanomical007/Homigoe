@@ -238,6 +238,12 @@ class ServicesRepository {
           if (center != null && radiusKm > 0 && distance != null) {
             return distance <= radiusKm + 0.1;
           }
+
+          // Filter by availability (simulated for now using isActive)
+          if (query.availableToday && !service.isActive) {
+             return false;
+          }
+
           return true;
         })
         .toList(growable: false);

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_text_styles.dart';
-import '../../core/constants/app_colors.dart';
+import '../theme/design_tokens.dart';
 
 /// A custom text field widget that follows the Homigoe design system
 /// 
@@ -113,8 +112,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
         if (widget.labelText != null) ...[
           Text(
             widget.labelText!,
-            style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textPrimary,
+            style: DesignTokens.labelMedium.copyWith(
+              color: DesignTokens.textHigh,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -133,20 +132,20 @@ class _CustomTextFieldState extends State<CustomTextField> {
           onChanged: widget.onChanged,
           onFieldSubmitted: widget.onSubmitted,
           autofocus: widget.autofocus,
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: widget.enabled ? AppColors.textPrimary : AppColors.textSecondary,
+          style: DesignTokens.bodyMedium.copyWith(
+            color: widget.enabled ? DesignTokens.textHigh : DesignTokens.textMedium,
           ),
           decoration: InputDecoration(
             hintText: widget.hintText,
-            hintStyle: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+            hintStyle: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.textMedium,
             ),
             prefixIcon: widget.leadingIcon != null
                 ? Icon(
                     widget.leadingIcon,
                     color: _isFocused 
-                        ? Theme.of(context).primaryColor 
-                        : AppColors.textSecondary,
+                        ? DesignTokens.primary 
+                        : DesignTokens.textMedium,
                     size: 20,
                   )
                 : null,
@@ -154,48 +153,48 @@ class _CustomTextFieldState extends State<CustomTextField> {
             filled: true,
             fillColor: widget.enabled 
                 ? (_isFocused 
-                    ? Theme.of(context).primaryColor.withValues(alpha: 0.05)
-                    : AppColors.greyLight)
-                : AppColors.greyLight.withValues(alpha: 0.5),
+                    ? DesignTokens.primary.withValues(alpha: 0.05)
+                    : DesignTokens.surfaceMuted)
+                : DesignTokens.surfaceMuted.withValues(alpha: 0.5),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: AppColors.border,
+              borderSide: const BorderSide(
+                color: DesignTokens.borderSubtle,
                 width: 1,
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: AppColors.border,
+              borderSide: const BorderSide(
+                color: DesignTokens.borderSubtle,
                 width: 1,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: Theme.of(context).primaryColor,
+              borderSide: const BorderSide(
+                color: DesignTokens.primary,
                 width: 2,
               ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: Theme.of(context).colorScheme.error,
+              borderSide: const BorderSide(
+                color: DesignTokens.error,
                 width: 1,
               ),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: Theme.of(context).colorScheme.error,
+              borderSide: const BorderSide(
+                color: DesignTokens.error,
                 width: 2,
               ),
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: AppColors.border.withValues(alpha: 0.5),
+                color: DesignTokens.borderSubtle.withValues(alpha: 0.5),
                 width: 1,
               ),
             ),
@@ -203,8 +202,9 @@ class _CustomTextFieldState extends State<CustomTextField> {
               horizontal: 16,
               vertical: 16,
             ),
-            errorStyle: AppTextStyles.bodySmall.copyWith(
-              color: Theme.of(context).colorScheme.error,
+            errorStyle: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.error,
+              fontSize: 12,
             ),
           ),
         ),
@@ -218,8 +218,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
         icon: Icon(
           _obscureText ? Icons.visibility_off : Icons.visibility,
           color: _isFocused 
-              ? Theme.of(context).primaryColor 
-              : AppColors.textSecondary,
+              ? DesignTokens.primary
+              : DesignTokens.textMedium,
           size: 20,
         ),
         onPressed: () {
@@ -233,8 +233,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
         icon: Icon(
           widget.trailingIcon,
           color: _isFocused 
-              ? Theme.of(context).primaryColor 
-              : AppColors.textSecondary,
+              ? DesignTokens.primary
+              : DesignTokens.textMedium,
           size: 20,
         ),
         onPressed: widget.onTrailingIconTap,

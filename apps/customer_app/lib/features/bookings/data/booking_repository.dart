@@ -24,6 +24,7 @@ class BookingSubmission {
     this.instructions,
     this.preferredProviderId,
     this.serviceCategory,
+    this.recurrence,
   });
 
   final String serviceName;
@@ -37,6 +38,7 @@ class BookingSubmission {
   final String? instructions;
   final String? preferredProviderId;
   final String? serviceCategory;
+  final String? recurrence;
 }
 
 /// Result returned after a booking is persisted and a payment intent created.
@@ -107,6 +109,7 @@ class BookingRepository {
       if (submission.preferredProviderId != null &&
           submission.preferredProviderId!.isNotEmpty)
         'preferredProviderId': submission.preferredProviderId,
+      if (submission.recurrence != null) 'recurrence': submission.recurrence,
       'status': BookingStatus.pending.firestoreValue,
       'scheduledAt': Timestamp.fromDate(submission.scheduledAt),
       'scheduledDate': Timestamp.fromDate(submission.scheduledAt),
@@ -645,6 +648,19 @@ class BookingRepository {
             return null;
           }
         });
+  }
+  /// Creates multiple bookings in parallel.
+  Future<List<BookingCreationResult>> createBatchBookings(
+    List<BookingSubmission> submissions,
+  ) async {
+    // For now, we execute them in parallel using Future.wait.
+    // In a production environment, you might want to use a batch write
+    // or a Cloud Function to ensure atomicity.
+    final List<Future<BookingCreationResult>> futures = submissions
+        .map((submission) => createBooking(submission))
+        .toList();
+    
+    return Future.wait(futures);
   }
 }
 

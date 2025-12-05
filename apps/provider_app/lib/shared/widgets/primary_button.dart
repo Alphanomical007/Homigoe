@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_text_styles.dart';
+import '../theme/design_tokens.dart';
 
 /// A custom primary button widget that follows the Homigoe design system
 /// 
@@ -44,12 +44,12 @@ class PrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: Theme.of(context).primaryColor,
-          foregroundColor: Theme.of(context).colorScheme.onPrimary,
-          disabledBackgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.6),
-          disabledForegroundColor: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7),
+          backgroundColor: DesignTokens.primary,
+          foregroundColor: DesignTokens.textOnPrimary,
+          disabledBackgroundColor: DesignTokens.primary.withValues(alpha: 0.6),
+          disabledForegroundColor: DesignTokens.textOnPrimary.withValues(alpha: 0.7),
           elevation: 2,
-          shadowColor: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+          shadowColor: DesignTokens.primary.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -62,14 +62,14 @@ class PrimaryButton extends StatelessWidget {
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    Theme.of(context).colorScheme.onPrimary,
+                    DesignTokens.textOnPrimary,
                   ),
                 ),
               )
             : Text(
                 title,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: Theme.of(context).colorScheme.onPrimary,
+                style: DesignTokens.labelLarge.copyWith(
+                  color: DesignTokens.textOnPrimary,
                   fontWeight: FontWeight.w600,
                 ),
                 textAlign: TextAlign.center,
@@ -113,11 +113,11 @@ class SecondaryButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: isLoading ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: Theme.of(context).primaryColor,
+          foregroundColor: DesignTokens.primary,
           side: BorderSide(
             color: isLoading 
-                ? Theme.of(context).primaryColor.withValues(alpha: 0.6)
-                : Theme.of(context).primaryColor,
+                ? DesignTokens.primary.withValues(alpha: 0.6)
+                : DesignTokens.primary,
             width: 2,
           ),
           shape: RoundedRectangleBorder(
@@ -132,14 +132,14 @@ class SecondaryButton extends StatelessWidget {
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    Theme.of(context).primaryColor,
+                    DesignTokens.primary,
                   ),
                 ),
               )
             : Text(
                 title,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: Theme.of(context).primaryColor,
+                style: DesignTokens.labelLarge.copyWith(
+                  color: DesignTokens.primary,
                   fontWeight: FontWeight.w600,
                 ),
                 textAlign: TextAlign.center,

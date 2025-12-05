@@ -278,7 +278,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   );
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: 'background.default' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        minHeight: '100vh',
+        background: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.12), transparent 32%), radial-gradient(circle at 80% 0%, rgba(59,130,246,0.16), transparent 36%), linear-gradient(180deg, #0b1224 0%, #0f172a 45%, #0b1224 100%)',
+      }}
+    >
       <CssBaseline />
 
       {/* AppBar */}
@@ -292,10 +298,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           ml: {
             md: desktopOpen ? `${drawerWidth}px` : `${collapsedDrawerWidth}px`,
           },
-          backgroundColor: 'background.paper',
-          color: 'text.primary',
-          borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
-          boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.05)',
+          backgroundColor: 'rgba(15, 23, 42, 0.75)',
+          color: 'rgba(255,255,255,0.9)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          boxShadow: '0 20px 70px rgba(0,0,0,0.35)',
+          backdropFilter: 'blur(14px)',
           transition: theme.transitions.create(['width', 'margin'], {
             easing: theme.transitions.easing.sharp,
             duration: theme.transitions.duration.leavingScreen,
@@ -370,16 +377,17 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           '& .MuiDrawer-paper': {
             width: desktopOpen ? drawerWidth : collapsedDrawerWidth,
             boxSizing: 'border-box',
-            backgroundColor: '#ffffff',
-            borderRight: '1px solid rgba(0, 0, 0, 0.12)',
-            boxShadow: '2px 0 8px rgba(0, 0, 0, 0.04)',
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
+            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '12px 0 40px rgba(0,0,0,0.18)',
             transition: theme.transitions.create('width', {
               easing: theme.transitions.easing.sharp,
               duration: theme.transitions.duration.enteringScreen,
             }),
             overflowX: 'hidden',
+            backdropFilter: 'blur(18px)',
             '&:hover': {
-              boxShadow: '2px 0 12px rgba(0, 0, 0, 0.08)',
+              boxShadow: '14px 0 50px rgba(0,0,0,0.22)',
             },
           },
         }}

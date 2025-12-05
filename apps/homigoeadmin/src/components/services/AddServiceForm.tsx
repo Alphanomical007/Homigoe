@@ -49,6 +49,9 @@ import {
   CheckCircle as CheckCircleIcon,
 } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
+import useServiceTree from '@/hooks/useServiceTree';
+import { db } from '@/lib/firebase';
+import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 
 // Types for our hierarchical structure
 interface ServiceNode {
@@ -377,11 +380,32 @@ export default function AddServiceForm() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [addSuccess, setAddSuccess] = useState<string | null>(null);
 
+  const { tree: liveTree, loading: liveLoading, error: liveError } = useServiceTree();
+
   useEffect(() => {
     return () => {
       isMountedRef.current = false;
     };
   }, []);
+
+  // Mirror the live Firestore tree into the builder so changes stream in real time.
+  useEffect(() => {
+    if (liveLoading) {
+      setLoadingTree(true);
+    }
+
+    if (liveError) {
+      setLoadError(liveError);
+    }
+
+    if (liveTree) {
+      setTree(normalizeIncomingTree(liveTree as unknown as ServiceNode));
+      setSelectedNode(null);
+      setMenuNode(null);
+      setLoadingTree(false);
+      setLoadError(null);
+    }
+  }, [liveTree, liveLoading, liveError]);
 
   const authenticatedFetch = useCallback(
     async (input: RequestInfo | URL, init?: RequestInit, retryOn401 = true) => {
@@ -414,6 +438,13 @@ export default function AddServiceForm() {
   );
 
   const loadServiceTree = useCallback(async () => {
+    if (liveTree) {
+      setTree(normalizeIncomingTree(liveTree as unknown as ServiceNode));
+      setLoadingTree(false);
+      setLoadError(null);
+      return;
+    }
+
     if (authLoading) {
       return;
     }
@@ -482,7 +513,7 @@ export default function AddServiceForm() {
         setLoadingTree(false);
       }
     }
-  }, [authLoading, authenticatedFetch, isDemo]);
+  }, [authLoading, authenticatedFetch, isDemo, liveTree]);
 
   useEffect(() => {
     loadServiceTree();
@@ -766,42 +797,70 @@ export default function AddServiceForm() {
       setSaving(true);
       setSaveError(null);
 
-      if (isDemo) {
-        if (typeof window !== 'undefined') {
-          window.localStorage.setItem('homigo_service_tree', JSON.stringify(tree));
-        }
-        setSaveSuccess(true);
-        router.push('/services');
-        return;
+      if (!db) {
+        throw new Error('Firebase is not configured.');
       }
 
-      const response = await authenticatedFetch(
-        '/api/service-tree',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
+      // Write categories, headings, and services directly to Firestore for instant realtime sync
+      const categoryWrites = payload.categories.map((category, idx) =>
+        setDoc(
+          doc(db, 'serviceCategories', category.id),
+          {
+            name: category.name,
+            imageUrl: category.image ?? null,
+            order: category.order ?? idx,
+            updatedAt: serverTimestamp(),
           },
-          body: JSON.stringify(payload),
-        },
+          { merge: true },
+        ),
       );
 
-      const result = await response.json().catch(() => ({}));
+      const headingWrites = payload.categories.flatMap((category) =>
+        category.headings.map((heading, idx) =>
+          setDoc(
+            doc(collection(doc(db, 'serviceCategories', category.id), 'headings'), heading.id),
+            {
+              name: heading.name,
+              imageUrl: heading.image ?? null,
+              order: heading.order ?? idx,
+              categoryId: category.id,
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true },
+          ),
+        ),
+      );
 
-      if (!response.ok) {
-        throw new Error(result?.error ?? 'Failed to save service catalog.');
-      }
+      const serviceWrites = payload.services.map((service, idx) =>
+        setDoc(
+          doc(db, 'services', service.id || generateNodeId(tree, 'service', service.name)),
+          {
+            serviceName: service.name,
+            name: service.name,
+            description: service.description ?? '',
+            basePrice: service.price,
+            price: service.price,
+            duration: service.duration,
+            isActive: service.isActive,
+            categoryId: service.categoryId,
+            category: service.categoryName,
+            headingId: service.headingId ?? null,
+            headingName: service.headingName ?? null,
+            order: service.order ?? idx,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true },
+        ),
+      );
 
-      if (result?.tree) {
-        setTree(normalizeIncomingTree(result.tree));
-      }
+      await Promise.all([...categoryWrites, ...headingWrites, ...serviceWrites]);
 
       setSaveSuccess(true);
 
-      // Give Firestore listeners a moment before navigating back
+      // Let listeners propagate before navigating back to the services grid
       setTimeout(() => {
         router.push('/services');
-      }, 500);
+      }, 300);
     } catch (error) {
       console.error('Failed to save service tree', error);
       setSaveError(error instanceof Error ? error.message : 'Failed to save service catalog.');

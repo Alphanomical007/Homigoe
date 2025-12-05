@@ -249,6 +249,16 @@ export const UserService = {
       timestamp: new Date(note.timestamp),
     }));
   },
+
+  async bulkActivateUsers(userIds: string[]): Promise<void> {
+    const promises = userIds.map(id => this.activateUser(id));
+    await Promise.all(promises);
+  },
+
+  async bulkDeactivateUsers(userIds: string[]): Promise<void> {
+    const promises = userIds.map(id => this.deactivateUser(id));
+    await Promise.all(promises);
+  },
 };
 
 export interface AdminNote {

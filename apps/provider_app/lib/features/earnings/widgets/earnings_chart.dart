@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/earnings_model.dart';
 import '../../../shared/theme/design_tokens.dart';
-import '../../../shared/theme/app_text_styles.dart';
+
 
 /// Earnings chart widget showing monthly earnings trend
 /// 
@@ -61,14 +61,14 @@ class EarningsChart extends StatelessWidget {
                   children: [
                     Text(
                       'Monthly Earnings',
-                      style: AppTextStyles.h6.copyWith(
+                      style: DesignTokens.titleLarge.copyWith(
                         color: DesignTokens.textHigh,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       'Last 6 months performance',
-                      style: AppTextStyles.bodySmall.copyWith(
+                      style: DesignTokens.bodySmall.copyWith(
                         color: DesignTokens.textMuted,
                       ),
                     ),
@@ -102,7 +102,7 @@ class EarningsChart extends StatelessWidget {
                           if (month.amount > 0) ...[
                             Text(
                               '₹${month.amount.toStringAsFixed(0)}',
-                              style: AppTextStyles.bodySmall.copyWith(
+                              style: DesignTokens.bodySmall.copyWith(
                                 color: DesignTokens.textMuted,
                                 fontSize: 10,
                               ),
@@ -145,7 +145,7 @@ class EarningsChart extends StatelessWidget {
                           // Month label
                           Text(
                             month.monthName,
-                            style: AppTextStyles.bodySmall.copyWith(
+                            style: DesignTokens.bodySmall.copyWith(
                               color: DesignTokens.textMuted,
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
@@ -253,13 +253,13 @@ class _EmptyChart extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'No earnings data yet',
-              style: AppTextStyles.bodyMedium.copyWith(
+              style: DesignTokens.bodyMedium.copyWith(
                 color: DesignTokens.textMuted,
               ),
             ),
             Text(
               'Complete jobs to see your earnings chart',
-              style: AppTextStyles.bodySmall.copyWith(
+              style: DesignTokens.bodySmall.copyWith(
                 color: DesignTokens.textMuted.withValues(alpha: 0.7),
               ),
             ),
@@ -296,14 +296,14 @@ class _SummaryItem extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           value,
-          style: AppTextStyles.bodySmall.copyWith(
+          style: DesignTokens.bodySmall.copyWith(
             color: DesignTokens.textHigh,
             fontWeight: FontWeight.w600,
           ),
         ),
         Text(
           label,
-          style: AppTextStyles.bodySmall.copyWith(
+          style: DesignTokens.bodySmall.copyWith(
             color: DesignTokens.textMuted,
             fontSize: 10,
           ),

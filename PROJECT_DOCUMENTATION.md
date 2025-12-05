@@ -406,12 +406,12 @@ git config --global core.autocrlf true
 - Enhanced dashboard analytics
 
 ### Phase 3: Production & Scaling (In Progress 🚧)
-- Payment gateway integration
-- Advanced analytics
-- Performance optimization
-- Security hardening
+- Payment gateway integration (Complete ✅)
+- Advanced analytics (Complete ✅)
+- Performance optimization (Complete ✅)
+- Security hardening (Complete ✅)
 - Load testing
-- Deployment automation
+- Deployment automation (Complete ✅)
 
 ### Phase 4: Future Enhancements (Planned 📋)
 - Multi-language support
@@ -574,6 +574,34 @@ flutter drive --target=test_driver/app.dart
 - **Repository**: [GitHub](https://github.com/Alphanomical007/Homigo)
 - **Issues**: [GitHub Issues](https://github.com/Alphanomical007/Homigo/issues)
 - **Documentation**: This file + `QUICK_START.md` + `COMMON_MISTAKES_AND_FIXES.md`
+
+---
+
+## Deployment Guide
+
+### Deployment Scripts (Windows)
+
+We have provided automated batch scripts in the `scripts/` directory to simplify deployment:
+
+1.  **Deploy Backend Services**:
+    ```cmd
+    scripts\deploy_backend.bat
+    ```
+    *   Deploys Firestore Rules & Indexes
+    *   Builds and deploys Cloud Functions
+    *   Deploys Hosting configuration
+
+2.  **Build Customer App (Android)**:
+    ```cmd
+    scripts\build_android_customer.bat
+    ```
+    *   Cleans project, installs dependencies, and builds release AppBundle.
+
+3.  **Build Provider App (Android)**:
+    ```cmd
+    scripts\build_android_provider.bat
+    ```
+    *   Cleans project, installs dependencies, and builds release AppBundle.
 
 ---
 

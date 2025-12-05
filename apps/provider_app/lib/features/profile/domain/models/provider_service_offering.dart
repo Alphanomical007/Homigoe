@@ -10,6 +10,8 @@ class ProviderServiceOffering {
   final double? basePrice;
   final int? durationMinutes;
   final DateTime? createdAt;
+  final bool isPackage;
+  final List<String> includedItems;
 
   const ProviderServiceOffering({
     required this.id,
@@ -19,6 +21,8 @@ class ProviderServiceOffering {
     this.basePrice,
     this.durationMinutes,
     this.createdAt,
+    this.isPackage = false,
+    this.includedItems = const [],
   });
 
   ProviderServiceOffering copyWith({
@@ -29,6 +33,8 @@ class ProviderServiceOffering {
     double? basePrice,
     int? durationMinutes,
     DateTime? createdAt,
+    bool? isPackage,
+    List<String>? includedItems,
   }) {
     return ProviderServiceOffering(
       id: id ?? this.id,
@@ -38,6 +44,8 @@ class ProviderServiceOffering {
       basePrice: basePrice ?? this.basePrice,
       durationMinutes: durationMinutes ?? this.durationMinutes,
       createdAt: createdAt ?? this.createdAt,
+      isPackage: isPackage ?? this.isPackage,
+      includedItems: includedItems ?? this.includedItems,
     );
   }
 
@@ -52,6 +60,8 @@ class ProviderServiceOffering {
       if (durationMinutes != null) 'durationMinutes': durationMinutes,
       if (includeTimestamp && createdAt != null)
         'createdAt': createdAt!.toIso8601String(),
+      'isPackage': isPackage,
+      if (includedItems.isNotEmpty) 'includedItems': includedItems,
     };
   }
 
@@ -64,6 +74,8 @@ class ProviderServiceOffering {
       'basePrice': basePrice,
       'durationMinutes': durationMinutes,
       'createdAt': createdAt?.toIso8601String(),
+      'isPackage': isPackage,
+      'includedItems': includedItems,
     };
   }
 
@@ -76,6 +88,11 @@ class ProviderServiceOffering {
       basePrice: (map['basePrice'] as num?)?.toDouble(),
       durationMinutes: (map['durationMinutes'] as num?)?.toInt(),
       createdAt: _parseDate(map['createdAt']),
+      isPackage: (map['isPackage'] as bool?) ?? false,
+      includedItems: (map['includedItems'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 
@@ -88,6 +105,11 @@ class ProviderServiceOffering {
       basePrice: (map['basePrice'] as num?)?.toDouble(),
       durationMinutes: (map['durationMinutes'] as num?)?.toInt(),
       createdAt: _parseDate(map['createdAt']),
+      isPackage: (map['isPackage'] as bool?) ?? false,
+      includedItems: (map['includedItems'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 

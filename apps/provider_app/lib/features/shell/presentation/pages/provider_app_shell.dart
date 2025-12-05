@@ -4,6 +4,7 @@ import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
 import '../../../jobs/presentation/pages/my_jobs_screen.dart';
+import '../../../jobs/presentation/pages/job_requests_page.dart';
 import '../../../profile/presentation/pages/provider_profile_tab.dart';
 import '../controllers/provider_shell_controller.dart';
 
@@ -28,6 +29,7 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
     _tabs = [
       (_) => const ProviderDashboardPage(),
       (_) => const MyJobsScreen(),
+      (_) => const JobRequestsPage(),
       (_) => const ProviderProfileTab(),
     ];
 
@@ -88,6 +90,11 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
                     icon: Icon(CupertinoIcons.briefcase),
                     activeIcon: Icon(CupertinoIcons.briefcase_fill),
                     label: 'Jobs',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(CupertinoIcons.tray_arrow_down),
+                    activeIcon: Icon(CupertinoIcons.tray_arrow_down_fill),
+                    label: 'Requests',
                   ),
                   BottomNavigationBarItem(
                     icon: Icon(CupertinoIcons.person_crop_circle),

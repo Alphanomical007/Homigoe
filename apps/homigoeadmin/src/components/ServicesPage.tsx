@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Typography,
@@ -13,7 +13,8 @@ import {
   AccordionDetails,
   Chip,
   IconButton,
-  Paper,
+  Stack,
+  Snackbar,
 } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -22,95 +23,77 @@ import EditIcon from '@mui/icons-material/Edit';
 import CategoryIcon from '@mui/icons-material/Category';
 import ServiceIcon from '@mui/icons-material/Build'; // Using Build icon for service
 import HeadingIcon from '@mui/icons-material/Subject'; // Using Subject icon for heading
-import { useAuth } from '@/contexts/AuthContext';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import { ParticleCard, GlobalSpotlight } from './react-bits/MagicBento';
 import ServiceDialog from '@/components/services/ServiceDialog';
-import { ServicesService, ServicePayload, ServiceItem } from '@/services/userService';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import useServiceTree, { ServiceTreeNode } from '@/hooks/useServiceTree';
+import { db } from '@/lib/firebase';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 
-type NodeType = 'category' | 'service' | 'heading';
-
-interface ServiceTreeNode {
-  id: string;
+type DialogServicePayload = {
+  id?: string;
   name: string;
-  type: NodeType;
-  image?: string | null;
-  description?: string;
-  price?: number;
-  duration?: number;
-  isActive?: boolean;
-  expanded?: boolean;
-  order?: number;
-  children?: ServiceTreeNode[];
-}
+  description: string;
+  price: number;
+  category: string;
+  isActive: boolean;
+};
 
-interface ServiceTreeResponse {
-  tree: ServiceTreeNode;
-  counts: {
-    categories: number;
-    services: number;
-  };
-}
+const slugify = (value: string): string =>
+  value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
 
 export default function ServicesPage() {
   const theme = useTheme();
-  const { token } = useAuth();
-
+  const { tree, counts, loading, error, live, refresh, lastUpdated } = useServiceTree();
   const [treeData, setTreeData] = useState<ServiceTreeNode | null>(null);
-  const [serviceCounts, setServiceCounts] = useState<{ categories: number; services: number } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string[]>([]);
 
   // Dialog State
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingService, setEditingService] = useState<ServiceItem | undefined>(undefined);
+  const [editingService, setEditingService] = useState<DialogServicePayload | undefined>(undefined);
   const [categories, setCategories] = useState<string[]>([]);
+  const hasServices = Boolean(treeData?.children?.length);
+  const [toast, setToast] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>(
+    { open: false, message: '', severity: 'success' },
+  );
 
-  const syncBadge = error ? 'Attention' : 'Live-ready';
-  const syncTone: 'info' | 'success' | 'warn' = error ? 'warn' : 'info';
+  const syncBadge = error ? 'Attention' : live ? 'Live' : 'Syncing';
+  const syncTone: 'info' | 'success' | 'warn' = error ? 'warn' : live ? 'success' : 'info';
   const syncDescription = error
     ? 'Service tree failed to load. Retry to refresh live data.'
-    : 'Service tree is ready. Changes save via API and reflect across the admin.';
+    : live
+      ? 'Service tree streams directly from Firestore. Updates appear in real time.'
+      : 'Connecting to Firestore for live service data…';
+
+  const lastUpdatedLabel = useMemo(() => {
+    if (lastUpdated) {
+      return `Last updated ${lastUpdated.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })}`;
+    }
+    return 'Last updated: waiting for sync';
+  }, [lastUpdated]);
 
   const containerRef = React.useRef<HTMLDivElement>(null);
 
-  const fetchServiceTree = useCallback(async () => {
-    if (!token) return;
-
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await fetch('/api/service-tree', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch services');
-      }
-
-      const data: ServiceTreeResponse = await response.json();
-      setTreeData(data.tree);
-      setServiceCounts(data.counts);
-
-      // Extract categories for the dialog
-      if (data.tree && data.tree.children) {
-        setCategories(data.tree.children.map(child => child.name));
-      }
-    } catch (err) {
-      console.error('Error fetching service tree:', err);
-      setError('Failed to load services. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
   useEffect(() => {
-    fetchServiceTree();
-  }, [fetchServiceTree]);
+    if (tree) {
+      setTreeData(tree);
+      if (tree.children) {
+        setCategories(tree.children.map((child) => child.name));
+      }
+    }
+  }, [tree]);
 
   const handleAccordionChange = (nodeId: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
     setExpanded(prev =>
@@ -124,33 +107,63 @@ export default function ServicesPage() {
   };
 
   const handleEditService = (service: ServiceTreeNode) => {
-    // Map ServiceTreeNode to ServiceItem for the dialog
-    const serviceItem: ServiceItem = {
+    const serviceItem: DialogServicePayload = {
       id: service.id,
       name: service.name,
       description: service.description || '',
-      basePrice: service.price || 0,
-      category: '', // This needs to be found from parent, but for now let's leave empty or try to infer
-      isActive: service.isActive || false,
-      createdAt: new Date(), // Mock
-      icon: service.image || undefined,
+      price: service.price || 0,
+      category: service.categoryName || '',
+      isActive: service.isActive ?? true,
     };
     setEditingService(serviceItem);
     setDialogOpen(true);
   };
 
-  const handleSaveService = async (payload: ServicePayload) => {
+  const handleSaveService = async (payload: DialogServicePayload) => {
+    const trimmedName = payload.name.trim();
+    const trimmedDescription = payload.description.trim();
+    const trimmedCategory = payload.category.trim();
+    const normalizedPrice = Number.isFinite(payload.price) ? Number(payload.price) : 0;
+
+    if (!trimmedName || !trimmedDescription || !trimmedCategory || normalizedPrice <= 0) {
+      setToast({ open: true, message: 'Name, description, category, and a price above 0 are required.', severity: 'error' });
+      return;
+    }
+
     try {
-      if (editingService) {
-        await ServicesService.updateService(editingService.id, payload);
-      } else {
-        await ServicesService.createService(payload);
+      if (!db) {
+        throw new Error('Firebase is not configured.');
       }
-      await fetchServiceTree(); // Refresh tree
+
+      const categoryName = trimmedCategory || 'Uncategorised';
+      const categoryId = `category-${slugify(categoryName)}`;
+      const serviceId = payload.id || `service-${slugify(trimmedName || categoryName)}-${Date.now()}`;
+      const serviceRef = doc(db, 'services', serviceId);
+
+      await setDoc(
+        serviceRef,
+        {
+          serviceName: trimmedName,
+          name: trimmedName,
+          description: trimmedDescription,
+          basePrice: normalizedPrice,
+          price: normalizedPrice,
+          category: categoryName,
+          categoryId,
+          isActive: payload.isActive,
+          order: Date.now(),
+          updatedAt: serverTimestamp(),
+          ...(payload.id ? {} : { createdAt: serverTimestamp() }),
+        },
+        { merge: true },
+      );
+
       setDialogOpen(false);
+      setEditingService(undefined);
+      setToast({ open: true, message: 'Service saved', severity: 'success' });
     } catch (error) {
       console.error('Failed to save service:', error);
-      // Ideally show a snackbar here
+      setToast({ open: true, message: 'Failed to save service', severity: 'error' });
     }
   };
 
@@ -163,7 +176,6 @@ export default function ServicesPage() {
             key={node.id}
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
-            glowColor={theme.palette.primary.main}
             style={{
               marginBottom: 8,
               marginLeft: level * 16,
@@ -209,7 +221,7 @@ export default function ServicesPage() {
                 <IconButton size="small" onClick={() => handleEditService(node)}>
                   <EditIcon fontSize="small" />
                 </IconButton>
-                <InfoTooltip label="Edit opens the service dialog; saving persists via the API and refreshes the tree." />
+                <InfoTooltip label="Edit opens the service dialog; saving writes to Firestore and updates live." />
               </Box>
             </Box>
           </ParticleCard>
@@ -282,13 +294,9 @@ export default function ServicesPage() {
         </AccordionDetails>
       </Accordion>
     );
-  };
 
   if (loading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
-        <CircularProgress />
-      </Box>
+        Alert,
     );
   }
 
@@ -296,7 +304,7 @@ export default function ServicesPage() {
     return (
       <Container maxWidth="lg" sx={{ mt: 4 }}>
         <Alert severity="error" action={
-          <Button color="inherit" size="small" onClick={fetchServiceTree}>
+          <Button color="inherit" size="small" onClick={refresh}>
             Retry
           </Button>
         }>
@@ -319,8 +327,11 @@ export default function ServicesPage() {
             <Typography variant="body1" color="text.secondary">
               Manage your service categories, subcategories, and offerings
             </Typography>
-            <InfoTooltip label="Edits save through the API; tree renders from live responses." />
+            <InfoTooltip label="Edits save to Firestore; the tree reflects changes in real time." />
           </Stack>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+            {lastUpdatedLabel}
+          </Typography>
         </Box>
         <Button
           variant="contained"
@@ -336,6 +347,9 @@ export default function ServicesPage() {
         >
           Add Service
         </Button>
+        <IconButton aria-label="Refresh services" onClick={refresh} sx={{ ml: 1 }}>
+          <RefreshIcon />
+        </IconButton>
       </Box>
 
       <Box sx={{ mb: 3 }}>
@@ -352,7 +366,6 @@ export default function ServicesPage() {
         <ParticleCard
           className="magic-bento-card magic-bento-card--border-glow"
           enableTilt={false}
-          glowColor={theme.palette.primary.main}
           style={{ borderRadius: 12, border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`, background: alpha(theme.palette.primary.main, 0.05) }}
         >
           <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
@@ -361,7 +374,7 @@ export default function ServicesPage() {
                 Total Categories
               </Typography>
               <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
-                {serviceCounts?.categories || 0}
+                {counts?.categories || 0}
               </Typography>
             </Box>
             <InfoTooltip label="Count of top-level categories fetched from live tree." />
@@ -371,7 +384,6 @@ export default function ServicesPage() {
         <ParticleCard
           className="magic-bento-card magic-bento-card--border-glow"
           enableTilt={false}
-          glowColor={theme.palette.secondary.main}
           style={{ borderRadius: 12, border: `1px solid ${alpha(theme.palette.secondary.main, 0.1)}`, background: alpha(theme.palette.secondary.main, 0.05) }}
         >
           <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
@@ -380,7 +392,7 @@ export default function ServicesPage() {
                 Total Services
               </Typography>
               <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.secondary.main }}>
-                {serviceCounts?.services || 0}
+                {counts?.services || 0}
               </Typography>
             </Box>
             <InfoTooltip label="Sum of leaf services; stays in sync after edits." />
@@ -391,23 +403,62 @@ export default function ServicesPage() {
       <Box sx={{ mb: 3 }}>
         <ShadcnCallout
           title="Live edits"
-          description="Expand a category, edit a service, and save—updates flow via the API and refresh the tree here."
+          description="Expand a category, edit a service, and save—Firestore broadcasts the update to every admin instantly."
           badge="Guidance"
           tone="info"
         />
       </Box>
 
       <Box>
-        {treeData?.children?.map(category => renderTree(category))}
+        {hasServices ? (
+          treeData?.children?.map(category => renderTree(category))
+        ) : (
+          <ParticleCard
+            className="magic-bento-card magic-bento-card--border-glow"
+            enableTilt={false}
+            style={{ padding: 24, borderRadius: 12, textAlign: 'center' }}
+          >
+            <Stack spacing={1.5} alignItems="center">
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>No services yet</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Start by adding a category and your first service. Changes save to Firestore instantly.
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                <Button variant="contained" startIcon={<AddIcon />} onClick={handleAddService}>
+                  Add Service
+                </Button>
+                <Button variant="outlined" startIcon={<RefreshIcon />} onClick={refresh}>
+                  Refresh
+                </Button>
+              </Stack>
+            </Stack>
+          </ParticleCard>
+        )}
       </Box>
 
       <ServiceDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
         onSave={handleSaveService}
-        initialData={editingService}
+        onValidationError={(message) => setToast({ open: true, message, severity: 'error' })}
+        service={editingService}
         categories={categories}
       />
+
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={4000}
+        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+          severity={toast.severity}
+          sx={{ width: '100%' }}
+        >
+          {toast.message}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }

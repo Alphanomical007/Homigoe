@@ -128,7 +128,7 @@ class _ServicesManagementPageState extends ConsumerState<ServicesManagementPage>
     showDialog(
       context: context,
       builder: (dialogContext) => _ServiceFormDialog(
-        onSave: (name, description, rate, duration) async {
+        onSave: (name, description, rate, duration, isPackage, includedItems) async {
           final newService = ProviderServiceOffering(
             id: DateTime.now().millisecondsSinceEpoch.toString(),
             name: name,
@@ -137,6 +137,8 @@ class _ServicesManagementPageState extends ConsumerState<ServicesManagementPage>
             durationMinutes: int.tryParse(duration) ?? 60,
             category: 'General', // Default category
             createdAt: DateTime.now(),
+            isPackage: isPackage,
+            includedItems: includedItems,
           );
           
           try {
@@ -167,12 +169,16 @@ class _ServicesManagementPageState extends ConsumerState<ServicesManagementPage>
         initialDescription: service.description,
         initialRate: service.basePrice?.toString() ?? '',
         initialDuration: service.durationMinutes?.toString() ?? '60',
-        onSave: (name, description, rate, duration) async {
+        initialIsPackage: service.isPackage,
+        initialIncludedItems: service.includedItems,
+        onSave: (name, description, rate, duration, isPackage, includedItems) async {
           final updatedService = service.copyWith(
             name: name,
             description: description,
             basePrice: double.tryParse(rate) ?? 0.0,
             durationMinutes: int.tryParse(duration) ?? 60,
+            isPackage: isPackage,
+            includedItems: includedItems,
           );
           
           final updatedCatalog = profile.serviceCatalog.map((s) {
@@ -277,9 +283,44 @@ class _ServiceCard extends StatelessWidget {
                     style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
+              const SizedBox(height: 8),
+
+            // Package Badge
+            if (service.isPackage)
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  'Package',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onPrimaryContainer,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+
+             // Included Items
+             if (service.isPackage && service.includedItems.isNotEmpty)
+               Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: service.includedItems.map((item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('• ', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Expanded(child: Text(item, style: theme.textTheme.bodySmall)),
+                      ],
+                    ),
+                  )).toList(),
+                ),
+               ),
 
             // Description
             if (service.description != null)
@@ -342,13 +383,24 @@ class _ServiceFormDialog extends StatefulWidget {
   final String? initialDescription;
   final String? initialRate;
   final String? initialDuration;
-  final Function(String name, String description, String rate, String duration) onSave;
+  final bool initialIsPackage;
+  final List<String> initialIncludedItems;
+  final Function(
+    String name,
+    String description,
+    String rate,
+    String duration,
+    bool isPackage,
+    List<String> includedItems,
+  ) onSave;
 
   const _ServiceFormDialog({
     this.initialName,
     this.initialDescription,
     this.initialRate,
     this.initialDuration,
+    this.initialIsPackage = false,
+    this.initialIncludedItems = const [],
     required this.onSave,
   });
 
@@ -361,6 +413,8 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
   late TextEditingController descriptionController;
   late TextEditingController rateController;
   late TextEditingController durationController;
+  late TextEditingController includedItemsController;
+  late bool isPackage;
 
   @override
   void initState() {
@@ -369,6 +423,12 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
     descriptionController = TextEditingController(text: widget.initialDescription ?? '');
     rateController = TextEditingController(text: widget.initialRate ?? '');
     durationController = TextEditingController(text: widget.initialDuration ?? '60');
+    isPackage = widget.initialIsPackage;
+    
+    // Join items with newline for editing
+    includedItemsController = TextEditingController(
+      text: widget.initialIncludedItems.join('\n'),
+    );
   }
 
   @override
@@ -377,6 +437,7 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
     descriptionController.dispose();
     rateController.dispose();
     durationController.dispose();
+    includedItemsController.dispose();
     super.dispose();
   }
 
@@ -387,11 +448,26 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+             Row(
+              children: [
+                Checkbox(
+                  value: isPackage,
+                  onChanged: (val) {
+                    setState(() {
+                      isPackage = val ?? false;
+                    });
+                  },
+                ),
+                const Text('Is this a Package?'),
+              ],
+            ),
+            const Divider(),
             TextField(
               controller: nameController,
               decoration: InputDecoration(
-                labelText: 'Service Name',
+                labelText: isPackage ? 'Package Name' : 'Service Name',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
@@ -430,6 +506,19 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
                 ),
               ],
             ),
+            if (isPackage) ...[
+              const SizedBox(height: 12),
+              const Text('Included Items (One per line):'),
+              const SizedBox(height: 8),
+              TextField(
+                controller: includedItemsController,
+                decoration: InputDecoration(
+                  hintText: '- Kitchen Deep Clean\n- Bathroom Sanitization',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                maxLines: 4,
+              ),
+            ],
           ],
         ),
       ),
@@ -441,11 +530,20 @@ class _ServiceFormDialogState extends State<_ServiceFormDialog> {
         ElevatedButton(
           onPressed: () {
             if (nameController.text.isNotEmpty && rateController.text.isNotEmpty) {
+              final items = isPackage
+                  ? includedItemsController.text
+                      .split('\n')
+                      .where((s) => s.trim().isNotEmpty)
+                      .toList()
+                  : <String>[];
+                  
               widget.onSave(
                 nameController.text,
                 descriptionController.text,
                 rateController.text,
                 durationController.text,
+                isPackage,
+                items,
               );
             }
           },

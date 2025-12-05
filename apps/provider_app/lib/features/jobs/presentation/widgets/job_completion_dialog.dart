@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../home/domain/models/provider_job.dart';
 
 import '../../../../shared/widgets/buttons/primary_button.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+
 import '../../../../shared/theme/design_tokens.dart';
 
 /// Confirmation dialog for marking job as complete
@@ -57,7 +57,7 @@ class JobCompletionDialog extends StatelessWidget {
                   const SizedBox(height: 16),
                   Text(
                     'Mark Job as Complete',
-                    style: AppTextStyles.h6.copyWith(
+                    style: DesignTokens.headlineSmall.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                     textAlign: TextAlign.center,
@@ -96,7 +96,7 @@ class JobCompletionDialog extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 job.serviceName,
-                                style: AppTextStyles.labelLarge.copyWith(
+                                style: DesignTokens.labelLarge.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -109,13 +109,13 @@ class JobCompletionDialog extends StatelessWidget {
                           children: [
                             Text(
                               'Customer: ${job.customerName}',
-                              style: AppTextStyles.bodyMedium.copyWith(
+                              style: DesignTokens.bodyMedium.copyWith(
                                 color: DesignTokens.textMuted,
                               ),
                             ),
                             Text(
                               job.formattedPrice,
-                              style: AppTextStyles.labelLarge.copyWith(
+                              style: DesignTokens.labelLarge.copyWith(
                                 color: DesignTokens.primary,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -150,7 +150,7 @@ class JobCompletionDialog extends StatelessWidget {
                         Expanded(
                           child: Text(
                             'Are you sure you have completed the job and received payment?',
-                            style: AppTextStyles.bodyMedium.copyWith(
+                            style: DesignTokens.bodyMedium.copyWith(
                               color: DesignTokens.warning,
                               fontWeight: FontWeight.w500,
                             ),
@@ -165,7 +165,7 @@ class JobCompletionDialog extends StatelessWidget {
                   // Additional info text
                   Text(
                     'This action cannot be undone. The customer will be notified and prompted to rate your service.',
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: DesignTokens.bodySmall.copyWith(
                       color: DesignTokens.textMuted,
                     ),
                     textAlign: TextAlign.center,

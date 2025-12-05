@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../profile/domain/models/provider_profile.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Profile section widget for the provider dashboard
 class ProfileSectionWidget extends StatelessWidget {
@@ -21,7 +21,7 @@ class ProfileSectionWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       elevation: 4,
-      shadowColor: Colors.black.withValues(alpha: 0.1),
+      shadowColor: DesignTokens.shadowSm.last.color,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -36,8 +36,8 @@ class ProfileSectionWidget extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.purple.withValues(alpha: 0.05),
-                Colors.purple.withValues(alpha: 0.1),
+                DesignTokens.primary.withValues(alpha: 0.05),
+                DesignTokens.primary.withValues(alpha: 0.1),
               ],
             ),
           ),
@@ -52,15 +52,15 @@ class ProfileSectionWidget extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.person,
-                        color: Colors.purple[700],
+                        color: DesignTokens.primary,
                         size: 24,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'Your Profile',
-                        style: AppTextStyles.h6.copyWith(
+                        style: DesignTokens.headlineSmall.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey[800],
+                          color: DesignTokens.textHigh,
                         ),
                       ),
                     ],
@@ -70,7 +70,7 @@ class ProfileSectionWidget extends StatelessWidget {
                       onPressed: onEditProfile,
                       icon: Icon(
                         Icons.edit,
-                        color: Colors.purple[600],
+                        color: DesignTokens.primary,
                         size: 20,
                       ),
                       tooltip: 'Edit Profile',
@@ -94,20 +94,14 @@ class ProfileSectionWidget extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Colors.purple.withValues(alpha: 0.3),
+                              color: DesignTokens.primary.withValues(alpha: 0.3),
                               width: 2,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 8,
-                                spreadRadius: 2,
-                              ),
-                            ],
+                            boxShadow: DesignTokens.shadowSm,
                           ),
                           child: CircleAvatar(
                             radius: 38,
-                            backgroundColor: Colors.grey[300],
+                            backgroundColor: DesignTokens.surfaceMuted,
                             backgroundImage: profile.profileImageUrl != null
                                 ? NetworkImage(profile.profileImageUrl!)
                                 : null,
@@ -115,7 +109,7 @@ class ProfileSectionWidget extends StatelessWidget {
                                 ? Icon(
                                     Icons.person,
                                     size: 40,
-                                    color: Colors.grey[600],
+                                    color: DesignTokens.textMedium,
                                   )
                                 : null,
                           ),
@@ -128,16 +122,13 @@ class ProfileSectionWidget extends StatelessWidget {
                               width: 28,
                               height: 28,
                               decoration: BoxDecoration(
-                                color: Colors.purple[600],
+                                color: DesignTokens.primary,
                                 shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2,
-                                ),
+                                border: Border.all(color: Colors.white, width: 2),
                               ),
                               child: const Icon(
                                 Icons.camera_alt,
-                                size: 14,
+                                size: 16,
                                 color: Colors.white,
                               ),
                             ),
@@ -155,40 +146,40 @@ class ProfileSectionWidget extends StatelessWidget {
                       children: [
                         Text(
                           profile.name,
-                          style: AppTextStyles.h5.copyWith(
+                          style: DesignTokens.headlineSmall.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey[800],
+                            color: DesignTokens.textHigh,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           profile.phone,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: Colors.grey[600],
+                          style: DesignTokens.bodyMedium.copyWith(
+                            color: DesignTokens.textMedium,
                           ),
                         ),
                         const SizedBox(height: 8),
                         // Rating row
                         Row(
                           children: [
-                            Icon(
-                              Icons.star,
-                              size: 16,
-                              color: Colors.amber[600],
-                            ),
+                              Icon(
+                                Icons.star,
+                                size: 16,
+                                color: DesignTokens.warning,
+                              ),
                             const SizedBox(width: 4),
                             Text(
                               profile.rating.toStringAsFixed(1),
-                              style: AppTextStyles.bodySmall.copyWith(
+                              style: DesignTokens.bodySmall.copyWith(
                                 fontWeight: FontWeight.w600,
-                                color: Colors.grey[700],
+                                color: DesignTokens.textMedium,
                               ),
                             ),
                             const SizedBox(width: 8),
                             Text(
                               '(${profile.totalJobs} jobs)',
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: Colors.grey[500],
+                              style: DesignTokens.bodySmall.copyWith(
+                                color: DesignTokens.textMedium,
                               ),
                             ),
                           ],
@@ -205,10 +196,10 @@ class ProfileSectionWidget extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: DesignTokens.surface.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Colors.grey.withValues(alpha: 0.2),
+                    color: DesignTokens.borderSubtle,
                   ),
                 ),
                 child: Column(
@@ -234,7 +225,7 @@ class ProfileSectionWidget extends StatelessWidget {
                             label: 'Rating',
                             value: profile.rating.toStringAsFixed(1),
                             icon: Icons.star,
-                            color: Colors.amber,
+                            color: DesignTokens.warning,
                           ),
                         ),
                       ],
@@ -249,9 +240,9 @@ class ProfileSectionWidget extends StatelessWidget {
                         children: [
                           Text(
                             'Services Offered',
-                            style: AppTextStyles.labelMedium.copyWith(
+                            style: DesignTokens.labelMedium.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: Colors.grey[700],
+                              color: DesignTokens.textMedium,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -268,16 +259,16 @@ class ProfileSectionWidget extends StatelessWidget {
                                         vertical: 6,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: Colors.purple.withValues(alpha: 0.1),
+                                        color: DesignTokens.primary.withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(16),
                                         border: Border.all(
-                                          color: Colors.purple.withValues(alpha: 0.3),
+                                          color: DesignTokens.primary.withValues(alpha: 0.3),
                                         ),
                                       ),
                                       child: Text(
                                         service,
-                                        style: AppTextStyles.labelSmall.copyWith(
-                                          color: Colors.purple[700],
+                                        style: DesignTokens.labelSmall.copyWith(
+                                          color: DesignTokens.primary,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -290,8 +281,8 @@ class ProfileSectionWidget extends StatelessWidget {
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
                                 '+${profile.services.length - 3} more',
-                                style: AppTextStyles.labelSmall.copyWith(
-                                  color: Colors.purple[600],
+                                style: DesignTokens.labelSmall.copyWith(
+                                  color: DesignTokens.primary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -312,7 +303,7 @@ class ProfileSectionWidget extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: onViewProfile,
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: Colors.purple[600]!),
+                      side: const BorderSide(color: DesignTokens.primary),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -323,8 +314,8 @@ class ProfileSectionWidget extends StatelessWidget {
                       children: [
                         Text(
                           'View Full Profile',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: Colors.purple[700],
+                          style: DesignTokens.bodyMedium.copyWith(
+                            color: DesignTokens.primary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -332,7 +323,7 @@ class ProfileSectionWidget extends StatelessWidget {
                         Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
-                          color: Colors.purple[600],
+                          color: DesignTokens.primary,
                         ),
                       ],
                     ),
@@ -362,7 +353,7 @@ class ProfileSectionWidget extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           value,
-          style: AppTextStyles.h6.copyWith(
+          style: DesignTokens.headlineSmall.copyWith(
             fontWeight: FontWeight.w700,
             color: color.withValues(alpha: 0.9),
           ),
@@ -370,8 +361,8 @@ class ProfileSectionWidget extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
-          style: AppTextStyles.labelSmall.copyWith(
-            color: Colors.grey[600],
+          style: DesignTokens.labelSmall.copyWith(
+            color: DesignTokens.textMedium,
           ),
           textAlign: TextAlign.center,
         ),
@@ -408,7 +399,7 @@ class CompactProfileSection extends StatelessWidget {
               // Profile photo
               CircleAvatar(
                 radius: 24,
-                backgroundColor: Colors.grey[300],
+                backgroundColor: DesignTokens.surfaceMuted,
                 backgroundImage: profile.profileImageUrl != null
                     ? NetworkImage(profile.profileImageUrl!)
                     : null,
@@ -416,7 +407,7 @@ class CompactProfileSection extends StatelessWidget {
                     ? Icon(
                         Icons.person,
                         size: 24,
-                        color: Colors.grey[600],
+                        color: DesignTokens.textMedium,
                       )
                     : null,
               ),
@@ -430,9 +421,9 @@ class CompactProfileSection extends StatelessWidget {
                   children: [
                     Text(
                       profile.name,
-                      style: AppTextStyles.bodyMedium.copyWith(
+                      style: DesignTokens.bodyMedium.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: Colors.grey[800],
+                        color: DesignTokens.textHigh,
                       ),
                     ),
                     Row(
@@ -440,21 +431,21 @@ class CompactProfileSection extends StatelessWidget {
                         Icon(
                           Icons.star,
                           size: 14,
-                          color: Colors.amber[600],
+                          color: DesignTokens.warning,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           profile.rating.toStringAsFixed(1),
-                          style: AppTextStyles.bodySmall.copyWith(
+                          style: DesignTokens.bodySmall.copyWith(
                             fontWeight: FontWeight.w500,
-                            color: Colors.grey[700],
+                            color: DesignTokens.textMedium,
                           ),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '• ${profile.totalJobs} jobs',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: Colors.grey[600],
+                          style: DesignTokens.bodySmall.copyWith(
+                            color: DesignTokens.textMedium,
                           ),
                         ),
                       ],
@@ -465,7 +456,7 @@ class CompactProfileSection extends StatelessWidget {
               
               Icon(
                 Icons.arrow_forward_ios,
-                color: Colors.grey[400],
+                color: DesignTokens.textMedium,
                 size: 16,
               ),
             ],

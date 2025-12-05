@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../../bookings/data/booking_repository.dart';
+import '../../cart/domain/models/cart_item.dart';
 import '../presentation/pages/booking_flow_page.dart';
 import '../../checkout/domain/models/payment_request.dart';
 import '../../checkout/domain/models/transaction.dart';
@@ -118,6 +119,110 @@ class BookingFlowCoordinator {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Payment was not completed. You can retry from the My Bookings screen.'),
+        ),
+      );
+    }
+  }
+
+  }
+
+  Future<void> startCartCheckout({
+    required BuildContext context,
+    required List<CartItem> items,
+    required double totalAmount,
+    required String currency,
+  }) async {
+    final repository = _ref.read(bookingRepositoryProvider);
+    final auth = _ref.read(firebaseAuthProvider);
+    final user = auth.currentUser;
+
+    // 1. Create all bookings (Pending Payment)
+    final List<BookingSubmission> submissions = items.map((item) {
+      final scheduledAt = DateTime(
+        item.date.year,
+        item.date.month,
+        item.date.day,
+      ).add(item.time.timeOfDay);
+
+      return BookingSubmission(
+        serviceName: item.service.name,
+        serviceDescription: item.service.description,
+        serviceIcon: 'assets/icons/services/cleaning.png', // Fallback
+        serviceCategory: item.service.category,
+        amount: item.totalPrice,
+        currency: currency,
+        scheduledAt: scheduledAt,
+        timeSlot: _formatTimeSlot(item.time.timeOfDay),
+        address: 'Default Address', // TODO: Get from Cart or User Profile
+        instructions: null,
+        recurrence: item.recurrence,
+      );
+    }).toList();
+
+    List<BookingCreationResult> results;
+    try {
+      results = await _runWithLoading<List<BookingCreationResult>>(
+        context,
+        () => repository.createBatchBookings(submissions),
+      );
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not create bookings: $error')),
+        );
+      }
+      return;
+    }
+
+    if (!context.mounted) return;
+
+    // 2. Initiate One Total Payment
+    if (results.isEmpty) return;
+    
+    final String masterBookingId = results.first.bookingId;
+    final String allBookingIds = results.map((r) => r.bookingId).join(',');
+
+    final paymentRepository = _ref.read(paymentRepositoryProvider);
+    final paymentRequest = PaymentRequest(
+      bookingId: masterBookingId,
+      amount: totalAmount,
+      currency: currency,
+      paymentMethod: PaymentMethod.razorpay,
+      description: 'Cart Checkout (${items.length} items)',
+      customerInfo: {
+        if (user?.email != null) 'email': user!.email,
+        if (user?.displayName != null) 'name': user!.displayName,
+      },
+      metadata: {
+        'cart_checkout': 'true',
+        'booking_ids': allBookingIds,
+        'item_count': items.length.toString(),
+      },
+    );
+
+    late PaymentResponse paymentResponse;
+    try {
+      paymentResponse = await paymentRepository.initiatePayment(paymentRequest);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Payment failed to start: $error')),
+      );
+      return;
+    }
+
+    if (!context.mounted) return;
+
+    if (paymentResponse.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Payment of ${currency} $totalAmount received! Bookings confirmed.'),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Payment not completed. Please try again.'),
         ),
       );
     }

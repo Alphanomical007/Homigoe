@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/earnings_model.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/theme/design_tokens.dart';
 
 /// Recent withdrawals card showing latest withdrawal requests
 class RecentWithdrawalsCard extends StatelessWidget {
@@ -17,17 +16,17 @@ class RecentWithdrawalsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Recent Withdrawals',
-            style: AppTextStyles.h6.copyWith(
-              color: AppColors.textPrimary,
+            style: DesignTokens.titleLarge.copyWith(
+              color: DesignTokens.textHigh,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -38,14 +37,14 @@ class RecentWithdrawalsCard extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.account_balance_wallet_outlined,
-                    color: AppColors.textSecondary,
+                    color: DesignTokens.textMedium,
                     size: 48,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'No withdrawals yet',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
+                    style: DesignTokens.bodyMedium.copyWith(
+                      color: DesignTokens.textMuted,
                     ),
                   ),
                 ],
@@ -75,7 +74,7 @@ class _WithdrawalItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.greyLight.withValues(alpha: 0.3),
+        color: DesignTokens.surfaceMuted,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -99,15 +98,15 @@ class _WithdrawalItem extends StatelessWidget {
               children: [
                 Text(
                   withdrawal.formattedAmount,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textPrimary,
+                  style: DesignTokens.bodyMedium.copyWith(
+                    color: DesignTokens.textHigh,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   _formatDate(withdrawal.requestDate),
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                  style: DesignTokens.bodySmall.copyWith(
+                    color: DesignTokens.textMuted,
                   ),
                 ),
               ],
@@ -121,7 +120,7 @@ class _WithdrawalItem extends StatelessWidget {
             ),
             child: Text(
               withdrawal.status.displayName,
-              style: AppTextStyles.bodySmall.copyWith(
+              style: DesignTokens.bodySmall.copyWith(
                 color: _getStatusColor(),
                 fontWeight: FontWeight.w500,
               ),
@@ -135,14 +134,14 @@ class _WithdrawalItem extends StatelessWidget {
   Color _getStatusColor() {
     switch (withdrawal.status) {
       case WithdrawalStatus.completed:
-        return AppColors.success;
+        return DesignTokens.success;
       case WithdrawalStatus.processing:
-        return AppColors.accent;
+        return DesignTokens.secondary;
       case WithdrawalStatus.failed:
       case WithdrawalStatus.cancelled:
-        return AppColors.error;
+        return DesignTokens.error;
       case WithdrawalStatus.pending:
-        return AppColors.warning;
+        return DesignTokens.warning;
     }
   }
 

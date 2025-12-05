@@ -5,8 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../widgets/job_completion_dialog.dart';
@@ -61,14 +60,14 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
   Widget build(BuildContext context) {
     final ProviderJob job = _currentJob;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: DesignTokens.surface,
+        foregroundColor: DesignTokens.textHigh,
         elevation: 0,
         title: Text(
           'Job Details',
-          style: AppTextStyles.h5.copyWith(
+          style: DesignTokens.headlineSmall.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -125,10 +124,10 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.3),
+          color: DesignTokens.borderSubtle.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -139,12 +138,12 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: DesignTokens.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   _currentJob.serviceIconData,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                   size: 24,
                 ),
               ),
@@ -155,15 +154,15 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                   children: [
                     Text(
                       _currentJob.serviceName,
-                      style: AppTextStyles.h6.copyWith(
+                      style: DesignTokens.headlineSmall.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _currentJob.serviceDescription,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondary,
+                      style: DesignTokens.bodyMedium.copyWith(
+                        color: DesignTokens.textMedium,
                       ),
                     ),
                   ],
@@ -186,7 +185,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                 ),
                 child: Text(
                   _currentJob.statusText,
-                  style: AppTextStyles.labelSmall.copyWith(
+                  style: DesignTokens.labelSmall.copyWith(
                     color: _currentJob.statusColor,
                     fontWeight: FontWeight.w600,
                   ),
@@ -194,8 +193,8 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
               ),
               Text(
                 _currentJob.formattedPrice,
-                style: AppTextStyles.h6.copyWith(
-                  color: AppColors.primary,
+                style: DesignTokens.titleLarge.copyWith(
+                  color: DesignTokens.primary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -211,10 +210,10 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.3),
+          color: DesignTokens.borderSubtle.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -222,7 +221,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
         children: [
           Text(
             'Customer Information',
-            style: AppTextStyles.h6.copyWith(
+            style: DesignTokens.titleLarge.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -231,14 +230,14 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
             children: [
               CircleAvatar(
                 radius: 28,
-                backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
         backgroundImage: _currentJob.customerPhoto != null
           ? NetworkImage(_currentJob.customerPhoto!)
                     : null,
         child: _currentJob.customerPhoto == null
                     ? Icon(
                         Icons.person,
-                        color: AppColors.primary,
+                        color: DesignTokens.primary,
                         size: 28,
                       )
                     : null,
@@ -250,7 +249,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                   children: [
                     Text(
                       _currentJob.customerName,
-                      style: AppTextStyles.labelLarge.copyWith(
+                      style: DesignTokens.labelLarge.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -260,13 +259,13 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                         const Icon(
                           Icons.phone_outlined,
                           size: 16,
-                          color: AppColors.textSecondary,
+                          color: DesignTokens.textMuted,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           _currentJob.customerPhone,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.textSecondary,
+                          style: DesignTokens.bodyMedium.copyWith(
+                            color: DesignTokens.textMuted,
                           ),
                         ),
                       ],
@@ -286,10 +285,10 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.3),
+          color: DesignTokens.borderSubtle.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -297,7 +296,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
         children: [
           Text(
             'Job Schedule',
-            style: AppTextStyles.h6.copyWith(
+            style: DesignTokens.titleLarge.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -306,7 +305,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
             children: [
               Icon(
                 Icons.calendar_today_outlined,
-                color: AppColors.primary,
+                color: DesignTokens.primary,
                 size: 20,
               ),
               const SizedBox(width: 12),
@@ -316,14 +315,14 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                   children: [
                     Text(
                       'Date',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textSecondary,
+                      style: DesignTokens.labelSmall.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _currentJob.formattedDate,
-                      style: AppTextStyles.bodyLarge.copyWith(
+                      style: DesignTokens.bodyLarge.copyWith(
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -337,7 +336,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
             children: [
               Icon(
                 Icons.access_time_outlined,
-                color: AppColors.primary,
+                color: DesignTokens.primary,
                 size: 20,
               ),
               const SizedBox(width: 12),
@@ -347,14 +346,14 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
                   children: [
                     Text(
                       'Time Slot',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.textSecondary,
+                      style: DesignTokens.labelSmall.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _currentJob.timeSlot,
-                      style: AppTextStyles.bodyLarge.copyWith(
+                      style: DesignTokens.bodyLarge.copyWith(
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -373,10 +372,10 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.3),
+          color: DesignTokens.borderSubtle.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -384,7 +383,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
         children: [
           Text(
             'Service Location',
-            style: AppTextStyles.h6.copyWith(
+            style: DesignTokens.titleLarge.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -394,14 +393,14 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
             children: [
               Icon(
                 Icons.location_on_outlined,
-                color: AppColors.primary,
+                color: DesignTokens.primary,
                 size: 20,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   _currentJob.address,
-                  style: AppTextStyles.bodyLarge.copyWith(
+                  style: DesignTokens.bodyLarge.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -426,10 +425,10 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.3),
+          color: DesignTokens.borderSubtle.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -437,7 +436,7 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
         children: [
           Text(
             'Special Instructions',
-            style: AppTextStyles.h6.copyWith(
+            style: DesignTokens.titleLarge.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -446,15 +445,15 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.1),
+              color: DesignTokens.secondary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppColors.accent.withValues(alpha: 0.3),
+                color: DesignTokens.secondary.withValues(alpha: 0.3),
               ),
             ),
             child: Text(
               _currentJob.instructions!,
-              style: AppTextStyles.bodyMedium.copyWith(
+              style: DesignTokens.bodyMedium.copyWith(
                 fontStyle: FontStyle.italic,
               ),
             ),
@@ -469,10 +468,10 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         border: Border(
           top: BorderSide(
-            color: AppColors.border.withValues(alpha: 0.3),
+            color: DesignTokens.borderSubtle.withValues(alpha: 0.3),
           ),
         ),
       ),

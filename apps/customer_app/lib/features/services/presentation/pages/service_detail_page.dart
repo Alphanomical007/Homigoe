@@ -1,5 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../features/favorites/data/favorites_service.dart';
+import '../../../../features/search/domain/models/service_provider.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/cards/modern_card.dart';
@@ -7,7 +10,7 @@ import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/service_variant.dart';
 
 /// Enhanced service detail page with rich information display and booking flow
-class ServiceDetailPage extends StatefulWidget {
+class ServiceDetailPage extends ConsumerStatefulWidget {
   final Service service;
   final VoidCallback? onAddToCart;
 
@@ -18,11 +21,11 @@ class ServiceDetailPage extends StatefulWidget {
   });
 
   @override
-  State<ServiceDetailPage> createState() =>
+  ConsumerState<ServiceDetailPage> createState() =>
       _ServiceDetailPageState();
 }
 
-class _ServiceDetailPageState extends State<ServiceDetailPage> {
+class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
   late PageController _imageCarouselController;
   int _currentImageIndex = 0;
   DateTime _selectedDate = DateTime.now();
@@ -46,6 +49,13 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    
+    // Check if favorited
+    final favoritesAsync = ref.watch(favoritesStreamProvider);
+    final isFavorite = favoritesAsync.maybeWhen(
+      data: (favorites) => favorites.any((f) => f.providerId == widget.service.id),
+      orElse: () => false,
+    );
 
     return Scaffold(
       body: CustomScrollView(
@@ -154,8 +164,27 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                       IconButton(
                         onPressed: () {
                           // Toggle favorite
+                          // Create a temporary ServiceProvider object to match the interface
+                          // Ideally we change the interface, but assuming strict adherence for now:
+                          final tempProvider = ServiceProvider(
+                            id: widget.service.id, // Using service ID as provider ID
+                            name: widget.service.name,
+                            category: widget.service.subCategoryId, // Or derive category
+                            photoUrl: widget.service.imageUrl,
+                            rating: widget.service.rating,
+                            reviewCount: widget.service.reviewCount,
+                            description: widget.service.description, 
+                            hourlyRate: widget.service.basePrice,
+                            isOnline: true,
+                            latitude: 0,
+                            longitude: 0,
+                          );
+                          ref.read(favoritesServiceProvider).toggleFavorite(provider: tempProvider);
                         },
-                        icon: const Icon(Icons.favorite_border),
+                        icon: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavorite ? Colors.red : null,
+                        ),
                       ),
                     ],
                   ),

@@ -72,6 +72,11 @@ service cloud.firestore {
       
       // Only admins can delete users
       allow delete: if isAdmin();
+      
+      // Favorites subcollection
+      match /favorites/{favoriteId} {
+        allow read, write: if isAuthenticated() && isOwner(userId);
+      }
     }
     
     // ============================================================================
@@ -275,18 +280,6 @@ service cloud.firestore {
       
       // Participants can update chat metadata
       allow update: if isAuthenticated() && 
-                       (request.auth.uid in resource.data.participants || isAdmin());
-      
-      // Only admins can delete chats
-      allow delete: if isAdmin();
-      
-      // Messages subcollection
-      match /messages/{messageId} {
-        // Participants can read messages
-        allow read: if isAuthenticated() && 
-                       request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-        
-        // Participants can send messages
         allow create: if isAuthenticated() && 
                          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
                          request.resource.data.senderId == request.auth.uid;

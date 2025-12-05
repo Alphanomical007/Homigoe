@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/earnings_model.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/theme/design_tokens.dart';
 
 /// Top services card showing service-wise earnings breakdown
 class TopServicesCard extends StatelessWidget {
@@ -19,17 +18,17 @@ class TopServicesCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Top Performing Services',
-            style: AppTextStyles.h6.copyWith(
-              color: AppColors.textPrimary,
+            style: DesignTokens.titleLarge.copyWith(
+              color: DesignTokens.textHigh,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -38,8 +37,8 @@ class TopServicesCard extends StatelessWidget {
             Center(
               child: Text(
                 'No services data yet',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
+                style: DesignTokens.bodyMedium.copyWith(
+                  color: DesignTokens.textMedium,
                 ),
               ),
             ),
@@ -54,15 +53,15 @@ class TopServicesCard extends StatelessWidget {
                       children: [
                         Text(
                           service.serviceName,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.textPrimary,
+                          style: DesignTokens.bodyMedium.copyWith(
+                            color: DesignTokens.textHigh,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                         Text(
                           '${service.jobsCompleted} jobs',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                          style: DesignTokens.bodySmall.copyWith(
+                            color: DesignTokens.textMuted,
                           ),
                         ),
                       ],
@@ -70,8 +69,8 @@ class TopServicesCard extends StatelessWidget {
                   ),
                   Text(
                     service.formattedEarnings,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.primary,
+                    style: DesignTokens.bodyMedium.copyWith(
+                      color: DesignTokens.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

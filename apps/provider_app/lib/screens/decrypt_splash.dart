@@ -53,7 +53,7 @@ class _DecryptSplashState extends State<DecryptSplash>
   static const _glyphPool = 'HOMIGOE';
   static const Duration _settleDuration = Duration(milliseconds: 250);
   static const Duration _fallbackTimeout = Duration(seconds: 6);
-  static const Duration _scrambleLeadIn = Duration(milliseconds: 320);
+  static const Duration _scrambleLeadIn = Duration(milliseconds: 260);
   static const double _pillWidth = 64;
   static const double _pillHeight = 28;
   static const double _shadowBaseBlur = 12;
@@ -64,12 +64,15 @@ class _DecryptSplashState extends State<DecryptSplash>
   late final AnimationController _dropController;
   late final AnimationController _bounceController;
   late final AnimationController _morphController;
+  late final AnimationController _exitController;
 
   late final Animation<double> _dropCurve;
   late final Animation<double> _bounceCurve;
   late final Animation<double> _morphScale;
   late final Animation<double> _morphStretch;
   late final TweenSequence<double> _bounceOffset;
+  late final Animation<double> _exitOpacity;
+  late final Animation<double> _exitLift;
 
   late final List<String> _resolvedGlyphs;
   late List<String> _currentGlyphs;
@@ -104,16 +107,20 @@ class _DecryptSplashState extends State<DecryptSplash>
     );
     _morphController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 320),
+      duration: const Duration(milliseconds: 360),
+    );
+    _exitController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
     );
 
     _dropCurve = CurvedAnimation(
       parent: _dropController,
-      curve: const Cubic(0.2, 0.8, 0.2, 1),
+      curve: Curves.easeOutCubic,
     );
     _bounceCurve = CurvedAnimation(
       parent: _bounceController,
-      curve: Curves.easeOut,
+      curve: Curves.easeOutBack,
     );
     _morphStretch = CurvedAnimation(
       parent: _morphController,
@@ -134,7 +141,7 @@ class _DecryptSplashState extends State<DecryptSplash>
 
     _bounceOffset = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0, end: -14).chain(
+        tween: Tween<double>(begin: 0, end: -10).chain(
           CurveTween(curve: Curves.easeOutCubic),
         ),
         weight: widget.bounceDuration.inMilliseconds.toDouble(),
@@ -147,9 +154,18 @@ class _DecryptSplashState extends State<DecryptSplash>
       ),
     ]);
 
+    _exitOpacity = CurvedAnimation(
+      parent: _exitController,
+      curve: Curves.easeInOut,
+    );
+    _exitLift = Tween<double>(begin: 0, end: -12).animate(
+      CurvedAnimation(parent: _exitController, curve: Curves.easeInOutCubic),
+    );
+
     _dropController.addListener(_scheduleRebuild);
     _bounceController.addListener(_scheduleRebuild);
     _morphController.addListener(_scheduleRebuild);
+    _exitController.addListener(_scheduleRebuild);
 
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -177,6 +193,9 @@ class _DecryptSplashState extends State<DecryptSplash>
     _morphController
       ..removeListener(_scheduleRebuild)
       ..dispose();
+    _exitController
+      ..removeListener(_scheduleRebuild)
+      ..dispose();
     super.dispose();
   }
 
@@ -191,10 +210,8 @@ class _DecryptSplashState extends State<DecryptSplash>
     _dropController.forward().whenComplete(() {
       if (!mounted) return;
       _maybeHapticMedium();
-      _bounceController.forward().whenComplete(() {
-        if (!mounted) return;
-        _startMorph();
-      });
+      _startMorph();
+      _bounceController.forward();
     });
   }
 
@@ -242,10 +259,10 @@ class _DecryptSplashState extends State<DecryptSplash>
     if (elapsed >= _scrambleLeadIn && bucket != _lastGlyphBucket) {
       _lastGlyphBucket = bucket;
       for (var i = 0; i < _currentGlyphs.length; i++) {
-        if (_revealed[i] || _glyphChurn[i] >= 3) {
+        if (_revealed[i] || _glyphChurn[i] >= 2) {
           continue;
         }
-        if (_random.nextInt(3) != 0) {
+        if (_random.nextInt(4) != 0) {
           continue;
         }
         final glyph = _glyphPool[_random.nextInt(_glyphPool.length)];
@@ -298,9 +315,17 @@ class _DecryptSplashState extends State<DecryptSplash>
     }
     _completed = true;
     _fallbackTimer?.cancel();
-    if (mounted) {
-      widget.onComplete?.call();
+    if (_exitController.isCompleted || _exitController.duration == Duration.zero) {
+      if (mounted) {
+        widget.onComplete?.call();
+      }
+      return;
     }
+    _exitController.forward().whenComplete(() {
+      if (mounted) {
+        widget.onComplete?.call();
+      }
+    });
   }
 
   void _seedGlyphs() {
@@ -337,6 +362,7 @@ class _DecryptSplashState extends State<DecryptSplash>
     final dropTranslation = (-widget.dropDistance) * (1 - dropValue);
     final morphProgress = _morphStretch.value;
     final microScale = _morphScale.value;
+    final bounceScale = 1 + (1 - bounceValue) * 0.015;
     final textStyle = TextStyle(
       fontSize: 34,
       fontWeight: FontWeight.w700,
@@ -370,57 +396,67 @@ class _DecryptSplashState extends State<DecryptSplash>
   final shadowBlur =
     ui.lerpDouble(_shadowBaseBlur, _shadowMaxBlur, normalizedShadow) ??
       _shadowBaseBlur;
+    final glowOpacity = (1 - bounceValue).clamp(0.0, 1.0) * 0.32;
 
-    final pillOpacity = 1 - Curves.easeOut.transform(morphProgress.clamp(0, 1));
+    final pillOpacityBase =
+      1 - Curves.easeOut.transform(morphProgress.clamp(0, 1));
+    final pillOpacity = pillOpacityBase * (0.9 + 0.1 * bounceValue);
     final textOpacity = Curves.easeIn.transform(morphProgress.clamp(0, 1));
     final settled = _revealed.every((element) => element);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: widget.backgroundColor,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: Transform.translate(
-                offset: Offset(0, baseY + dropTranslation + bounceOffset -
-                    size.height / 2),
-                child: Align(
-                  alignment: Alignment.center,
-                  child: Transform.scale(
-                    scale: microScale,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _PillDrop(
-                          width: pillWidth,
-                          height: pillHeight,
-                          color: widget.pillColor,
-                          highlightColor: widget.pillHighlightColor,
-                          pillOpacity: pillOpacity.clamp(0, 1),
-                          shadowScale: shadowScale,
-                          shadowOpacity: shadowOpacity.clamp(0, 1),
-                          shadowBlur: shadowBlur,
+      child: FadeTransition(
+        opacity: ReverseAnimation(_exitOpacity),
+        child: Transform.translate(
+          offset: Offset(0, _exitLift.value),
+          child: Scaffold(
+            backgroundColor: widget.backgroundColor,
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: Transform.translate(
+                    offset: Offset(0, baseY + dropTranslation + bounceOffset -
+                        size.height / 2),
+                    child: Align(
+                      alignment: Alignment.center,
+                      child: Transform.scale(
+                        scale: microScale * bounceScale,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _PillDrop(
+                              width: pillWidth,
+                              height: pillHeight,
+                              color: widget.pillColor,
+                              highlightColor: widget.pillHighlightColor,
+                              pillOpacity: pillOpacity.clamp(0, 1),
+                              shadowScale: shadowScale,
+                              shadowOpacity: shadowOpacity.clamp(0, 1),
+                              shadowBlur: shadowBlur,
+                              glowOpacity: glowOpacity,
+                            ),
+                            const SizedBox(height: 32),
+                            Opacity(
+                              opacity: textOpacity.clamp(0, 1),
+                              child: _ScrambledGlyphs(
+                                glyphs: _currentGlyphs,
+                                resolvedGlyphs: _resolvedGlyphs,
+                                revealed: _revealed,
+                                resolvedStyle: textStyle,
+                                scrambleStyle: scrambleStyle,
+                                settled: settled,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 32),
-                        Opacity(
-                          opacity: textOpacity.clamp(0, 1),
-                          child: _ScrambledGlyphs(
-                            glyphs: _currentGlyphs,
-                            resolvedGlyphs: _resolvedGlyphs,
-                            revealed: _revealed,
-                            resolvedStyle: textStyle,
-                            scrambleStyle: scrambleStyle,
-                            settled: settled,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -437,6 +473,7 @@ class _PillDrop extends StatelessWidget {
     required this.shadowScale,
     required this.shadowOpacity,
     required this.shadowBlur,
+    required this.glowOpacity,
   });
 
   final double width;
@@ -447,6 +484,7 @@ class _PillDrop extends StatelessWidget {
   final double shadowScale;
   final double shadowOpacity;
   final double shadowBlur;
+  final double glowOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -503,6 +541,11 @@ class _PillDrop extends StatelessWidget {
                         .withValues(alpha: shadowOpacity * 0.9),
                     blurRadius: shadowBlur,
                     spreadRadius: shadowBlur * 0.12,
+                  ),
+                  BoxShadow(
+                    color: highlightColor.withValues(alpha: glowOpacity),
+                    blurRadius: shadowBlur * 1.6,
+                    spreadRadius: shadowBlur * 0.4,
                   ),
                 ],
               ),

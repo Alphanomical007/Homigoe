@@ -7,6 +7,7 @@ interface ShadcnCalloutProps {
   icon?: ReactNode;
   badge?: string;
   tone?: 'info' | 'success' | 'warn';
+  children?: ReactNode;
 }
 
 const toneMap: Record<NonNullable<ShadcnCalloutProps['tone']>, string> = {
@@ -15,14 +16,14 @@ const toneMap: Record<NonNullable<ShadcnCalloutProps['tone']>, string> = {
   warn: '#f59e0b',
 };
 
-export function ShadcnCallout({ title, description, icon, badge, tone = 'info' }: ShadcnCalloutProps) {
+export function ShadcnCallout({ title, description, icon, badge, tone = 'info', children }: ShadcnCalloutProps) {
   const accent = toneMap[tone];
 
   return (
     <Box className="shadcn-callout" sx={{ borderLeft: `4px solid ${accent}` }}>
       <Stack direction="row" spacing={1.5} alignItems="flex-start">
         {icon && <Box sx={{ color: accent, pt: 0.3 }}>{icon}</Box>}
-        <Stack spacing={0.75}>
+        <Stack spacing={0.75} sx={{ width: '100%' }}>
           <Stack direction="row" spacing={1} alignItems="center">
             <Typography variant="subtitle1" className="shadcn-callout__title">
               {title}
@@ -38,6 +39,7 @@ export function ShadcnCallout({ title, description, icon, badge, tone = 'info' }
           <Typography variant="body2" className="shadcn-callout__description">
             {description}
           </Typography>
+          {children && <Box sx={{ pt: 1 }}>{children}</Box>}
         </Stack>
       </Stack>
     </Box>

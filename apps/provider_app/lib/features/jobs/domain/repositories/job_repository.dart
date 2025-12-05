@@ -20,7 +20,7 @@ abstract class JobRepository {
   /// Accept a job
   Future<void> acceptJob(String jobId);
   
-  /// Reject a job
+  /// Reject/Decline a job
   Future<void> rejectJob(String jobId);
   
   /// Mark job as started
@@ -37,4 +37,7 @@ abstract class JobRepository {
   
   /// Search jobs by customer name or service
   Future<List<ProviderJob>> searchJobs(String query);
+
+  /// Watch for incoming job requests
+  Stream<List<ProviderJob>> watchJobRequests();
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_profile.dart';
 import '../../domain/models/provider_service_offering.dart';
@@ -53,11 +52,11 @@ class _ProviderServiceOfferingSheetState extends State<ProviderServiceOfferingSh
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Add a service', style: AppTextStyles.h4),
+              Text('Add a service', style: DesignTokens.headlineMedium),
               const SizedBox(height: 4),
               Text(
                 'Let customers know about new offerings and pricing.',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
               ),
               const SizedBox(height: 24),
               if (_errorMessage != null)
@@ -66,12 +65,12 @@ class _ProviderServiceOfferingSheetState extends State<ProviderServiceOfferingSh
                   padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: AppColors.error.withValues(alpha: 0.12),
+                    color: DesignTokens.error.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     _errorMessage!,
-                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                    style: DesignTokens.bodySmall.copyWith(color: DesignTokens.error),
                   ),
                 ),
               Form(
@@ -130,8 +129,8 @@ class _ProviderServiceOfferingSheetState extends State<ProviderServiceOfferingSh
                     child: OutlinedButton(
                       onPressed: _isSaving ? null : () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        side: BorderSide(color: AppColors.border),
+                        foregroundColor: DesignTokens.textMuted,
+                        side: BorderSide(color: DesignTokens.borderSubtle),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       child: const Text('Cancel'),
@@ -142,7 +141,7 @@ class _ProviderServiceOfferingSheetState extends State<ProviderServiceOfferingSh
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _handleSubmit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: DesignTokens.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(

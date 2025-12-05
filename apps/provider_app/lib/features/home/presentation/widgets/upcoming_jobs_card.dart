@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../home/domain/models/provider_job.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Upcoming jobs card showing provider's scheduled appointments
 class UpcomingJobsCard extends StatelessWidget {
@@ -31,8 +31,8 @@ class UpcomingJobsCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.blue.withValues(alpha: 0.05),
-              Colors.blue.withValues(alpha: 0.1),
+              DesignTokens.primary.withValues(alpha: 0.05),
+              DesignTokens.primary.withValues(alpha: 0.1),
             ],
           ),
         ),
@@ -47,15 +47,15 @@ class UpcomingJobsCard extends StatelessWidget {
                   children: [
                     Icon(
                       Icons.schedule,
-                      color: Colors.blue[700],
+                      color: DesignTokens.primaryDark,
                       size: 24,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Upcoming Jobs',
-                      style: AppTextStyles.h6.copyWith(
+                      style: DesignTokens.titleLarge.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: Colors.grey[800],
+                        color: DesignTokens.textHigh,
                       ),
                     ),
                   ],
@@ -65,8 +65,8 @@ class UpcomingJobsCard extends StatelessWidget {
                     onPressed: onViewAll,
                     child: Text(
                       'View All',
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: Colors.blue[700],
+                      style: DesignTokens.labelMedium.copyWith(
+                        color: DesignTokens.primaryDark,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -102,7 +102,7 @@ class UpcomingJobsCard extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.blue.withValues(alpha: 0.1),
+                        color: DesignTokens.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
@@ -110,14 +110,14 @@ class UpcomingJobsCard extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.more_horiz,
-                            color: Colors.blue[600],
+                            color: DesignTokens.primaryDark,
                             size: 16,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             '+${upcomingJobs.length - 3} more jobs',
-                            style: AppTextStyles.labelMedium.copyWith(
-                              color: Colors.blue[700],
+                            style: DesignTokens.labelMedium.copyWith(
+                              color: DesignTokens.primaryDark,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -140,20 +140,20 @@ class UpcomingJobsCard extends StatelessWidget {
           Icon(
             Icons.event_available,
             size: 48,
-            color: Colors.grey[400],
+            color: DesignTokens.textMuted,
           ),
           const SizedBox(height: 16),
           Text(
             'No Upcoming Jobs',
-            style: AppTextStyles.h6.copyWith(
-              color: Colors.grey[600],
+            style: DesignTokens.titleLarge.copyWith(
+              color: DesignTokens.textMuted,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Your scheduled appointments will appear here',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: Colors.grey[500],
+            style: DesignTokens.bodySmall.copyWith(
+              color: DesignTokens.textMuted,
             ),
             textAlign: TextAlign.center,
           ),
@@ -192,13 +192,13 @@ class UpcomingJobsCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.1),
+                    color: DesignTokens.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
                     job.serviceIconData,
                     size: 20,
-                    color: Colors.blue[600],
+                    color: DesignTokens.primaryDark,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -208,15 +208,15 @@ class UpcomingJobsCard extends StatelessWidget {
                     children: [
                       Text(
                         job.serviceName,
-                        style: AppTextStyles.bodyMedium.copyWith(
+                        style: DesignTokens.bodyMedium.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey[800],
+                          color: DesignTokens.textHigh,
                         ),
                       ),
                       Text(
                         job.customerName,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: Colors.grey[600],
+                        style: DesignTokens.bodySmall.copyWith(
+                          color: DesignTokens.textMuted,
                         ),
                       ),
                     ],
@@ -229,13 +229,13 @@ class UpcomingJobsCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.1),
+                    color: DesignTokens.success.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     job.formattedPrice,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: Colors.green[700],
+                    style: DesignTokens.labelSmall.copyWith(
+                      color: DesignTokens.success,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -252,14 +252,14 @@ class UpcomingJobsCard extends StatelessWidget {
                 Icon(
                   Icons.access_time,
                   size: 16,
-                  color: Colors.grey[500],
+                  color: DesignTokens.textMuted,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     '${job.formattedDate} • ${job.timeSlot}',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: Colors.grey[600],
+                    style: DesignTokens.bodySmall.copyWith(
+                      color: DesignTokens.textMuted,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -278,7 +278,7 @@ class UpcomingJobsCard extends StatelessWidget {
                   ),
                   child: Text(
                     job.statusText,
-                    style: AppTextStyles.labelSmall.copyWith(
+                    style: DesignTokens.labelSmall.copyWith(
                       color: _getStatusColor(job.status),
                       fontWeight: FontWeight.w500,
                     ),
@@ -294,14 +294,14 @@ class UpcomingJobsCard extends StatelessWidget {
                   Icon(
                     Icons.location_on,
                     size: 16,
-                    color: Colors.grey[500],
+                    color: DesignTokens.textMuted,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       job.address,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: Colors.grey[600],
+                      style: DesignTokens.bodySmall.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -319,15 +319,15 @@ class UpcomingJobsCard extends StatelessWidget {
   Color _getStatusColor(JobStatus status) {
     switch (status) {
       case JobStatus.pending:
-        return Colors.orange;
+        return DesignTokens.warning;
       case JobStatus.confirmed:
-        return Colors.green;
+        return DesignTokens.success;
       case JobStatus.inProgress:
-        return Colors.blue;
+        return DesignTokens.primary;
       case JobStatus.completed:
-        return Colors.green;
+        return DesignTokens.success;
       case JobStatus.cancelled:
-        return Colors.red;
+        return DesignTokens.error;
     }
   }
 }
@@ -361,7 +361,7 @@ class CompactUpcomingJobsCard extends StatelessWidget {
             children: [
               Icon(
                 Icons.schedule,
-                color: Colors.blue[600],
+                color: DesignTokens.primaryDark,
                 size: 24,
               ),
               const SizedBox(width: 12),
@@ -371,22 +371,22 @@ class CompactUpcomingJobsCard extends StatelessWidget {
                   children: [
                     Text(
                       'Next Job',
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: Colors.grey[600],
+                      style: DesignTokens.labelMedium.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                     Text(
                       nextJob?.serviceName ?? 'No upcoming jobs',
-                      style: AppTextStyles.bodyMedium.copyWith(
+                      style: DesignTokens.bodyMedium.copyWith(
                         fontWeight: FontWeight.w600,
-                        color: Colors.grey[800],
+                        color: DesignTokens.textHigh,
                       ),
                     ),
                     if (nextJob != null)
                       Text(
                         '${nextJob.formattedDate} • ${nextJob.timeSlot}',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: Colors.grey[600],
+                        style: DesignTokens.bodySmall.copyWith(
+                          color: DesignTokens.textMuted,
                         ),
                       ),
                   ],
@@ -398,14 +398,14 @@ class CompactUpcomingJobsCard extends StatelessWidget {
                   if (nextJob != null)
                     Text(
                       nextJob.formattedPrice,
-                      style: AppTextStyles.bodyMedium.copyWith(
+                      style: DesignTokens.bodyMedium.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: Colors.green[700],
+                        color: DesignTokens.success,
                       ),
                     ),
                   Icon(
                     Icons.arrow_forward_ios,
-                    color: Colors.grey[400],
+                    color: DesignTokens.textMuted,
                     size: 16,
                   ),
                 ],

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/wallet_provider.dart';
+import '../services/razorpay_service.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../../../shared/theme/design_tokens.dart';
 import '../../../shared/widgets/buttons/primary_button.dart';
 import '../../../shared/widgets/buttons/secondary_button.dart';
@@ -22,9 +24,23 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
   // Quick amount options
   final List<double> _quickAmounts = [100, 250, 500, 1000, 2000, 5000];
 
+  late RazorpayService _razorpayService;
+
+  @override
+  void initState() {
+    super.initState();
+    _razorpayService = RazorpayService();
+    _razorpayService.init(
+      onSuccess: _handlePaymentSuccess,
+      onFailure: _handlePaymentFailure,
+      onExternalWallet: _handleExternalWallet,
+    );
+  }
+
   @override
   void dispose() {
     _amountController.dispose();
+    _razorpayService.dispose();
     super.dispose();
   }
 
@@ -42,25 +58,66 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
     try {
       final amount = double.parse(_amountController.text);
       
-      // In a real app, you would integrate with payment gateway here
-      // For now, we'll simulate a successful payment
-      await Future.delayed(const Duration(seconds: 2));
+      // 1. Create Order on Backend
+      final orderId = await _razorpayService.createOrderOnBackend(amount);
       
-      // Add money to wallet (amount in cents)
-      // Note: In a real implementation, you would get userId from auth provider
-      const userId = 'current_user_id'; // Replace with actual user ID
-      await ref.read(walletNotifierProvider(userId).notifier).addMoney(
-        (amount * 100).toInt(), // Convert to cents
-        'Money added via $_selectedPaymentMethod',
-        referenceId: 'payment_${DateTime.now().millisecondsSinceEpoch}',
+      // 2. Open Checkout
+      // Note: Replace with actual user details
+      await _razorpayService.openCheckout(
+        amount: amount,
+        contact: '9876543210', 
+        email: 'test@homigo.com',
+        orderId: orderId,
+        description: 'Add Money to Homigo Wallet',
       );
-
+      
+      // Process continues in _handlePaymentSuccess
+    } catch (e) {
       if (mounted) {
-        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            content: Text('Failed to initiate payment: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    try {
+      // 3. Verify Payment on Backend
+      final verified = await _razorpayService.verifyPaymentOnBackend(
+        orderId: response.orderId!,
+        paymentId: response.paymentId!,
+        signature: response.signature!,
+      );
+
+      if (!verified) {
+         throw Exception('Payment verification failed');
+      }
+
+      // 4. Add Money to Wallet Logic (Existing)
+      final amount = double.parse(_amountController.text);
+      // Note: In a real implementation, you would get userId from auth provider
+      const userId = 'current_user_id'; // Replace with actual user ID
+      
+      if (mounted) {
+        await ref.read(walletNotifierProvider(userId).notifier).addMoney(
+          (amount * 100).toInt(), // Convert to cents
+          'Money added via $_selectedPaymentMethod',
+          referenceId: response.paymentId,
+        );
+
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+           SnackBar(
             content: Text('₹${amount.toStringAsFixed(2)} added successfully!'),
-            backgroundColor: DesignTokens.primary,
+            backgroundColor: DesignTokens.success,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -69,11 +126,14 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to add money: $e'),
-            backgroundColor: Colors.red,
+            content: Text('Verification Failed: $e'),
+            backgroundColor: DesignTokens.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
+        setState(() {
+          _isLoading = false;
+        });
       }
     } finally {
       if (mounted) {
@@ -81,6 +141,33 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  void _handlePaymentFailure(PaymentFailureResponse response) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Payment Failed: ${response.message}'),
+          backgroundColor: DesignTokens.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('External Wallet Selected: ${response.walletName}'),
+          backgroundColor: DesignTokens.primary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 

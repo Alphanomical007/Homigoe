@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
@@ -28,12 +28,22 @@ import {
 } from "@/services/adminNotificationService";
 import { checkDemoMode } from "@/lib/firebase";
 import { CloudDone, CloudOff, Bolt } from "@mui/icons-material";
+import { collection, limit, onSnapshot, orderBy, query, Timestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const DEFAULT_AUDIENCE: AdminNotificationAudience[] = ["providers"];
 
 interface BroadcastResult {
   delivered: number;
   audience: AdminNotificationAudience[];
+}
+
+interface LiveNotification {
+  id: string;
+  title: string;
+  body: string;
+  target: string;
+  createdAt?: Date | null;
 }
 
 const toAudienceLabel = (audience: AdminNotificationAudience): string => {
@@ -82,6 +92,8 @@ export default function AdminNotificationComposer(): React.ReactElement {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<BroadcastResult | null>(null);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [liveNotifications, setLiveNotifications] = useState<LiveNotification[]>([]);
+  const [liveError, setLiveError] = useState<string | null>(null);
 
   const canSubmit = useMemo(() => {
     return (
@@ -91,6 +103,43 @@ export default function AdminNotificationComposer(): React.ReactElement {
       !metadataError
     );
   }, [audience, body, metadataError, title]);
+
+  useEffect(() => {
+    if (!db) {
+      setLiveError("Firebase not configured; live feed unavailable.");
+      return undefined;
+    }
+
+    const q = query(
+      collection(db, "admin_notifications"),
+      orderBy("createdAt", "desc"),
+      limit(6),
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snapshot) => {
+        const next = snapshot.docs.map((doc) => {
+          const data = doc.data() ?? {};
+          const ts = data.createdAt as Timestamp | undefined;
+          return {
+            id: doc.id,
+            title: (data.title as string) ?? "Untitled",
+            body: (data.body as string) ?? "",
+            target: Array.isArray(data.target)
+              ? (data.target as string[]).join(", ")
+              : (data.target as string) ?? "",
+            createdAt: ts?.toDate() ?? null,
+          } as LiveNotification;
+        });
+        setLiveNotifications(next);
+        setLiveError(null);
+      },
+      (err) => setLiveError(err.message),
+    );
+
+    return () => unsub();
+  }, []);
 
   const handleAudienceChange = useCallback(
     (event: SelectChangeEvent<AdminNotificationAudience[]>) => {
@@ -170,29 +219,42 @@ export default function AdminNotificationComposer(): React.ReactElement {
   }, [audience]);
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 900, margin: "0 auto", pb: 6 }}>
-      <Card elevation={3}>
+    <Stack spacing={3} sx={{ maxWidth: 980, margin: "0 auto", pb: 6 }}>
+      <Card
+        elevation={6}
+        sx={{
+          background: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 60%, #8b5cf6 100%)",
+          color: "white",
+          border: "1px solid rgba(255,255,255,0.15)",
+        }}
+      >
         <CardHeader
           title="Broadcast Notification"
-          subheader="Send a rich notification to selected audiences."
+          subheader="Compose once, stream everywhere in real time."
+          sx={{
+            '& .MuiCardHeader-subheader': { color: "rgba(255,255,255,0.8)" },
+            '& .MuiCardHeader-title': { fontWeight: 700 },
+          }}
         />
-        <Divider />
+        <Divider sx={{ borderColor: "rgba(255,255,255,0.12)" }} />
         <CardContent>
           <Stack spacing={3} component="form" noValidate>
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <Chip
                 size="small"
                 icon={isDemo ? <CloudOff fontSize="small" /> : <CloudDone fontSize="small" />}
-                label={isDemo ? "Demo mode" : "Live API"}
+                label={isDemo ? "Demo mode" : "Live Firebase"}
                 color={isDemo ? "warning" : "success"}
                 variant="outlined"
+                sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)" }}
               />
               <Chip
                 size="small"
                 icon={<Bolt fontSize="small" />}
                 label={isSubmitting ? "Sending…" : "Ready to send"}
-                color={isSubmitting ? "info" : "primary"}
+                color={isSubmitting ? "info" : "default"}
                 variant="outlined"
+                sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)" }}
               />
               {result && (
                 <Chip
@@ -200,6 +262,7 @@ export default function AdminNotificationComposer(): React.ReactElement {
                   label={`Last queued: ${result.delivered} recipient${result.delivered === 1 ? "" : "s"}`}
                   color="secondary"
                   variant="outlined"
+                  sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)" }}
                 />
               )}
             </Stack>
@@ -217,6 +280,8 @@ export default function AdminNotificationComposer(): React.ReactElement {
               required
               fullWidth
               placeholder="System maintenance tonight"
+              InputLabelProps={{ sx: { color: "rgba(255,255,255,0.8)" } }}
+              InputProps={{ sx: { color: "white" } }}
             />
 
             <TextField
@@ -228,9 +293,19 @@ export default function AdminNotificationComposer(): React.ReactElement {
               placeholder="We will be undergoing scheduled maintenance at 11:30 PM IST."
               multiline
               minRows={4}
+              InputLabelProps={{ sx: { color: "rgba(255,255,255,0.8)" } }}
+              InputProps={{ sx: { color: "white" } }}
             />
 
-            <FormControl fullWidth required>
+            <FormControl
+              fullWidth
+              required
+              sx={{
+                '& .MuiInputBase-input': { color: 'white' },
+                '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.8)' },
+                '& .MuiSvgIcon-root': { color: 'white' },
+              }}
+            >
               <InputLabel id="audience-label">Audience</InputLabel>
               <Select<AdminNotificationAudience[]>
                 labelId="audience-label"
@@ -248,9 +323,8 @@ export default function AdminNotificationComposer(): React.ReactElement {
                 <MenuItem value="providers">Providers</MenuItem>
                 <MenuItem value="customers">Customers</MenuItem>
               </Select>
-              <FormHelperText>
-                Select one or multiple audiences. Choosing &quot;All Users&quot;
-                overrides other selections.
+              <FormHelperText sx={{ color: "rgba(255,255,255,0.8)" }}>
+                Select one or multiple audiences. Choosing "All Users" overrides other selections.
               </FormHelperText>
             </FormControl>
 
@@ -267,14 +341,18 @@ export default function AdminNotificationComposer(): React.ReactElement {
                 metadataError ??
                 "Optional JSON payload to include with the notification."
               }
+              FormHelperTextProps={{ sx: { color: metadataError ? undefined : "rgba(255,255,255,0.85)" } }}
+              InputLabelProps={{ sx: { color: "rgba(255,255,255,0.8)" } }}
+              InputProps={{ sx: { color: "white" } }}
             />
 
             <Button
               variant="contained"
-              color="primary"
+              color="secondary"
               size="large"
               disabled={!canSubmit || isSubmitting}
               onClick={handleSubmit}
+              sx={{ alignSelf: "flex-start", px: 3 }}
             >
               {isSubmitting ? "Sending…" : "Send Notification"}
             </Button>
@@ -335,6 +413,48 @@ export default function AdminNotificationComposer(): React.ReactElement {
                 </Typography>
               </Box>
             )}
+          </Stack>
+        </CardContent>
+      </Card>
+
+      <Card variant="outlined">
+        <CardHeader title="Live activity" subheader={liveError ?? "Recent admin notifications (auto-refreshes)"} />
+        <Divider />
+        <CardContent>
+          {liveNotifications.length === 0 && !liveError && (
+            <Typography variant="body2" color="text.secondary">
+              No broadcasts yet. Send one to see it stream in.
+            </Typography>
+          )}
+          {liveError && (
+            <Alert severity="warning">{liveError}</Alert>
+          )}
+          <Stack spacing={1.5}>
+            {liveNotifications.map((item) => (
+              <Box
+                key={item.id}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 1.5,
+                  border: "1px solid",
+                  borderColor: "divider",
+                  backgroundColor: "background.default",
+                }}
+              >
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
+                  <Typography variant="subtitle2" fontWeight={700}>{item.title}</Typography>
+                  <Chip size="small" label={item.target || "—"} />
+                </Stack>
+                <Typography variant="body2" color="text.secondary">
+                  {item.body}
+                </Typography>
+                {item.createdAt && (
+                  <Typography variant="caption" color="text.secondary">
+                    {item.createdAt.toLocaleString()}
+                  </Typography>
+                )}
+              </Box>
+            ))}
           </Stack>
         </CardContent>
       </Card>

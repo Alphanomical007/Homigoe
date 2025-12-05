@@ -9,8 +9,7 @@ import '../widgets/performance_metrics_card.dart';
 import '../widgets/top_services_card.dart';
 import '../widgets/quick_actions_card.dart';
 import '../widgets/recent_withdrawals_card.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/theme/design_tokens.dart';
 
 /// Provider Earnings Dashboard Screen
 /// 
@@ -44,17 +43,17 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
 
     if (isAuthLoading) {
       return Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: DesignTokens.background,
         appBar: _buildAppBar(enableActions: false, providerId: providerId),
         body: const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: DesignTokens.primary),
         ),
       );
     }
 
     if (providerId.isEmpty) {
       return Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: DesignTokens.background,
         appBar: _buildAppBar(enableActions: false, providerId: providerId),
         body: const _AuthRequiredView(),
       );
@@ -65,7 +64,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
     final performanceAsync = ref.watch(performanceMetricsProvider(providerId));
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       appBar: _buildAppBar(enableActions: true, providerId: providerId),
       body: SafeArea(
         top: false,
@@ -155,8 +154,8 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'earnings-withdraw-fab',
         onPressed: () => _showWithdrawBottomSheet(context),
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.textOnAccent,
+        backgroundColor: DesignTokens.secondary,
+        foregroundColor: DesignTokens.textOnPrimary,
         icon: const Icon(Icons.account_balance_wallet),
         label: const Text('Withdraw'),
       ),
@@ -167,19 +166,19 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
     return AppBar(
       title: Text(
         'Earnings Dashboard',
-        style: AppTextStyles.h5.copyWith(
-          color: AppColors.textPrimary,
+        style: DesignTokens.headlineSmall.copyWith(
+          color: DesignTokens.textHigh,
           fontWeight: FontWeight.w600,
         ),
       ),
-      backgroundColor: AppColors.surface,
+      backgroundColor: DesignTokens.surface,
       elevation: 0,
       actions: enableActions
           ? [
               IconButton(
                 icon: Icon(
                   _showChart ? Icons.view_list : Icons.show_chart,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
                 onPressed: () {
                   setState(() {
@@ -191,7 +190,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
               IconButton(
                 icon: const Icon(
                   Icons.refresh,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
                 onPressed: () {
                   ref.invalidate(earningsStreamProvider(providerId));
@@ -213,7 +212,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
       builder: (context) => Container(
         padding: const EdgeInsets.all(24),
         decoration: const BoxDecoration(
-          color: AppColors.surface,
+          color: DesignTokens.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -225,15 +224,15 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
               height: 4,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: AppColors.greyMedium,
+                color: DesignTokens.borderSubtle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             
             Text(
               'Withdraw Earnings',
-              style: AppTextStyles.h4.copyWith(
-                color: AppColors.textPrimary,
+              style: DesignTokens.headlineMedium.copyWith(
+                color: DesignTokens.textHigh,
               ),
               textAlign: TextAlign.center,
             ),
@@ -242,8 +241,8 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
             
             Text(
               'Withdrawal feature coming soon!\nStay tuned for updates.',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMedium,
               ),
               textAlign: TextAlign.center,
             ),
@@ -255,8 +254,8 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.textOnPrimary,
+                  backgroundColor: DesignTokens.primary,
+                  foregroundColor: Colors.white,
                 ),
                 child: const Text('Got it'),
               ),
@@ -279,13 +278,13 @@ class _LoadingCard extends StatelessWidget {
     return Container(
       height: 120,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.border),
       ),
       child: const Center(
         child: CircularProgressIndicator(
-          color: AppColors.primary,
+          color: DesignTokens.primary,
         ),
       ),
     );
@@ -307,30 +306,30 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+        border: Border.all(color: DesignTokens.error.withValues(alpha: 0.3)),
       ),
       child: Column(
         children: [
           Icon(
             Icons.error_outline,
-            color: AppColors.error,
+            color: DesignTokens.error,
             size: 32,
           ),
           const SizedBox(height: 8),
           Text(
             'Oops! Something went wrong',
-            style: AppTextStyles.bodyMedium.copyWith(
+            style: DesignTokens.bodyMedium.copyWith(
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: DesignTokens.textHigh,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             message,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+            style: DesignTokens.bodySmall.copyWith(
+              color: DesignTokens.textMuted,
             ),
             textAlign: TextAlign.center,
           ),
@@ -340,10 +339,10 @@ class _ErrorCard extends StatelessWidget {
             icon: const Icon(Icons.refresh, size: 16),
             label: const Text('Retry'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: AppColors.white,
+              backgroundColor: DesignTokens.error,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              textStyle: AppTextStyles.bodySmall,
+              textStyle: DesignTokens.bodySmall,
             ),
           ),
         ],
@@ -365,19 +364,19 @@ class _AuthRequiredView extends StatelessWidget {
           children: [
             Icon(
               Icons.lock_outline,
-              color: AppColors.textSecondary,
+              color: DesignTokens.textMuted,
               size: 48,
             ),
             const SizedBox(height: 16),
             Text(
               'Sign in to view earnings',
-              style: AppTextStyles.h6.copyWith(color: AppColors.textPrimary),
+              style: DesignTokens.titleLarge.copyWith(color: DesignTokens.textHigh),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               'We will show your latest earnings, performance metrics, and withdrawals once you are logged in.',
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
               textAlign: TextAlign.center,
             ),
           ],

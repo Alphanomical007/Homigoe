@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_spacing.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Manages current navigation page index with Riverpod
 final currentNavIndexProvider = StateProvider<int>((ref) => 0);
@@ -73,7 +72,7 @@ class ProviderNavigationShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = ref.watch(currentNavIndexProvider);
-    final colorScheme = Theme.of(context).colorScheme;
+
 
     return Scaffold(
       body: Semantics(
@@ -85,18 +84,12 @@ class ProviderNavigationShell extends ConsumerWidget {
         button: false,
         child: Container(
           decoration: BoxDecoration(
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 8,
-                offset: const Offset(0, -2),
-              ),
-            ],
+            boxShadow: DesignTokens.shadowSm,
           ),
           child: BottomNavigationBar(
             type: BottomNavigationBarType.fixed,
             currentIndex: currentIndex,
-            backgroundColor: colorScheme.surface,
+            backgroundColor: DesignTokens.surface,
             elevation: 0,
             items: navItems
                 .map((item) => BottomNavigationBarItem(
@@ -171,9 +164,9 @@ class EnhancedNavTab extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
+            padding: const EdgeInsets.symmetric(
+              horizontal: DesignTokens.spacing16,
+              vertical: DesignTokens.spacing8,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -182,25 +175,17 @@ class EnhancedNavTab extends StatelessWidget {
                   scale: isActive ? 1.08 : 1.0,
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeInOut,
-                  child: Icon(
-                    item.icon,
-                    color: isActive ? activeColor : inactiveColor,
-                    size: 24,
+                  child: Text(
+                    item.label,
+                    style: isActive
+                        ? DesignTokens.labelSmall.copyWith(
+                            color: activeColor,
+                            fontWeight: FontWeight.bold,
+                          )
+                        : DesignTokens.bodySmall.copyWith(
+                            color: inactiveColor,
+                          ),
                   ),
-                ),
-                SizedBox(height: AppSpacing.xs),
-                AnimatedDefaultTextStyle(
-                  style: isActive
-                      ? AppTextStyles.bodySmall.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: activeColor,
-                        )
-                      : AppTextStyles.bodySmall.copyWith(
-                          color: inactiveColor,
-                        ),
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  child: Text(item.label),
                 ),
               ],
             ),

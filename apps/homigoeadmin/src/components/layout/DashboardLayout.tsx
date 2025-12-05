@@ -31,6 +31,7 @@ import {
   ChevronRight as ChevronRightIcon,
   Build as BuildIcon,
   ReportProblem as ReportProblemIcon,
+  Security as SecurityIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 import TopAppBar from '../TopAppBar';
@@ -52,6 +53,7 @@ const menuItems = [
   { text: 'Notifications', icon: <NotificationsIcon />, path: '/admin/notifications' },
   { text: 'Disputes', icon: <ReportProblemIcon />, path: '/disputes' },
   { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
+  { text: 'Audit Logs', icon: <SecurityIcon />, path: '/audit-logs' },
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
@@ -77,7 +79,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: 'transparent', // Handled by glass-panel class
+        backgroundColor: 'transparent', // Glass handled by PaperProps
       }}
     >
       {/* Logo Section */}
@@ -215,7 +217,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   );
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', backgroundColor: 'var(--homigoe-bg)' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        minHeight: '100vh',
+        background:
+          'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.12), transparent 32%), radial-gradient(circle at 80% 0%, rgba(59,130,246,0.16), transparent 36%), linear-gradient(180deg, #0b1224 0%, #0f172a 45%, #0b1224 100%)',
+      }}
+    >
       <CssBaseline />
 
       {/* TopAppBar */}
@@ -238,16 +247,17 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           '& .MuiDrawer-paper': {
             boxSizing: 'border-box',
             width: drawerWidth,
-            backgroundColor: 'transparent',
-            borderRight: 'none',
-            boxShadow: 'none',
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
+            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '12px 0 40px rgba(0,0,0,0.18)',
+            backdropFilter: 'blur(16px)',
           },
         }}
         PaperProps={{
-          className: 'glass-panel', // Apply glass effect
+          className: 'glass-panel',
           sx: {
-            borderRight: '1px solid var(--homigoe-border)',
-          }
+            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+          },
         }}
       >
         {drawer}
@@ -263,23 +273,26 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           '& .MuiDrawer-paper': {
             width: desktopOpen ? drawerWidth : collapsedDrawerWidth,
             boxSizing: 'border-box',
-            backgroundColor: 'transparent', // Handled by glass-panel
-            borderRight: 'none',
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
+            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '12px 0 40px rgba(0,0,0,0.18)',
             transition: theme.transitions.create('width', {
               easing: theme.transitions.easing.sharp,
               duration: theme.transitions.duration.enteringScreen,
             }),
             overflowX: 'hidden',
+            backdropFilter: 'blur(18px)',
           },
         }}
         open={desktopOpen}
         PaperProps={{
-          className: 'glass-panel', // Apply glass effect
+          className: 'glass-panel',
           sx: {
-            margin: 2, // Floating effect
+            margin: 2,
             height: 'calc(100% - 32px)',
-            borderRight: '1px solid var(--homigoe-border)',
-          }
+            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '14px 0 50px rgba(0,0,0,0.22)',
+          },
         }}
       >
         {drawer}
@@ -295,7 +308,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             md: desktopOpen ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedDrawerWidth}px)`,
           },
           mt: 8,
-          backgroundColor: 'transparent',
+          background: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.12), transparent 32%), radial-gradient(circle at 80% 0%, rgba(59,130,246,0.16), transparent 36%), linear-gradient(180deg, #0b1224 0%, #0f172a 45%, #0b1224 100%)',
           minHeight: '100vh',
         }}
       >

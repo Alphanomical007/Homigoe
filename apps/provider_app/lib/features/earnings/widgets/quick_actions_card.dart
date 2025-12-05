@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/earnings_model.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/theme/design_tokens.dart';
 
 /// Quick actions card for common earnings operations
 class QuickActionsCard extends StatelessWidget {
@@ -19,17 +18,17 @@ class QuickActionsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Quick Actions',
-            style: AppTextStyles.h6.copyWith(
-              color: AppColors.textPrimary,
+            style: DesignTokens.titleLarge.copyWith(
+              color: DesignTokens.textHigh,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -40,7 +39,7 @@ class QuickActionsCard extends StatelessWidget {
                 child: _ActionButton(
                   icon: Icons.account_balance_wallet,
                   label: 'Withdraw',
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                   onTap: () => _showComingSoon(context, 'Withdrawal'),
                 ),
               ),
@@ -49,7 +48,7 @@ class QuickActionsCard extends StatelessWidget {
                 child: _ActionButton(
                   icon: Icons.analytics,
                   label: 'Analytics',
-                  color: AppColors.success,
+                  color: DesignTokens.success,
                   onTap: () => _showComingSoon(context, 'Analytics'),
                 ),
               ),
@@ -62,7 +61,7 @@ class QuickActionsCard extends StatelessWidget {
                 child: _ActionButton(
                   icon: Icons.settings,
                   label: 'Payment',
-                  color: AppColors.accent,
+                  color: DesignTokens.secondary,
                   onTap: () => _showComingSoon(context, 'Payment Settings'),
                 ),
               ),
@@ -71,7 +70,7 @@ class QuickActionsCard extends StatelessWidget {
                 child: _ActionButton(
                   icon: Icons.history,
                   label: 'History',
-                  color: AppColors.info,
+                  color: DesignTokens.info,
                   onTap: () => _showComingSoon(context, 'Transaction History'),
                 ),
               ),
@@ -86,7 +85,7 @@ class QuickActionsCard extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('$feature feature coming soon!'),
-        backgroundColor: AppColors.primary,
+        backgroundColor: DesignTokens.primary,
       ),
     );
   }
@@ -129,7 +128,7 @@ class _ActionButton extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               label,
-              style: AppTextStyles.bodySmall.copyWith(
+              style: DesignTokens.bodySmall.copyWith(
                 color: color,
                 fontWeight: FontWeight.w600,
               ),
