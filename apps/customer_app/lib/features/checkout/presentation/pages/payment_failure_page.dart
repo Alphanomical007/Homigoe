@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:customer_app/features/checkout/presentation/providers/payment_providers.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
+import '../../domain/models/transaction.dart';
 
 /// Payment failure page shown after failed payment
 /// Displays error details and retry options
@@ -158,7 +159,7 @@ class PaymentFailurePage extends ConsumerWidget {
   }
 
   Widget _buildErrorDetailsCard(
-    transaction,
+    Transaction transaction,
     ColorScheme colorScheme,
     TextTheme textTheme,
   ) {

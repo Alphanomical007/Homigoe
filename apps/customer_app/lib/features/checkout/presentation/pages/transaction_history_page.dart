@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:customer_app/features/checkout/presentation/providers/payment_providers.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
+import '../../domain/models/transaction.dart';
 
 /// Transaction history page showing all user payments
 class TransactionHistoryPage extends ConsumerWidget {
@@ -325,7 +326,7 @@ class TransactionHistoryPage extends ConsumerWidget {
     );
   }
 
-  Color _getStatusColor(status, ColorScheme colorScheme) {
+  Color _getStatusColor(TransactionStatus status, ColorScheme colorScheme) {
     if (status.isSuccess) {
       return Colors.green;
     } else if (status.isFailure) {
@@ -337,7 +338,7 @@ class TransactionHistoryPage extends ConsumerWidget {
     }
   }
 
-  IconData _getStatusIcon(status) {
+  IconData _getStatusIcon(TransactionStatus status) {
     if (status.isSuccess) {
       return Icons.check_circle;
     } else if (status.isFailure) {
@@ -349,7 +350,7 @@ class TransactionHistoryPage extends ConsumerWidget {
     }
   }
 
-  void _downloadReceipt(BuildContext context, transaction) async {
+  void _downloadReceipt(BuildContext context, Transaction transaction) async {
     try {
       Navigator.pop(context);
       
@@ -428,7 +429,8 @@ Generated on: ${DateFormat('dd MMM yyyy, hh:mm:ss a').format(DateTime.now())}
 
       // Share receipt text
       // ignore: deprecated_member_use
-      final receiptShareText = 'Here is my Homigoe payment receipt for booking ${transaction['bookingId']}. Amount: ₹${transaction['amount']}';
+        final receiptShareText =
+          'Here is my Homigoe payment receipt for booking ${transaction.bookingId}. Amount: ₹${transaction.amount.toStringAsFixed(2)}';
       // ignore: deprecated_member_use
       await Share.share(
         receiptShareText,
