@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:customer_app/features/chat/domain/models/message.dart';
-import 'package:customer_app/core/constants/app_colors.dart';
-import 'package:customer_app/core/constants/app_spacing.dart';
+import 'package:customer_app/shared/theme/design_tokens.dart';
 
 // ignore: use_super_parameters
 class MessageBubble extends StatelessWidget {
@@ -25,16 +24,16 @@ class MessageBubble extends StatelessWidget {
         onLongPress: onLongPress,
         child: Container(
           margin: EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
+            horizontal: DesignTokens.spacing16,
+            vertical: DesignTokens.spacing4,
           ),
           constraints: BoxConstraints(
             maxWidth: MediaQuery.of(context).size.width * 0.75,
           ),
           decoration: BoxDecoration(
             color: isCurrentUser
-                ? AppColors.primary
-                : AppColors.primaryContainer,
+                ? DesignTokens.primary
+                : DesignTokens.surfaceMuted,
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(16),
               topRight: const Radius.circular(16),
@@ -49,14 +48,14 @@ class MessageBubble extends StatelessWidget {
               ),
             ],
           ),
-          padding: EdgeInsets.all(AppSpacing.md),
+          padding: EdgeInsets.all(DesignTokens.spacing16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Message image if available
               if (message.imageUrl != null && message.imageUrl!.isNotEmpty)
                 Padding(
-                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                  padding: EdgeInsets.only(bottom: DesignTokens.spacing8),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
@@ -83,7 +82,7 @@ class MessageBubble extends StatelessWidget {
                         return Container(
                           height: 150,
                           width: double.infinity,
-                          color: AppColors.primaryContainer,
+                          color: DesignTokens.surfaceMuted,
                           child: const Icon(Icons.broken_image),
                         );
                       },
@@ -103,7 +102,7 @@ class MessageBubble extends StatelessWidget {
 
               // Timestamp and read status
               Padding(
-                padding: EdgeInsets.only(top: AppSpacing.xs),
+                padding: EdgeInsets.only(top: DesignTokens.spacing4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -117,7 +116,7 @@ class MessageBubble extends StatelessWidget {
                     ),
                     if (isCurrentUser)
                       Padding(
-                        padding: EdgeInsets.only(left: AppSpacing.xs),
+                        padding: EdgeInsets.only(left: DesignTokens.spacing4),
                         child: Icon(
                           message.read ? Icons.done_all : Icons.done,
                           size: 14,

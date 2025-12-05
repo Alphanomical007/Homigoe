@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/route_constants.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../auth/presentation/auth_providers.dart';
 import '../../application/job_chat_providers.dart';
 import '../../data/job_chat_repository.dart';
@@ -235,7 +234,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.surface,
       appBar: _buildAppBar(),
       body: Column(
         children: [
@@ -264,10 +263,10 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.primary,
+      backgroundColor: DesignTokens.primary,
       elevation: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: AppColors.textOnPrimary),
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
         onPressed: () => Navigator.of(context).pop(),
       ),
       title: Row(
@@ -281,8 +280,8 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
               children: [
                 Text(
                   widget.args.otherUserName,
-                  style: AppTextStyles.bodyLarge.copyWith(
-                    color: AppColors.textOnPrimary,
+                  style: DesignTokens.bodyLarge.copyWith(
+                    color: Colors.white,
                     fontWeight: FontWeight.w600,
                   ),
                   maxLines: 1,
@@ -291,8 +290,8 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
                 const SizedBox(height: 2),
                 Text(
                   widget.args.jobTitle,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textOnPrimary.withValues(alpha: 0.85),
+                  style: DesignTokens.bodySmall.copyWith(
+                    color: Colors.white.withValues(alpha: 0.85),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -304,7 +303,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
       ),
       actions: [
         IconButton(
-          icon: const Icon(Icons.call, color: AppColors.textOnPrimary),
+          icon: const Icon(Icons.call, color: Colors.white),
           onPressed: () {
             final phone = widget.args.otherUserPhone;
             if (phone == null || phone.isEmpty) {
@@ -325,14 +324,14 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
     if (imageUrl != null && imageUrl.isNotEmpty) {
       return CircleAvatar(
         radius: 20,
-        backgroundColor: AppColors.textOnPrimary.withValues(alpha: 0.15),
+        backgroundColor: Colors.white.withValues(alpha: 0.15),
         backgroundImage: NetworkImage(imageUrl),
       );
     }
     return CircleAvatar(
       radius: 20,
-      backgroundColor: AppColors.textOnPrimary.withValues(alpha: 0.15),
-      child: const Icon(Icons.person, color: AppColors.textOnPrimary),
+      backgroundColor: Colors.white.withValues(alpha: 0.15),
+      child: const Icon(Icons.person, color: Colors.white),
     );
   }
 
@@ -341,7 +340,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -357,12 +356,12 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
+              color: DesignTokens.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               widget.args.serviceIcon ?? Icons.work_outline,
-              color: AppColors.primary,
+              color: DesignTokens.primary,
             ),
           ),
           const SizedBox(width: 16),
@@ -372,7 +371,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
               children: [
                 Text(
                   widget.args.jobTitle,
-                  style: AppTextStyles.bodyLarge.copyWith(
+                  style: DesignTokens.bodyLarge.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -384,8 +383,8 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
                       const SizedBox(width: 4),
                       Text(
                         widget.args.otherUserRating!.toStringAsFixed(1),
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                        style: DesignTokens.bodySmall.copyWith(
+                          color: DesignTokens.textMuted,
                         ),
                       ),
                     ],
@@ -449,15 +448,15 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
           const SizedBox(height: 12),
           Text(
             'Failed to load messages',
-            style: AppTextStyles.bodyLarge.copyWith(
+            style: DesignTokens.bodyLarge.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             error.toString(),
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+            style: DesignTokens.bodySmall.copyWith(
+              color: DesignTokens.textMuted,
             ),
             textAlign: TextAlign.center,
           ),
@@ -474,12 +473,12 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
           Icon(
             Icons.chat_bubble_outline,
             size: 64,
-            color: AppColors.textSecondary.withValues(alpha: 0.4),
+            color: DesignTokens.textMuted.withValues(alpha: 0.4),
           ),
           const SizedBox(height: 12),
           Text(
             'Start the conversation',
-            style: AppTextStyles.bodyLarge.copyWith(
+            style: DesignTokens.bodyLarge.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -487,8 +486,8 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
           Text(
             'Send a message to ${widget.args.otherUserName} about ${widget.args.jobTitle}.',
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
+            style: DesignTokens.bodySmall.copyWith(
+              color: DesignTokens.textMuted,
             ),
           ),
         ],

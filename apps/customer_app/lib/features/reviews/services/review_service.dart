@@ -6,7 +6,7 @@ class ReviewService {
   factory ReviewService() => _instance;
   ReviewService._internal();
 
-  // In-memory storage for demo purposes
+  // In-memory storage (replace with persistent backend integration)
   final Map<String, Review> _reviews = {};
   final Map<String, List<Review>> _bookingReviews = {};
   final Map<String, List<Review>> _providerReviews = {};

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/widgets.dart';
-import '../../../../shared/theme/app_text_styles.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../domain/app_user.dart';
 import '../auth_controller.dart';
 import 'signup_page.dart';
@@ -54,7 +53,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final bool isLoading = state.mapOrNull(loading: (_) => true) ?? false;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
@@ -141,15 +140,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           width: 80,
           height: 80,
           decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.3),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            color: DesignTokens.primary,
+            borderRadius: BorderRadius.circular(DesignTokens.radiusXl),
+            boxShadow: DesignTokens.shadowLg,
           ),
           child: const Icon(
             Icons.home_work_outlined,
@@ -157,19 +150,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             size: 40,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: DesignTokens.spacing16),
         Text(
           'Homigoe',
-          style: AppTextStyles.h2.copyWith(
-            color: AppColors.primary,
-            fontWeight: FontWeight.bold,
+          style: DesignTokens.displayLarge.copyWith(
+            color: DesignTokens.primary,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: DesignTokens.spacing4),
         Text(
           'Customer App',
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+          style: DesignTokens.bodyMedium.copyWith(
+            color: DesignTokens.textMuted,
           ),
         ),
       ],
@@ -181,17 +173,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       children: [
         Text(
           'Welcome Back!',
-          style: AppTextStyles.h3.copyWith(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
+          style: DesignTokens.titleLarge.copyWith(
+            color: DesignTokens.textHigh,
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: DesignTokens.spacing8),
         Text(
           'Sign in to your account to continue',
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+          style: DesignTokens.body.copyWith(
+            color: DesignTokens.textMuted,
           ),
           textAlign: TextAlign.center,
         ),
@@ -209,9 +200,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         ),
         child: Text(
           'Forgot Password?',
-          style: AppTextStyles.bodySmall.copyWith(
-            color: AppColors.primary,
-            fontWeight: FontWeight.w500,
+          style: DesignTokens.label.copyWith(
+            color: DesignTokens.primary,
           ),
         ),
       ),
@@ -224,23 +214,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         Expanded(
           child: Container(
             height: 1,
-            color: AppColors.border,
+            color: DesignTokens.borderSubtle,
           ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             'OR',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
+            style: DesignTokens.label.copyWith(
+              color: DesignTokens.textMuted,
             ),
           ),
         ),
         Expanded(
           child: Container(
             height: 1,
-            color: AppColors.border,
+            color: DesignTokens.borderSubtle,
           ),
         ),
       ],
@@ -253,8 +242,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       children: [
         Text(
           "Don't have an account? ",
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+          style: DesignTokens.bodyMedium.copyWith(
+            color: DesignTokens.textMuted,
           ),
         ),
         TextButton(
@@ -269,9 +258,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
           child: Text(
             'Sign Up',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
+            style: DesignTokens.label.copyWith(
+              color: DesignTokens.primary,
             ),
           ),
         ),
@@ -332,10 +320,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: AppColors.error,
+        backgroundColor: DesignTokens.error,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
         ),
         margin: const EdgeInsets.all(16),
       ),
@@ -346,10 +334,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: AppColors.success,
+        backgroundColor: DesignTokens.success,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
         ),
         margin: const EdgeInsets.all(16),
       ),

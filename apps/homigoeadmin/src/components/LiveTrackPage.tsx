@@ -25,6 +25,8 @@ import {
   SignalCellularAltRounded,
 } from '@mui/icons-material';
 import { alpha } from '@mui/material/styles';
+import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
 interface LiveJob {
   id: string;
@@ -186,6 +188,14 @@ const LiveTrackPage: React.FC = () => {
               </Stack>
             ))}
           </Stack>
+          <Box sx={{ width: '100%' }}>
+            <ShadcnCallout
+              title="Data freshness"
+              description="Live dispatch feed: refresh pulls the latest pings, and tiles update instantly."
+              badge="Live"
+              tone="info"
+            />
+          </Box>
         </Stack>
       </Card>
 
@@ -207,11 +217,11 @@ const LiveTrackPage: React.FC = () => {
                 Real-time position and ETA updates for all active bookings
               </Typography>
             </Box>
-            <Tooltip title="Refresh live data">
+            <InfoTooltip label="Refresh pulls latest route + ETA snapshots from the live feed." placement="left">
               <IconButton color="primary">
                 <RefreshRounded />
               </IconButton>
-            </Tooltip>
+            </InfoTooltip>
           </Stack>
 
           <Stack spacing={2.5}>
@@ -301,6 +311,7 @@ const LiveTrackPage: React.FC = () => {
                       >
                         View timeline
                       </Button>
+                      <InfoTooltip label="Timeline opens the job’s event trail without altering the dispatch flow." />
                     </Stack>
                   </Box>
                 </Card>
@@ -315,8 +326,18 @@ const LiveTrackPage: React.FC = () => {
               <Typography variant="h6" fontWeight={700}>
                 Dispatch alerts
               </Typography>
-              <Chip label="Live" size="small" color="success" sx={{ borderRadius: 999 }} />
+              <InfoTooltip label="Feed mirrors incoming alert stream; updates on refresh." placement="left">
+                <Chip label="Live" size="small" color="success" sx={{ borderRadius: 999 }} />
+              </InfoTooltip>
             </Stack>
+            <Box sx={{ mt: 2 }}>
+              <ShadcnCallout
+                title="Alert stream"
+                description="Traffic, battery, and route deviations surface here; resolving upstream clears them on next fetch."
+                badge="Signals"
+                tone="info"
+              />
+            </Box>
             <Stack spacing={2.5} mt={3}>
               {alertFeed.map((alert) => (
                 <Box
@@ -344,9 +365,20 @@ const LiveTrackPage: React.FC = () => {
           </Card>
 
           <Card sx={{ p: 3, borderRadius: 3, flexGrow: 1 }}>
-            <Typography variant="h6" fontWeight={700} mb={2}>
-              Network timeline
-            </Typography>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2} gap={1}>
+              <Typography variant="h6" fontWeight={700}>
+                Network timeline
+              </Typography>
+              <InfoTooltip label="Chronological job events; mirrors dispatch stream without edits." />
+            </Stack>
+            <Box sx={{ mb: 2 }}>
+              <ShadcnCallout
+                title="Chronology"
+                description="Shows latest job stages and pings; entries refresh alongside fleet data."
+                badge="Live"
+                tone="info"
+              />
+            </Box>
             <Stack spacing={2}>
               {liveJobs.map((job) => (
                 <Stack key={`${job.id}-timeline`} spacing={0.5}>

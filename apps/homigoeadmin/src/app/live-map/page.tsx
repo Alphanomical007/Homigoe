@@ -230,79 +230,12 @@ export default function LiveMapPage() {
     return [DEFAULT_CENTER.latitude, DEFAULT_CENTER.longitude];
   }, [providerMarkers, jobMarkers]);
 
-  const generateDemoData = useCallback(() => {
-    const demoProviders: Provider[] = [
-      {
-        id: 'demo-1',
-        name: 'John Smith',
-        rating: 4.8,
-        serviceName: 'Plumbing',
-        status: 'online',
-        location: { latitude: 40.7128, longitude: -74.006 },
-      },
-      {
-        id: 'demo-2',
-        name: 'Sarah Johnson',
-        rating: 4.9,
-        serviceName: 'Cleaning',
-        status: 'online',
-        location: { latitude: 40.758, longitude: -73.9855 },
-      },
-      {
-        id: 'demo-3',
-        name: 'Mike Davis',
-        rating: 4.7,
-        serviceName: 'Electrical',
-        status: 'online',
-        location: { latitude: 40.7489, longitude: -73.968 },
-      },
-      {
-        id: 'demo-4',
-        name: 'Emily Brown',
-        rating: 4.9,
-        serviceName: 'Carpentry',
-        status: 'online',
-        location: { latitude: 40.7306, longitude: -73.9352 },
-      },
-    ];
-
-    const demoJobs: Job[] = [
-      {
-        id: 'demo-job-1',
-        serviceName: 'Plumbing Repair',
-        customerName: 'Alice Wilson',
-        providerName: 'John Smith',
-        status: 'in_progress',
-        location: { latitude: 40.7282, longitude: -74.0776 },
-      },
-      {
-        id: 'demo-job-2',
-        serviceName: 'House Cleaning',
-        customerName: 'Bob Anderson',
-        providerName: 'Sarah Johnson',
-        status: 'confirmed',
-        location: { latitude: 40.7614, longitude: -73.9776 },
-      },
-      {
-        id: 'demo-job-3',
-        serviceName: 'Electrical Work',
-        customerName: 'Carol Martinez',
-        providerName: 'Mike Davis',
-        status: 'pending',
-        location: { latitude: 40.7589, longitude: -73.9851 },
-      },
-    ];
-
-    setProviders(demoProviders);
-    setJobs(demoJobs);
-  }, []);
-
   const loadMapData = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     if (!db) {
-      generateDemoData();
+      setError('Live map requires a configured Firestore connection.');
       setLoading(false);
       return;
     }
@@ -325,12 +258,11 @@ export default function LiveMapPage() {
       setJobs(initialJobs);
     } catch (err) {
       console.error('Error loading map data:', err);
-      setError('Failed to load live map data. Showing demo information.');
-      generateDemoData();
+      setError('Failed to load live map data. Showing last known data.');
     } finally {
       setLoading(false);
     }
-  }, [generateDemoData]);
+  }, []);
 
   useEffect(() => {
     loadMapData();

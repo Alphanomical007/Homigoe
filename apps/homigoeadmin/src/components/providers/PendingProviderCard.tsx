@@ -19,6 +19,8 @@ import {
   Info as InfoIcon,
 } from '@mui/icons-material';
 import type { Provider } from '@/services/userService';
+import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
 interface PendingProviderCardProps {
   provider: Provider;
@@ -52,11 +54,20 @@ const PendingProviderCard: React.FC<PendingProviderCardProps> = ({
               {provider.name}
             </Typography>
             <Chip label={provider.status} color="warning" size="small" />
+            <InfoTooltip label="Submitted provider awaiting verification." />
           </Stack>
         }
         subheader={`Joined ${joinDateLabel}`}
       />
       <CardContent sx={{ pt: 0 }}>
+        <Box sx={{ mb: 2 }}>
+          <ShadcnCallout
+            title="Verify before approval"
+            description="Check docs, category, and rating, then approve or reject. Actions sync back to the grid."
+            badge="Pending"
+            tone="warn"
+          />
+        </Box>
         <Stack spacing={2}>
           <Stack spacing={1.5}>
             <Stack direction="row" alignItems="center" spacing={1}>

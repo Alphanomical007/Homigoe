@@ -19,6 +19,8 @@ import {
 import { Send as SendIcon } from '@mui/icons-material';
 import { NotificationService, NotificationPayload } from '@/services/notificationService';
 import { auth } from '@/lib/firebase';
+import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
 const NotificationCenter = () => {
     const [loading, setLoading] = useState(false);
@@ -71,9 +73,21 @@ const NotificationCenter = () => {
     return (
         <Card>
             <CardContent>
-                <Typography variant="h6" gutterBottom>
-                    Send Broadcast Notification
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                    <Typography variant="h6">
+                        Send Broadcast Notification
+                    </Typography>
+                    <InfoTooltip label="Push to customers/providers; requires auth and fills from this form." />
+                </Box>
+
+                <Box sx={{ mb: 2 }}>
+                  <ShadcnCallout
+                    title="Reach everyone fast"
+                    description="Fill the payload and dispatch via NotificationService; auth required to send."
+                    badge={auth?.currentUser ? 'Ready' : 'Login required'}
+                    tone={auth?.currentUser ? 'success' : 'warn'}
+                  />
+                </Box>
                 <Box component="form" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
                     <TextField
                         label="Title"

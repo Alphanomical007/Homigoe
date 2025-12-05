@@ -173,13 +173,13 @@ enum NotificationType {
   }
 }
 
-/// Demo notifications for development/testing
-class DemoNotifications {
-  static List<HomigoeNotification> generateDemoNotifications(String userId) {
+/// Sample notifications for UI previews and local testing
+class SampleNotifications {
+  static List<HomigoeNotification> generateSampleNotifications(String userId) {
     final now = DateTime.now();
     return [
       HomigoeNotification(
-        id: 'demo_1',
+        id: 'sample_1',
         userId: userId,
         title: 'Booking Confirmed',
         body: 'Your home cleaning service has been confirmed for tomorrow at 10:00 AM',
@@ -189,7 +189,7 @@ class DemoNotifications {
         relatedEntityId: 'booking_123',
       ),
       HomigoeNotification(
-        id: 'demo_2',
+        id: 'sample_2',
         userId: userId,
         title: 'Provider On Way',
         body: 'John is on their way - arrives in 15 minutes',
@@ -199,7 +199,7 @@ class DemoNotifications {
         relatedEntityId: 'booking_123',
       ),
       HomigoeNotification(
-        id: 'demo_3',
+        id: 'sample_3',
         userId: userId,
         title: 'Job Completed',
         body: 'Your home cleaning service has been completed. Please rate your experience.',
@@ -208,7 +208,7 @@ class DemoNotifications {
         relatedEntityId: 'booking_123',
       ),
       HomigoeNotification(
-        id: 'demo_4',
+        id: 'sample_4',
         userId: userId,
         title: 'Special Offer: 20% Off',
         body: 'Get 20% off on your next plumbing service! Use code SAVE20',
@@ -216,7 +216,7 @@ class DemoNotifications {
         createdAt: now.subtract(const Duration(days: 1)),
       ),
       HomigoeNotification(
-        id: 'demo_5',
+        id: 'sample_5',
         userId: userId,
         title: 'New Announcement',
         body: 'We now offer same-day emergency services in your area',

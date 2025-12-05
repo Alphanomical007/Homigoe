@@ -9,6 +9,8 @@ import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
+import '../../../bookings/presentation/pages/booking_detail_screen.dart';
+import '../../../bookings/presentation/providers/bookings_provider.dart';
 import '../../../categories/presentation/pages/service_overview_page.dart';
 import '../../../categories/presentation/pages/services_listing_page.dart';
 import '../../../categories/presentation/pages/sub_categories_page.dart';
@@ -62,10 +64,10 @@ class _HomePageState extends ConsumerState<HomePage> {
       orElse: () => const <Service>[],
     );
     final promotionalBanners =
-        PromotionalBannerData.demoBanners
-            .where((banner) => banner.isCurrentlyActive)
-            .toList()
-          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+      PromotionalBannerData.fallbackBanners
+        .where((banner) => banner.isCurrentlyActive)
+        .toList()
+        ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
     final jobAlertsAsync = ref.watch(activeJobAlertsProvider);
     final jobAlerts = jobAlertsAsync.maybeWhen(
@@ -202,9 +204,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                             ),
                           ),
                           child: InkWell(
-                            onTap: () {
-                              // TODO: Navigate to booking details
-                            },
+                            onTap: () => _openJobAlert(alert),
                             borderRadius: BorderRadius.circular(12),
                             child: Padding(
                               padding: const EdgeInsets.all(12),
@@ -505,6 +505,31 @@ class _HomePageState extends ConsumerState<HomePage> {
     navigator.push(
       MaterialPageRoute(builder: (_) => const PopularServicesPage()),
     );
+  }
+
+  Future<void> _openJobAlert(JobAlert alert) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    await HomigoeHaptics.selectionChanged();
+
+    try {
+      final booking = await ref
+          .read(bookingDetailProvider(alert.bookingId).future);
+      if (!mounted) return;
+      await navigator.push(
+        MaterialPageRoute(
+          builder: (_) => BookingDetailScreen(booking: booking),
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to open booking right now. Please try again shortly.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _handleBannerTap(

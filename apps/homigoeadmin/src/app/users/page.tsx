@@ -32,6 +32,8 @@ import {
   CheckCircle as CheckCircleIcon,
   Info as InfoIcon,
 } from '@mui/icons-material';
+import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
 const UsersPage = () => {
   const theme = useTheme();
@@ -138,6 +140,8 @@ const UsersPage = () => {
     }
   };
 
+  const syncDescription = 'Live API-backed grid with inline actions; search and pagination hit the server.';
+
   const handleToggleStatus = async () => {
     if (selectedUser) {
       const newStatus = selectedUser.isActive ? 'Inactive' : 'Active';
@@ -216,9 +220,12 @@ const UsersPage = () => {
                   <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 0.5, color: 'text.primary' }}>
                     User Management
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Manage customer accounts and permissions
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Manage customer accounts and permissions
+                    </Typography>
+                    <InfoTooltip label="DataGrid reads from API; actions update and refetch rows." />
+                  </Box>
                 </Box>
                 <TextField
                   placeholder="Search users..."
@@ -236,6 +243,15 @@ const UsersPage = () => {
                 />
               </Box>
             </ParticleCard>
+
+            <Box sx={{ mb: 2 }}>
+              <ShadcnCallout
+                title="Live user telemetry"
+                description={syncDescription}
+                badge="API sync"
+                tone="info"
+              />
+            </Box>
 
             {/* Data Grid Section */}
             <ParticleCard style={{ padding: 0 }}>

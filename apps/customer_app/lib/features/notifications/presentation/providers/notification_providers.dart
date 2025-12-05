@@ -8,7 +8,7 @@ import '../../data/repositories/notification_repository.dart';
 /// Resolves the active customer UID for notification streams.
 ///
 /// - Returns the authenticated Firebase UID when available.
-/// - Falls back to a deterministic demo identifier if demo mode is enabled.
+/// - Returns null when no user is signed in.
 final notificationUserIdProvider = Provider<String?>((ref) {
 
 

@@ -21,53 +21,18 @@ class CartPage extends ConsumerWidget {
         centerTitle: false,
       ),
       body: cart.isEmpty
-          ? _buildEmptyState(theme)
-          : _buildCartContent(context, ref, cart, theme),
+          ? const CartEmptyState()
+          : _buildContent(context, ref, cart, theme),
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.shopping_cart_outlined,
-              size: 100,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Your cart is empty',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Add services from the home page to get started',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCartContent(
+  Widget _buildContent(
     BuildContext context,
     WidgetRef ref,
     Cart cart,
     ThemeData theme,
   ) {
-    final container = ProviderScope.containerOf(context, listen: false);
-    final cartNotifier = container.read(cartProvider.notifier);
+    final cartNotifier = ref.read(cartProvider.notifier);
 
     return Column(
       children: [
@@ -174,16 +139,16 @@ class CartPage extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildBillRow('Item Total', cart.subtotal, theme, isTotal: false),
+              CartBillRow(label: 'Item Total', amount: cart.subtotal, isTotal: false),
               const SizedBox(height: 12),
-              _buildBillRow('GST (18%)', cart.tax, theme, isTotal: false),
+              CartBillRow(label: 'GST (18%)', amount: cart.tax, isTotal: false),
               const SizedBox(height: 12),
-              _buildBillRow('Platform Fee', cart.platformFee, theme, isTotal: false),
+              CartBillRow(label: 'Platform Fee', amount: cart.platformFee, isTotal: false),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(height: 1),
               ),
-              _buildBillRow('Grand Total', cart.total, theme, isTotal: true),
+              CartBillRow(label: 'Grand Total', amount: cart.total, isTotal: true),
               const SizedBox(height: 20),
               // Checkout button
               SizedBox(
@@ -208,7 +173,7 @@ class CartPage extends ConsumerWidget {
                           final result = await Navigator.of(context)
                               .push<CheckoutResult?>(
                             MaterialPageRoute(
-                              builder: (context) => CheckoutPage(
+                              builder: (_) => CheckoutPage(
                                 items: checkoutItems,
                                 onCheckoutComplete: cartNotifier.clear,
                               ),
@@ -228,14 +193,9 @@ class CartPage extends ConsumerWidget {
                         },
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
+                    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
-                  child: const Text(
-                    'Proceed to Checkout',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: const Text('Proceed to Checkout'),
                 ),
               ),
             ],
@@ -244,13 +204,65 @@ class CartPage extends ConsumerWidget {
       ],
     );
   }
+}
 
-  Widget _buildBillRow(
-    String label,
-    double amount,
-    ThemeData theme, {
-    required bool isTotal,
-  }) {
+class CartEmptyState extends StatelessWidget {
+  const CartEmptyState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.shopping_cart_outlined,
+              size: 100,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Your cart is empty',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Add services from the home page to get started',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class CartBillRow extends StatelessWidget {
+  final String label;
+  final double amount;
+  final bool isTotal;
+
+  const CartBillRow({
+    super.key,
+    required this.label,
+    required this.amount,
+    required this.isTotal,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [

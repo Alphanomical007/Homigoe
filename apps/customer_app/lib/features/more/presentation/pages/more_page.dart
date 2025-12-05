@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../features/empty_states/presentation/widgets/empty_state_widgets.dart';
 import '../../../../features/bookings/presentation/pages/my_bookings_page.dart';
 
-/// A hub screen to access demos, showcases, and aux pages added earlier
+/// A hub screen to access utilities, showcases, and auxiliary pages
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 

@@ -8,6 +8,7 @@ class SavedPaymentMethod {
   final int? expiryMonth;
   final int? expiryYear;
   final String? holderName;
+  final String? details;
   final bool isDefault;
   final DateTime createdAt;
 
@@ -19,6 +20,7 @@ class SavedPaymentMethod {
     this.expiryMonth,
     this.expiryYear,
     this.holderName,
+    this.details,
     this.isDefault = false,
     required this.createdAt,
   });
@@ -33,6 +35,7 @@ class SavedPaymentMethod {
       expiryMonth: data['expiryMonth'] as int?,
       expiryYear: data['expiryYear'] as int?,
       holderName: data['holderName'] as String?,
+      details: data['details'] as String?,
       isDefault: data['isDefault'] as bool? ?? false,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
@@ -46,6 +49,7 @@ class SavedPaymentMethod {
       'expiryMonth': expiryMonth,
       'expiryYear': expiryYear,
       'holderName': holderName,
+      'details': details,
       'isDefault': isDefault,
       'createdAt': Timestamp.fromDate(createdAt),
     };
@@ -59,6 +63,7 @@ class SavedPaymentMethod {
     int? expiryMonth,
     int? expiryYear,
     String? holderName,
+    String? details,
     bool? isDefault,
     DateTime? createdAt,
   }) {
@@ -70,6 +75,7 @@ class SavedPaymentMethod {
       expiryMonth: expiryMonth ?? this.expiryMonth,
       expiryYear: expiryYear ?? this.expiryYear,
       holderName: holderName ?? this.holderName,
+      details: details ?? this.details,
       isDefault: isDefault ?? this.isDefault,
       createdAt: createdAt ?? this.createdAt,
     );

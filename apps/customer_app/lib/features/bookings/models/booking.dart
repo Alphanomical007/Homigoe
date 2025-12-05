@@ -194,7 +194,7 @@ class Booking {
   }
 
   IconData get serviceIconData {
-    // Basic mapping for demo purposes
+    // Basic mapping; replace with richer icon mapping when available
     switch (serviceIcon) {
       case 'cleaning':
         return Icons.cleaning_services;
@@ -209,6 +209,28 @@ class Booking {
       default:
         return Icons.home_repair_service;
     }
+  }
+
+  String get providerMatchLabel {
+    final String strategy = switch (providerMatchStrategy) {
+      'preferred' => 'Preferred provider',
+      'auto' => 'Auto-matched provider',
+      String value => value[0].toUpperCase() + value.substring(1),
+      null => 'Service Provider',
+    };
+
+    if (providerMatchedServiceKey == null ||
+        providerMatchedServiceKey!.isEmpty) {
+      return strategy;
+    }
+
+    final String key = providerMatchedServiceKey!
+        .replaceAll('-', ' ')
+        .split(' ')
+        .map((word) => word.isEmpty ? word : word[0].toUpperCase() + word.substring(1))
+        .join(' ');
+
+    return '$strategy • $key';
   }
 
   factory Booking.fromFirestore(Map<String, dynamic> data, String id) {

@@ -227,12 +227,12 @@ const DisputesPage: React.FC = () => {
 
     try {
       setActionLoading(true);
-      // In demo mode, just remove from local state
+      await DisputeService.deleteDispute(selectedDisputeId);
       await loadDisputes();
-  setSnackbarMessage('Dispute deleted successfully');
-  setSnackbarOpen(true);
-  setDrawerDisputeId(null); // Close drawer if open
-  setSelectedDisputeId(null);
+      setSnackbarMessage('Dispute deleted successfully');
+      setSnackbarOpen(true);
+      setDrawerDisputeId(null);
+      setSelectedDisputeId(null);
     } catch (err) {
       console.error('Dispute deletion failed:', err);
       setSnackbarMessage('Failed to delete dispute');

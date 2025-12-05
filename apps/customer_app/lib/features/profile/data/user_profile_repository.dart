@@ -19,9 +19,6 @@ class UserProfileRepository {
 
   /// Ensures that a profile document exists for this user and returns it.
   Future<CustomerProfile> ensureUserProfile(AppUser user) async {
-    // DEMO MODE: Return a mock profile immediately
-
-
     debugPrint('🔧 UserProfileRepository: Real mode, connecting to Firestore');
     debugPrint('🔍 UserProfileRepository: Fetching profile for user: ${user.uid}');
     final DocumentReference<Map<String, dynamic>> docRef = _collection.doc(user.uid);
@@ -54,9 +51,6 @@ class UserProfileRepository {
   }
 
   Future<CustomerProfile?> fetchProfile(String uid) async {
-    // DEMO MODE: Return null, use ensureUserProfile instead
-
-
     final DocumentSnapshot<Map<String, dynamic>> snapshot = await _collection.doc(uid).get();
     if (!snapshot.exists) {
       return null;
@@ -70,9 +64,6 @@ class UserProfileRepository {
     String? phoneNumber,
     String? photoUrl,
   }) async {
-    // DEMO MODE: Return mock profile with updates
-
-
     final Map<String, dynamic> updates = <String, dynamic>{
       if (displayName != null) 'displayName': displayName,
       if (phoneNumber != null) 'phoneNumber': phoneNumber,
@@ -90,9 +81,6 @@ class UserProfileRepository {
     String uid,
     CustomerProfile profile,
   ) async {
-    // DEMO MODE: Return the provided profile
-
-
     // Convert profile to Firestore map and merge
     final Map<String, dynamic> data = profile.toFirestore();
     data['updatedAt'] = FieldValue.serverTimestamp();
@@ -106,9 +94,6 @@ class UserProfileRepository {
     String uid,
     SavedAddress address,
   ) async {
-    // DEMO MODE: Return mock profile with the address
-
-
     final CustomerProfile? profile = await fetchProfile(uid);
     if (profile == null) {
       throw Exception('Profile not found for uid $uid');
@@ -140,9 +125,6 @@ class UserProfileRepository {
   }
 
   Future<CustomerProfile> deleteAddress(String uid, String addressId) async {
-    // DEMO MODE: Return mock profile without the address
-
-
     final CustomerProfile? profile = await fetchProfile(uid);
     if (profile == null) {
       throw Exception('Profile not found for uid $uid');
@@ -164,9 +146,6 @@ class UserProfileRepository {
   }
 
   Future<CustomerProfile> setDefaultAddress(String uid, String addressId) async {
-    // DEMO MODE: Return mock profile with default address
-
-
     final CustomerProfile? profile = await fetchProfile(uid);
     if (profile == null) {
       throw Exception('Profile not found for uid $uid');

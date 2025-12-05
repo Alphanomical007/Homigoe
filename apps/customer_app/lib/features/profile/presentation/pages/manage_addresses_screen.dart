@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:customer_app/shared/theme/design_tokens.dart';
+import 'package:customer_app/shared/widgets/cards/modern_card.dart';
+import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
+import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
 import '../../domain/models/saved_address.dart';
 import '../controllers/profile_controller.dart';
 
@@ -176,13 +180,15 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
   @override
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(profileControllerProvider);
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+
+
 
     return Scaffold(
+      backgroundColor: DesignTokens.background,
       appBar: AppBar(
         title: const Text('Manage Addresses'),
         elevation: 0,
+        backgroundColor: Colors.transparent,
       ),
       body: profileAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -191,8 +197,8 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
           if (profile == null) return const Center(child: Text('No profile data'));
           final addresses = profile.addresses;
 
-          return addresses.isEmpty
-              ? _buildEmptyState(colorScheme)
+            return addresses.isEmpty
+              ? _buildEmptyState()
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: addresses.length,
@@ -218,7 +224,9 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
     );
   }
 
-  Widget _buildEmptyState(ColorScheme colorScheme) {
+  Widget _buildEmptyState() {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -240,9 +248,9 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
             const SizedBox(height: 8),
             Text(
               'Add your first address to get started',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -275,173 +283,159 @@ class _AddressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+
+
     final isDefault = address.isDefault;
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isDefault
-              ? colorScheme.primary
-              : colorScheme.outlineVariant,
-          width: isDefault ? 2 : 1,
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return ModernCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(DesignTokens.spacing16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header with label and default badge
+          Row(
             children: [
-              // Header with label and default badge
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: _getLabelColor(address.label).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _getLabelIcon(address.label),
+                      size: 16,
+                      color: _getLabelColor(address.label),
                     ),
-                    decoration: BoxDecoration(
-                      color: _getLabelColor(address.label).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _getLabelIcon(address.label),
-                          size: 16,
-                          color: _getLabelColor(address.label),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          address.label,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: _getLabelColor(address.label),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (isDefault) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.star,
-                            size: 12,
-                            color: colorScheme.onPrimary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'DEFAULT',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onPrimary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(width: 4),
+                    Text(
+                      address.label,
+                      style: DesignTokens.label.copyWith(
+                        color: _getLabelColor(address.label),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
-                  const Spacer(),
-                  PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    onSelected: (value) {
-                      switch (value) {
-                        case 'edit':
-                          onEdit();
-                          break;
-                        case 'default':
-                          onSetDefault();
-                          break;
-                        case 'delete':
-                          onDelete();
-                          break;
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(
-                        value: 'edit',
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit_outlined),
-                            SizedBox(width: 12),
-                            Text('Edit'),
-                          ],
-                        ),
+                ),
+              ),
+              if (isDefault) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: DesignTokens.primary,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.star,
+                        size: 12,
+                        color: Colors.white,
                       ),
-                      if (!isDefault)
-                        const PopupMenuItem(
-                          value: 'default',
-                          child: Row(
-                            children: [
-                              Icon(Icons.star_outline),
-                              SizedBox(width: 12),
-                              Text('Set as Default'),
-                            ],
-                          ),
-                        ),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            Icon(Icons.delete_outline, color: Colors.red),
-                            SizedBox(width: 12),
-                            Text('Delete', style: TextStyle(color: Colors.red)),
-                          ],
+                      const SizedBox(width: 4),
+                      Text(
+                        'DEFAULT',
+                        style: DesignTokens.labelSmall.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              // Address details
-              Text(
-                address.line1,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (address.line2 != null && address.line2!.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  address.line2!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
                 ),
               ],
-              const SizedBox(height: 4),
-              Text(
-                '${address.city}, ${address.state} - ${address.postalCode}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              const Spacer(),
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 ),
+                onSelected: (value) {
+                  switch (value) {
+                    case 'edit':
+                      onEdit();
+                      break;
+                    case 'default':
+                      onSetDefault();
+                      break;
+                    case 'delete':
+                      onDelete();
+                      break;
+                  }
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined),
+                        SizedBox(width: 12),
+                        Text('Edit'),
+                      ],
+                    ),
+                  ),
+                  if (!isDefault)
+                    const PopupMenuItem(
+                      value: 'default',
+                      child: Row(
+                        children: [
+                          Icon(Icons.star_outline),
+                          SizedBox(width: 12),
+                          Text('Set as Default'),
+                        ],
+                      ),
+                    ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline, color: DesignTokens.error),
+                        SizedBox(width: 12),
+                        Text('Delete', style: TextStyle(color: DesignTokens.error)),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ),
+          const SizedBox(height: DesignTokens.spacing12),
+          // Address details
+          Text(
+            address.line1,
+            style: DesignTokens.bodyLarge.copyWith(
+              fontWeight: FontWeight.w600,
+              color: DesignTokens.textHigh,
+            ),
+          ),
+          if (address.line2 != null && address.line2!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              address.line2!,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
+              ),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            '${address.city}, ${address.state} - ${address.postalCode}',
+            style: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.textMuted,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -567,6 +561,8 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+
+
     final isEditing = widget.address != null;
 
     return Scaffold(
@@ -718,40 +714,16 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
             const SizedBox(height: 24),
 
             // Save Button
-            FilledButton(
+            PrimaryButton(
               onPressed: _saveAddress,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: Text(
-                isEditing ? 'Update Address' : 'Save Address',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              text: isEditing ? 'Update Address' : 'Save Address',
             ),
             const SizedBox(height: 16),
 
             // Cancel Button
-            OutlinedButton(
+            SecondaryButton(
               onPressed: () => Navigator.of(context).pop(),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              text: 'Cancel',
             ),
           ],
         ),

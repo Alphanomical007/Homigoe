@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Message input widget for typing and sending messages
 class MessageInput extends StatefulWidget {
@@ -63,7 +62,7 @@ class _MessageInputState extends State<MessageInput> {
   void _showImageOptions() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: DesignTokens.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -80,7 +79,7 @@ class _MessageInputState extends State<MessageInput> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
+              color: DesignTokens.primary.withValues(alpha: 0.1),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             ),
             child: Column(
@@ -89,14 +88,14 @@ class _MessageInputState extends State<MessageInput> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.textSecondary.withValues(alpha: 0.3),
+                    color: DesignTokens.textMuted.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'Select Image Source',
-                  style: AppTextStyles.h5.copyWith(
+                  style: DesignTokens.labelLarge.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -110,24 +109,24 @@ class _MessageInputState extends State<MessageInput> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
+                color: DesignTokens.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 Icons.camera_alt,
-                color: AppColors.primary,
+                color: DesignTokens.primary,
               ),
             ),
             title: Text(
               'Camera',
-              style: AppTextStyles.bodyLarge.copyWith(
+              style: DesignTokens.bodyLarge.copyWith(
                 fontWeight: FontWeight.w500,
               ),
             ),
             subtitle: Text(
               'Take a photo',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodySmall.copyWith(
+                color: DesignTokens.textMuted,
               ),
             ),
             onTap: () {
@@ -151,14 +150,14 @@ class _MessageInputState extends State<MessageInput> {
             ),
             title: Text(
               'Gallery',
-              style: AppTextStyles.bodyLarge.copyWith(
+              style: DesignTokens.bodyLarge.copyWith(
                 fontWeight: FontWeight.w500,
               ),
             ),
             subtitle: Text(
               'Choose from gallery',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodySmall.copyWith(
+                color: DesignTokens.textMuted,
               ),
             ),
             onTap: () {
@@ -177,10 +176,10 @@ class _MessageInputState extends State<MessageInput> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         border: Border(
           top: BorderSide(
-            color: AppColors.border.withValues(alpha: 0.3),
+            color: DesignTokens.borderSubtle.withValues(alpha: 0.3),
           ),
         ),
       ),
@@ -197,15 +196,15 @@ class _MessageInputState extends State<MessageInput> {
                   height: 44,
                   decoration: BoxDecoration(
                     color: widget.isLoading
-                        ? AppColors.textSecondary.withValues(alpha: 0.2)
-                        : AppColors.primary.withValues(alpha: 0.1),
+                        ? DesignTokens.textMuted.withValues(alpha: 0.2)
+                        : DesignTokens.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: Icon(
                     Icons.add,
                     color: widget.isLoading
-                        ? AppColors.textSecondary
-                        : AppColors.primary,
+                        ? DesignTokens.textMuted
+                        : DesignTokens.primary,
                     size: 24,
                   ),
                 ),
@@ -217,12 +216,12 @@ class _MessageInputState extends State<MessageInput> {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.background.withValues(alpha: 0.5),
+                    color: DesignTokens.surfaceMuted.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: _focusNode.hasFocus
-                          ? AppColors.primary.withValues(alpha: 0.5)
-                          : AppColors.border.withValues(alpha: 0.3),
+                          ? DesignTokens.primary.withValues(alpha: 0.5)
+                          : DesignTokens.borderSubtle.withValues(alpha: 0.3),
                     ),
                   ),
                   child: TextField(
@@ -232,11 +231,11 @@ class _MessageInputState extends State<MessageInput> {
                     maxLines: 4,
                     minLines: 1,
                     textCapitalization: TextCapitalization.sentences,
-                    style: AppTextStyles.bodyMedium,
+                    style: DesignTokens.bodyMedium,
                     decoration: InputDecoration(
                       hintText: 'Type a message...',
-                      hintStyle: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textSecondary,
+                      hintStyle: DesignTokens.bodyMedium.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(
@@ -259,8 +258,8 @@ class _MessageInputState extends State<MessageInput> {
                   height: 44,
                   decoration: BoxDecoration(
                     color: (_isTyping && !widget.isLoading)
-                        ? AppColors.primary
-                        : AppColors.textSecondary.withValues(alpha: 0.3),
+                        ? DesignTokens.primary
+                        : DesignTokens.textMuted.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: widget.isLoading
@@ -275,8 +274,8 @@ class _MessageInputState extends State<MessageInput> {
                       : Icon(
                           Icons.send_rounded,
                           color: (_isTyping && !widget.isLoading)
-                              ? AppColors.textOnPrimary
-                              : AppColors.textSecondary,
+                              ? Colors.white
+                              : DesignTokens.textMuted,
                           size: 20,
                         ),
                 ),

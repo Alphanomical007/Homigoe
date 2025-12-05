@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:customer_app/data/models/service_model.dart';
 import 'package:customer_app/features/search/application/service_search_controller.dart';
+import 'package:customer_app/shared/theme/design_tokens.dart';
+import 'package:customer_app/shared/widgets/cards/modern_card.dart';
 
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
@@ -178,11 +180,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ),
                 hintText: 'Search for services, tasks, or pros',
                 filled: true,
+                fillColor: DesignTokens.surface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusFull),
                   borderSide: BorderSide.none,
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                contentPadding: const EdgeInsets.symmetric(horizontal: DesignTokens.spacing16),
               ),
             ),
           ),
@@ -213,32 +216,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        elevation: 1,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (hasRecent) ...[
-                RecentSearchChips(onTap: _handleRecentChipTap),
-                const SizedBox(height: 16),
-              ],
-              _buildPriceFilter(context),
-              const SizedBox(height: 16),
-              _buildRatingFilter(context),
-              const SizedBox(height: 16),
-              _buildRadiusFilter(context),
+      child: ModernCard(
+        padding: const EdgeInsets.all(DesignTokens.spacing16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (hasRecent) ...[
+              RecentSearchChips(onTap: _handleRecentChipTap),
+              const SizedBox(height: DesignTokens.spacing16),
             ],
-          ),
+            _buildPriceFilter(context),
+            const SizedBox(height: DesignTokens.spacing16),
+            _buildRatingFilter(context),
+            const SizedBox(height: DesignTokens.spacing16),
+            _buildRadiusFilter(context),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildPriceFilter(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -246,7 +244,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           children: [
             Text(
               'Price range',
-              style: theme.textTheme.titleSmall?.copyWith(
+              style: DesignTokens.titleSmall.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -256,8 +254,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ),
         Text(
           '${_formatPrice(_priceRange.start)} - ${_formatPrice(_priceRange.end)}',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.75),
+          style: DesignTokens.bodySmall.copyWith(
+            color: DesignTokens.textMuted,
           ),
         ),
         RangeSlider(
@@ -277,13 +275,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _buildRatingFilter(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Minimum rating',
-          style: theme.textTheme.titleSmall?.copyWith(
+          style: DesignTokens.titleSmall.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -310,7 +307,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _buildRadiusFilter(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -318,14 +314,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           children: [
             Text(
               'Search radius',
-              style: theme.textTheme.titleSmall?.copyWith(
+              style: DesignTokens.titleSmall.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: DesignTokens.spacing8),
             Text(
               '${_radiusKm.toStringAsFixed(0)} km',
-              style: theme.textTheme.bodySmall,
+              style: DesignTokens.bodySmall,
             ),
           ],
         ),
@@ -340,8 +336,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ),
         Text(
           'Filtering uses your saved location to surface nearby providers in real time.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+          style: DesignTokens.bodySmall.copyWith(
+            color: DesignTokens.textMuted,
           ),
         ),
       ],
@@ -388,7 +384,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -398,18 +393,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             Icon(
               Icons.search_off,
               size: 56,
-              color: theme.colorScheme.secondary,
+              color: DesignTokens.textMuted,
             ),
             const SizedBox(height: 12),
-            Text('No matching services', style: theme.textTheme.titleMedium),
+            Text('No matching services', style: DesignTokens.titleMedium),
             const SizedBox(height: 8),
             Text(
               'Try adjusting the filters or search for a different service category.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.textTheme.bodyMedium?.color?.withValues(
-                  alpha: 0.7,
-                ),
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
               ),
             ),
           ],
@@ -419,7 +412,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _buildErrorState(BuildContext context, Object error) {
-    final theme = Theme.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -428,15 +420,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           children: [
             const Icon(Icons.wifi_off_rounded, size: 56),
             const SizedBox(height: 12),
-            Text('Unable to load results', style: theme.textTheme.titleMedium),
+            Text('Unable to load results', style: DesignTokens.titleMedium),
             const SizedBox(height: 8),
             Text(
               'Please check your connection and try again.\n$error',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.textTheme.bodyMedium?.color?.withValues(
-                  alpha: 0.7,
-                ),
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
               ),
             ),
             const SizedBox(height: 16),
@@ -654,7 +644,6 @@ class _ServiceResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final legacy = result.legacyService;
     final domain = result.domainService;
     final ratingValue = domain?.rating ?? legacy.averageRating;
@@ -671,13 +660,12 @@ class _ServiceResultCard extends StatelessWidget {
     final subCategoryName = result.subCategory?.name;
     final mainCategoryName = result.mainCategory?.name;
 
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    return ModernCard(
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(DesignTokens.spacing16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -686,18 +674,18 @@ class _ServiceResultCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                  color: DesignTokens.primary.withValues(alpha: 0.12),
                 ),
-                child: Icon(icon, color: theme.colorScheme.primary),
+                child: Icon(icon, color: DesignTokens.primary),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: DesignTokens.spacing16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       serviceName,
-                      style: theme.textTheme.titleMedium?.copyWith(
+                      style: DesignTokens.titleMedium.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -711,13 +699,13 @@ class _ServiceResultCard extends StatelessWidget {
                           if (mainCategoryName != null)
                             _CategoryChip(
                               label: mainCategoryName,
-                              color: theme.colorScheme.primary,
+                              color: DesignTokens.primary,
                               onTap: onMainCategoryTap,
                             ),
                           if (subCategoryName != null)
                             _CategoryChip(
                               label: subCategoryName,
-                              color: theme.colorScheme.secondary,
+                              color: DesignTokens.secondary,
                               onTap: onSubCategoryTap,
                             ),
                         ],
@@ -728,10 +716,8 @@ class _ServiceResultCard extends StatelessWidget {
                       description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.textTheme.bodyMedium?.color?.withValues(
-                          alpha: 0.75,
-                        ),
+                      style: DesignTokens.bodyMedium.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -742,7 +728,7 @@ class _ServiceResultCard extends StatelessWidget {
                       children: [
                         Text(
                           priceLabel,
-                          style: theme.textTheme.titleMedium?.copyWith(
+                          style: DesignTokens.titleMedium.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -757,16 +743,14 @@ class _ServiceResultCard extends StatelessWidget {
                             const SizedBox(width: 4),
                             Text(
                               ratingLabel,
-                              style: theme.textTheme.bodyMedium,
+                              style: DesignTokens.bodyMedium,
                             ),
                           ],
                         ),
                         Text(
                           bookingsLabel,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.textTheme.bodySmall?.color?.withValues(
-                              alpha: 0.7,
-                            ),
+                          style: DesignTokens.bodySmall.copyWith(
+                            color: DesignTokens.textMuted,
                           ),
                         ),
                         if (distanceLabel != null)
@@ -776,14 +760,13 @@ class _ServiceResultCard extends StatelessWidget {
                               Icon(
                                 Icons.place_outlined,
                                 size: 18,
-                                color: theme.colorScheme.primary,
+                                color: DesignTokens.primary,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 distanceLabel,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.textTheme.bodySmall?.color
-                                      ?.withValues(alpha: 0.7),
+                                style: DesignTokens.bodySmall.copyWith(
+                                  color: DesignTokens.textMuted,
                                 ),
                               ),
                             ],
@@ -796,7 +779,7 @@ class _ServiceResultCard extends StatelessWidget {
               const SizedBox(width: 8),
               Icon(
                 Icons.chevron_right_rounded,
-                color: theme.colorScheme.outline,
+                color: DesignTokens.borderSubtle,
               ),
             ],
           ),

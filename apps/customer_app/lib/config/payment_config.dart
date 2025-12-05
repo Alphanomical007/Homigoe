@@ -1,14 +1,14 @@
 /// Configuration values for payment integrations.
 ///
 /// Defaults are intentionally obvious placeholders so the app can operate in
-/// development/demo mode without reaching live gateways. Provide real keys at
+/// development mode without reaching live gateways. Provide real keys at
 /// build time via `--dart-define` when running the customer app.
 class PaymentConfig {
     PaymentConfig._();
 
     /// Stripe publishable key injected from the build environment.
-    /// Uses a placeholder so the runtime stays in demo mode unless an explicit
-    /// key is supplied (recommended to use Stripe **test** keys during dev).
+    /// Uses a placeholder so the runtime stays in a non-transactional state
+    /// unless an explicit key is supplied (recommended to use Stripe **test** keys during dev).
     static const String stripePublishableKey =
             String.fromEnvironment(
         'STRIPE_PUBLISHABLE_KEY',

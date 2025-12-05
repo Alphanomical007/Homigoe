@@ -1,469 +1,64 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
 import '../../models/booking.dart';
+import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/widgets/cards/modern_card.dart';
 
-/// Rich booking card widget with all booking information and actions
 class BookingCard extends StatelessWidget {
   final Booking booking;
   final VoidCallback? onTap;
-  final VoidCallback? onReschedule;
-  final VoidCallback? onChat;
   final VoidCallback? onCall;
-  final VoidCallback? onViewDetails;
-  final VoidCallback? onRate;
-  final VoidCallback? onRebook;
+  final VoidCallback? onChat;
+  final VoidCallback? onReschedule;
   final VoidCallback? onNeedHelp;
+  final VoidCallback? onRate;
 
   const BookingCard({
     super.key,
     required this.booking,
     this.onTap,
-    this.onReschedule,
-    this.onChat,
     this.onCall,
-    this.onViewDetails,
-    this.onRate,
-    this.onRebook,
+    this.onChat,
+    this.onReschedule,
     this.onNeedHelp,
+    this.onRate,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      shadowColor: AppColors.primary.withValues(alpha: 0.1),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: InkWell(
-        onTap: onTap ?? onViewDetails,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.border.withValues(alpha: 0.5),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header with service info and status
-              _buildHeader(),
-              
-              // Provider info (if assigned)
-              if (booking.providerName != null) _buildProviderInfo(),
-              
-              // Schedule and address info
-              _buildScheduleInfo(),
-              
-              // Provider Services Chips (Enhanced Feature)
-              if (booking.providerServices != null && booking.providerServices!.isNotEmpty)
-                _buildProviderServices(),
-
-              // Instructions (if any)
-              if (booking.instructions != null && booking.instructions!.isNotEmpty)
-                _buildInstructions(),
-              
-              // Action buttons
-              _buildActionButtons(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Build the header section with service info and status
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primary.withValues(alpha: 0.1),
-            AppColors.primary.withValues(alpha: 0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(16),
-          topRight: Radius.circular(16),
-        ),
-      ),
-      child: Row(
-        children: [
-          // Service icon
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              booking.serviceIconData,
-              color: AppColors.textOnPrimary,
-              size: 24,
-            ),
-          ),
-          
-          const SizedBox(width: 16),
-          
-          // Service info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  booking.serviceName,
-                  style: AppTextStyles.h5.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  booking.serviceDescription ?? 'No description available',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          
-          const SizedBox(width: 12),
-          
-          // Status chip
-          _buildStatusChip(),
-        ],
-      ),
-    );
-  }
-
-  /// Build status chip
-  Widget _buildStatusChip() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: booking.statusColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        booking.statusText,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w600,
-          fontSize: 11,
-        ),
-      ),
-    );
-  }
-
-  /// Build provider information section
-  Widget _buildProviderInfo() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.5),
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.border.withValues(alpha: 0.3),
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          // Provider photo
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.3),
-                width: 2,
-              ),
-            ),
-            child: booking.providerPhoto != null
-                ? ClipOval(
-                    child: Image.network(
-                      booking.providerPhoto!,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _buildProviderAvatar();
-                      },
-                    ),
-                  )
-                : _buildProviderAvatar(),
-          ),
-          
-          const SizedBox(width: 12),
-          
-          // Provider details
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      booking.providerName!,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (booking.providerRating != null) ...[
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.star,
-                        size: 16,
-                        color: Colors.amber[600],
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        booking.providerRating!.toStringAsFixed(1),
-                        style: AppTextStyles.bodySmall.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _buildProviderMatchLabel(booking),
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          // Call button
-          if (booking.providerPhone != null)
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: IconButton(
-                icon: Icon(
-                  Icons.phone,
-                  size: 18,
-                  color: AppColors.primary,
-                  ),
-                onPressed: onCall ?? () {
-                  // TODO: Implement phone call functionality
-                },
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  String _buildProviderMatchLabel(Booking booking) {
-    final String strategy = switch (booking.providerMatchStrategy) {
-      'preferred' => 'Preferred provider',
-      'auto' => 'Auto-matched provider',
-      String value => value[0].toUpperCase() + value.substring(1),
-      null => 'Service Provider',
-    };
-
-    if (booking.providerMatchedServiceKey == null ||
-        booking.providerMatchedServiceKey!.isEmpty) {
-      return strategy;
-    }
-
-    final String key = booking.providerMatchedServiceKey!
-        .replaceAll('-', ' ')
-        .split(' ')
-        .map((word) => word.isEmpty ? word : word[0].toUpperCase() + word.substring(1))
-        .join(' ');
-
-    return '$strategy • $key';
-  }
-
-  /// Build provider avatar fallback
-  Widget _buildProviderAvatar() {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        Icons.person,
-        color: AppColors.primary,
-        size: 20,
-      ),
-    );
-  }
-
-  /// Build schedule and address information
-  Widget _buildScheduleInfo() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    return ModernCard(
+      margin: EdgeInsets.zero,
+      padding: EdgeInsets.zero,
+      onTap: onTap,
       child: Column(
-        children: [
-          // Date and time
-          _buildInfoRow(
-            icon: Icons.schedule,
-            label: 'Schedule',
-            value: '${booking.formattedDate} • ${booking.timeSlot}',
-            iconColor: AppColors.primary,
-          ),
-          
-          const SizedBox(height: 12),
-          
-          // Address
-          _buildInfoRow(
-            icon: Icons.location_on,
-            label: 'Address',
-            value: booking.address,
-            iconColor: Colors.orange[600]!,
-          ),
-          
-          const SizedBox(height: 12),
-          
-          // Price
-          _buildInfoRow(
-            icon: Icons.payments,
-            label: 'Amount',
-            value: booking.formattedAmount,
-            iconColor: Colors.green[600]!,
-            isPrice: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Build provider services chips
-  Widget _buildProviderServices() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: booking.providerServices!
-            .take(6)
-            .map(
-              (service) => Chip(
-                label: Text(service),
-                labelStyle: AppTextStyles.labelSmall,
-                visualDensity: VisualDensity.compact,
-                backgroundColor: AppColors.background,
-                side: BorderSide(color: AppColors.border.withValues(alpha: 0.5)),
-              ),
-            )
-            .toList(),
-      ),
-    );
-  }
-
-  /// Build individual info row
-  Widget _buildInfoRow({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color iconColor,
-    bool isPrice = false,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(
-            icon,
-            size: 16,
-            color: iconColor,
-          ),
-        ),
-        
-        const SizedBox(width: 12),
-        
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  fontWeight: isPrice ? FontWeight.bold : FontWeight.w500,
-                  color: isPrice ? iconColor : AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Build instructions section
-  Widget _buildInstructions() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppColors.border.withValues(alpha: 0.3),
-        ),
-      ),
-      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.note_alt,
-            size: 16,
-            color: AppColors.textSecondary,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
+          _BookingCardHeader(booking: booking),
+          Padding(
+            padding: EdgeInsets.all(DesignTokens.spacing16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Instructions',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
+                _BookingServiceSummary(
+                  booking: booking,
+                ),
+                SizedBox(height: DesignTokens.spacing16),
+                _BookingMetaChips(booking: booking),
+                if (booking.providerId != null) ...[
+                  SizedBox(height: DesignTokens.spacing16),
+                  _ProviderRow(
+                    booking: booking,
+                    onCall: onCall,
+                    onChat: onChat,
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  booking.instructions!,
-                  style: AppTextStyles.bodySmall,
-                ),
+                ],
+                if (_hasActionChips) ...[
+                  SizedBox(height: DesignTokens.spacing16),
+                  _QuickActions(
+                    onReschedule: onReschedule,
+                    onNeedHelp: onNeedHelp,
+                    onRate: onRate,
+                  ),
+                ],
               ],
             ),
           ),
@@ -472,247 +67,394 @@ class BookingCard extends StatelessWidget {
     );
   }
 
-  /// Build action buttons based on booking status
-  Widget _buildActionButtons() {
+  bool get _hasActionChips =>
+      onReschedule != null || onNeedHelp != null || onRate != null;
+}
+
+class _BookingCardHeader extends StatelessWidget {
+  final Booking booking;
+
+  const _BookingCardHeader({required this.booking});
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = booking.statusColor;
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.spacing16,
+        vertical: DesignTokens.spacing12,
+      ),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: AppColors.border.withValues(alpha: 0.3),
-          ),
+        color: statusColor.withValues(alpha: 0.1),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(DesignTokens.radiusLg),
         ),
       ),
-      child: _buildActionBody(),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.calendar_today,
+            size: 16,
+            color: statusColor,
+          ),
+          SizedBox(width: DesignTokens.spacing8),
+          Expanded(
+            child: Text(
+              '${booking.formattedDate} · ${booking.timeSlot}',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: statusColor,
+                  ),
+            ),
+          ),
+          _StatusPill(
+            label: booking.statusText,
+            color: statusColor,
+          ),
+        ],
+      ),
     );
   }
+}
 
-  Widget _buildActionBody() {
-    switch (booking.status) {
-      case BookingStatus.pending:
-        return _buildInfoAction(
-          icon: Icons.lock_clock,
-          title: 'Awaiting payment',
-          subtitle: 'Complete the payment to confirm your booking. You can retry from the My Bookings screen.',
-        );
-      case BookingStatus.paymentProcessing:
-        return _buildInfoAction(
-          icon: Icons.timelapse,
-          title: 'Payment processing',
-          subtitle: 'We received your payment and are waiting for confirmation. We’ll update the status shortly.',
-        );
-      case BookingStatus.paymentFailed:
-        return _buildInfoAction(
-          icon: Icons.error_outline,
-          title: 'Payment failed',
-          subtitle: 'The payment could not be completed. Tap Rebook to try again once you have a moment.',
-          trailing: OutlinedButton(
-            onPressed: onRebook,
-            child: Text('Rebook', style: AppTextStyles.buttonSmall),
-          ),
-        );
-      case BookingStatus.confirmed:
-      case BookingStatus.inProgress:
-      case BookingStatus.rescheduled:
-        return _buildUpcomingActions();
-      case BookingStatus.completed:
-      case BookingStatus.cancelled:
-        return _buildPastActions();
-    }
-  }
+class _BookingServiceSummary extends StatelessWidget {
+  final Booking booking;
 
-  Widget _buildInfoAction({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    Widget? trailing,
-  }) {
+  const _BookingServiceSummary({required this.booking});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 40,
-          height: 40,
+          width: 56,
+          height: 56,
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
+            color: DesignTokens.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
           ),
-          child: Icon(icon, color: AppColors.primary),
+          child: Icon(
+            booking.serviceIconData,
+            color: DesignTokens.primary,
+            size: 28,
+          ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: DesignTokens.spacing16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                title,
-                style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+                booking.serviceName,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: DesignTokens.spacing4),
               Text(
-                subtitle,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                booking.address,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: DesignTokens.textMuted,
+                ),
+              ),
+              SizedBox(height: DesignTokens.spacing8),
+              Text(
+                booking.formattedAmount,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: DesignTokens.primary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: 12),
-          trailing,
-        ],
       ],
     );
   }
+}
 
-  /// Build action buttons for upcoming bookings
-  Widget _buildUpcomingActions() {
-    return Row(
-      children: [
-        // View Details button
-        Expanded(
-          child: OutlinedButton(
-            onPressed: onViewDetails,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textPrimary,
-              side: BorderSide(color: AppColors.border),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              'Details',
-              style: AppTextStyles.buttonSmall,
-            ),
-          ),
+class _BookingMetaChips extends StatelessWidget {
+  final Booking booking;
+
+  const _BookingMetaChips({required this.booking});
+
+  @override
+  Widget build(BuildContext context) {
+    final metaItems = <_MetaBadge>[ 
+      _MetaBadge(
+        icon: Icons.confirmation_number_outlined,
+        label: _formatBookingId(booking.id),
+      ),
+      _MetaBadge(
+        icon: Icons.place_outlined,
+        label: _shorten(booking.address),
+      ),
+      if (booking.providerMatchLabel.isNotEmpty)
+        _MetaBadge(
+          icon: Icons.handshake_outlined,
+          label: booking.providerMatchLabel,
         ),
-        
-        const SizedBox(width: 12),
-        
-        // Reschedule button
-        Expanded(
-          child: OutlinedButton(
-            onPressed: onReschedule,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.orange[600],
-              side: BorderSide(color: Colors.orange[600]!),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              'Reschedule',
-              style: AppTextStyles.buttonSmall,
-            ),
-          ),
-        ),
-        
-        const SizedBox(width: 12),
-        
-        // Chat button
-        Expanded(
-          child: ElevatedButton(
-            onPressed: onChat,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.textOnPrimary,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.chat, size: 16),
-                const SizedBox(width: 4),
-                Text(
-                  'Chat',
-                  style: AppTextStyles.buttonSmall.copyWith(
-                    color: AppColors.textOnPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    ];
+
+    return Wrap(
+      spacing: DesignTokens.spacing8,
+      runSpacing: DesignTokens.spacing8,
+      children: metaItems
+          .map((meta) => _MetaChip(icon: meta.icon, label: meta.label))
+          .toList(),
     );
   }
 
-  /// Build action buttons for past bookings
-  Widget _buildPastActions() {
-    return Row(
-      children: [
-        // View Details button
-        Expanded(
-          child: OutlinedButton(
-            onPressed: onViewDetails,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textPrimary,
-              side: BorderSide(color: AppColors.border),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: Text(
-              'Details',
-              style: AppTextStyles.buttonSmall,
-            ),
-          ),
-        ),
-        
-        if (booking.status == BookingStatus.completed) ...[
-          const SizedBox(width: 12),
-          
-          // Rate button
-          Expanded(
-            child: OutlinedButton(
-              onPressed: onRate,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.amber[600],
-                side: BorderSide(color: Colors.amber[600]!),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.star, size: 16),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Rate',
-                    style: AppTextStyles.buttonSmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          
-          const SizedBox(width: 12),
-          
-          // Rebook button
-          Expanded(
-            child: ElevatedButton(
-              onPressed: onRebook,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.textOnPrimary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
+  static String _shorten(String text) {
+    if (text.length <= 40) return text;
+    return '${text.substring(0, 37)}…';
+  }
+
+  static String _formatBookingId(String id) {
+    if (id.length <= 10) return '#$id';
+    return '#${id.substring(0, 4)}…${id.substring(id.length - 3)}';
+  }
+}
+
+class _MetaBadge {
+  final IconData icon;
+  final String label;
+
+  const _MetaBadge({required this.icon, required this.label});
+}
+
+class _MetaChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _MetaChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final maxWidth = MediaQuery.of(context).size.width * 0.7;
+    final textWidth = (maxWidth - 40).clamp(80.0, maxWidth);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.spacing12,
+        vertical: DesignTokens.spacing8,
+      ),
+      decoration: BoxDecoration(
+        color: DesignTokens.surfaceMuted,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: DesignTokens.textMuted),
+            SizedBox(width: DesignTokens.spacing8),
+            SizedBox(
+              width: textWidth,
               child: Text(
-                'Rebook',
-                style: AppTextStyles.buttonSmall.copyWith(
-                  color: AppColors.textOnPrimary,
-                ),
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: DesignTokens.textMedium,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProviderRow extends StatelessWidget {
+  final Booking booking;
+  final VoidCallback? onCall;
+  final VoidCallback? onChat;
+
+  const _ProviderRow({
+    required this.booking,
+    this.onCall,
+    this.onChat,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = booking.providerPhoto;
+
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 22,
+          backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+          backgroundColor: DesignTokens.surfaceMuted,
+          child: avatar == null
+              ? Icon(Icons.person_outline, color: DesignTokens.textMuted)
+              : null,
+        ),
+        SizedBox(width: DesignTokens.spacing12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                booking.providerName ?? 'Service Provider',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              SizedBox(height: DesignTokens.spacing4),
+              Text(
+                booking.providerMatchLabel,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: DesignTokens.textMuted,
+                    ),
+              ),
+            ],
           ),
-        ],
+        ),
+        if (onChat != null)
+          _ProviderActionIcon(
+            icon: Icons.chat_bubble_outline,
+            onTap: onChat!,
+          ),
+        if (onCall != null)
+          Padding(
+            padding: EdgeInsets.only(left: DesignTokens.spacing8),
+            child: _ProviderActionIcon(
+              icon: Icons.phone,
+              onTap: onCall!,
+            ),
+          ),
       ],
+    );
+  }
+}
+
+class _ProviderActionIcon extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _ProviderActionIcon({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: DesignTokens.primary.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        child: Padding(
+          padding: EdgeInsets.all(DesignTokens.spacing8),
+          child: Icon(icon, size: 20, color: DesignTokens.primary),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActions extends StatelessWidget {
+  final VoidCallback? onReschedule;
+  final VoidCallback? onNeedHelp;
+  final VoidCallback? onRate;
+
+  const _QuickActions({
+    this.onReschedule,
+    this.onNeedHelp,
+    this.onRate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: DesignTokens.spacing8,
+      runSpacing: DesignTokens.spacing8,
+      children: [
+        if (onReschedule != null)
+          _ActionButton(
+            icon: Icons.event_repeat,
+            label: 'Reschedule',
+            onTap: onReschedule!,
+          ),
+        if (onNeedHelp != null)
+          _ActionButton(
+            icon: Icons.help_outline,
+            label: 'Need help',
+            onTap: onNeedHelp!,
+          ),
+        if (onRate != null)
+          _ActionButton(
+            icon: Icons.star_border,
+            label: 'Rate service',
+            onTap: onRate!,
+          ),
+      ],
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: DesignTokens.primary,
+        side: BorderSide(color: DesignTokens.primary.withValues(alpha: 0.4)),
+        padding: EdgeInsets.symmetric(
+          horizontal: DesignTokens.spacing12,
+          vertical: DesignTokens.spacing8,
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _StatusPill({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: DesignTokens.spacing12,
+        vertical: DesignTokens.spacing8,
+      ),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusFull),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+      ),
     );
   }
 }

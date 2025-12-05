@@ -67,6 +67,9 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> {
+  bool _initFailed = false;
+  String? _initError;
+
   @override
   void initState() {
     super.initState();
@@ -82,14 +85,65 @@ class _MyAppState extends ConsumerState<MyApp> {
       } else {
         debugPrint('Push notifications skipped while using the emulator.');
       }
+      if (mounted && _initFailed) {
+        setState(() {
+          _initFailed = false;
+          _initError = null;
+        });
+      }
     } catch (e) {
       debugPrint('App initialization failed: $e');
-      // Continue with demo mode
+      if (mounted) {
+        setState(() {
+          _initFailed = true;
+          _initError = e.toString();
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_initFailed) {
+      return MaterialApp(
+        title: 'Homigoe Customer',
+        theme: HomigoeTheme.customer(),
+        home: Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off, size: 48),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Unable to start Homigoe',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _initError ?? 'Initialization failed. Check configuration and retry.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.black54),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: _initializeApp,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return MaterialApp(
       title: 'Homigoe Customer',
       theme: HomigoeTheme.customer(),

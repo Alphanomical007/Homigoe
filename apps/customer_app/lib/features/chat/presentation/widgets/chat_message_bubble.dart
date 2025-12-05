@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:customer_app/features/chat/models/chat_message.dart';
-import 'package:customer_app/core/constants/app_colors.dart';
-import 'package:customer_app/core/constants/app_spacing.dart';
+import 'package:customer_app/shared/theme/design_tokens.dart';
 
 /// Displays individual chat messages for job-scoped chat system (legacy).
 /// This widget is used by the old [ChatRoomPage] for job-specific conversations.
@@ -32,8 +31,8 @@ class ChatMessageBubble extends StatelessWidget {
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
+          horizontal: DesignTokens.spacing16,
+          vertical: DesignTokens.spacing4,
         ),
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.75,
@@ -45,11 +44,11 @@ class ChatMessageBubble extends StatelessWidget {
             // Timestamp (if needed)
             if (showTimestamp)
               Padding(
-                padding: EdgeInsets.only(bottom: AppSpacing.xs),
+                padding: EdgeInsets.only(bottom: DesignTokens.spacing4),
                 child: Text(
                   _formatTimestamp(message.sentAt),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: DesignTokens.textMuted,
                       ),
                 ),
               ),
@@ -58,16 +57,16 @@ class ChatMessageBubble extends StatelessWidget {
             Container(
               decoration: BoxDecoration(
                 color: isMe
-                    ? AppColors.primary.withValues(alpha: 0.2)
-                    : AppColors.surface,
+                    ? DesignTokens.primary.withValues(alpha: 0.2)
+                    : DesignTokens.surface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isMe
-                      ? AppColors.primary.withValues(alpha: 0.3)
-                      : AppColors.divider,
+                      ? DesignTokens.primary.withValues(alpha: 0.3)
+                      : DesignTokens.borderSubtle,
                 ),
               ),
-              padding: EdgeInsets.all(AppSpacing.md),
+              padding: EdgeInsets.all(DesignTokens.spacing16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -81,7 +80,7 @@ class ChatMessageBubble extends StatelessWidget {
                   // Image (if present)
                   if (message.imageUrl != null)
                     Padding(
-                      padding: EdgeInsets.only(top: AppSpacing.md),
+                      padding: EdgeInsets.only(top: DesignTokens.spacing16),
                       child: GestureDetector(
                         onTap: onImageTap,
                         child: ClipRRect(
@@ -93,14 +92,14 @@ class ChatMessageBubble extends StatelessWidget {
                             width: double.infinity,
                             errorBuilder: (_, __, ___) => Container(
                               height: 200,
-                              color: AppColors.divider,
+                              color: DesignTokens.borderSubtle,
                               child: const Icon(Icons.error_outline),
                             ),
                             loadingBuilder: (_, child, loadingProgress) {
                               if (loadingProgress == null) return child;
                               return Container(
                                 height: 200,
-                                color: AppColors.divider,
+                                color: DesignTokens.borderSubtle,
                                 child: const Center(
                                   child: SizedBox(
                                     width: 30,
@@ -119,7 +118,7 @@ class ChatMessageBubble extends StatelessWidget {
 
                   // Time and read receipt
                   Padding(
-                    padding: EdgeInsets.only(top: AppSpacing.sm),
+                    padding: EdgeInsets.only(top: DesignTokens.spacing8),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -128,13 +127,13 @@ class ChatMessageBubble extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelSmall,
                         ),
                         if (isMe) ...[
-                          SizedBox(width: AppSpacing.xs),
+                          SizedBox(width: DesignTokens.spacing4),
                           Icon(
                             isRead ? Icons.done_all : Icons.done,
                             size: 14,
                             color: isRead
-                                ? AppColors.primary
-                                : AppColors.textSecondary,
+                                ? DesignTokens.primary
+                                : DesignTokens.textMuted,
                           ),
                         ],
                       ],

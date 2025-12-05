@@ -21,32 +21,8 @@ void main() {
       expect(find.text('More'), findsOneWidget);
       
       // Verify section headers
-      expect(find.text('Demos'), findsOneWidget);
-      expect(find.text('Showcases'), findsOneWidget);
       expect(find.text('Utilities'), findsOneWidget);
       expect(find.text('My Stuff'), findsOneWidget);
-    });
-
-    testWidgets('displays all demo sections', (tester) async {
-      await tester.pumpWidget(createTestWidget());
-      await tester.pump();
-
-      // Verify Rating Demo
-      expect(find.text('Rating Demo'), findsOneWidget);
-      expect(find.text('Rate & review flow with bottom sheet'), findsOneWidget);
-    });
-
-    testWidgets('displays all showcase sections', (tester) async {
-      await tester.pumpWidget(createTestWidget());
-      await tester.pump();
-
-      // Verify Theme Showcase
-      expect(find.text('Theme Showcase'), findsOneWidget);
-      expect(find.text('Typography, colors, components'), findsOneWidget);
-      
-      // Verify Widget Showcase
-      expect(find.text('Widget Showcase'), findsOneWidget);
-      expect(find.text('Buttons, inputs, cards, etc.'), findsOneWidget);
     });
 
     testWidgets('displays utilities section', (tester) async {
@@ -72,9 +48,6 @@ void main() {
       await tester.pump();
 
       // Verify icons exist
-      expect(find.byIcon(Icons.star_rate_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.widgets_outlined), findsOneWidget);
       expect(find.byIcon(Icons.hourglass_empty_outlined), findsOneWidget);
       expect(find.byIcon(Icons.bookmarks_outlined), findsOneWidget);
     });
@@ -121,8 +94,6 @@ void main() {
       await tester.pump();
 
       // Find section headers by text
-      expect(find.text('Demos'), findsOneWidget);
-      expect(find.text('Showcases'), findsOneWidget);
       expect(find.text('Utilities'), findsOneWidget);
       expect(find.text('My Stuff'), findsOneWidget);
     });
@@ -132,7 +103,7 @@ void main() {
       await tester.pump();
 
       // Verify ListTile widgets exist
-      expect(find.byType(ListTile), findsNWidgets(5));
+      expect(find.byType(ListTile), findsNWidgets(2));
       
       // Each ListTile should have title and subtitle
       final listTiles = tester.widgetList<ListTile>(find.byType(ListTile));

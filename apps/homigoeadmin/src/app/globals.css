@@ -94,3 +94,132 @@ a:hover {
   border-radius: 999px;
   border: 3px solid transparent;
 }
+
+/* Lenis smooth scroll helpers */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis [data-lenis-section] {
+  position: relative;
+}
+
+/* Uiverse-inspired tooltip chip */
+.uiverse-tooltip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7c3aed, #22d3ee);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  cursor: default;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.uiverse-tooltip:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.26);
+}
+
+.uiverse-tooltip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: 115%;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px) scale(0.96);
+  background: #0b0b0c;
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  font-size: 12px;
+  letter-spacing: 0;
+  z-index: 2;
+}
+
+.uiverse-tooltip::before {
+  content: '';
+  position: absolute;
+  bottom: 110%;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: #0b0b0c;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 1;
+}
+
+.uiverse-tooltip:hover::after,
+.uiverse-tooltip:hover::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1) rotate(45deg);
+}
+
+@media (prefers-color-scheme: light) {
+  .uiverse-tooltip::after {
+    background: #111113;
+  }
+
+  .uiverse-tooltip::before {
+    background: #111113;
+  }
+}
+
+/* Shadcn-inspired callout block */
+.shadcn-callout {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--homigoe-border);
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.08), rgba(34, 211, 238, 0.08)), var(--homigoe-surface);
+  box-shadow: 0 16px 38px -18px rgba(15, 23, 42, 0.35);
+  padding: 16px;
+}
+
+.shadcn-callout::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 20px;
+  padding: 1px;
+  background: linear-gradient(120deg, rgba(124, 58, 237, 0.45), rgba(34, 211, 238, 0.45));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.shadcn-callout__title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.shadcn-callout__description {
+  color: var(--homigoe-text-secondary);
+}

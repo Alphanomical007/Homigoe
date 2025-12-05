@@ -6,6 +6,8 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProviderVerificationModal from '@/components/providers/ProviderVerificationModal';
 import ProviderActionDialog from '@/components/providers/ProviderActionDialog';
+import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import {
   Alert,
   Box,
@@ -93,6 +95,7 @@ const ProvidersPageContent: React.FC = () => {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const syncDescription = 'Server-side pagination, filtering, and verification actions stay in sync with the API.';
 
   // Set initial filter from URL parameter
   useEffect(() => {
@@ -434,10 +437,22 @@ const ProvidersPageContent: React.FC = () => {
               <Typography variant="h5" component="h1" sx={{ fontWeight: 'bold', mb: 0.5 }}>
                 Providers Management
               </Typography>
-              <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                Manage service providers and their offerings.
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                  Manage service providers and their offerings.
+                </Typography>
+                <InfoTooltip label="Grid fetches from ProviderService with server filters; actions refetch after completion." />
+              </Box>
             </ParticleCard>
+
+            <Box sx={{ mb: 2 }}>
+              <ShadcnCallout
+                title="Live verification pipeline"
+                description={syncDescription}
+                badge="API sync"
+                tone="info"
+              />
+            </Box>
 
             {/* Error Alert */}
             {error && (

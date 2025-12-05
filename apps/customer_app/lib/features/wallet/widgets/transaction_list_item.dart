@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/theme/design_tokens.dart';
 import '../../../data/models/wallet_model.dart';
 
 /// Transaction list item widget for displaying wallet transactions
@@ -26,7 +25,7 @@ class TransactionListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCredit = transaction.isCredit;
-    final transactionColor = isCredit ? AppColors.success : AppColors.textPrimary;
+    final transactionColor = isCredit ? DesignTokens.success : DesignTokens.textHigh;
     final amountPrefix = isCredit ? '+' : '-';
 
     return InkWell(
@@ -35,15 +34,15 @@ class TransactionListItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: DesignTokens.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: AppColors.border,
+            color: DesignTokens.borderSubtle,
             width: 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.black.withValues(alpha: 0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 4,
               offset: const Offset(0, 2),
             ),
@@ -76,8 +75,8 @@ class TransactionListItem extends StatelessWidget {
                   // Description
                   Text(
                     transaction.description,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.textPrimary,
+                    style: DesignTokens.labelMedium.copyWith(
+                      color: DesignTokens.textHigh,
                       fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
@@ -91,21 +90,21 @@ class TransactionListItem extends StatelessWidget {
                     children: [
                       Text(
                         _formatDate(transaction.createdAt),
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                        style: DesignTokens.bodySmall.copyWith(
+                          color: DesignTokens.textMuted,
                         ),
                       ),
                       if (transaction.referenceType != null) ...[
                         Text(
                           ' • ',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                          style: DesignTokens.bodySmall.copyWith(
+                            color: DesignTokens.textMuted,
                           ),
                         ),
                         Text(
                           _getReadableReferenceType(),
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondary,
+                          style: DesignTokens.bodySmall.copyWith(
+                            color: DesignTokens.textMuted,
                           ),
                         ),
                       ],
@@ -123,7 +122,7 @@ class TransactionListItem extends StatelessWidget {
               children: [
                 Text(
                   '$amountPrefix\$${transaction.amountInDollars.toStringAsFixed(2)}',
-                  style: AppTextStyles.labelLarge.copyWith(
+                  style: DesignTokens.labelLarge.copyWith(
                     color: transactionColor,
                     fontWeight: FontWeight.w700,
                   ),
@@ -131,8 +130,8 @@ class TransactionListItem extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Balance: \$${(transaction.balanceAfter / 100).toStringAsFixed(2)}',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                  style: DesignTokens.bodySmall.copyWith(
+                    color: DesignTokens.textMuted,
                   ),
                 ),
               ],
@@ -233,7 +232,7 @@ class CompactTransactionListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCredit = transaction.isCredit;
-    final transactionColor = isCredit ? AppColors.success : AppColors.textPrimary;
+    final transactionColor = isCredit ? DesignTokens.success : DesignTokens.textHigh;
     final amountPrefix = isCredit ? '+' : '-';
 
     return InkWell(
@@ -266,8 +265,8 @@ class CompactTransactionListItem extends StatelessWidget {
                 children: [
                   Text(
                     transaction.description,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textPrimary,
+                    style: DesignTokens.bodySmall.copyWith(
+                      color: DesignTokens.textHigh,
                       fontWeight: FontWeight.w500,
                     ),
                     maxLines: 1,
@@ -275,8 +274,8 @@ class CompactTransactionListItem extends StatelessWidget {
                   ),
                   Text(
                     '${_getMonthName(transaction.createdAt.month)} ${transaction.createdAt.day}',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                    style: DesignTokens.bodySmall.copyWith(
+                      color: DesignTokens.textMuted,
                       fontSize: 11,
                     ),
                   ),
@@ -287,7 +286,7 @@ class CompactTransactionListItem extends StatelessWidget {
             // Amount
             Text(
               '$amountPrefix\$${transaction.amountInDollars.toStringAsFixed(2)}',
-              style: AppTextStyles.bodySmall.copyWith(
+              style: DesignTokens.bodySmall.copyWith(
                 color: transactionColor,
                 fontWeight: FontWeight.w600,
               ),

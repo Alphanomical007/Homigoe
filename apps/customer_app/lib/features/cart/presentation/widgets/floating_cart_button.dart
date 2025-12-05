@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/cart_provider.dart';
 import '../../presentation/pages/cart_page.dart';
+import 'cart_badge.dart';
 
 /// Floating cart button that appears when items are in cart
 class FloatingCartButton extends ConsumerStatefulWidget {
@@ -70,37 +71,9 @@ class _FloatingCartButtonState extends ConsumerState<FloatingCartButton>
             backgroundColor: theme.colorScheme.primary,
             foregroundColor: Colors.white,
             elevation: 8,
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.shopping_cart, size: 24),
-                if (itemCount > 0)
-                  Positioned(
-                    right: -8,
-                    top: -8,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 20,
-                        minHeight: 20,
-                      ),
-                      child: Text(
-                        itemCount > 99 ? '99+' : itemCount.toString(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-              ],
+            icon: CartBadge(
+              itemCount: itemCount,
+              child: const Icon(Icons.shopping_cart, size: 24),
             ),
             label: Row(
               mainAxisSize: MainAxisSize.min,
@@ -161,40 +134,16 @@ class CompactCartButton extends ConsumerWidget {
           ),
         );
       },
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Icon(
+        icon: CartBadge(
+          itemCount: itemCount,
+          compact: true,
+          right: -4,
+          top: -4,
+          child: Icon(
             Icons.shopping_cart_outlined,
             color: theme.colorScheme.primary,
           ),
-          if (itemCount > 0)
-            Positioned(
-              right: -4,
-              top: -4,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Colors.red,
-                  shape: BoxShape.circle,
-                ),
-                constraints: const BoxConstraints(
-                  minWidth: 16,
-                  minHeight: 16,
-                ),
-                child: Text(
-                  itemCount > 9 ? '9+' : itemCount.toString(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-        ],
-      ),
+        ),
     );
   }
 }

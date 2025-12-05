@@ -4,6 +4,7 @@ import React from 'react';
 import { AuthProvider } from '@/contexts/AuthContext';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { ThemeModeProvider } from '@/contexts/ThemeContext';
+import { SmoothScrollProvider } from '@/components/experience/SmoothScrollProvider';
 import "./globals.css";
 
 interface RootLayoutProps {
@@ -26,7 +27,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <ErrorBoundary>
           <ThemeModeProvider>
             <AuthProvider>
-              {children}
+              <SmoothScrollProvider>
+                {children}
+              </SmoothScrollProvider>
             </AuthProvider>
           </ThemeModeProvider>
         </ErrorBoundary>

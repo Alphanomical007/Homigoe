@@ -27,7 +27,7 @@ class EmptyStateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(DesignTokens.spacing32),
+        padding: const EdgeInsets.all(DesignTokens.spacing32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
@@ -40,7 +40,8 @@ class EmptyStateCard extends StatelessWidget {
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: DesignTokens.primary.withValues(alpha: 0.1),
+                  // ignore: deprecated_member_use
+                  color: DesignTokens.primary.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -50,7 +51,7 @@ class EmptyStateCard extends StatelessWidget {
                 ),
               ),
             
-            SizedBox(height: DesignTokens.spacing24),
+            const SizedBox(height: DesignTokens.spacing24),
             
             // Title
             Text(
@@ -61,7 +62,7 @@ class EmptyStateCard extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             
-            SizedBox(height: DesignTokens.spacing12),
+            const SizedBox(height: DesignTokens.spacing12),
             
             // Message
             Text(
@@ -74,7 +75,7 @@ class EmptyStateCard extends StatelessWidget {
             
             // Action button
             if (actionLabel != null && onAction != null) ...[
-              SizedBox(height: DesignTokens.spacing32),
+              const SizedBox(height: DesignTokens.spacing32),
               PrimaryButton(
                 text: actionLabel!,
                 onPressed: onAction,

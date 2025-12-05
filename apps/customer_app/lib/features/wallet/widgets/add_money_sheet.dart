@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/wallet_provider.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/theme/design_tokens.dart';
 import '../../../shared/widgets/buttons/primary_button.dart';
 import '../../../shared/widgets/buttons/secondary_button.dart';
 
@@ -61,7 +60,7 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('₹${amount.toStringAsFixed(2)} added successfully!'),
-            backgroundColor: AppColors.primary,
+            backgroundColor: DesignTokens.primary,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -115,8 +114,8 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
             // Title
             Text(
               'Add Money to Wallet',
-              style: AppTextStyles.h4.copyWith(
-                color: AppColors.textPrimary,
+              style: DesignTokens.headlineMedium.copyWith(
+                color: DesignTokens.textHigh,
               ),
               textAlign: TextAlign.center,
             ),
@@ -126,8 +125,8 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
             // Amount input
             Text(
               'Enter Amount',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -141,8 +140,8 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
               decoration: InputDecoration(
                 hintText: 'Enter amount',
                 prefixText: '₹ ',
-                prefixStyle: AppTextStyles.bodyLarge.copyWith(
-                  color: AppColors.textPrimary,
+                prefixStyle: DesignTokens.bodyLarge.copyWith(
+                  color: DesignTokens.textHigh,
                   fontWeight: FontWeight.w600,
                 ),
                 border: OutlineInputBorder(
@@ -151,12 +150,12 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                  borderSide: const BorderSide(color: DesignTokens.primary, width: 2),
                 ),
                 contentPadding: const EdgeInsets.all(16),
               ),
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: AppColors.textPrimary,
+              style: DesignTokens.bodyLarge.copyWith(
+                color: DesignTokens.textHigh,
                 fontWeight: FontWeight.w600,
               ),
               validator: (value) {
@@ -182,8 +181,8 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
             // Quick amount buttons
             Text(
               'Quick Add',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -206,8 +205,8 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
                     ),
                     child: Text(
                       '₹${amount.toStringAsFixed(0)}',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textPrimary,
+                      style: DesignTokens.bodyMedium.copyWith(
+                        color: DesignTokens.textHigh,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -221,8 +220,8 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
             // Payment method selection
             Text(
               'Payment Method',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -338,12 +337,12 @@ class _PaymentMethodTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : Colors.grey.shade100,
+                color: isSelected ? DesignTokens.primary.withValues(alpha: 0.1) : Colors.grey.shade100,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 icon,
-                color: isSelected ? AppColors.primary : Colors.grey.shade600,
+                color: isSelected ? DesignTokens.primary : Colors.grey.shade600,
                 size: 20,
               ),
             ),
@@ -354,16 +353,16 @@ class _PaymentMethodTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
+                    style: DesignTokens.bodyMedium.copyWith(
+                      color: DesignTokens.textHigh,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                    style: DesignTokens.bodySmall.copyWith(
+                      color: DesignTokens.textMuted,
                     ),
                   ),
                 ],
@@ -377,7 +376,7 @@ class _PaymentMethodTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isSelected ? AppColors.primary : Colors.grey,
+                    color: isSelected ? DesignTokens.primary : Colors.grey,
                     width: 2,
                   ),
                   color: Colors.transparent,
@@ -389,7 +388,7 @@ class _PaymentMethodTile extends StatelessWidget {
                         height: 10,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.primary,
+                          color: DesignTokens.primary,
                         ),
                       ),
                     )

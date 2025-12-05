@@ -82,7 +82,7 @@ class MockCategoryRepository {
 // Mock data definitions
 // ---------------------------------------------------------------------------
 
-const _mainCategories = <MainCategory>[
+final List<MainCategory> _mainCategories = <MainCategory>[
   MainCategory(
     id: 'home_services',
     name: 'Home Services',
@@ -235,7 +235,7 @@ const _mainCategories = <MainCategory>[
             includes: [
               'Mounting indoor unit',
               'Vacuum & leak test',
-              'Demo & usage guidance',
+              'Usage guidance and safety checks',
             ],
           ),
         ],
@@ -700,7 +700,7 @@ const _mainCategories = <MainCategory>[
             subCategoryId: 'appliance_installation',
             name: 'Washing Machine Install',
             description:
-                'Mounting, inlet/outlet connection, demo, and balancing.',
+              'Mounting, inlet/outlet connection, usage walkthrough, and balancing.',
             imageUrl:
                 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80',
             basePrice: 699,
@@ -724,7 +724,7 @@ const _mainCategories = <MainCategory>[
             includes: [
               'Bracket mounting',
               'Duct pipe sealing',
-              'Demo & maintenance tips',
+              'Maintenance tips and operation overview',
             ],
           ),
         ],
@@ -749,7 +749,7 @@ const _mainCategories = <MainCategory>[
             durationMinutes: 70,
             rating: 4.5,
             reviewCount: 1320,
-            includes: ['Bracket fitting', 'Cable dressing', 'Usage demo'],
+            includes: ['Bracket fitting', 'Cable dressing', 'Usage walkthrough'],
             variants: [
               ServiceVariant(
                 id: 'upto_43',
@@ -847,7 +847,7 @@ const _mainCategories = <MainCategory>[
             subCategoryId: 'ambient_lighting',
             name: 'Smart Lighting Starter Kit',
             description:
-                'Four-room retrofit with voice and schedule automation.',
+                'Bracket installation, wire dressing, and usage walkthrough.',
             imageUrl:
                 'https://images.unsplash.com/photo-1497493292307-31c376b6e479?w=800&q=80',
             basePrice: 4999,
@@ -855,7 +855,9 @@ const _mainCategories = <MainCategory>[
             rating: 4.9,
             reviewCount: 420,
             includes: [
-              'Scene programming',
+              'Bracket fitting',
+              'Cable dressing',
+              'Usage walkthrough',
               'Voice pairing',
               'Power backup checklist',
             ],

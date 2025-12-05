@@ -40,6 +40,36 @@ class PromotionalBanner {
     return true;
   }
 
+  PromotionalBanner copyWith({
+    String? id,
+    String? title,
+    String? subtitle,
+    String? imageUrl,
+    String? videoUrl,
+    bool? isVideo,
+    String? actionUrl,
+    String? actionType,
+    int? displayOrder,
+    bool? isActive,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    return PromotionalBanner(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      imageUrl: imageUrl ?? this.imageUrl,
+      videoUrl: videoUrl ?? this.videoUrl,
+      isVideo: isVideo ?? this.isVideo,
+      actionUrl: actionUrl ?? this.actionUrl,
+      actionType: actionType ?? this.actionType,
+      displayOrder: displayOrder ?? this.displayOrder,
+      isActive: isActive ?? this.isActive,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+    );
+  }
+
   factory PromotionalBanner.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
   ) {
@@ -78,9 +108,9 @@ class PromotionalBanner {
   }
 }
 
-/// Mock data for demo mode
+/// Local fallback banners used when no remote campaigns are available
 class PromotionalBannerData {
-  static final List<PromotionalBanner> demoBanners = [
+  static final List<PromotionalBanner> fallbackBanners = [
     PromotionalBanner(
       id: 'welcome-offer',
       title: '50% OFF First Service',

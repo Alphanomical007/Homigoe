@@ -1,0 +1,8 @@
+﻿Analyzing customer_app...                                       
+
+warning - This 'onError' handler must return a value assignable to 'bool', but ends without returning a value - lib\features\bookings\presentation\pages\booking_detail_screen.dart:844:73 - body_might_complete_normally_catch_error
+warning - This 'onError' handler must return a value assignable to 'bool', but ends without returning a value - lib\features\bookings\presentation\pages\booking_detail_screen.dart:844:73 - body_might_complete_normally_catch_error
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\widgets\booking_card.dart:307:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\widgets\booking_card.dart:307:28 - use_build_context_synchronously
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\profile\presentation\pages\payment_options_screen.dart:1215:13 - deprecated_member_use
+

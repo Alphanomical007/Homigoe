@@ -478,7 +478,7 @@ class PaymentFailurePage extends ConsumerWidget {
     );
     
     // In production, this would integrate with a chat service like Firebase or third-party chat
-    Navigator.pop(context);
+    // Navigator.pop(context); // Removed to prevent closing the failure page
   }
 
   void _goBack(BuildContext context) {

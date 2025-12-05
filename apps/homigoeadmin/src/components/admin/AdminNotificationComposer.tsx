@@ -26,6 +26,8 @@ import {
   AdminNotificationAudience,
   AdminNotificationService,
 } from "@/services/adminNotificationService";
+import { checkDemoMode } from "@/lib/firebase";
+import { CloudDone, CloudOff, Bolt } from "@mui/icons-material";
 
 const DEFAULT_AUDIENCE: AdminNotificationAudience[] = ["providers"];
 
@@ -66,6 +68,7 @@ const buildPayload = (
 };
 
 export default function AdminNotificationComposer(): React.ReactElement {
+  const isDemo = checkDemoMode();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [audience, setAudience] =
@@ -176,6 +179,31 @@ export default function AdminNotificationComposer(): React.ReactElement {
         <Divider />
         <CardContent>
           <Stack spacing={3} component="form" noValidate>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Chip
+                size="small"
+                icon={isDemo ? <CloudOff fontSize="small" /> : <CloudDone fontSize="small" />}
+                label={isDemo ? "Demo mode" : "Live API"}
+                color={isDemo ? "warning" : "success"}
+                variant="outlined"
+              />
+              <Chip
+                size="small"
+                icon={<Bolt fontSize="small" />}
+                label={isSubmitting ? "Sending…" : "Ready to send"}
+                color={isSubmitting ? "info" : "primary"}
+                variant="outlined"
+              />
+              {result && (
+                <Chip
+                  size="small"
+                  label={`Last queued: ${result.delivered} recipient${result.delivered === 1 ? "" : "s"}`}
+                  color="secondary"
+                  variant="outlined"
+                />
+              )}
+            </Stack>
+
             {error && (
               <Alert severity="error" data-testid="composer-error">
                 {error}

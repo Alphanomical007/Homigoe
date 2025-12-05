@@ -385,21 +385,17 @@ class PaymentSuccessPage extends ConsumerWidget {
     }
   }
 
-  void _downloadReceipt(BuildContext context, Transaction transaction) {
+  Future<void> _downloadReceipt(BuildContext context, Transaction transaction) async {
     try {
-      ReceiptService.downloadReceipt(transaction).then((path) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Receipt saved to: $path')),
-        );
-      }).catchError((error) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Download failed: $error')),
-        );
-      });
+      final path = await ReceiptService.downloadReceipt(transaction);
+      if (!context.mounted) return;
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Receipt saved to: $path')),
+      );
     } catch (e) {
-      // ignore: use_build_context_synchronously
+      if (!context.mounted) return;
+      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to download: ${e.toString()}')),
       );

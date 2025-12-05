@@ -3,9 +3,9 @@ import '../../../services/domain/models/sub_service.dart';
 /// Item in the shopping cart
 class CartItem {
   final SubService service;
-  int quantity;
+  final int quantity;
 
-  CartItem({
+  const CartItem({
     required this.service,
     this.quantity = 1,
   });

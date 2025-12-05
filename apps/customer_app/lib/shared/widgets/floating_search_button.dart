@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/design_tokens.dart';
 
 /// Floating action search button with smooth animations and expandable search field
 /// Features: Animated expansion, smooth transitions, search suggestions
@@ -99,18 +100,12 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
           // Search suggestions dropdown
           if (_isExpanded && _filteredSuggestions.isNotEmpty)
             Container(
-              margin: const EdgeInsets.only(bottom: 12),
+              margin: const EdgeInsets.only(bottom: DesignTokens.spacing12),
               constraints: const BoxConstraints(maxHeight: 200),
               decoration: BoxDecoration(
-                color: colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
+                color: DesignTokens.surface,
+                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                boxShadow: DesignTokens.shadowMd,
               ),
               child: ListView.builder(
                 shrinkWrap: true,
@@ -118,20 +113,23 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
                 itemBuilder: (context, index) => InkWell(
                   onTap: () => _selectSuggestion(_filteredSuggestions[index]),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: DesignTokens.spacing16,
+                      vertical: DesignTokens.spacing12,
+                    ),
                     child: Row(
                       children: [
                         Icon(
                           Icons.history,
                           size: 18,
-                          color: colorScheme.onSurfaceVariant,
+                          color: DesignTokens.textMuted,
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: DesignTokens.spacing12),
                         Expanded(
                           child: Text(
                             _filteredSuggestions[index],
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurface,
+                            style: DesignTokens.bodySmall.copyWith(
+                              color: DesignTokens.textHigh,
                             ),
                           ),
                         ),
@@ -167,7 +165,7 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
                   duration: const Duration(milliseconds: 200),
                   child: Text(
                     'Search',
-                    style: theme.textTheme.labelLarge?.copyWith(
+                    style: DesignTokens.label.copyWith(
                       fontWeight: FontWeight.w600,
                       color: iconColor,
                     ),
@@ -183,17 +181,12 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
           // Expanded search field
           if (_isExpanded)
             Container(
-              margin: const EdgeInsets.only(top: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              margin: const EdgeInsets.only(top: DesignTokens.spacing12),
+              padding: const EdgeInsets.symmetric(horizontal: DesignTokens.spacing16),
               decoration: BoxDecoration(
-                color: colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 8,
-                  ),
-                ],
+                color: DesignTokens.surface,
+                borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                boxShadow: DesignTokens.shadowSm,
               ),
               child: TextField(
                 controller: _searchController,
@@ -206,18 +199,18 @@ class _FloatingSearchButtonState extends State<FloatingSearchButton> with Single
                 },
                 decoration: InputDecoration(
                   hintText: 'Search services...',
-                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                  hintStyle: DesignTokens.bodyMedium.copyWith(
+                    color: DesignTokens.textMuted,
                   ),
                   border: InputBorder.none,
                   suffixIcon: IconButton(
-                    icon: Icon(Icons.clear, color: colorScheme.onSurfaceVariant),
+                    icon: const Icon(Icons.clear, color: DesignTokens.textMuted),
                     onPressed: () => _searchController.clear(),
                   ),
                 ),
                 cursorColor: backgroundColor,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurface,
+                style: DesignTokens.bodyMedium.copyWith(
+                  color: DesignTokens.textHigh,
                 ),
               ),
             ),

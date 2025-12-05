@@ -65,15 +65,11 @@ const LoginPage: React.FC = () => {
 
     try {
       if (!auth) {
-        // Demo mode - simulate login delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        router.push('/');
-      } else {
-        // Real Firebase authentication
-        await signInWithEmailAndPassword(auth, email, password);
-        router.push('/');
+        throw new Error('Authentication is not configured. Please set Firebase credentials.');
       }
+
+      await signInWithEmailAndPassword(auth, email, password);
+      router.push('/');
     } catch (err: unknown) {
       console.error('Login error:', err);
 
@@ -165,11 +161,6 @@ const LoginPage: React.FC = () => {
             <Typography variant="body2" color="text.secondary">
               Sign in to access the admin panel
             </Typography>
-            {!auth && (
-              <Typography variant="caption" color="warning.main" sx={{ mt: 1, display: 'block' }}>
-                🚀 Demo Mode: Use any email and password to login
-              </Typography>
-            )}
           </Box>
 
           {/* Error Alert */}

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/constants/app_colors.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../providers/wallet_provider.dart';
 import '../widgets/transaction_list_item.dart';
 import '../widgets/add_money_sheet.dart';
@@ -43,7 +43,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.surface,
       appBar: AppBar(
         title: const Text('My Wallet'),
         backgroundColor: colorScheme.surface,

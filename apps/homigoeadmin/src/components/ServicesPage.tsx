@@ -26,6 +26,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ParticleCard, GlobalSpotlight } from './react-bits/MagicBento';
 import ServiceDialog from '@/components/services/ServiceDialog';
 import { ServicesService, ServicePayload, ServiceItem } from '@/services/userService';
+import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
 type NodeType = 'category' | 'service' | 'heading';
 
@@ -65,6 +67,12 @@ export default function ServicesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<ServiceItem | undefined>(undefined);
   const [categories, setCategories] = useState<string[]>([]);
+
+  const syncBadge = error ? 'Attention' : 'Live-ready';
+  const syncTone: 'info' | 'success' | 'warn' = error ? 'warn' : 'info';
+  const syncDescription = error
+    ? 'Service tree failed to load. Retry to refresh live data.'
+    : 'Service tree is ready. Changes save via API and reflect across the admin.';
 
   const containerRef = React.useRef<HTMLDivElement>(null);
 
@@ -190,7 +198,7 @@ export default function ServicesPage() {
                 </Box>
               </Box>
 
-              <Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Chip
                   label={node.isActive ? 'Active' : 'Inactive'}
                   size="small"
@@ -201,6 +209,7 @@ export default function ServicesPage() {
                 <IconButton size="small" onClick={() => handleEditService(node)}>
                   <EditIcon fontSize="small" />
                 </IconButton>
+                <InfoTooltip label="Edit opens the service dialog; saving persists via the API and refreshes the tree." />
               </Box>
             </Box>
           </ParticleCard>
@@ -306,9 +315,12 @@ export default function ServicesPage() {
           <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, background: 'linear-gradient(45deg, #2196F3 30%, #21CBF3 90%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             Service Management
           </Typography>
-          <Typography variant="body1" color="text.secondary">
-            Manage your service categories, subcategories, and offerings
-          </Typography>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Typography variant="body1" color="text.secondary">
+              Manage your service categories, subcategories, and offerings
+            </Typography>
+            <InfoTooltip label="Edits save through the API; tree renders from live responses." />
+          </Stack>
         </Box>
         <Button
           variant="contained"
@@ -326,6 +338,16 @@ export default function ServicesPage() {
         </Button>
       </Box>
 
+      <Box sx={{ mb: 3 }}>
+        <ShadcnCallout
+          title="Structured service tree"
+          description={syncDescription}
+          icon={<CategoryIcon fontSize="small" />}
+          badge={syncBadge}
+          tone={syncTone}
+        />
+      </Box>
+
       <Box sx={{ mb: 3, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2 }}>
         <ParticleCard
           className="magic-bento-card magic-bento-card--border-glow"
@@ -333,13 +355,16 @@ export default function ServicesPage() {
           glowColor={theme.palette.primary.main}
           style={{ borderRadius: 12, border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`, background: alpha(theme.palette.primary.main, 0.05) }}
         >
-          <Box sx={{ p: 2 }}>
-            <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 600 }}>
-              Total Categories
-            </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
-              {serviceCounts?.categories || 0}
-            </Typography>
+          <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+            <Box>
+              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 600 }}>
+                Total Categories
+              </Typography>
+              <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
+                {serviceCounts?.categories || 0}
+              </Typography>
+            </Box>
+            <InfoTooltip label="Count of top-level categories fetched from live tree." />
           </Box>
         </ParticleCard>
 
@@ -349,15 +374,27 @@ export default function ServicesPage() {
           glowColor={theme.palette.secondary.main}
           style={{ borderRadius: 12, border: `1px solid ${alpha(theme.palette.secondary.main, 0.1)}`, background: alpha(theme.palette.secondary.main, 0.05) }}
         >
-          <Box sx={{ p: 2 }}>
-            <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 600 }}>
-              Total Services
-            </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.secondary.main }}>
-              {serviceCounts?.services || 0}
-            </Typography>
+          <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+            <Box>
+              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 600 }}>
+                Total Services
+              </Typography>
+              <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.secondary.main }}>
+                {serviceCounts?.services || 0}
+              </Typography>
+            </Box>
+            <InfoTooltip label="Sum of leaf services; stays in sync after edits." />
           </Box>
         </ParticleCard>
+      </Box>
+
+      <Box sx={{ mb: 3 }}>
+        <ShadcnCallout
+          title="Live edits"
+          description="Expand a category, edit a service, and save—updates flow via the API and refresh the tree here."
+          badge="Guidance"
+          tone="info"
+        />
       </Box>
 
       <Box>

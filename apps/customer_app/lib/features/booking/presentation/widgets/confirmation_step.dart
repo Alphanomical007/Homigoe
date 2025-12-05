@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../models/booking_data.dart';
 
@@ -60,7 +59,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             children: [
               Text(
                 'Booking Summary',
-                style: AppTextStyles.h3.copyWith(
+                style: DesignTokens.headlineMedium.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -69,8 +68,8 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
               
               Text(
                 'Please review your booking details',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
+                style: DesignTokens.bodyMedium.copyWith(
+                  color: DesignTokens.textMuted,
                 ),
               ),
             ],
@@ -119,10 +118,10 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColors.background,
+            color: DesignTokens.surface,
             border: Border(
               top: BorderSide(
-                color: AppColors.border,
+                color: DesignTokens.borderSubtle,
                 width: 1,
               ),
             ),
@@ -133,8 +132,8 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
                 child: OutlinedButton(
                   onPressed: widget.onPrevious,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    side: BorderSide(color: AppColors.border),
+                    foregroundColor: DesignTokens.textHigh,
+                    side: BorderSide(color: DesignTokens.borderSubtle),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -142,7 +141,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
                   ),
                   child: Text(
                     'Back',
-                    style: AppTextStyles.buttonMedium,
+                    style: DesignTokens.labelLarge,
                   ),
                 ),
                 ),
@@ -168,9 +167,9 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,13 +178,13 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             children: [
               Icon(
                 Icons.home_repair_service,
-                color: AppColors.primary,
+                color: DesignTokens.primary,
                 size: 20,
               ),
               const SizedBox(width: 8),
               Text(
                 'Service Details',
-                style: AppTextStyles.h5.copyWith(
+                style: DesignTokens.headlineSmall.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -222,15 +221,15 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
                   children: [
                     Text(
                       widget.bookingData.serviceName,
-                      style: AppTextStyles.bodyLarge.copyWith(
+                      style: DesignTokens.bodyLarge.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       widget.bookingData.serviceDescription,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                      style: DesignTokens.bodySmall.copyWith(
+                        color: DesignTokens.textMuted,
                       ),
                     ),
                   ],
@@ -248,9 +247,9 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,13 +258,13 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             children: [
               Icon(
                 Icons.schedule,
-                color: AppColors.primary,
+                color: DesignTokens.primary,
                 size: 20,
               ),
               const SizedBox(width: 8),
               Text(
                 'Schedule',
-                style: AppTextStyles.h5.copyWith(
+                style: DesignTokens.headlineSmall.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -303,9 +302,9 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,13 +313,13 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             children: [
               Icon(
                 Icons.location_on,
-                color: AppColors.primary,
+                color: DesignTokens.primary,
                 size: 20,
               ),
               const SizedBox(width: 8),
               Text(
                 'Service Address',
-                style: AppTextStyles.h5.copyWith(
+                style: DesignTokens.headlineSmall.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -331,7 +330,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
           
           Text(
             widget.bookingData.selectedAddress ?? 'No address selected',
-            style: AppTextStyles.bodyMedium,
+            style: DesignTokens.bodyMedium,
           ),
         ],
       ),
@@ -345,7 +344,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
       children: [
         Text(
           'Additional Instructions',
-          style: AppTextStyles.h5.copyWith(
+          style: DesignTokens.headlineSmall.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -354,9 +353,9 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
         
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: DesignTokens.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: DesignTokens.borderSubtle),
           ),
           child: TextField(
             controller: _instructionsController,
@@ -364,13 +363,13 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             maxLines: 4,
             decoration: InputDecoration(
               hintText: 'Add any special instructions or problem details...',
-              hintStyle: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              hintStyle: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
                 ),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.all(16),
             ),
-            style: AppTextStyles.bodyMedium,
+            style: DesignTokens.bodyMedium,
           ),
         ),
       ],
@@ -386,9 +385,9 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
+        color: DesignTokens.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary),
+        border: Border.all(color: DesignTokens.primary),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,15 +396,15 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             children: [
               Icon(
                 Icons.receipt_long,
-                color: AppColors.primary,
+                color: DesignTokens.primary,
                 size: 20,
               ),
               const SizedBox(width: 8),
               Text(
                 'Price Breakdown',
-                style: AppTextStyles.h5.copyWith(
+                style: DesignTokens.headlineSmall.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
               ),
             ],
@@ -418,7 +417,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
           
           const SizedBox(height: 12),
           
-          Divider(color: AppColors.primary.withValues(alpha: 0.3)),
+          Divider(color: DesignTokens.primary.withValues(alpha: 0.3)),
           
           const SizedBox(height: 8),
           
@@ -427,16 +426,16 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             children: [
               Text(
                 'Total Amount',
-                style: AppTextStyles.h5.copyWith(
+                style: DesignTokens.headlineSmall.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
               ),
               Text(
                 '₹${total.toStringAsFixed(0)}',
-                style: AppTextStyles.h4.copyWith(
+                style: DesignTokens.headlineMedium.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
               ),
             ],
@@ -460,13 +459,13 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
             Icon(
               icon,
               size: 16,
-              color: AppColors.textSecondary,
+              color: DesignTokens.textMuted,
             ),
             const SizedBox(width: 4),
             Text(
               label,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.labelSmall.copyWith(
+                color: DesignTokens.textMuted,
               ),
             ),
           ],
@@ -474,7 +473,7 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
         const SizedBox(height: 4),
         Text(
           value,
-          style: AppTextStyles.bodyMedium.copyWith(
+          style: DesignTokens.bodyMedium.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -491,11 +490,11 @@ class _ConfirmationStepState extends State<ConfirmationStep> {
         children: [
           Text(
             label,
-            style: AppTextStyles.bodyMedium,
+            style: DesignTokens.bodyMedium,
           ),
           Text(
             amount,
-            style: AppTextStyles.bodyMedium.copyWith(
+            style: DesignTokens.bodyMedium.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),

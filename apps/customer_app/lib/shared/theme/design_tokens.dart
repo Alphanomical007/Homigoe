@@ -11,6 +11,7 @@ class DesignTokens {
   
   /// Primary brand color - Modern blue
   static const Color primary = Color(0xFF0B84FF);
+  static const Color secondary = Color(0xFF8B5CF6); // Added for compatibility
   
   /// Primary dark variant for provider app
   static const Color primaryDark = Color(0xFF0767CC);
@@ -124,6 +125,13 @@ class DesignTokens {
     height: 1.3,
     letterSpacing: 0,
   );
+
+  static const TextStyle titleSmall = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: 0.1,
+  );
   
   static const TextStyle body = TextStyle(
     fontSize: 16,
@@ -131,6 +139,8 @@ class DesignTokens {
     height: 1.5,
     letterSpacing: 0,
   );
+
+  static const TextStyle bodyLarge = body;
   
   static const TextStyle bodyMedium = TextStyle(
     fontSize: 14,
@@ -138,6 +148,8 @@ class DesignTokens {
     height: 1.5,
     letterSpacing: 0,
   );
+
+  static const TextStyle bodySmall = caption;
   
   static const TextStyle caption = TextStyle(
     fontSize: 12,
@@ -152,6 +164,21 @@ class DesignTokens {
     height: 1.4,
     letterSpacing: 0.5,
   );
+
+  static const TextStyle labelSmall = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+    letterSpacing: 0.5,
+  );
+
+  // Backwards-compatible aliases to avoid refactors in older widgets
+  static TextStyle get headlineLarge => titleLarge;
+  static TextStyle get headlineMedium => titleMedium;
+  static TextStyle get headlineSmall => titleSmall;
+  static TextStyle get labelLarge => label;
+  static TextStyle get labelMedium => label;
+  static TextStyle get displaySmall => displayMedium;
   
   // ============================================
   // BUTTON DIMENSIONS

@@ -16,12 +16,14 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: null }),
 }));
 
+const signInWithEmailAndPasswordMock = vi.fn();
+
 vi.mock('@/lib/firebase', () => ({
-  auth: null,
+  auth: { app: { name: 'test' } },
 }));
 
 vi.mock('firebase/auth', () => ({
-  signInWithEmailAndPassword: vi.fn(),
+  signInWithEmailAndPassword: (...args: unknown[]) => signInWithEmailAndPasswordMock(...args),
 }));
 
 describe('LoginPage', () => {
@@ -45,14 +47,16 @@ describe('LoginPage', () => {
 
   it('navigates to dashboard after successful demo login', async () => {
     const user = userEvent.setup();
+    signInWithEmailAndPasswordMock.mockResolvedValueOnce({ user: { uid: '123' } });
 
     render(<LoginPage />);
 
     await user.type(screen.getByLabelText(/email address/i), 'demo@example.com');
-  await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'SuperSecure123');
+    await user.type(screen.getByLabelText(/password/i, { selector: 'input' }), 'SuperSecure123');
 
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'), { timeout: 2000 });
+    await waitFor(() => expect(signInWithEmailAndPasswordMock).toHaveBeenCalled(), { timeout: 2000 });
+    expect(pushMock).toHaveBeenCalledWith('/');
   });
 });

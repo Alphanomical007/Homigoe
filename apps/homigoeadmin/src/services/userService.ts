@@ -12,6 +12,10 @@ import { auth, checkDemoMode, db } from '@/lib/firebase';
 
 const API_BASE = '/api';
 
+// Local cache keys for offline/demo support
+const SETTINGS_CACHE_KEY = 'homigo-admin-settings-cache';
+const PROFILE_CACHE_KEY = 'homigo-admin-profile-cache';
+
 export interface PaginationOptions {
   page?: number;
   pageSize?: number;
@@ -118,6 +122,30 @@ const fetchWithAuth = async <T>(endpoint: string, init: RequestInit = {}, retry 
   }
 
   return response.json() as Promise<T>;
+};
+
+const readCache = <T>(key: string): T | null => {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch (error) {
+    console.warn(`Failed to read cache for ${key}:`, error);
+    return null;
+  }
+};
+
+const writeCache = <T>(key: string, value: T): void => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.warn(`Failed to write cache for ${key}:`, error);
+  }
 };
 
 export interface User {
@@ -771,6 +799,16 @@ export const DisputeService = {
       body: JSON.stringify(payload),
     });
   },
+
+  async deleteDispute(disputeId: string): Promise<void> {
+    if (checkDemoMode()) {
+      throw new Error('Demo mode is not supported. Please configure Firebase.');
+    }
+
+    await fetchWithAuth(`${API_BASE}/disputes/${disputeId}`, {
+      method: 'DELETE',
+    });
+  },
 };
 
 export interface SystemSettings {
@@ -805,54 +843,204 @@ export interface SystemSettings {
   };
 }
 
+type SettingsWithSource = SystemSettings & { __source?: 'remote' | 'cache' | 'demo' };
+
+const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
+  company: {
+    name: 'Homigoe Services',
+    email: 'admin@homigoe.com',
+    phone: '+1 (555) 123-4567',
+    address: '123 Admin St, Tech City',
+    businessHours: 'Mon-Fri 9AM-6PM',
+  },
+  platform: {
+    serviceCommission: 15,
+    minBookingAmount: 25,
+    cancellationCharge: 10,
+    maxServiceRadius: 50,
+  },
+  notifications: {
+    email: true,
+    sms: true,
+    push: true,
+    bookingAlerts: true,
+  },
+  security: {
+    twoFactorAuth: false,
+    sessionTimeout: 30,
+  },
+  localization: {
+    language: 'en',
+    timeZone: 'UTC',
+    currency: 'USD',
+    dateFormat: 'MM/DD/YYYY',
+  },
+};
+
+const mergeSettings = (base: SystemSettings, override?: Partial<SystemSettings>): SystemSettings => ({
+  company: { ...base.company, ...(override?.company ?? {}) },
+  platform: { ...base.platform, ...(override?.platform ?? {}) },
+  notifications: { ...base.notifications, ...(override?.notifications ?? {}) },
+  security: { ...base.security, ...(override?.security ?? {}) },
+  localization: { ...base.localization, ...(override?.localization ?? {}) },
+});
+
 export const SettingsService = {
-  async getSettings(): Promise<SystemSettings> {
+  async getSettings(): Promise<SettingsWithSource> {
+    const cached = readCache<SystemSettings>(SETTINGS_CACHE_KEY);
+
     if (checkDemoMode()) {
-      return {
-        company: {
-          name: 'Homigoe Services',
-          email: 'admin@homigoe.com',
-          phone: '+1 (555) 123-4567',
-          address: '123 Admin St, Tech City',
-          businessHours: 'Mon-Fri 9AM-6PM',
-        },
-        platform: {
-          serviceCommission: 15,
-          minBookingAmount: 25,
-          cancellationCharge: 10,
-          maxServiceRadius: 50,
-        },
-        notifications: {
-          email: true,
-          sms: true,
-          push: true,
-          bookingAlerts: true,
-        },
-        security: {
-          twoFactorAuth: false,
-          sessionTimeout: 30,
-        },
-        localization: {
-          language: 'en',
-          timeZone: 'UTC',
-          currency: 'USD',
-          dateFormat: 'MM/DD/YYYY',
-        },
-      };
+      const merged = mergeSettings(DEFAULT_SYSTEM_SETTINGS, cached ?? undefined);
+      writeCache(SETTINGS_CACHE_KEY, merged);
+      return { ...merged, __source: cached ? 'cache' : 'demo' };
     }
 
-    const response = await fetchWithAuth<{ data: SystemSettings }>(`${API_BASE}/settings`);
-    return response.data;
+    try {
+      const response = await fetchWithAuth<{ data: SystemSettings }>(`${API_BASE}/settings`);
+      const normalized = mergeSettings(DEFAULT_SYSTEM_SETTINGS, response.data);
+      writeCache(SETTINGS_CACHE_KEY, normalized);
+      return { ...normalized, __source: 'remote' };
+    } catch (error) {
+      console.error('Falling back to cached settings:', error);
+      const fallback = mergeSettings(DEFAULT_SYSTEM_SETTINGS, cached ?? undefined);
+      if (!cached) {
+        writeCache(SETTINGS_CACHE_KEY, fallback);
+      }
+      return { ...fallback, __source: cached ? 'cache' : 'demo' };
+    }
   },
 
   async updateSettings(settings: Partial<SystemSettings>): Promise<void> {
+    const cached = readCache<SystemSettings>(SETTINGS_CACHE_KEY);
+
     if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
+      const merged = mergeSettings(DEFAULT_SYSTEM_SETTINGS, mergeSettings(cached ?? DEFAULT_SYSTEM_SETTINGS, settings));
+      writeCache(SETTINGS_CACHE_KEY, merged);
+      return;
     }
 
-    await fetchWithAuth(`${API_BASE}/settings`, {
-      method: 'PATCH',
-      body: JSON.stringify(settings),
-    });
+    try {
+      await fetchWithAuth(`${API_BASE}/settings`, {
+        method: 'PATCH',
+        body: JSON.stringify(settings),
+      });
+      const merged = mergeSettings(DEFAULT_SYSTEM_SETTINGS, mergeSettings(cached ?? DEFAULT_SYSTEM_SETTINGS, settings));
+      writeCache(SETTINGS_CACHE_KEY, merged);
+    } catch (error) {
+      console.error('Failed to update settings remotely. Saving to cache instead:', error);
+      const merged = mergeSettings(DEFAULT_SYSTEM_SETTINGS, mergeSettings(cached ?? DEFAULT_SYSTEM_SETTINGS, settings));
+      writeCache(SETTINGS_CACHE_KEY, merged);
+    }
+  },
+};
+
+export interface AdminProfile {
+  displayName: string;
+  title: string;
+  email: string;
+  phone: string;
+  location: string;
+  bio: string;
+  photoUrl?: string;
+  availability: string;
+  links: {
+    website?: string;
+    linkedin?: string;
+    twitter?: string;
+  };
+  preferences: {
+    notifications: {
+      email: boolean;
+      sms: boolean;
+      push: boolean;
+      digest: boolean;
+    };
+    language: string;
+    timezone: string;
+    digestSchedule: 'daily' | 'weekly' | 'monthly';
+  };
+  lastUpdated?: string;
+  updatedBy?: string;
+}
+
+type AdminProfileWithSource = AdminProfile & { __source?: 'remote' | 'cache' | 'demo' };
+
+const DEFAULT_ADMIN_PROFILE: AdminProfile = {
+  displayName: 'Demo Admin',
+  title: 'Operations Lead',
+  email: 'admin@homigoe.com',
+  phone: '+1 (555) 000-1111',
+  location: 'Remote',
+  bio: 'Keep the platform humming and providers supported.',
+  photoUrl: undefined,
+  availability: 'online',
+  links: {
+    website: 'https://homigoe.com',
+    linkedin: 'https://linkedin.com/in/demo-admin',
+    twitter: 'https://twitter.com/homigoe',
+  },
+  preferences: {
+    notifications: {
+      email: true,
+      sms: true,
+      push: true,
+      digest: true,
+    },
+    language: 'en',
+    timezone: 'UTC',
+    digestSchedule: 'weekly',
+  },
+  lastUpdated: new Date().toISOString(),
+  updatedBy: 'local-cache',
+};
+
+export const AdminProfileService = {
+  async getProfile(): Promise<AdminProfileWithSource> {
+    const cached = readCache<AdminProfile>(PROFILE_CACHE_KEY);
+
+    if (checkDemoMode()) {
+      const merged = { ...DEFAULT_ADMIN_PROFILE, ...(cached ?? {}) };
+      writeCache(PROFILE_CACHE_KEY, merged);
+      return { ...merged, __source: cached ? 'cache' : 'demo' };
+    }
+
+    try {
+      const response = await fetchWithAuth<{ data: AdminProfile }>(`${API_BASE}/profile`);
+      const profile = { ...DEFAULT_ADMIN_PROFILE, ...response.data };
+      writeCache(PROFILE_CACHE_KEY, profile);
+      return { ...profile, __source: 'remote' };
+    } catch (error) {
+      console.error('Falling back to cached profile:', error);
+      const profile = { ...DEFAULT_ADMIN_PROFILE, ...(cached ?? {}) };
+      if (!cached) {
+        writeCache(PROFILE_CACHE_KEY, profile);
+      }
+      return { ...profile, __source: cached ? 'cache' : 'demo' };
+    }
+  },
+
+  async updateProfile(payload: Partial<AdminProfile>): Promise<AdminProfileWithSource> {
+    const cached = readCache<AdminProfile>(PROFILE_CACHE_KEY);
+
+    if (checkDemoMode()) {
+      const merged = { ...DEFAULT_ADMIN_PROFILE, ...(cached ?? {}), ...payload, lastUpdated: new Date().toISOString(), updatedBy: 'demo-admin' };
+      writeCache(PROFILE_CACHE_KEY, merged);
+      return { ...merged, __source: cached ? 'cache' : 'demo' };
+    }
+
+    try {
+      const response = await fetchWithAuth<{ data: AdminProfile }>(`${API_BASE}/profile`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      const profile = { ...DEFAULT_ADMIN_PROFILE, ...response.data };
+      writeCache(PROFILE_CACHE_KEY, profile);
+      return { ...profile, __source: 'remote' };
+    } catch (error) {
+      console.error('Failed to update profile remotely. Saving to cache instead:', error);
+      const profile = { ...DEFAULT_ADMIN_PROFILE, ...(cached ?? {}), ...payload, lastUpdated: new Date().toISOString(), updatedBy: 'cache-write' };
+      writeCache(PROFILE_CACHE_KEY, profile);
+      return { ...profile, __source: cached ? 'cache' : 'demo' };
+    }
   },
 };

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Filter tabs widget for bookings screen
 class FilterTabs extends StatelessWidget {
@@ -18,25 +17,25 @@ class FilterTabs extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: TabBar(
         controller: tabController,
         onTap: onTabChanged,
         indicator: BoxDecoration(
-          color: AppColors.primary,
+          color: DesignTokens.primary,
           borderRadius: BorderRadius.circular(8),
         ),
         indicatorSize: TabBarIndicatorSize.tab,
         indicatorPadding: const EdgeInsets.all(4),
-        labelColor: AppColors.textOnPrimary,
-        unselectedLabelColor: AppColors.textSecondary,
-        labelStyle: AppTextStyles.labelLarge.copyWith(
+        labelColor: Colors.white,
+        unselectedLabelColor: DesignTokens.textMuted,
+        labelStyle: DesignTokens.labelLarge.copyWith(
           fontWeight: FontWeight.w600,
         ),
-        unselectedLabelStyle: AppTextStyles.labelLarge,
+        unselectedLabelStyle: DesignTokens.labelLarge,
         dividerColor: Colors.transparent,
         tabs: const [
           Tab(

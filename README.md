@@ -167,7 +167,6 @@ Input file: `scripts/Services.csv`.
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy Bypass
 ```
-
 - Next.js port busy: If port 3000 is in use, the admin dev server will prompt and switch to 3002 automatically.
 - Emulator disconnects: Re-run `flutter run ...`; ensure an emulator device is listed by `flutter devices`.
 
@@ -186,7 +185,8 @@ Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy Bypass
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
 Made with ❤️ for the local service community.
+Made with ❤️ for the local service community.
+
 
 

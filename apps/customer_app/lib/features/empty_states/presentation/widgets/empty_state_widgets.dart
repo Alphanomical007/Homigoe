@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Reusable empty state widget with customizable content
 class EmptyStateWidget extends StatelessWidget {
@@ -44,13 +43,13 @@ class EmptyStateWidget extends StatelessWidget {
                 width: 120,
                 height: 120,
                 decoration: BoxDecoration(
-                  color: (iconColor ?? AppColors.primary).withValues(alpha: 0.1),
+                  color: (iconColor ?? DesignTokens.primary).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon!,
                   size: iconSize,
-                  color: iconColor ?? AppColors.primary,
+                  color: iconColor ?? DesignTokens.primary,
                 ),
               ),
             
@@ -59,8 +58,8 @@ class EmptyStateWidget extends StatelessWidget {
             // Title
             Text(
               title,
-              style: AppTextStyles.h3.copyWith(
-                color: AppColors.textPrimary,
+              style: DesignTokens.headlineLarge.copyWith(
+                color: DesignTokens.textHigh,
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,
@@ -71,8 +70,8 @@ class EmptyStateWidget extends StatelessWidget {
             // Description
             Text(
               description,
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodyLarge.copyWith(
+                color: DesignTokens.textMuted,
                 height: 1.5,
               ),
               textAlign: TextAlign.center,
@@ -87,7 +86,7 @@ class EmptyStateWidget extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: onActionPressed,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: DesignTokens.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
@@ -96,7 +95,7 @@ class EmptyStateWidget extends StatelessWidget {
                   ),
                   child: Text(
                     actionText!,
-                    style: AppTextStyles.h5.copyWith(
+                    style: DesignTokens.labelLarge.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
                     ),
@@ -135,7 +134,7 @@ class NoServicesEmptyState extends StatelessWidget {
       description: 'We\'re working hard to bring services to your area. Check back soon or explore other categories.',
       actionText: 'Refresh',
       onActionPressed: onRefresh,
-      iconColor: AppColors.primary,
+      iconColor: DesignTokens.primary,
       additionalActions: [
         if (onExplore != null)
           TextButton.icon(
@@ -143,7 +142,7 @@ class NoServicesEmptyState extends StatelessWidget {
             icon: const Icon(Icons.explore),
             label: const Text('Explore Other Areas'),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: DesignTokens.primary,
             ),
           ),
       ],
@@ -183,7 +182,7 @@ class NoBookingsEmptyState extends StatelessWidget {
           width: 140,
           height: 140,
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.1),
+            color: DesignTokens.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
         ),
@@ -191,14 +190,14 @@ class NoBookingsEmptyState extends StatelessWidget {
           width: 100,
           height: 100,
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.2),
+            color: DesignTokens.primary.withValues(alpha: 0.2),
             shape: BoxShape.circle,
           ),
         ),
         Icon(
           isUpcoming ? Icons.calendar_today_outlined : Icons.history,
           size: 60,
-          color: AppColors.primary,
+          color: DesignTokens.primary,
         ),
       ],
     );
@@ -226,7 +225,7 @@ class NoSearchResultsEmptyState extends StatelessWidget {
       description: 'We couldn\'t find any services matching "$searchQuery". Try different keywords or browse all services.',
       actionText: 'Browse All Services',
       onActionPressed: onBrowseAll,
-      iconColor: AppColors.textSecondary,
+      iconColor: DesignTokens.textMuted,
       additionalActions: [
         if (onClearSearch != null)
           TextButton.icon(
@@ -234,7 +233,7 @@ class NoSearchResultsEmptyState extends StatelessWidget {
             icon: const Icon(Icons.clear),
             label: const Text('Clear Search'),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
+              foregroundColor: DesignTokens.textMuted,
             ),
           ),
       ],
@@ -270,14 +269,14 @@ class NoFavoritesEmptyState extends StatelessWidget {
           width: 140,
           height: 140,
           decoration: BoxDecoration(
-            color: AppColors.error.withValues(alpha: 0.1),
+            color: DesignTokens.error.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
         ),
         Icon(
           Icons.favorite_border,
           size: 70,
-          color: AppColors.error,
+          color: DesignTokens.error,
         ),
         Positioned(
           top: 20,
@@ -285,7 +284,7 @@ class NoFavoritesEmptyState extends StatelessWidget {
           child: Icon(
             Icons.add_circle,
             size: 30,
-            color: AppColors.primary,
+            color: DesignTokens.primary,
           ),
         ),
       ],
@@ -323,14 +322,14 @@ class NetworkErrorEmptyState extends StatelessWidget {
           width: 140,
           height: 140,
           decoration: BoxDecoration(
-            color: AppColors.error.withValues(alpha: 0.1),
+            color: DesignTokens.error.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
         ),
         Icon(
           Icons.wifi_off,
           size: 70,
-          color: AppColors.error,
+          color: DesignTokens.error,
         ),
         Positioned(
           bottom: 25,
@@ -338,7 +337,7 @@ class NetworkErrorEmptyState extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColors.error,
+              color: DesignTokens.error,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -385,14 +384,14 @@ class ComingSoonEmptyState extends StatelessWidget {
           width: 140,
           height: 140,
           decoration: BoxDecoration(
-            color: AppColors.warning.withValues(alpha: 0.1),
+            color: DesignTokens.warning.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
         ),
         Icon(
           Icons.access_time,
           size: 70,
-          color: AppColors.warning,
+          color: DesignTokens.warning,
         ),
         Positioned(
           top: 20,
@@ -400,12 +399,12 @@ class ComingSoonEmptyState extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: DesignTokens.primary,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               'Soon',
-              style: AppTextStyles.bodySmall.copyWith(
+              style: DesignTokens.bodySmall.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
               ),
@@ -440,7 +439,7 @@ class ErrorEmptyState extends StatelessWidget {
       description: description,
       actionText: retryText ?? 'Try Again',
       onActionPressed: onRetry,
-      iconColor: AppColors.error,
+      iconColor: DesignTokens.error,
     );
   }
 }
@@ -471,7 +470,7 @@ class LocationAccessEmptyState extends StatelessWidget {
             icon: const Icon(Icons.edit_location),
             label: const Text('Enter Location Manually'),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
+              foregroundColor: DesignTokens.primary,
             ),
           ),
       ],
@@ -486,14 +485,14 @@ class LocationAccessEmptyState extends StatelessWidget {
           width: 140,
           height: 140,
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.1),
+            color: DesignTokens.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
         ),
         Icon(
           Icons.location_on_outlined,
           size: 70,
-          color: AppColors.primary,
+          color: DesignTokens.primary,
         ),
         Positioned(
           top: 25,
@@ -501,7 +500,7 @@ class LocationAccessEmptyState extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: AppColors.warning,
+              color: DesignTokens.warning,
               shape: BoxShape.circle,
             ),
             child: const Icon(

@@ -20,6 +20,7 @@
         "date-fns": "^4.1.0",
         "firebase": "^12.3.0",
         "firebase-admin": "^12.6.0",
+        "lenis": "^1.1.11",
         "leaflet": "^1.9.4",
         "next": "15.5.4",
         "react": "19.1.0",

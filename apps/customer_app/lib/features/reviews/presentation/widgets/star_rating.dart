@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Interactive 5-star rating widget
 class StarRating extends StatefulWidget {
@@ -192,7 +192,7 @@ class DisplayStarRating extends StatelessWidget {
             style: textStyle ?? TextStyle(
               fontSize: size * 0.8,
               fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
+              color: DesignTokens.textMuted,
             ),
           ),
         ],

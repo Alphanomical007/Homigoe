@@ -85,9 +85,9 @@ class ServiceCategory {
   }
 }
 
-/// Mock data for demo mode
+/// Sample categories used as local seed data
 class ServiceCategoryData {
-  static final List<ServiceCategory> demoCategories = [
+  static final List<ServiceCategory> sampleCategories = [
     const ServiceCategory(
       id: 'cleaning',
       name: 'Home Cleaning',

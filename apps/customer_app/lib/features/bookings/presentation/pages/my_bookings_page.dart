@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import 'package:intl/intl.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../../core/constants/route_constants.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../chat/presentation/pages/chat_room_page.dart';
@@ -27,6 +27,8 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final Set<String> _reviewPromptedBookings = <String>{};
+  String _searchQuery = '';
+  BookingStatus? _statusFilter;
 
   // Services
   final ReviewService _reviewService = ReviewService();
@@ -45,12 +47,30 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   }
 
   List<Booking> _filteredBookings(List<Booking> allBookings) {
+    List<Booking> filtered;
+
     if (_tabController.index == 0) {
-      return allBookings.where((booking) => booking.isUpcoming).toList()
+      filtered = allBookings.where((booking) => booking.isUpcoming).toList()
         ..sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
+    } else {
+      filtered = allBookings.where((booking) => booking.isPast).toList()
+        ..sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
     }
-    return allBookings.where((booking) => booking.isPast).toList()
-      ..sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
+
+    if (_searchQuery.isNotEmpty) {
+      final query = _searchQuery.toLowerCase();
+      filtered = filtered
+          .where((booking) => _matchesSearchQuery(booking, query))
+          .toList();
+    }
+
+    if (_statusFilter != null) {
+      filtered = filtered
+          .where((booking) => booking.status == _statusFilter)
+          .toList();
+    }
+
+    return filtered;
   }
 
   @override
@@ -72,6 +92,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
               tabController: _tabController,
               onTabChanged: (index) => setState(() {}),
             ),
+            if (_hasActiveFilters) _buildActiveFiltersBar(),
             Expanded(child: _buildBookingsList(bookings)),
           ],
         ),
@@ -81,6 +102,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
               tabController: _tabController,
               onTabChanged: (index) => setState(() {}),
             ),
+            if (_hasActiveFilters) _buildActiveFiltersBar(),
             const Expanded(child: Center(child: CircularProgressIndicator())),
           ],
         ),
@@ -106,23 +128,11 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
       actions: [
         IconButton(
           icon: Icon(Icons.search, color: colorScheme.onSurface),
-          onPressed: () {
-            // TODO: Implement search functionality
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Search functionality coming soon!'),
-              ),
-            );
-          },
+          onPressed: _showSearchSheet,
         ),
         IconButton(
           icon: Icon(Icons.filter_list, color: colorScheme.onSurface),
-          onPressed: () {
-            // TODO: Implement filter options
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Filter options coming soon!')),
-            );
-          },
+          onPressed: _showFilterSheet,
         ),
       ],
       bottom: PreferredSize(
@@ -183,18 +193,18 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
             Icon(
               Icons.cloud_off,
               size: 56,
-              color: AppColors.textSecondary.withValues(alpha: 0.4),
+              color: DesignTokens.textMuted.withValues(alpha: 0.4),
             ),
             const SizedBox(height: 16),
             Text(
               'Unable to load your bookings',
-              style: AppTextStyles.h5.copyWith(fontWeight: FontWeight.w600),
+              style: DesignTokens.headlineSmall.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
               '$error',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
               ),
               textAlign: TextAlign.center,
             ),
@@ -239,30 +249,113 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   }
 
   /// Handle reschedule action
-  void _handleReschedule(Booking booking) {
-    showDialog(
+  Future<void> _handleReschedule(Booking booking) async {
+    final request = await showModalBottomSheet<_RescheduleRequest>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Reschedule Booking'),
-        content: Text('Reschedule ${booking.serviceName} appointment?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              // TODO: Navigate to reschedule flow
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Reschedule functionality coming soon!'),
-                ),
-              );
-            },
-            child: const Text('Reschedule'),
-          ),
-        ],
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) {
+        DateTime selectedDate = booking.scheduledDate.isAfter(DateTime.now())
+            ? booking.scheduledDate
+            : DateTime.now().add(const Duration(days: 1));
+        String selectedSlot = booking.timeSlot;
+        final slots = _availableSlotsForBooking(booking.timeSlot);
+
+        return StatefulBuilder(
+          builder: (context, modalSetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 24,
+                bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Reschedule ${booking.serviceName}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('New date'),
+                    subtitle: Text(
+                      DateFormat('EEE, d MMM yyyy').format(selectedDate),
+                    ),
+                    trailing: TextButton(
+                      onPressed: () async {
+                        final now = DateTime.now();
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: selectedDate,
+                          firstDate: now,
+                          lastDate: now.add(const Duration(days: 60)),
+                        );
+                        if (picked != null) {
+                          modalSetState(() => selectedDate = picked);
+                        }
+                      },
+                      child: const Text('Change'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Select a time slot',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: slots
+                        .map(
+                          (slot) => ChoiceChip(
+                            label: Text(slot),
+                            selected: selectedSlot == slot,
+                            onSelected: (_) =>
+                                modalSetState(() => selectedSlot = slot),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop(
+                          _RescheduleRequest(
+                            date: selectedDate,
+                            slot: selectedSlot,
+                          ),
+                        );
+                      },
+                      child: const Text('Send request'),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted || request == null) return;
+
+    final formattedDate = DateFormat('EEE, d MMM').format(request.date);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Reschedule request sent for $formattedDate at ${request.slot}.',
+        ),
       ),
     );
   }
@@ -411,4 +504,221 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(RouteConstants.home);
   }
+
+  bool _matchesSearchQuery(Booking booking, String query) {
+    return booking.serviceName.toLowerCase().contains(query) ||
+        (booking.providerName?.toLowerCase().contains(query) ?? false) ||
+        booking.address.toLowerCase().contains(query);
+  }
+
+  bool get _hasActiveFilters =>
+      _searchQuery.isNotEmpty || _statusFilter != null;
+
+  Widget _buildActiveFiltersBar() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (_searchQuery.isNotEmpty)
+            InputChip(
+              label: Text('Search: $_searchQuery'),
+              onDeleted: () => setState(() => _searchQuery = ''),
+            ),
+          if (_statusFilter != null)
+            InputChip(
+              label: Text('Status: ${_readableStatusLabel(_statusFilter!)}'),
+              onDeleted: () => setState(() => _statusFilter = null),
+            ),
+          if (_hasActiveFilters)
+            TextButton(
+              onPressed: () => setState(() {
+                _searchQuery = '';
+                _statusFilter = null;
+              }),
+              child: const Text('Clear all'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showSearchSheet() async {
+    final controller = TextEditingController(text: _searchQuery);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Search bookings',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search by service, provider, or address',
+                  prefixIcon: Icon(Icons.search),
+                ),
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) {
+                  setState(() => _searchQuery = controller.text.trim());
+                  Navigator.of(context).pop();
+                },
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      setState(() => _searchQuery = '');
+                      controller.clear();
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('Clear'),
+                  ),
+                  const Spacer(),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() => _searchQuery = controller.text.trim());
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('Apply'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    controller.dispose();
+  }
+
+  Future<void> _showFilterSheet() async {
+    final availableStatuses = [
+      BookingStatus.pending,
+      BookingStatus.paymentProcessing,
+      BookingStatus.confirmed,
+      BookingStatus.inProgress,
+      BookingStatus.completed,
+      BookingStatus.cancelled,
+      BookingStatus.rescheduled,
+    ];
+
+    BookingStatus? tempSelection = _statusFilter;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, modalSetState) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Filter by status',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('All statuses'),
+                        selected: tempSelection == null,
+                        onSelected: (_) => modalSetState(() => tempSelection = null),
+                      ),
+                      ...availableStatuses.map(
+                        (status) => ChoiceChip(
+                          label: Text(_readableStatusLabel(status)),
+                          selected: tempSelection == status,
+                          onSelected: (_) =>
+                              modalSetState(() => tempSelection = status),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          modalSetState(() => tempSelection = null);
+                        },
+                        child: const Text('Clear'),
+                      ),
+                      const Spacer(),
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() => _statusFilter = tempSelection);
+                          Navigator.of(context).pop();
+                        },
+                        child: const Text('Apply'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  List<String> _availableSlotsForBooking(String currentSlot) {
+    const slots = <String>[
+      '8:00 AM - 10:00 AM',
+      '10:00 AM - 12:00 PM',
+      '12:00 PM - 2:00 PM',
+      '2:00 PM - 4:00 PM',
+      '4:00 PM - 6:00 PM',
+      '6:00 PM - 8:00 PM',
+    ];
+
+    if (slots.contains(currentSlot)) {
+      return slots;
+    }
+    return [currentSlot, ...slots];
+  }
+
+  String _readableStatusLabel(BookingStatus status) {
+    final words = status.label.toLowerCase().split(' ');
+    return words
+        .map((word) => word.isEmpty
+            ? word
+            : '${word[0].toUpperCase()}${word.substring(1)}')
+        .join(' ');
+  }
+}
+
+class _RescheduleRequest {
+  final DateTime date;
+  final String slot;
+
+  const _RescheduleRequest({required this.date, required this.slot});
 }

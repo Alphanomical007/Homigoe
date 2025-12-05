@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/widgets.dart';
-import '../../../../shared/theme/app_text_styles.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../domain/app_user.dart';
 import '../auth_controller.dart';
 
@@ -51,14 +50,14 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: DesignTokens.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios,
-            color: AppColors.textPrimary,
+            color: DesignTokens.textHigh,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -161,17 +160,17 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       children: [
         Text(
           'Create Account',
-          style: AppTextStyles.h2.copyWith(
-            color: AppColors.textPrimary,
+          style: DesignTokens.displayMedium.copyWith(
+            color: DesignTokens.textHigh,
             fontWeight: FontWeight.bold,
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: DesignTokens.spacing8),
         Text(
           'Join Homigoe and discover amazing home services',
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+          style: DesignTokens.bodyMedium.copyWith(
+            color: DesignTokens.textMuted,
           ),
           textAlign: TextAlign.center,
         ),
@@ -190,9 +189,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               _acceptTerms = value ?? false;
             });
           },
-          activeColor: AppColors.primary,
+          activeColor: DesignTokens.primary,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
           ),
         ),
         Expanded(
@@ -200,23 +199,23 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             padding: const EdgeInsets.only(top: 12.0),
             child: RichText(
               text: TextSpan(
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
+                style: DesignTokens.caption.copyWith(
+                  color: DesignTokens.textMuted,
                 ),
                 children: [
                   const TextSpan(text: 'I agree to the '),
                   TextSpan(
                     text: 'Terms of Service',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.primary,
+                    style: DesignTokens.caption.copyWith(
+                      color: DesignTokens.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const TextSpan(text: ' and '),
                   TextSpan(
                     text: 'Privacy Policy',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.primary,
+                    style: DesignTokens.caption.copyWith(
+                      color: DesignTokens.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -235,23 +234,22 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         Expanded(
           child: Container(
             height: 1,
-            color: AppColors.border,
+            color: DesignTokens.borderSubtle,
           ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             'OR',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
+            style: DesignTokens.label.copyWith(
+              color: DesignTokens.textMuted,
             ),
           ),
         ),
         Expanded(
           child: Container(
             height: 1,
-            color: AppColors.border,
+            color: DesignTokens.borderSubtle,
           ),
         ),
       ],
@@ -260,13 +258,13 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
   Widget _buildGoogleSignUpButton() {
     return SizedBox(
-      height: 50,
+      height: DesignTokens.buttonHeightMd,
       child: OutlinedButton.icon(
         onPressed: _isLoading ? null : _handleGoogleSignUp,
         style: OutlinedButton.styleFrom(
-          side: BorderSide(color: AppColors.border, width: 1.5),
+          side: BorderSide(color: DesignTokens.borderSubtle, width: 1.5),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
@@ -283,8 +281,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               ),
         label: Text(
           'Sign up with Google',
-          style: AppTextStyles.labelLarge.copyWith(
-            color: AppColors.textPrimary,
+          style: DesignTokens.label.copyWith(
+            color: DesignTokens.textHigh,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -298,8 +296,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       children: [
         Text(
           'Already have an account? ',
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+          style: DesignTokens.bodyMedium.copyWith(
+            color: DesignTokens.textMuted,
           ),
         ),
         TextButton(
@@ -311,9 +309,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           ),
           child: Text(
             'Sign In',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
+            style: DesignTokens.label.copyWith(
+              color: DesignTokens.primary,
             ),
           ),
         ),
@@ -402,10 +399,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: AppColors.error,
+        backgroundColor: DesignTokens.error,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
         ),
         margin: const EdgeInsets.all(16),
       ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import 'package:customer_app/shared/theme/design_tokens.dart';
+import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import '../../../bookings/models/booking.dart';
 import '../../models/review.dart';
 import '../widgets/star_rating.dart';
@@ -109,9 +109,8 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
     final review = Review(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       bookingId: widget.booking.id,
-      customerId: 'customer_demo_123', // TODO: Get from auth
-      providerId:
-          'provider_${widget.booking.id}', // Generate provider ID from booking
+      customerId: widget.booking.userId,
+      providerId: widget.booking.providerId ?? 'provider_${widget.booking.id}',
       providerName: widget.booking.providerName ?? 'Service Provider',
       serviceName: widget.booking.serviceName,
       rating: _rating,
@@ -123,52 +122,16 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
 
     // Capture context before async operations
     final navigator = Navigator.of(context);
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
 
     // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
 
-    if (mounted) {
-      // Close sheet with animation
-      await _animationController.reverse();
+    if (!mounted) return;
 
-      navigator.pop();
-
-      // Submit review
-      widget.onSubmitReview(review);
-
-      // Show success message
-      scaffoldMessenger.showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Review submitted! Thank you for your feedback.',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 3),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-      );
-    }
-  }
-
-  void _skipReview() async {
+    // Close sheet with animation and submit
     await _animationController.reverse();
-    if (mounted) {
-      Navigator.pop(context);
-    }
+    widget.onSubmitReview(review);
+    navigator.pop();
   }
 
   @override
@@ -189,9 +152,9 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                 color: Colors.transparent,
                 child: Container(
                   decoration: const BoxDecoration(
-                    color: AppColors.surface,
+                    color: DesignTokens.surface,
                     borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(20),
+                      top: Radius.circular(DesignTokens.radiusXl),
                     ),
                   ),
                   child: Padding(
@@ -204,18 +167,15 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                         children: [
                           // Handle bar
                           Container(
-                            margin: const EdgeInsets.only(top: 12),
+                            margin: const EdgeInsets.only(top: DesignTokens.spacing12),
                             width: 40,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: AppColors.textSecondary.withValues(
-                                alpha: 0.3,
-                              ),
+                              color: DesignTokens.textMedium.withValues(alpha: 0.3),
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
-
-                          const SizedBox(height: 24),
+                          const SizedBox(height: DesignTokens.spacing24),
 
                           // Header
                           _buildHeader(),
@@ -240,7 +200,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                           // Action buttons
                           _buildActionButtons(),
 
-                          const SizedBox(height: 24),
+                          const SizedBox(height: DesignTokens.spacing24),
                         ],
                       ),
                     ),
@@ -265,15 +225,15 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  AppColors.primary,
-                  AppColors.primary.withValues(alpha: 0.8),
+                  DesignTokens.primary,
+                  DesignTokens.primary.withValues(alpha: 1.0),
                 ],
               ),
               borderRadius: BorderRadius.circular(30),
             ),
             child: const Icon(
               Icons.rate_review,
-              color: AppColors.textOnPrimary,
+              color: Colors.white,
               size: 30,
             ),
           ),
@@ -282,15 +242,15 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
 
           Text(
             'Rate Your Experience',
-            style: AppTextStyles.h4.copyWith(fontWeight: FontWeight.bold),
+            style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.bold),
           ),
 
           const SizedBox(height: 8),
 
           Text(
             'How was your ${widget.booking.serviceName} service?',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+            style: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.textMuted,
             ),
             textAlign: TextAlign.center,
           ),
@@ -301,12 +261,12 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
 
   Widget _buildProviderInfo() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 24),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.symmetric(horizontal: DesignTokens.spacing24),
+      padding: const EdgeInsets.all(DesignTokens.spacing20),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+        color: DesignTokens.primary.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        border: Border.all(color: DesignTokens.primary.withValues(alpha: 0.1)),
       ),
       child: Row(
         children: [
@@ -317,7 +277,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.3),
+                color: DesignTokens.primary.withValues(alpha: 0.3),
                 width: 2,
               ),
             ),
@@ -345,7 +305,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
               children: [
                 Text(
                   widget.booking.providerName ?? 'Service Provider',
-                  style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600),
+                  style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w600),
                 ),
 
                 const SizedBox(height: 4),
@@ -355,7 +315,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                     rating: widget.booking.providerRating!,
                     showRating: true,
                     size: 16,
-                    textStyle: AppTextStyles.bodySmall.copyWith(
+                    textStyle: DesignTokens.bodySmall.copyWith(
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -365,8 +325,8 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
 
                 Text(
                   'Service Provider',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                  style: DesignTokens.bodyMedium.copyWith(
+                    color: DesignTokens.textMuted,
                   ),
                 ),
               ],
@@ -382,10 +342,10 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
       width: 60,
       height: 60,
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
+        color: DesignTokens.primary.withValues(alpha: 0.1),
         shape: BoxShape.circle,
       ),
-      child: Icon(Icons.person, color: AppColors.primary, size: 30),
+      child: Icon(Icons.person, color: DesignTokens.primary, size: 30),
     );
   }
 
@@ -396,7 +356,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
         children: [
           Text(
             'Rate the service quality',
-            style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600),
+            style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w600),
           ),
 
           const SizedBox(height: 16),
@@ -407,7 +367,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
             onRatingChanged: _onRatingChanged,
             size: 40,
             activeColor: Colors.amber[600]!,
-            inactiveColor: AppColors.textSecondary,
+            inactiveColor: DesignTokens.textDisabled,
           ),
 
           const SizedBox(height: 12),
@@ -418,7 +378,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
             child: Text(
               _getRatingDescription(_rating),
               key: ValueKey(_rating),
-              style: AppTextStyles.bodyLarge.copyWith(
+              style: DesignTokens.bodyMedium.copyWith(
                 color: _getRatingColor(_rating),
                 fontWeight: FontWeight.w500,
               ),
@@ -444,19 +404,19 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
             children: [
               Text(
                 'Leave a comment (optional)',
-                style: AppTextStyles.h6.copyWith(fontWeight: FontWeight.w600),
+                style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w600),
               ),
 
               const SizedBox(height: 12),
 
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.background.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(12),
+                  color: DesignTokens.background,
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                   border: Border.all(
                     color: _commentFocusNode.hasFocus
-                        ? AppColors.primary.withValues(alpha: 0.5)
-                        : AppColors.border.withValues(alpha: 0.3),
+                        ? DesignTokens.primary.withValues(alpha: 0.5)
+                        : DesignTokens.borderSubtle,
                   ),
                 ),
                 child: TextField(
@@ -465,16 +425,16 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                   maxLines: 4,
                   maxLength: 500,
                   textCapitalization: TextCapitalization.sentences,
-                  style: AppTextStyles.bodyMedium,
+                  style: DesignTokens.bodyMedium,
                   decoration: InputDecoration(
                     hintText: 'Share your experience with other customers...',
-                    hintStyle: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textSecondary,
+                    hintStyle: DesignTokens.bodyMedium.copyWith(
+                      color: DesignTokens.textMuted,
                     ),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.all(16),
-                    counterStyle: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                    contentPadding: const EdgeInsets.all(DesignTokens.spacing16),
+                    counterStyle: DesignTokens.caption.copyWith(
+                      color: DesignTokens.textMuted,
                     ),
                   ),
                 ),
@@ -494,33 +454,10 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
           // Submit button
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton(
+            child: PrimaryButton(
               onPressed: _isSubmitting ? null : _submitReview,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.textOnPrimary,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-              child: _isSubmitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : Text(
-                      'Submit Review',
-                      style: AppTextStyles.buttonLarge.copyWith(
-                        color: AppColors.textOnPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+              text: 'Submit Review',
+              isLoading: _isSubmitting,
             ),
           ),
 
@@ -530,19 +467,23 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
           TextButton(
             onPressed: _isSubmitting ? null : _skipReview,
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              foregroundColor: DesignTokens.textMuted,
+              padding: const EdgeInsets.symmetric(vertical: DesignTokens.spacing12),
             ),
             child: Text(
               'Skip for now',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  void _skipReview() {
+    Navigator.of(context).pop();
   }
 
   String _getRatingDescription(int rating) {
@@ -573,7 +514,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
       case 5:
         return Colors.green[600]!;
       default:
-        return AppColors.textSecondary;
+        return DesignTokens.textMuted;
     }
   }
 }

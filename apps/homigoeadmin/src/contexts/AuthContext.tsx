@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, signOut, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
-import { auth, checkDemoMode, isFirebaseConfigured } from '@/lib/firebase';
+import { auth, isFirebaseConfigured } from '@/lib/firebase';
 
 interface AuthContextType {
   user: User | null;
@@ -41,46 +41,21 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isDemo, setIsDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const isDemo = false;
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
 
     const initializeAuth = async () => {
       try {
-        if (checkDemoMode() || !isFirebaseConfigured()) {
-          // Demo mode - no Firebase configured
-          setIsDemo(true);
-
-          // Check for stored demo user
-          const storedUser = localStorage.getItem('homigoe_user');
-          if (storedUser) {
-            try {
-              const parsedUser = JSON.parse(storedUser);
-              setUser(parsedUser);
-              setToken('demo-token');
-              setIsAdmin(true);
-            } catch (e) {
-              console.error('Failed to parse stored user', e);
-              localStorage.removeItem('homigoe_user');
-            }
-          } else {
-            // Default demo user if none stored? Or just stay logged out?
-            // For now, let's keep it consistent with typical auth flows: start logged out.
-            // But if the previous code auto-logged in, we might want to replicate that.
-            // Let's assume we start logged out in demo mode unless stored.
-          }
-
+        if (!isFirebaseConfigured()) {
+          setError('Firebase is not configured. Please provide valid credentials.');
           setLoading(false);
-          setError(null);
           return;
         }
-
-        // Firebase is configured
-        setIsDemo(false);
 
         if (auth) {
           const firebaseAuth = auth;
@@ -157,10 +132,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const refreshToken = async (): Promise<string | null> => {
-    if (isDemo) {
-      return 'demo-token';
-    }
-
     const currentUser = auth?.currentUser;
 
     if (!currentUser) {

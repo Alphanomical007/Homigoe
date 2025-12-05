@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../models/booking_data.dart';
 
@@ -94,7 +93,7 @@ class _ScheduleStepState extends State<ScheduleStep> {
           // Date selection section
           Text(
             'Select Date',
-            style: AppTextStyles.h4.copyWith(
+            style: DesignTokens.headlineMedium.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -125,7 +124,7 @@ class _ScheduleStepState extends State<ScheduleStep> {
           if (_selectedDay != null) ...[
             Text(
               'Available Time Slots',
-              style: AppTextStyles.h4.copyWith(
+              style: DesignTokens.headlineMedium.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -151,20 +150,20 @@ class _ScheduleStepState extends State<ScheduleStep> {
                   onTap: () => _onTimeSlotSelected(timeSlot),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : AppColors.surface,
+                      color: isSelected ? DesignTokens.primary : DesignTokens.surface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: isSelected ? AppColors.primary : AppColors.border,
+                        color: isSelected ? DesignTokens.primary : DesignTokens.borderSubtle,
                         width: isSelected ? 2 : 1,
                       ),
                     ),
                     child: Center(
                       child: Text(
                         timeSlot,
-                        style: AppTextStyles.bodyMedium.copyWith(
+                        style: DesignTokens.bodyMedium.copyWith(
                           color: isSelected 
-                              ? AppColors.textOnPrimary 
-                              : AppColors.textPrimary,
+                              ? Colors.white 
+                              : DesignTokens.textHigh,
                           fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                         ),
                         textAlign: TextAlign.center,
@@ -206,10 +205,10 @@ class _ScheduleStepState extends State<ScheduleStep> {
         width: 80,
         margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.surface,
+          color: isSelected ? DesignTokens.primary : DesignTokens.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.border,
+            color: isSelected ? DesignTokens.primary : DesignTokens.borderSubtle,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -218,29 +217,29 @@ class _ScheduleStepState extends State<ScheduleStep> {
           children: [
             Text(
               dayNames[day.weekday % 7],
-              style: AppTextStyles.labelSmall.copyWith(
+              style: DesignTokens.labelSmall.copyWith(
                 color: isSelected 
-                    ? AppColors.textOnPrimary 
-                    : AppColors.textSecondary,
+                    ? Colors.white 
+                    : DesignTokens.textMuted,
                 fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               '${day.day}',
-              style: AppTextStyles.h5.copyWith(
+              style: DesignTokens.headlineSmall.copyWith(
                 color: isSelected 
-                    ? AppColors.textOnPrimary 
-                    : AppColors.textPrimary,
+                    ? Colors.white 
+                    : DesignTokens.textHigh,
                 fontWeight: FontWeight.bold,
               ),
             ),
             Text(
               monthNames[day.month - 1],
-              style: AppTextStyles.labelSmall.copyWith(
+              style: DesignTokens.labelSmall.copyWith(
                 color: isSelected 
-                    ? AppColors.textOnPrimary 
-                    : AppColors.textSecondary,
+                    ? Colors.white 
+                    : DesignTokens.textMuted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -251,8 +250,8 @@ class _ScheduleStepState extends State<ScheduleStep> {
                 height: 4,
                 decoration: BoxDecoration(
                   color: isSelected 
-                      ? AppColors.textOnPrimary 
-                      : AppColors.primary,
+                      ? Colors.white 
+                      : DesignTokens.primary,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -267,9 +266,9 @@ class _ScheduleStepState extends State<ScheduleStep> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: Row(
         children: [
@@ -299,15 +298,15 @@ class _ScheduleStepState extends State<ScheduleStep> {
               children: [
                 Text(
                   widget.bookingData.serviceName,
-                  style: AppTextStyles.h5.copyWith(
+                  style: DesignTokens.headlineSmall.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   widget.bookingData.serviceDescription,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                  style: DesignTokens.bodySmall.copyWith(
+                    color: DesignTokens.textMuted,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -318,9 +317,9 @@ class _ScheduleStepState extends State<ScheduleStep> {
           
           Text(
             '₹${widget.bookingData.servicePrice.toStringAsFixed(0)}',
-            style: AppTextStyles.h5.copyWith(
+            style: DesignTokens.headlineSmall.copyWith(
               fontWeight: FontWeight.bold,
-              color: AppColors.primary,
+              color: DesignTokens.primary,
             ),
           ),
         ],

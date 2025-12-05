@@ -9,6 +9,8 @@ class ModernCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? color;
   final double? elevation;
+  final Color? borderColor;
+  final double? borderWidth;
   
   const ModernCard({
     super.key,
@@ -18,6 +20,8 @@ class ModernCard extends StatelessWidget {
     this.onTap,
     this.color,
     this.elevation,
+    this.borderColor,
+    this.borderWidth,
   });
   
   @override
@@ -28,6 +32,12 @@ class ModernCard extends StatelessWidget {
       color: color ?? DesignTokens.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        side: borderColor != null
+            ? BorderSide(
+                color: borderColor!,
+                width: borderWidth ?? 1.0,
+              )
+            : BorderSide.none,
       ),
       child: Padding(
         padding: padding ?? EdgeInsets.all(DesignTokens.spacing16),

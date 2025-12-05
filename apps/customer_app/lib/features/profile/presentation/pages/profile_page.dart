@@ -14,6 +14,7 @@ import '../controllers/profile_controller.dart';
 import 'package:customer_app/shared/theme/design_tokens.dart';
 import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
+import '../../../../shared/widgets/cards/modern_card.dart';
 import 'edit_profile_screen.dart';
 import 'manage_addresses_screen.dart';
 import 'payment_options_screen.dart';
@@ -60,7 +61,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.error_outline, size: 48, color: Theme.of(context).colorScheme.error),
+                Icon(Icons.error_outline, size: 48, color: DesignTokens.error),
                 const SizedBox(height: 16),
                 Text('Error: ${error.toString()}'),
                 const SizedBox(height: 16),
@@ -448,13 +449,14 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(width: 8),
+        Icon(icon, size: 20, color: DesignTokens.primary),
+        const SizedBox(width: DesignTokens.spacing8),
         Text(
           title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: DesignTokens.titleMedium.copyWith(
+            fontWeight: FontWeight.bold,
+            color: DesignTokens.textHigh,
+          ),
         ),
         const Spacer(),
         if (onEdit != null)
@@ -462,6 +464,7 @@ class _SectionTitle extends StatelessWidget {
             icon: const Icon(Icons.edit_outlined, size: 20),
             onPressed: onEdit,
             tooltip: 'Edit',
+            color: DesignTokens.primary,
           ),
       ],
     );
@@ -475,9 +478,9 @@ class _ProfileCompletionCard extends StatelessWidget {
   final double completion;
 
   Color _getColor() {
-    if (completion >= 80) return Colors.green;
-    if (completion >= 50) return Colors.orange;
-    return Colors.red;
+    if (completion >= 80) return DesignTokens.success;
+    if (completion >= 50) return DesignTokens.warning;
+    return DesignTokens.error;
   }
 
   String _getMessage() {
@@ -489,56 +492,51 @@ class _ProfileCompletionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final color = _getColor();
 
-    return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.analytics_outlined, color: color, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  'Profile Strength',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+    return ModernCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.analytics_outlined, color: color, size: 20),
+              const SizedBox(width: DesignTokens.spacing8),
+              Text(
+                'Profile Strength',
+                style: DesignTokens.titleSmall.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: DesignTokens.textHigh,
                 ),
-                const Spacer(),
-                Text(
-                  '${completion.toInt()}%',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
+              ),
+              const Spacer(),
+              Text(
+                '${completion.toInt()}%',
+                style: DesignTokens.titleMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: color,
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: completion / 100,
-                minHeight: 8,
-                backgroundColor: color.withValues(alpha: 0.2),
-                valueColor: AlwaysStoppedAnimation<Color>(color),
               ),
+            ],
+          ),
+          const SizedBox(height: DesignTokens.spacing12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
+            child: LinearProgressIndicator(
+              value: completion / 100,
+              minHeight: 8,
+              backgroundColor: color.withValues(alpha: 0.2),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
-            const SizedBox(height: 8),
-            Text(
-              _getMessage(),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+          ),
+          const SizedBox(height: DesignTokens.spacing8),
+          Text(
+            _getMessage(),
+            style: DesignTokens.bodySmall.copyWith(
+              color: DesignTokens.textMuted,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -556,96 +554,90 @@ class _ProfileHeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Stack(
-              children: [
-                GestureDetector(
-                  onTap: onPhotoTap,
-                  child: CircleAvatar(
-                    radius: 50,
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    backgroundImage: profile.photoUrl != null && profile.photoUrl!.isNotEmpty
-                        ? NetworkImage(profile.photoUrl!)
-                        : null,
-                    child: profile.photoUrl == null || profile.photoUrl!.isEmpty
-                        ? Text(
-                            profile.displayName?.isNotEmpty == true
-                                ? profile.displayName![0].toUpperCase()
-                                : profile.email[0].toUpperCase(),
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: theme.colorScheme.onPrimaryContainer,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                        : null,
+    return ModernCard(
+      child: Column(
+        children: [
+          Stack(
+            children: [
+              GestureDetector(
+                onTap: onPhotoTap,
+                child: CircleAvatar(
+                  radius: 50,
+                  backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
+                  backgroundImage: profile.photoUrl != null && profile.photoUrl!.isNotEmpty
+                      ? NetworkImage(profile.photoUrl!)
+                      : null,
+                  child: profile.photoUrl == null || profile.photoUrl!.isEmpty
+                      ? Text(
+                          profile.displayName?.isNotEmpty == true
+                              ? profile.displayName![0].toUpperCase()
+                              : profile.email[0].toUpperCase(),
+                          style: DesignTokens.displayMedium.copyWith(
+                            color: DesignTokens.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+              if (onPhotoTap != null)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: DesignTokens.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
                   ),
                 ),
-                if (onPhotoTap != null)
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
+              if (profile.isVerified)
+                Positioned(
+                  bottom: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: DesignTokens.success,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
                     ),
+                    child: const Icon(Icons.verified, color: Colors.white, size: 16),
                   ),
-                if (profile.isVerified)
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.green,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: const Icon(Icons.verified, color: Colors.white, size: 16),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              profile.displayName ?? 'Guest User',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              profile.email,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            if (profile.phoneNumber != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                profile.phoneNumber!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                textAlign: TextAlign.center,
-              ),
             ],
+          ),
+          const SizedBox(height: DesignTokens.spacing16),
+          Text(
+            profile.displayName ?? 'Guest User',
+            style: DesignTokens.titleLarge.copyWith(
+              fontWeight: FontWeight.bold,
+              color: DesignTokens.textHigh,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: DesignTokens.spacing4),
+          Text(
+            profile.email,
+            style: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.textMuted,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          if (profile.phoneNumber != null) ...[
+            const SizedBox(height: DesignTokens.spacing4),
+            Text(
+              profile.phoneNumber!,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
+              ),
+              textAlign: TextAlign.center,
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -774,7 +766,7 @@ class _StatisticsSection extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _StatCard(
+          child: StatCard(
             icon: Icons.assignment_outlined,
             label: 'Total Bookings',
             value: profile.totalBookings.toString(),
@@ -783,7 +775,7 @@ class _StatisticsSection extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _StatCard(
+          child: StatCard(
             icon: Icons.check_circle_outline,
             label: 'Completed',
             value: profile.completedBookings.toString(),
@@ -792,7 +784,7 @@ class _StatisticsSection extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _StatCard(
+          child: StatCard(
             icon: Icons.star_outline,
             label: 'Rating',
             value: profile.averageRating.toStringAsFixed(1),
@@ -804,47 +796,7 @@ class _StatisticsSection extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
 
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Personal information card
 class _PersonalInfoCard extends StatelessWidget {
@@ -855,34 +807,31 @@ class _PersonalInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
+    return ModernCard(
+      child: Column(
+        children: [
+          _InfoRow(
+            icon: Icons.email_outlined,
+            label: 'Email',
+            value: email,
+          ),
+          if (profile.dateOfBirth != null) ...[
+            const Divider(),
             _InfoRow(
-              icon: Icons.email_outlined,
-              label: 'Email',
-              value: email,
+              icon: Icons.cake_outlined,
+              label: 'Date of Birth',
+              value: DateFormat('dd MMM yyyy').format(profile.dateOfBirth!),
             ),
-            if (profile.dateOfBirth != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.cake_outlined,
-                label: 'Date of Birth',
-                value: DateFormat('dd MMM yyyy').format(profile.dateOfBirth!),
-              ),
-            ],
-            if (profile.gender != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.person_outline,
-                label: 'Gender',
-                value: profile.gender!,
-              ),
-            ],
           ],
-        ),
+          if (profile.gender != null) ...[
+            const Divider(),
+            _InfoRow(
+              icon: Icons.person_outline,
+              label: 'Gender',
+              value: profile.gender!,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -896,37 +845,37 @@ class _ContactInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            if (profile.phoneNumber != null)
-              _InfoRow(
-                icon: Icons.phone_outlined,
-                label: 'Primary Phone',
-                value: profile.phoneNumber!,
-              ),
-            if (profile.alternatePhone != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.phone_android_outlined,
-                label: 'Alternate Phone',
-                value: profile.alternatePhone!,
-              ),
-            ],
-            if (profile.emergencyContactName != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.emergency_outlined,
-                label: 'Emergency Contact',
-                value: '${profile.emergencyContactName} - ${profile.emergencyContactPhone ?? "N/A"}',
-              ),
-            ],
-            if (profile.phoneNumber == null && profile.alternatePhone == null && profile.emergencyContactName == null)
-              const Text('No contact information'),
+    return ModernCard(
+      child: Column(
+        children: [
+          if (profile.phoneNumber != null)
+            _InfoRow(
+              icon: Icons.phone_outlined,
+              label: 'Primary Phone',
+              value: profile.phoneNumber!,
+            ),
+          if (profile.alternatePhone != null) ...[
+            const Divider(),
+            _InfoRow(
+              icon: Icons.phone_android_outlined,
+              label: 'Alternate Phone',
+              value: profile.alternatePhone!,
+            ),
           ],
-        ),
+          if (profile.emergencyContactName != null) ...[
+            const Divider(),
+            _InfoRow(
+              icon: Icons.emergency_outlined,
+              label: 'Emergency Contact',
+              value: '${profile.emergencyContactName} - ${profile.emergencyContactPhone ?? "N/A"}',
+            ),
+          ],
+          if (profile.phoneNumber == null && profile.alternatePhone == null && profile.emergencyContactName == null)
+            Text(
+              'No contact information',
+              style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
+            ),
+        ],
       ),
     );
   }
@@ -942,40 +891,44 @@ class _SingleAddressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final address = profile.addresses.isNotEmpty ? profile.addresses.first : null;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: address != null
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.home, color: Theme.of(context).colorScheme.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        address.label,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+    return ModernCard(
+      child: address != null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.home, color: DesignTokens.primary),
+                    const SizedBox(width: DesignTokens.spacing8),
+                    Text(
+                      address.label,
+                      style: DesignTokens.titleMedium.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: DesignTokens.textHigh,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(address.line1),
-                  if (address.line2 != null && address.line2!.isNotEmpty)
-                    Text(address.line2!),
-                  Text('${address.city}, ${address.state} ${address.postalCode}'),
-                  Text(address.country),
-                ],
-              )
-            : const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('No address added'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: DesignTokens.spacing12),
+                Text(address.line1, style: DesignTokens.bodyMedium),
+                if (address.line2 != null && address.line2!.isNotEmpty)
+                  Text(address.line2!, style: DesignTokens.bodyMedium),
+                Text(
+                  '${address.city}, ${address.state} ${address.postalCode}',
+                  style: DesignTokens.bodyMedium,
+                ),
+                Text(address.country, style: DesignTokens.bodyMedium),
+              ],
+            )
+          : Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'No address added',
+                  style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
                 ),
               ),
-      ),
+            ),
     );
   }
 }
@@ -988,70 +941,66 @@ class _BillingInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final hasAnyBilling = profile.preferredPaymentMethod != null || 
                           profile.gstNumber != null || 
                           profile.panNumber != null;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            if (profile.preferredPaymentMethod != null)
-              _InfoRow(
-                icon: Icons.payment,
-                label: 'Preferred Payment',
-                value: profile.preferredPaymentMethod!,
-                iconColor: Colors.green,
-              ),
-            if (profile.gstNumber != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.receipt_outlined,
-                label: 'GST Number',
-                value: profile.gstNumber!,
-                iconColor: Colors.blue,
-              ),
-            ],
-            if (profile.panNumber != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.badge_outlined,
-                label: 'PAN Number',
-                value: profile.panNumber!,
-                iconColor: Colors.orange,
-              ),
-            ],
-            if (!hasAnyBilling)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.account_balance_wallet_outlined,
-                      size: 48,
-                      color: theme.colorScheme.outline,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'No billing information added',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Tap edit to add payment details',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.outline,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    return ModernCard(
+      child: Column(
+        children: [
+          if (profile.preferredPaymentMethod != null)
+            _InfoRow(
+              icon: Icons.payment,
+              label: 'Preferred Payment',
+              value: profile.preferredPaymentMethod!,
+              iconColor: Colors.green,
+            ),
+          if (profile.gstNumber != null) ...[
+            const Divider(),
+            _InfoRow(
+              icon: Icons.receipt_outlined,
+              label: 'GST Number',
+              value: profile.gstNumber!,
+              iconColor: Colors.blue,
+            ),
           ],
-        ),
+          if (profile.panNumber != null) ...[
+            const Divider(),
+            _InfoRow(
+              icon: Icons.badge_outlined,
+              label: 'PAN Number',
+              value: profile.panNumber!,
+              iconColor: Colors.orange,
+            ),
+          ],
+          if (!hasAnyBilling)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 48,
+                    color: DesignTokens.textMuted,
+                  ),
+                  const SizedBox(height: DesignTokens.spacing8),
+                  Text(
+                    'No billing information added',
+                    style: DesignTokens.bodyMedium.copyWith(
+                      color: DesignTokens.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: DesignTokens.spacing4),
+                  Text(
+                    'Tap edit to add payment details',
+                    style: DesignTokens.bodySmall.copyWith(
+                      color: DesignTokens.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1065,46 +1014,43 @@ class _PreferencesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            _InfoRow(
-              icon: Icons.notifications_outlined,
-              label: 'Notifications',
-              value: profile.notificationsEnabled ? 'Enabled' : 'Disabled',
-            ),
+    return ModernCard(
+      child: Column(
+        children: [
+          _InfoRow(
+            icon: Icons.notifications_outlined,
+            label: 'Notifications',
+            value: profile.notificationsEnabled ? 'Enabled' : 'Disabled',
+          ),
+          const Divider(),
+          _InfoRow(
+            icon: Icons.email_outlined,
+            label: 'Email Notifications',
+            value: profile.emailNotifications ? 'Yes' : 'No',
+          ),
+          const Divider(),
+          _InfoRow(
+            icon: Icons.sms_outlined,
+            label: 'SMS Notifications',
+            value: profile.smsNotifications ? 'Yes' : 'No',
+          ),
+          if (profile.language != null) ...[
             const Divider(),
             _InfoRow(
-              icon: Icons.email_outlined,
-              label: 'Email Notifications',
-              value: profile.emailNotifications ? 'Yes' : 'No',
+              icon: Icons.language_outlined,
+              label: 'Language',
+              value: profile.language!,
             ),
-            const Divider(),
-            _InfoRow(
-              icon: Icons.sms_outlined,
-              label: 'SMS Notifications',
-              value: profile.smsNotifications ? 'Yes' : 'No',
-            ),
-            if (profile.language != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.language_outlined,
-                label: 'Language',
-                value: profile.language!,
-              ),
-            ],
-            if (profile.preferredServiceTime != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.access_time_outlined,
-                label: 'Preferred Service Time',
-                value: profile.preferredServiceTime!,
-              ),
-            ],
           ],
-        ),
+          if (profile.preferredServiceTime != null) ...[
+            const Divider(),
+            _InfoRow(
+              icon: Icons.access_time_outlined,
+              label: 'Preferred Service Time',
+              value: profile.preferredServiceTime!,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -1165,29 +1111,21 @@ class _QuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    
-    return Card(
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Icon(icon, size: 32, color: theme.colorScheme.primary),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+    return ModernCard(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Icon(icon, size: 32, color: DesignTokens.primary),
+          const SizedBox(height: DesignTokens.spacing8),
+          Text(
+            label,
+            style: DesignTokens.bodyMedium.copyWith(
+              fontWeight: FontWeight.w600,
+              color: DesignTokens.textHigh,
+            ),
+            textAlign: TextAlign.center,
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1201,50 +1139,47 @@ class _AccountInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            _InfoRow(
-              icon: Icons.calendar_today_outlined,
-              label: 'Member Since',
-              value: DateFormat('dd MMM yyyy').format(profile.createdAt),
-            ),
-            if (profile.lastBookingDate != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.history_outlined,
-                label: 'Last Booking',
-                value: DateFormat('dd MMM yyyy').format(profile.lastBookingDate!),
-              ),
-            ],
-            if (profile.referralCode != null) ...[
-              const Divider(),
-              _InfoRow(
-                icon: Icons.qr_code_outlined,
-                label: 'Referral Code',
-                value: profile.referralCode!,
-                trailing: IconButton(
-                  icon: const Icon(Icons.copy, size: 18),
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: profile.referralCode!));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Referral code copied!')),
-                    );
-                  },
-                ),
-              ),
-            ],
+    return ModernCard(
+      child: Column(
+        children: [
+          _InfoRow(
+            icon: Icons.calendar_today_outlined,
+            label: 'Member Since',
+            value: DateFormat('dd MMM yyyy').format(profile.createdAt),
+          ),
+          if (profile.lastBookingDate != null) ...[
             const Divider(),
             _InfoRow(
-              icon: profile.isActive ? Icons.check_circle : Icons.cancel,
-              label: 'Account Status',
-              value: profile.isActive ? 'Active' : 'Inactive',
-              valueColor: profile.isActive ? Colors.green : Colors.red,
+              icon: Icons.history_outlined,
+              label: 'Last Booking',
+              value: DateFormat('dd MMM yyyy').format(profile.lastBookingDate!),
             ),
           ],
-        ),
+          if (profile.referralCode != null) ...[
+            const Divider(),
+            _InfoRow(
+              icon: Icons.qr_code_outlined,
+              label: 'Referral Code',
+              value: profile.referralCode!,
+              trailing: IconButton(
+                icon: const Icon(Icons.copy, size: 18),
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: profile.referralCode!));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Referral code copied!')),
+                  );
+                },
+              ),
+            ),
+          ],
+          const Divider(),
+          _InfoRow(
+            icon: profile.isActive ? Icons.check_circle : Icons.cancel,
+            label: 'Account Status',
+            value: profile.isActive ? 'Active' : 'Inactive',
+            valueColor: profile.isActive ? DesignTokens.success : DesignTokens.error,
+          ),
+        ],
       ),
     );
   }
@@ -1272,25 +1207,25 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 20, color: iconColor ?? Theme.of(context).colorScheme.onSurfaceVariant),
-        const SizedBox(width: 12),
+        Icon(icon, size: 20, color: iconColor ?? DesignTokens.textMuted),
+        const SizedBox(width: DesignTokens.spacing12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 label,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                style: DesignTokens.bodySmall.copyWith(
+                  color: DesignTokens.textMuted,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
                 value,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: valueColor,
-                    ),
+                style: DesignTokens.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: valueColor ?? DesignTokens.textHigh,
+                ),
               ),
             ],
           ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 import '../../models/booking_data.dart';
 
@@ -28,7 +27,7 @@ class _AddressStepState extends State<AddressStep> {
   final TextEditingController _searchController = TextEditingController();
   String? _selectedAddress;
   
-  // Mock saved addresses for demo
+  // Mock saved addresses for UI preview
   final List<Map<String, dynamic>> _savedAddresses = [
     {
       'title': 'Home',
@@ -44,7 +43,7 @@ class _AddressStepState extends State<AddressStep> {
     },
   ];
 
-  // Mock search results for demo
+  // Mock search results for UI preview
   final List<String> _searchResults = [
     'HSR Layout, Bangalore, Karnataka',
     'Koramangala, Bangalore, Karnataka',
@@ -117,7 +116,7 @@ class _AddressStepState extends State<AddressStep> {
           // Header
           Text(
             'Service Address',
-            style: AppTextStyles.h3.copyWith(
+            style: DesignTokens.headlineMedium.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -126,8 +125,8 @@ class _AddressStepState extends State<AddressStep> {
           
           Text(
             'Where would you like the service?',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
+            style: DesignTokens.bodyMedium.copyWith(
+              color: DesignTokens.textMuted,
             ),
           ),
           
@@ -155,8 +154,8 @@ class _AddressStepState extends State<AddressStep> {
                 child: OutlinedButton(
                   onPressed: widget.onPrevious,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    side: BorderSide(color: AppColors.border),
+                    foregroundColor: DesignTokens.textHigh,
+                    side: BorderSide(color: DesignTokens.borderSubtle),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -170,7 +169,7 @@ class _AddressStepState extends State<AddressStep> {
                 child: FilledButton(
                   onPressed: _canProceed ? widget.onNext : null,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: DesignTokens.primary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -190,27 +189,27 @@ class _AddressStepState extends State<AddressStep> {
   Widget _buildSearchField() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: DesignTokens.borderSubtle),
       ),
       child: TextField(
         controller: _searchController,
         onChanged: _onSearchChanged,
         decoration: InputDecoration(
           hintText: 'Search for area, street name...',
-          hintStyle: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textSecondary,
+          hintStyle: DesignTokens.bodyMedium.copyWith(
+            color: DesignTokens.textMuted,
           ),
           prefixIcon: Icon(
             Icons.search,
-            color: AppColors.textSecondary,
+            color: DesignTokens.textMuted,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
                   icon: Icon(
                     Icons.clear,
-                    color: AppColors.textSecondary,
+                    color: DesignTokens.textMuted,
                   ),
                   onPressed: () {
                     _searchController.clear();
@@ -219,7 +218,7 @@ class _AddressStepState extends State<AddressStep> {
                 )
               : Icon(
                   Icons.my_location,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
@@ -238,7 +237,7 @@ class _AddressStepState extends State<AddressStep> {
       children: [
         Text(
           'Search Results',
-          style: AppTextStyles.h5.copyWith(
+          style: DesignTokens.headlineSmall.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -254,19 +253,19 @@ class _AddressStepState extends State<AddressStep> {
               
               return Card(
                 elevation: 0,
-                color: AppColors.surface,
+                color: DesignTokens.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
-                  side: BorderSide(color: AppColors.border),
+                  side: BorderSide(color: DesignTokens.borderSubtle),
                 ),
                 child: ListTile(
                   leading: Icon(
                     Icons.location_on,
-                    color: AppColors.primary,
+                    color: DesignTokens.primary,
                   ),
                   title: Text(
                     address,
-                    style: AppTextStyles.bodyMedium,
+                    style: DesignTokens.bodyMedium,
                   ),
                   onTap: () => _onAddressSelected(address),
                 ),
@@ -287,7 +286,7 @@ class _AddressStepState extends State<AddressStep> {
         if (_selectedAddress != null) ...[
           Text(
             'Selected Address',
-            style: AppTextStyles.h5.copyWith(
+            style: DesignTokens.headlineSmall.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -298,28 +297,28 @@ class _AddressStepState extends State<AddressStep> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
+              color: DesignTokens.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.primary),
+              border: Border.all(color: DesignTokens.primary),
             ),
             child: Row(
               children: [
                 Icon(
                   Icons.location_on,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     _selectedAddress!,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textPrimary,
+                    style: DesignTokens.bodyMedium.copyWith(
+                      color: DesignTokens.textHigh,
                     ),
                   ),
                 ),
                 Icon(
                   Icons.check_circle,
-                  color: AppColors.primary,
+                  color: DesignTokens.primary,
                 ),
               ],
             ),
@@ -331,7 +330,7 @@ class _AddressStepState extends State<AddressStep> {
         // Saved addresses
         Text(
           'Saved Addresses',
-          style: AppTextStyles.h5.copyWith(
+          style: DesignTokens.headlineSmall.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -354,45 +353,42 @@ class _AddressStepState extends State<AddressStep> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Card(
                         elevation: 0,
-                        color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surface,
+                        color: isSelected ? DesignTokens.primary.withValues(alpha: 0.1) : DesignTokens.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                           side: BorderSide(
-                            color: isSelected ? AppColors.primary : AppColors.border,
+                            color: isSelected ? DesignTokens.primary : DesignTokens.borderSubtle,
                             width: isSelected ? 2 : 1,
                           ),
                         ),
                         child: ListTile(
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: isSelected ? AppColors.primary : AppColors.primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
+                          leading: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: isSelected
+                                ? DesignTokens.primary
+                                : DesignTokens.textHigh.withValues(alpha: 0.08),
                             child: Icon(
-                              addressData['icon'],
-                              color: isSelected ? AppColors.textOnPrimary : AppColors.primary,
-                              size: 20,
+                              addressData['icon'] as IconData,
+                              color:
+                                  isSelected ? Colors.white : DesignTokens.textHigh,
                             ),
                           ),
                           title: Text(
                             addressData['title'],
-                            style: AppTextStyles.labelLarge.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                            style: DesignTokens.titleSmall.copyWith(
+                              color: DesignTokens.textHigh,
                             ),
                           ),
                           subtitle: Text(
                             addressData['address'],
-                            style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.textSecondary,
+                            style: DesignTokens.bodySmall.copyWith(
+                              color: DesignTokens.textMuted,
                             ),
                           ),
                           trailing: isSelected
                               ? Icon(
                                   Icons.check_circle,
-                                  color: AppColors.primary,
+                                  color: DesignTokens.primary,
                                 )
                               : null,
                           onTap: () => _onAddressSelected(addressData['address']),
@@ -417,21 +413,21 @@ class _AddressStepState extends State<AddressStep> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: DesignTokens.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border, style: BorderStyle.solid),
+                      border: Border.all(color: DesignTokens.borderSubtle, style: BorderStyle.solid),
                     ),
                     child: Row(
                       children: [
                         Icon(
                           Icons.add_circle_outline,
-                          color: AppColors.primary,
+                          color: DesignTokens.primary,
                         ),
                         const SizedBox(width: 12),
                         Text(
                           'Add New Address',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.primary,
+                          style: DesignTokens.bodyMedium.copyWith(
+                            color: DesignTokens.primary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

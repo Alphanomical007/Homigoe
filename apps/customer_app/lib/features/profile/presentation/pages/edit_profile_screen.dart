@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:customer_app/shared/theme/design_tokens.dart';
+import 'package:customer_app/shared/widgets/cards/modern_card.dart';
+import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
+import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
 import '../../domain/models/customer_profile.dart';
 import '../controllers/profile_controller.dart';
 
@@ -151,13 +155,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+
+
     
     return Scaffold(
+      backgroundColor: DesignTokens.background,
       appBar: AppBar(
         title: const Text('Edit Profile'),
         elevation: 0,
+        backgroundColor: Colors.transparent,
       ),
       body: Form(
         key: _formKey,
@@ -170,26 +176,36 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 children: [
                   Stack(
                     children: [
-                      CircleAvatar(
-                        radius: 60,
-                        backgroundColor: colorScheme.surfaceContainerHighest,
-                        backgroundImage: _photoUrlController.text.isNotEmpty
-                            ? NetworkImage(_photoUrlController.text)
-                            : null,
-                        child: _photoUrlController.text.isEmpty
-                            ? Icon(
-                                Icons.person,
-                                size: 60,
-                                color: colorScheme.onSurfaceVariant,
-                              )
-                            : null,
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: DesignTokens.primary.withValues(alpha: 0.2),
+                            width: 4,
+                          ),
+                        ),
+                        child: CircleAvatar(
+                          radius: 60,
+                          backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
+                          backgroundImage: _photoUrlController.text.isNotEmpty
+                              ? NetworkImage(_photoUrlController.text)
+                              : null,
+                          child: _photoUrlController.text.isEmpty
+                              ? Icon(
+                                  Icons.person,
+                                  size: 60,
+                                  color: DesignTokens.primary,
+                                )
+                              : null,
+                        ),
                       ),
                       Positioned(
                         bottom: 0,
                         right: 0,
                         child: Material(
-                          color: colorScheme.primary,
+                          color: DesignTokens.primary,
                           shape: const CircleBorder(),
+                          elevation: 2,
                           child: InkWell(
                             onTap: () => _showPhotoOptions(),
                             customBorder: const CircleBorder(),
@@ -198,7 +214,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               child: Icon(
                                 Icons.camera_alt,
                                 size: 20,
-                                color: colorScheme.onPrimary,
+                                color: Colors.white,
                               ),
                             ),
                           ),
@@ -206,11 +222,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DesignTokens.spacing8),
                   TextButton.icon(
                     onPressed: () => _showPhotoOptions(),
                     icon: const Icon(Icons.edit, size: 16),
                     label: const Text('Change Photo'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: DesignTokens.primary,
+                    ),
                   ),
                 ],
               ),
@@ -226,16 +245,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 hintText: 'Enter your full name',
                 prefixIcon: const Icon(Icons.person_outline),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                fillColor: DesignTokens.surfaceMuted,
               ),
               textCapitalization: TextCapitalization.words,
               validator: _validateName,
             ),
             
-            const SizedBox(height: 16),
+            const SizedBox(height: DesignTokens.spacing16),
             
             // Phone Field
             TextFormField(
@@ -246,22 +265,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 prefixIcon: const Icon(Icons.phone_outlined),
                 prefixText: '+91 ',
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                fillColor: DesignTokens.surfaceMuted,
               ),
               keyboardType: TextInputType.phone,
               maxLength: 10,
               validator: _validatePhone,
             ),
             
-            const SizedBox(height: 16),
+            const SizedBox(height: DesignTokens.spacing16),
             
             // Birthday Field
             InkWell(
               onTap: _selectBirthday,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
               child: InputDecorator(
                 decoration: InputDecoration(
                   labelText: 'Birthday',
@@ -269,25 +288,25 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   prefixIcon: const Icon(Icons.cake_outlined),
                   suffixIcon: const Icon(Icons.calendar_today, size: 20),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                   ),
                   filled: true,
-                  fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                  fillColor: DesignTokens.surfaceMuted,
                 ),
                 child: Text(
                   _selectedBirthday != null
                       ? DateFormat('dd MMM yyyy').format(_selectedBirthday!)
                       : 'Not set',
-                  style: theme.textTheme.bodyLarge?.copyWith(
+                  style: DesignTokens.bodyLarge.copyWith(
                     color: _selectedBirthday != null
-                        ? colorScheme.onSurface
-                        : colorScheme.onSurfaceVariant,
+                        ? DesignTokens.textHigh
+                        : DesignTokens.textMuted,
                   ),
                 ),
               ),
             ),
             
-            const SizedBox(height: 16),
+            const SizedBox(height: DesignTokens.spacing16),
             
             // Email Field
             TextFormField(
@@ -297,94 +316,40 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 hintText: 'Enter your email',
                 prefixIcon: const Icon(Icons.email_outlined),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 ),
                 filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                fillColor: DesignTokens.surfaceMuted,
               ),
               keyboardType: TextInputType.emailAddress,
               validator: _validateEmail,
             ),
             
-            const SizedBox(height: 24),
+            const SizedBox(height: DesignTokens.spacing24),
             
             // Info Card
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: colorScheme.primary.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: colorScheme.primary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Your phone number and email are used for account security and notifications.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            InfoCard(
+              title: 'Account security',
+              subtitle: 'Your phone number and email are used for account security and notifications.',
+              icon: Icons.info_outline,
+              iconColor: DesignTokens.primary,
             ),
             
-            const SizedBox(height: 32),
+            const SizedBox(height: DesignTokens.spacing32),
             
             // Save Button
-            FilledButton(
+            PrimaryButton(
               onPressed: _isLoading ? null : _saveProfile,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: _isLoading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Text(
-                      'Save Changes',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+              text: 'Save Changes',
+              isLoading: _isLoading,
             ),
             
-            const SizedBox(height: 16),
+            const SizedBox(height: DesignTokens.spacing16),
             
             // Cancel Button
-            OutlinedButton(
+            SecondaryButton(
               onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              text: 'Cancel',
             ),
             
             const SizedBox(height: 16),

@@ -41,6 +41,8 @@ import {
   Star as StarIcon,
 } from '@mui/icons-material';
 import { format } from 'date-fns';
+import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 
 interface Provider {
   id: string;
@@ -153,6 +155,8 @@ export default function ProviderVerificationModal({
     link.click();
   };
 
+  const syncDescription = 'Approve/reject writes sync back to the providers grid; docs download directly.';
+
   if (!provider) return null;
 
   return (
@@ -194,6 +198,15 @@ export default function ProviderVerificationModal({
         </IconButton>
       </DialogTitle>
 
+      <Box sx={{ px: 3, pt: 1 }}>
+        <ShadcnCallout
+          title="Verification workflow"
+          description={syncDescription}
+          badge="Live"
+          tone="info"
+        />
+      </Box>
+
       <Tabs
         value={activeTab}
         onChange={(_, newValue) => setActiveTab(newValue)}
@@ -220,9 +233,12 @@ export default function ProviderVerificationModal({
                     {provider.name.charAt(0)}
                   </Avatar>
                   <Box sx={{ flex: 1 }}>
-                    <Typography variant="h5" gutterBottom>
-                      {provider.name}
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Typography variant="h5" gutterBottom>
+                        {provider.name}
+                      </Typography>
+                      <InfoTooltip label="Identity pulled from provider profile; verify docs before approval." />
+                    </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <EmailIcon fontSize="small" color="action" />
@@ -343,6 +359,14 @@ export default function ProviderVerificationModal({
 
         {activeTab === 1 && (
           <Box>
+            <Box sx={{ mb: 2 }}>
+              <ShadcnCallout
+                title="Document checks"
+                description="Click a card to preview in-app. Use zoom to open a new tab and download to keep an offline copy before deciding."
+                badge="Reminder"
+                tone="neutral"
+              />
+            </Box>
             {provider.documents && provider.documents.length > 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {provider.documents.map((doc) => (
@@ -368,7 +392,7 @@ export default function ProviderVerificationModal({
                             {format(doc.uploadedAt, 'MMM dd, yyyy')}
                           </Typography>
                         </Box>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                           <IconButton
                             onClick={(e) => {
                               e.stopPropagation();
@@ -387,6 +411,7 @@ export default function ProviderVerificationModal({
                           >
                             <DownloadIcon />
                           </IconButton>
+                          <InfoTooltip label="Preview opens in-app; zoom spawns a new tab; download saves a copy." />
                         </Box>
                       </Box>
                     </CardContent>
@@ -425,6 +450,14 @@ export default function ProviderVerificationModal({
 
         {activeTab === 2 && (
           <Box>
+            <Box sx={{ mb: 2 }}>
+              <ShadcnCallout
+                title="Audit trail"
+                description="Events mirror admin approval/rejection actions; timestamps are displayed in local browser time."
+                badge="Live"
+                tone="info"
+              />
+            </Box>
             {provider.verificationHistory && provider.verificationHistory.length > 0 ? (
               <List>
                 {provider.verificationHistory.map((entry, index) => (
@@ -456,6 +489,7 @@ export default function ProviderVerificationModal({
                           }
                           size="small"
                         />
+                        <InfoTooltip label="History reflects prior admin decisions with local timestamps." />
                         <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>
                           {format(entry.timestamp, 'MMM dd, yyyy hh:mm a')}
                         </Typography>

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_colors.dart';
-import '../../../shared/theme/app_text_styles.dart';
+import '../../../shared/theme/design_tokens.dart';
 
 /// Wallet balance card widget displaying current balance prominently
 /// 
@@ -35,13 +34,13 @@ class WalletBalanceCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.primary, AppColors.primaryDark],
+          colors: [DesignTokens.primary, DesignTokens.primaryDark],
           stops: [0.3, 1.0],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
+            color: DesignTokens.primary.withValues(alpha: 0.3),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -58,7 +57,7 @@ class WalletBalanceCard extends StatelessWidget {
               height: 100,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.white.withValues(alpha: 0.1),
+                color: Colors.white.withValues(alpha: 0.1),
               ),
             ),
           ),
@@ -70,7 +69,7 @@ class WalletBalanceCard extends StatelessWidget {
               height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.white.withValues(alpha: 0.05),
+                color: Colors.white.withValues(alpha: 0.05),
               ),
             ),
           ),
@@ -91,16 +90,16 @@ class WalletBalanceCard extends StatelessWidget {
                       children: [
                         Text(
                           'Wallet Balance',
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.white.withValues(alpha: 0.9),
+                          style: DesignTokens.labelMedium.copyWith(
+                            color: Colors.white.withValues(alpha: 0.9),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           balance,
-                          style: AppTextStyles.h3.copyWith(
-                            color: AppColors.white,
+                          style: DesignTokens.displaySmall.copyWith(
+                            color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 32,
                           ),
@@ -112,12 +111,12 @@ class WalletBalanceCard extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.white.withValues(alpha: 0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
                         Icons.account_balance_wallet_outlined,
-                        color: AppColors.white,
+                        color: Colors.white,
                         size: 24,
                       ),
                     ),
@@ -133,8 +132,8 @@ class WalletBalanceCard extends StatelessWidget {
                         child: ElevatedButton.icon(
                           onPressed: onAddMoney,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.white,
-                            foregroundColor: AppColors.primary,
+                            backgroundColor: Colors.white,
+                            foregroundColor: DesignTokens.primary,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
@@ -144,8 +143,8 @@ class WalletBalanceCard extends StatelessWidget {
                           icon: const Icon(Icons.add, size: 18),
                           label: Text(
                             'Add Money',
-                            style: AppTextStyles.labelMedium.copyWith(
-                              color: AppColors.primary,
+                            style: DesignTokens.labelMedium.copyWith(
+                              color: DesignTokens.primary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -158,7 +157,7 @@ class WalletBalanceCard extends StatelessWidget {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.white.withValues(alpha: 0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: IconButton(
@@ -167,7 +166,7 @@ class WalletBalanceCard extends StatelessWidget {
                         },
                         icon: const Icon(
                           Icons.history,
-                          color: AppColors.white,
+                          color: Colors.white,
                           size: 18,
                         ),
                         padding: EdgeInsets.zero,
@@ -206,12 +205,12 @@ class CompactWalletBalanceCard extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.primary, AppColors.primaryLight],
+            colors: [DesignTokens.primary, DesignTokens.primaryLight],
           ),
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.2),
+              color: DesignTokens.primary.withValues(alpha: 0.2),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -223,12 +222,12 @@ class CompactWalletBalanceCard extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: AppColors.white.withValues(alpha: 0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(
                 Icons.account_balance_wallet_outlined,
-                color: AppColors.white,
+                color: Colors.white,
                 size: 20,
               ),
             ),
@@ -239,15 +238,15 @@ class CompactWalletBalanceCard extends StatelessWidget {
                 children: [
                   Text(
                     'Wallet Balance',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.white.withValues(alpha: 0.9),
+                    style: DesignTokens.bodySmall.copyWith(
+                      color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     balance,
-                    style: AppTextStyles.h6.copyWith(
-                      color: AppColors.white,
+                    style: DesignTokens.headlineSmall.copyWith(
+                      color: Colors.white,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -257,7 +256,7 @@ class CompactWalletBalanceCard extends StatelessWidget {
             if (onTap != null)
               Icon(
                 Icons.arrow_forward_ios,
-                color: AppColors.white.withValues(alpha: 0.8),
+                color: Colors.white.withValues(alpha: 0.8),
                 size: 16,
               ),
           ],

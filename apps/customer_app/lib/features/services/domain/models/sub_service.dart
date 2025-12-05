@@ -49,7 +49,7 @@ class SubService {
   }
 }
 
-/// Demo sub-services for different categories
+/// Sample sub-services used as local seed data
 class SubServiceData {
   static List<SubService> getForService(String serviceId) {
     switch (serviceId) {
