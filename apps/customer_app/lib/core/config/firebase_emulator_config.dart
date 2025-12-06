@@ -5,7 +5,9 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 /// Firebase Emulator configuration for development.
 class FirebaseEmulatorConfig {
-  static const bool useEmulator = false;
+  static const bool useEmulator = true;
+  static const String _dartDefineHost =
+      String.fromEnvironment('EMULATOR_HOST', defaultValue: '');
 
   /// Check if emulator is enabled.
   static bool get isEmulatorEnabled => useEmulator;
@@ -51,12 +53,25 @@ class FirebaseEmulatorConfig {
 
   /// Get the appropriate emulator host for the current platform
   static String _getEmulatorHost() {
+    if (_dartDefineHost.isNotEmpty) {
+      return _dartDefineHost;
+    }
+
     if (kIsWeb) {
       return 'localhost';
-    } else if (defaultTargetPlatform == TargetPlatform.android) {
-      return '10.0.2.2'; // Android emulator's localhost
-    } else {
-      return 'localhost'; // iOS simulator and other platforms
+    }
+
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        // Android emulator maps localhost to 10.0.2.2
+        return '10.0.2.2';
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+      case TargetPlatform.linux:
+        return '127.0.0.1';
+      default:
+        return '127.0.0.1';
     }
   }
 }

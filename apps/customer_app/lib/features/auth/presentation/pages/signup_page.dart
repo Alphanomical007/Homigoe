@@ -386,8 +386,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       _isLoading = true;
     });
 
-    // Feature: Google Sign Up (Coming Soon)
-    _showErrorMessage('Google sign up coming soon.');
+    _showErrorMessage('Google sign up is disabled in this build. Please continue with email.');
     if (mounted) {
       setState(() {
         _isLoading = false;

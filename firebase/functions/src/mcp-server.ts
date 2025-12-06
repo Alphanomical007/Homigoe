@@ -1,5 +1,5 @@
 /**
- * MCP (Model Context Protocol) Server for Homigo Firebase Integration
+ * MCP (Model Context Protocol) Server for Homigoe Firebase Integration
  * Provides secure access to Firebase services through MCP protocol
  */
 
@@ -16,21 +16,21 @@ import {
 const initializeFirebase = () => {
   if (!admin.apps.length) {
     admin.initializeApp({
-      projectId: process.env.FIREBASE_PROJECT_ID || 'homigo-local',
+      projectId: process.env.FIREBASE_PROJECT_ID || 'homigoe-local',
     });
   }
   return admin;
 };
 
 // MCP Server Setup
-class HomigoMCPServer {
+class HomigoeMCPServer {
   private server: Server;
   private firebaseAdmin: typeof admin;
 
   constructor() {
     this.server = new Server(
       {
-        name: 'homigo-firebase-mcp',
+        name: 'homigoe-firebase-mcp',
         version: '1.0.0',
       },
       {
@@ -374,10 +374,10 @@ class HomigoMCPServer {
   async run() {
     const transport = new StdioServerTransport();
     await this.server.connect(transport);
-    console.error('Homigo MCP Server running on stdio');
+    console.error('Homigoe MCP Server running on stdio');
   }
 }
 
 // Start server
-const server = new HomigoMCPServer();
+const server = new HomigoeMCPServer();
 server.run().catch(console.error);

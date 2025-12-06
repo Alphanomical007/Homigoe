@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../config/firebase_emulator_config.dart';
 
 /// Handles Firebase Cloud Messaging registration, permission prompts,
 /// and token synchronisation with Firestore user documents.
@@ -185,6 +186,11 @@ class PushNotificationService {
   Future<void> syncUserToken(String uid) async {
     _currentUserId = uid;
     await initialize();
+
+    if (FirebaseEmulatorConfig.isEmulatorEnabled) {
+      debugPrint('🔥 Customer app: Skipping FCM token sync in emulator mode');
+      return;
+    }
 
     try {
       final token = await _messaging.getToken();

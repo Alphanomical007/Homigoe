@@ -74,11 +74,13 @@ class _CustomerNavigationBarState extends State<CustomerNavigationBar>
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(
               widget.destinations.length,
-              (index) => _buildNavItem(
-                theme,
-                widget.destinations[index],
-                index,
-                index == widget.selectedIndex,
+              (index) => Expanded(
+                child: _buildNavItem(
+                  theme,
+                  widget.destinations[index],
+                  index,
+                  index == widget.selectedIndex,
+                ),
               ),
             ),
           ),
@@ -112,7 +114,6 @@ class _CustomerNavigationBarState extends State<CustomerNavigationBar>
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
           child: Column(

@@ -7,10 +7,6 @@ import {
     Button,
     TextField,
     Typography,
-    FormControl,
-    InputLabel,
-    Select,
-    MenuItem,
 } from '@mui/material';
 
 interface ProviderActionDialogProps {

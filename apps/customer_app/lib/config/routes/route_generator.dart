@@ -6,7 +6,8 @@ import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/bookings/presentation/pages/my_bookings_page.dart';
-import '../../features/bookings/presentation/pages/booking_details_page.dart';
+import '../../features/bookings/presentation/pages/booking_detail_screen.dart';
+import '../../features/bookings/models/booking.dart';
 import '../../features/search/presentation/pages/search_screen.dart';
 import '../../features/chat/presentation/pages/chat_room_page.dart';
 import '../../features/checkout/presentation/pages/payment_success_page.dart';
@@ -58,11 +59,17 @@ class RouteGenerator {
         final args = settings.arguments;
         if (args is String) {
           return MaterialPageRoute(
-            builder: (_) => BookingDetailsPage(bookingId: args),
+            builder: (_) => BookingDetailScreenRoute(bookingId: args),
             settings: settings,
           );
         }
-        return _errorRoute('Missing booking ID');
+        if (args is Booking) {
+          return MaterialPageRoute(
+            builder: (_) => BookingDetailScreen(booking: args),
+            settings: settings,
+          );
+        }
+        return _errorRoute('Missing booking details');
       
       case RouteConstants.search:
         return MaterialPageRoute(

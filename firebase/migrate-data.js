@@ -15,7 +15,7 @@ const path = require('path');
 
 // Initialize Firebase Admin for Emulator
 process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
-admin.initializeApp({ projectId: 'homigo-admin' });
+admin.initializeApp({ projectId: 'homigoe-admin' });
 console.log('✓ Initialized Firebase Admin for Emulator');
 console.log(`  Connecting to: localhost:8080\n`);
 

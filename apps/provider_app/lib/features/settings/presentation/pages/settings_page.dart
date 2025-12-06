@@ -62,7 +62,7 @@ class SettingsPage extends ConsumerWidget {
                           subtitle: 'Password and authentication',
                           onTap: () {
                              ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Security settings coming soon')),
+                              const SnackBar(content: Text('Security settings are managed by your sign-in method.')), 
                             );
                           },
                         ),

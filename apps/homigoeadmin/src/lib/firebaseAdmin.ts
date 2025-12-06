@@ -23,12 +23,12 @@ if (useEmulator) {
   console.log('🔧 Initializing Firebase Admin for EMULATOR mode');
 
   // Set emulator hosts
-  process.env.FIRESTORE_EMULATOR_HOST = process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST || 'localhost:8080';
+  process.env.FIRESTORE_EMULATOR_HOST = process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST || 'localhost:8085';
   process.env.FIREBASE_AUTH_EMULATOR_HOST = process.env.NEXT_PUBLIC_AUTH_EMULATOR_HOST || 'localhost:9099';
 
   if (!getApps().length) {
     adminApp = initializeApp({
-      projectId: projectId || 'homigoe-admin',
+      projectId: projectId || 'homigoe',
     });
   } else {
     adminApp = getApps()[0];

@@ -1,11 +1,11 @@
 const admin = require('firebase-admin');
 
 admin.initializeApp({
-    projectId: 'homigo-test',
-    databaseURL: 'http://localhost:9000?ns=homigo-test'
+    projectId: 'homigoe',
+    databaseURL: 'http://localhost:9000?ns=homigoe'
 });
 
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
 const db = admin.firestore();
 
 async function checkCollections() {

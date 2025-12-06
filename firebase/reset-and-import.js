@@ -8,14 +8,16 @@ const {
 } = require('./booking-seed-config');
 
 // Configure emulator
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
+process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 
 // Initialize Firebase Admin
 admin.initializeApp({
-    projectId: 'homigo-admin',
+    projectId: 'homigoe',
 });
 
 const db = admin.firestore();
+const auth = admin.auth();
 
 const providerSeedCache = loadProviderMappings();
 
@@ -1630,6 +1632,71 @@ async function initializeDashboardStatsCache() {
 }
 
 // ============================================================================
+// STEP 11: CREATE AUTH USERS
+// ============================================================================
+async function createAuthUsers(usersData) {
+    console.log('\n🔐 Step 11: Creating Auth Users...\n');
+    const DEFAULT_PASSWORD = 'password123';
+    let createdCount = 0;
+    let updatedCount = 0;
+
+    for (const user of usersData) {
+        const uid = user.uid || user.id;
+        const email = user.email;
+        const displayName = user.displayName || user.name;
+        const photoURL = (user.profile && user.profile.photoURL) || user.profileImage || null;
+        // const phoneNumber = user.phoneNumber || user.phone || null;
+
+        if (!uid || !email) {
+            console.log(`   ⚠️  Skipping user without UID or email: ${JSON.stringify(user)}`);
+            continue;
+        }
+
+        try {
+            try {
+                await auth.getUser(uid);
+                // Update existing user
+                await auth.updateUser(uid, {
+                    email,
+                    displayName,
+                    photoURL,
+                    emailVerified: true,
+                    // phoneNumber: phoneNumber // Phone number often causes issues in emulators if duplicates
+                });
+                updatedCount++;
+            } catch (error) {
+                if (error.code === 'auth/user-not-found') {
+                    // Create new user
+                    await auth.createUser({
+                        uid,
+                        email,
+                        displayName,
+                        photoURL,
+                        password: DEFAULT_PASSWORD,
+                        emailVerified: true,
+                        // phoneNumber: phoneNumber
+                    });
+                    createdCount++;
+                } else {
+                    throw error;
+                }
+            }
+            
+            // Set custom claims
+            const claims = {
+                role: user.role || 'customer',
+                admin: user.role === 'admin'
+            };
+            await auth.setCustomUserClaims(uid, claims);
+
+        } catch (error) {
+            console.error(`   ❌ Failed to process user ${email}: ${error.message}`);
+        }
+    }
+    console.log(`   ✅ Auth Users: ${createdCount} created, ${updatedCount} updated`);
+}
+
+// ============================================================================
 // MAIN EXECUTION
 // ============================================================================
 async function runFullReset() {
@@ -1644,7 +1711,8 @@ async function runFullReset() {
     console.log('  7. Import bookings (mirrored to orders) with rich status variety');
     console.log('  8. Import disputes linked to bookings');
     console.log('  9. Generate provider notification feeds & inbox summaries');
-    console.log('  10. Initialize dashboard statistics cache\n');
+    console.log('  10. Initialize dashboard statistics cache');
+    console.log('  11. Create Auth Users\n');
 
     try {
         await deleteAllCollections();
@@ -1658,6 +1726,7 @@ async function runFullReset() {
         const disputesImported = await importDisputes();
         const notificationsCreated = await hydrateNotificationsFromBookings(bookings, providerDirectory);
         await initializeDashboardStatsCache();
+        await createAuthUsers(usersData);
 
         console.log('\n✅ RESET & IMPORT COMPLETE!\n');
         console.log('📊 Final Data Structure:');

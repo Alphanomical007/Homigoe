@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_performance/firebase_performance.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart'; // For PlatformDispatcher
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
@@ -43,18 +44,31 @@ Future<void> main() async {
   try {
     await Firebase.initializeApp(options: homigoeFirebaseOptions);
     
-    // Pass all uncaught "fatal" errors from the framework to Crashlytics
-    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-    // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
-    PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-      return true;
-    };
+    if (!emulatorEnabled) {
+      // Pass all uncaught "fatal" errors from the framework to Crashlytics
+      FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+      // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
+      PlatformDispatcher.instance.onError = (error, stack) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+        return true;
+      };
+    }
 
     // Initialize Performance Monitoring
     FirebasePerformance.instance.setPerformanceCollectionEnabled(true);
 
     await FirebaseEmulatorConfig.configureEmulators();
+
+    // Force fresh auth session in emulator to avoid stale/invalid refresh tokens
+    if (emulatorEnabled) {
+      try {
+        await FirebaseAuth.instance.signOut();
+        debugPrint('🔄 Customer app: Signed out to clear stale emulator tokens');
+      } catch (e) {
+        debugPrint('⚠️ Customer app: Sign-out failed while clearing emulator tokens: $e');
+      }
+    }
+
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error');

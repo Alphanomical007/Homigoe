@@ -1,8 +1,8 @@
 const admin = require('firebase-admin');
 
 admin.initializeApp({
-    projectId: 'homigo-test',
-    databaseURL: 'http://localhost:9000?ns=homigo-test'
+    projectId: 'homigoe-admin',
+    databaseURL: 'http://localhost:9000?ns=homigoe-admin'
 });
 
 process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';

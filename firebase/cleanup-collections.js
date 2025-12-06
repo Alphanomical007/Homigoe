@@ -3,12 +3,12 @@ const path = require('path');
 
 // Initialize Firebase Admin
 admin.initializeApp({
-    projectId: 'homigo-test',
-    databaseURL: 'http://localhost:9000?ns=homigo-test'
+    projectId: 'homigoe',
+    databaseURL: 'http://localhost:9000?ns=homigoe'
 });
 
 // Point to local emulator
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
 
 const db = admin.firestore();
 

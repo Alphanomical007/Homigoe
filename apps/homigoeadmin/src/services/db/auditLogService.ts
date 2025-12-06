@@ -6,9 +6,6 @@ import {
     limit,
     getDocs,
     Timestamp,
-    where,
-    getDoc,
-    doc,
 } from 'firebase/firestore';
 import { db, auth } from '@/lib/firebase';
 
@@ -18,14 +15,14 @@ export interface AuditLog {
     adminEmail: string;
     adminId: string;
     targetId?: string;
-    details?: any;
+    details?: Record<string, unknown>;
     timestamp: Date;
 }
 
 const COLLECTION = 'audit_logs';
 
 export const AuditLogService = {
-    async logAction(action: string, targetId?: string, details?: any) {
+    async logAction(action: string, targetId?: string, details?: Record<string, unknown>) {
         if (!auth.currentUser) return; // Should not happen in protected routes
 
         try {

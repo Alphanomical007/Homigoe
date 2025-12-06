@@ -179,6 +179,63 @@ class BookingRepository {
         });
   }
 
+  /// Cancels a booking on behalf of the signed-in customer.
+  Future<void> cancelBooking(String bookingId, {String? reason}) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('Please sign in to cancel a booking.');
+    }
+
+    final Timestamp now = Timestamp.fromDate(DateTime.now());
+
+    await _firestore.collection('bookings').doc(bookingId).update(<String, dynamic>{
+      'status': BookingStatus.cancelled.firestoreValue,
+      'updatedAt': now,
+      'cancelledBy': user.uid,
+      if (reason != null && reason.trim().isNotEmpty) 'cancelReason': reason.trim(),
+      'statusHistory': FieldValue.arrayUnion(<Map<String, dynamic>>[
+        <String, dynamic>{
+          'status': BookingStatus.cancelled.firestoreValue,
+          'timestamp': now,
+          'actor': user.uid,
+          'note': reason ?? 'Cancelled by customer',
+        },
+      ]),
+    });
+  }
+
+  /// Reschedules a booking and marks it as pending so the provider can reconfirm.
+  Future<void> rescheduleBooking(
+    String bookingId,
+    DateTime newScheduledAt,
+    String newTimeSlot,
+  ) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('Please sign in to reschedule a booking.');
+    }
+
+    final Timestamp scheduledTs = Timestamp.fromDate(newScheduledAt);
+    final Timestamp now = Timestamp.fromDate(DateTime.now());
+
+    await _firestore.collection('bookings').doc(bookingId).update(<String, dynamic>{
+      'scheduledAt': scheduledTs,
+      'scheduledDate': scheduledTs,
+      'timeSlot': newTimeSlot,
+      // Mark as pending so assignment/payment can be reconfirmed after change.
+      'status': BookingStatus.pending.firestoreValue,
+      'updatedAt': now,
+      'statusHistory': FieldValue.arrayUnion(<Map<String, dynamic>>[
+        <String, dynamic>{
+          'status': BookingStatus.rescheduled.firestoreValue,
+          'timestamp': now,
+          'actor': user.uid,
+          'note': 'Customer rescheduled via app',
+        },
+      ]),
+    });
+  }
+
   Future<Map<String, dynamic>?> _computeInitialProviderAssignment(
     BookingSubmission submission,
   ) async {

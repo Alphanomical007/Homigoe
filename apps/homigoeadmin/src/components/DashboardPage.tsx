@@ -140,7 +140,7 @@ const DashboardPageContent: React.FC = () => {
     const encodedUri = csvDataUri;
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `homigo_analytics_${dateRange}_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute("download", `homigoe_analytics_${dateRange}_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -165,7 +165,7 @@ const DashboardPageContent: React.FC = () => {
   }, [dateRange]);
 
   useEffect(() => {
-    const useFallbackData = () => {
+    const loadFallbackData = () => {
       setStats({
         totalBookings: 1280,
         activeProviders: 320,
@@ -214,7 +214,7 @@ const DashboardPageContent: React.FC = () => {
     };
 
     if (!db) {
-      useFallbackData();
+      loadFallbackData();
       return undefined;
     }
 
@@ -285,7 +285,7 @@ const DashboardPageContent: React.FC = () => {
       usersUnsub();
       activityUnsub();
     };
-  }, []);
+  }, [buildTrends, dateRangeDays]);
 
   useEffect(() => {
     if (!bookingDocs.length) return;
@@ -369,7 +369,7 @@ const DashboardPageContent: React.FC = () => {
             <FormControl size="small" sx={{ minWidth: 120 }}>
               <Select
                 value={dateRange}
-                onChange={(e) => setDateRange(e.target.value as any)}
+                onChange={(e) => setDateRange(e.target.value as typeof dateRange)}
                 displayEmpty
                 inputProps={{ 'aria-label': 'Date Range' }}
                 sx={{ bgcolor: 'background.paper' }}

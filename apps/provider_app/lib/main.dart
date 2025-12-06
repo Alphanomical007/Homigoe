@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -32,7 +33,12 @@ void main() async {
 
   try {
     // Initialize Firebase before any other SDK usage.
-    await Firebase.initializeApp(options: homigoFirebaseOptions);
+    await Firebase.initializeApp(options: homigoeFirebaseOptions);
+
+    // Clear any stale emulator tokens so we force a fresh login.
+    if (FirebaseEmulatorConfig.isEmulatorEnabled) {
+      await FirebaseAuth.instance.signOut();
+    }
     
     // Pass all uncaught "fatal" errors from the framework to Crashlytics
     // FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;

@@ -93,8 +93,8 @@ const serviceAccount = require('./serviceAccountKey.json');
 
 admin.initializeApp({
     credential: admin.credential.cert(serviceAccount),
-    projectId: 'homigo-admin',
-    databaseURL: 'http://localhost:9000?ns=homigo-admin'
+    projectId: 'homigoe-admin',
+    databaseURL: 'http://localhost:9000?ns=homigoe-admin'
 });
 
 verifyMigration().then(() => {

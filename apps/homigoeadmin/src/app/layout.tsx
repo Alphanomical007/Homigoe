@@ -1,11 +1,14 @@
 'use client';
 
 import React from 'react';
+import { Inter } from 'next/font/google';
 import { AuthProvider } from '@/contexts/AuthContext';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { ThemeModeProvider } from '@/contexts/ThemeContext';
 import { SmoothScrollProvider } from '@/components/experience/SmoothScrollProvider';
 import "./globals.css";
+
+const inter = Inter({ subsets: ['latin'] });
 
 interface RootLayoutProps {
   children: React.ReactNode;
@@ -19,11 +22,8 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Homigoe Admin Dashboard</title>
         <meta name="description" content="Admin dashboard for Homigoe platform" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body>
+      <body className={inter.className}>
         <ErrorBoundary>
           <ThemeModeProvider>
             <AuthProvider>

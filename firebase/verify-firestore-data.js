@@ -6,10 +6,10 @@ const path = require('path');
 process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
 
 // Initialize Firebase Admin
-// ⚠️  CRITICAL: Must match the project ID in .firebaserc (homigo-admin)
+// ⚠️  CRITICAL: Must match the project ID in .firebaserc (homigoe-admin)
 admin.initializeApp({
-    projectId: 'homigo-admin',
-    databaseURL: 'http://localhost:9000?ns=homigo-admin'
+    projectId: 'homigoe-admin',
+    databaseURL: 'http://localhost:9000?ns=homigoe-admin'
 });
 
 // Get Firestore reference

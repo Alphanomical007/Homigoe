@@ -87,7 +87,7 @@ class _ActivitySection extends StatelessWidget {
                           text: 'Filter',
                           icon: const Icon(Icons.filter_list_rounded),
                           onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Filtering $title coming soon')),
+                            SnackBar(content: Text('Filtering for $title is not available in this build.')),
                           ),
                         ),
                     ],
@@ -201,7 +201,7 @@ class ActivityDetailPage extends StatelessWidget {
             PrimaryButton(
               text: activity.primaryActionLabel,
               onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('${activity.primaryActionLabel} coming soon')),
+                SnackBar(content: Text('${activity.primaryActionLabel} is not available right now.')),
               ),
             ),
           ],

@@ -23,14 +23,14 @@ NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true
 
 # Firebase Project Configuration
 NEXT_PUBLIC_FIREBASE_API_KEY=demo-api-key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=homigoe-admin.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=homigoe-admin
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=homigoe-admin.appspot.com
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=homigoe.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=homigoe
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=homigoe.appspot.com
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
 NEXT_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abcdef
 
 # Firebase Emulator Hosts
-NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST=localhost:8080
+NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST=localhost:8085
 NEXT_PUBLIC_AUTH_EMULATOR_HOST=localhost:9099
 NEXT_PUBLIC_STORAGE_EMULATOR_HOST=localhost:9199
 NEXT_PUBLIC_FUNCTIONS_EMULATOR_HOST=localhost:5001
@@ -65,9 +65,9 @@ else {
 
 # Ensure emulator project identifiers match expected homigoe-admin configuration
 $projectSettings = @{
-    "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN"    = "homigoe-admin.firebaseapp.com"
-    "NEXT_PUBLIC_FIREBASE_PROJECT_ID"     = "homigoe-admin"
-    "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET" = "homigoe-admin.appspot.com"
+    "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN"    = "homigoe.firebaseapp.com"
+    "NEXT_PUBLIC_FIREBASE_PROJECT_ID"     = "homigoe"
+    "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET" = "homigoe.appspot.com"
 }
 
 $updatedProjectSettings = $false
@@ -86,10 +86,10 @@ foreach ($setting in $projectSettings.Keys) {
 
 if ($updatedProjectSettings) {
     Set-Content -Path $ENV_FILE -Value $ENV_CONTENT
-    Write-Host "✅ Updated Firebase emulator project settings (homigoe-admin)" -ForegroundColor Green
+    Write-Host "✅ Updated Firebase emulator project settings (homigoe)" -ForegroundColor Green
 }
 else {
-    Write-Host "✅ Firebase emulator project settings already set to homigoe-admin" -ForegroundColor Green
+    Write-Host "✅ Firebase emulator project settings already set to homigoe" -ForegroundColor Green
 }
 
 Write-Host ""
@@ -149,7 +149,7 @@ Write-Host "══════════════════════�
 Write-Host "  Mode:           AUTHENTICATED (Demo Mode: OFF)" -ForegroundColor Cyan
 Write-Host "  Emulator:       ENABLED" -ForegroundColor Cyan
 Write-Host "  Auth:           http://localhost:9099" -ForegroundColor Gray
-Write-Host "  Firestore:      http://localhost:8080" -ForegroundColor Gray
+Write-Host "  Firestore:      http://localhost:8085" -ForegroundColor Gray
 Write-Host "  Admin Panel:    http://localhost:3000" -ForegroundColor Yellow
 Write-Host "  Emulator UI:    http://localhost:4000" -ForegroundColor Yellow
 Write-Host "═══════════════════════════════════════════════════════════" -ForegroundColor Green

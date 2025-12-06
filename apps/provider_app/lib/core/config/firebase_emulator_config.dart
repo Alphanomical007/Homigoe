@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart';
 /// Centralizes Firebase Emulator wiring for the provider app.
 class FirebaseEmulatorConfig {
 	// Toggle to false if you ever need to target hosted Firebase instead of the emulator.
-	static const bool useEmulator = false;
+	static const bool useEmulator = true;
+	static const String _dartDefineHost =
+			String.fromEnvironment('EMULATOR_HOST', defaultValue: '');
 
 	/// Convenience getter so other modules can branch on emulator usage.
 	static bool get isEmulatorEnabled => useEmulator;
@@ -51,14 +53,25 @@ class FirebaseEmulatorConfig {
 	}
 
 	static String _resolveHost() {
+		if (_dartDefineHost.isNotEmpty) {
+			return _dartDefineHost;
+		}
+
 		if (kIsWeb) {
 			return 'localhost';
 		}
+
 		switch (defaultTargetPlatform) {
 			case TargetPlatform.android:
+				// Android emulator maps localhost to 10.0.2.2
 				return '10.0.2.2';
+			case TargetPlatform.iOS:
+			case TargetPlatform.macOS:
+			case TargetPlatform.windows:
+			case TargetPlatform.linux:
+				return '127.0.0.1';
 			default:
-				return 'localhost';
+				return '127.0.0.1';
 		}
 	}
 }

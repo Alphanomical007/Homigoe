@@ -13,8 +13,8 @@ import { auth, checkDemoMode, db } from '@/lib/firebase';
 const API_BASE = '/api';
 
 // Local cache keys for offline/demo support
-const SETTINGS_CACHE_KEY = 'homigo-admin-settings-cache';
-const PROFILE_CACHE_KEY = 'homigo-admin-profile-cache';
+const SETTINGS_CACHE_KEY = 'homigoe-settings-cache';
+const PROFILE_CACHE_KEY = 'homigoe-profile-cache';
 
 export interface PaginationOptions {
   page?: number;

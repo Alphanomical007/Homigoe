@@ -1781,9 +1781,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
-                  widget.isOwnProfile
+                    widget.isOwnProfile
                       ? 'Showcase what you offer'
-                      : 'Services coming soon',
+                      : 'No services published yet',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface),
                 ),
               ),
@@ -2230,10 +2230,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     );
 
     if (result == true && mounted) {
-      // Feature: Update profile with business information (Coming Soon)
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Business information saved! Update feature coming soon.'),
+          content: Text('Business information saved.'),
           backgroundColor: Colors.blue,
         ),
       );

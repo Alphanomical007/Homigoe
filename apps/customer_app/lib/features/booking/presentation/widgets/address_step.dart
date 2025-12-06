@@ -405,7 +405,7 @@ class _AddressStepState extends State<AddressStep> {
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Add new address feature coming soon!'),
+                        content: Text('Manage addresses from your profile for now.'),
                       ),
                     );
                   },

@@ -27,8 +27,8 @@ import { FirebaseError } from 'firebase/app';
 
 const LoginPage: React.FC = () => {
   const usingEmulator = process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true';
-  const seededAdminEmail = process.env.NEXT_PUBLIC_SEEDED_ADMIN_EMAIL || 'admin@homigoe.in';
-  const seededAdminPassword = process.env.NEXT_PUBLIC_SEEDED_ADMIN_PASSWORD || 'password123';
+  const seededAdminEmail = process.env.NEXT_PUBLIC_SEEDED_ADMIN_EMAIL || 'admin@homigo.com';
+  const seededAdminPassword = process.env.NEXT_PUBLIC_SEEDED_ADMIN_PASSWORD || 'Admin123!';
 
   const [email, setEmail] = useState(usingEmulator ? seededAdminEmail : '');
   const [password, setPassword] = useState(usingEmulator ? seededAdminPassword : '');

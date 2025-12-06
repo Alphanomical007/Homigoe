@@ -279,7 +279,10 @@ service cloud.firestore {
                        request.resource.data.participants.size() == 2;
       
       // Participants can update chat metadata
-      allow update: if isAuthenticated() && 
+      allow update: if isAuthenticated() && (request.auth.uid in resource.data.participants || isAdmin());
+
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
         allow create: if isAuthenticated() && 
                          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
                          request.resource.data.senderId == request.auth.uid;
@@ -371,6 +374,17 @@ service cloud.firestore {
     
     match /serviceCategories/{categoryId} {
       allow read: if true; // Public read
+      allow write: if isAdmin();
+
+      match /headings/{headingId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+
+    // Collection group access for headings subcollections
+    match /{path=**}/headings/{headingId} {
+      allow read: if true;
       allow write: if isAdmin();
     }
     

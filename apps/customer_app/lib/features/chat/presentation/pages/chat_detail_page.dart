@@ -60,9 +60,12 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.call),
-            onPressed: () {
+            onPressed: () async {
+              // Phone number is not available in ChatThread model
+              // We should fetch it from booking details or provider profile
+              // For now, we'll show a message that it's not available
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Call feature coming soon')),
+                const SnackBar(content: Text('Phone number is not available in this view')),
               );
             },
           ),
@@ -173,7 +176,7 @@ class _ChatDetailPageState extends ConsumerState<ChatDetailPage> {
             icon: const Icon(Icons.attachment),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Image upload coming soon')),
+                const SnackBar(content: Text('Attachments are disabled in this build.')),
               );
             },
           ),

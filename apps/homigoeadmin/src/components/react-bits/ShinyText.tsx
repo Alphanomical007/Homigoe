@@ -18,6 +18,14 @@ interface ShinyTextProps {
 const ShinyText: React.FC<ShinyTextProps> = ({ text, disabled = false, speed = 5, className, sx }) => {
     const animationDuration = `${speed}s`;
 
+    if (disabled) {
+        return (
+            <Box component="span" className={className} sx={{ ...sx, color: 'text.disabled' }}>
+                {text}
+            </Box>
+        );
+    }
+
     return (
         <Box
             component="span"

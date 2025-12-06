@@ -240,7 +240,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
             const SizedBox(height: 16),
             
             Text(
-              'Withdrawal feature coming soon!\nStay tuned for updates.',
+              'Withdrawals are currently disabled in this build. Please contact support to process a payout.',
               style: DesignTokens.bodyMedium.copyWith(
                 color: DesignTokens.textMedium,
               ),

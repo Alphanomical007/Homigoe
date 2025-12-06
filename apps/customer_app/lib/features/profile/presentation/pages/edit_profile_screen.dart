@@ -387,7 +387,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Camera feature coming soon'),
+                      content: Text('Camera capture is not enabled in this build.'),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
@@ -400,7 +400,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Gallery feature coming soon'),
+                      content: Text('Gallery access is not available on this device.'),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );

@@ -333,7 +333,7 @@ class _PaymentMethodsSectionState extends State<_PaymentMethodsSection> {
             TextButton.icon(
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Add payment method - coming soon')),
+                  const SnackBar(content: Text('Payment methods are managed by support for now.')),
                 );
               },
               icon: const Icon(Icons.add, size: 18),

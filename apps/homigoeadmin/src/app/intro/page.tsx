@@ -1,8 +1,5 @@
 'use client';
 
-/* eslint-disable import/no-unresolved */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-call */
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -107,7 +104,7 @@ export default function IntroPage() {
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
+const styles: any = {
   page: {
     minHeight: '100vh',
     display: 'grid',

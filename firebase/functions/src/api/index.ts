@@ -1,5 +1,5 @@
 /**
- * API Gateway Functions for Homigo Platform
+ * API Gateway Functions for Homigoe Platform
  * 
  * This file exports HTTP callable functions that serve as API endpoints
  * for the customer and provider mobile apps.

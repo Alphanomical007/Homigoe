@@ -241,7 +241,7 @@ class _VisualSubcategoryPageState extends ConsumerState<VisualSubcategoryPage> {
               hasScrollBody: false,
               child: Center(
                 child: Text(
-                  'Services coming soon in this category.',
+                  'No services are available in this category yet.',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
@@ -688,7 +688,7 @@ class _SubcategorySection extends StatelessWidget {
               padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
               child: Center(
                 child: Text(
-                  'Services coming soon',
+                  'No services listed for this subcategory.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurface.withValues(alpha: 0.5),
                   ),

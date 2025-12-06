@@ -356,9 +356,7 @@ class _DecryptSplashState extends State<DecryptSplash>
     final baseY = size.height * 0.44;
     final dropValue = _dropCurve.value;
     final bounceValue = _bounceCurve.value;
-    final bounceOffset = _bounceOffset.evaluate(
-      AlwaysStoppedAnimation<double>(bounceValue),
-    );
+    final bounceOffset = _bounceOffset.evaluate(_bounceController);
     final dropTranslation = (-widget.dropDistance) * (1 - dropValue);
     final morphProgress = _morphStretch.value;
     final microScale = _morphScale.value;

@@ -373,12 +373,7 @@ class ReferralScreen extends ConsumerWidget {
                 ),
                 TextButton(
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('View all history coming soon'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
+                    _showReferralHistoryDialog(context, referrals);
                   },
                   child: const Text('View All'),
                 ),
@@ -427,6 +422,48 @@ class ReferralScreen extends ConsumerWidget {
     // In production, use share_plus package or native share
     // For now, just copy and notify
     debugPrint('Share code: $code');
+  }
+
+  void _showReferralHistoryDialog(
+    BuildContext context,
+    List<Map<String, String>> referrals,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Referral history'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: referrals.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final referral = referrals[index];
+              return ListTile(
+                dense: true,
+                title: Text(referral['name']!),
+                subtitle: Text(referral['date']!),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(referral['amount']!),
+                    Text(referral['status']!),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
   }
 }
 

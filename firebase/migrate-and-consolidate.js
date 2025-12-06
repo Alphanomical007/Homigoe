@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Homigo Data Migration & Consolidation Script
+ * Homigoe Data Migration & Consolidation Script
  * 
  * This script:
  * 1. Consolidates users and providers into a unified user collection with roles
@@ -15,11 +15,11 @@ const fs = require('fs');
 const path = require('path');
 
 // Setup Firebase Admin
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 
 admin.initializeApp({
-    projectId: 'homigo-admin',
+    projectId: 'homigoe-admin',
 });
 
 const db = admin.firestore();

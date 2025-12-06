@@ -1,16 +1,16 @@
 {
-  "projectId": "homigo-admin",
+  "projectId": "homigoe",
   "apiKey": "AIzaSyD0i-x_pZQ_oIliuyFrUr4li-nmCjeWE54",
-  "authDomain": "homigo-admin.firebaseapp.com",
-  "databaseURL": "https://homigo-admin.firebaseio.com",
-  "storageBucket": "homigo-admin.appspot.com",
+  "authDomain": "homigoe.firebaseapp.com",
+  "databaseURL": "https://homigoe.firebaseio.com",
+  "storageBucket": "homigoe.appspot.com",
   "messagingSenderId": "152329461763",
   "appId": "1:152329461763:android:64a0767f485cf99adb724a",
   "useEmulator": true,
   "emulator": {
     "firestore": {
       "host": "localhost",
-      "port": 8080
+      "port": 8085
     },
     "functions": {
       "host": "localhost",

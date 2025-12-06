@@ -14,11 +14,11 @@ const fs = require('fs');
 const path = require('path');
 
 // Initialize Firebase Admin SDK for emulator
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 
 admin.initializeApp({
-    projectId: 'homigo-admin',
+    projectId: 'homigoe',
 });
 
 const auth = admin.auth();
@@ -149,7 +149,7 @@ async function main() {
             });
         }
 
-    const primaryAdminEmail = adminUsers[0]?.email || 'admin@homigo.in';
+    const primaryAdminEmail = adminUsers[0]?.email || 'admin@homigoe.in';
 
     console.log('\n🔑 Login Credentials (for emulator):');
     console.log(`  Email: ${primaryAdminEmail}`);

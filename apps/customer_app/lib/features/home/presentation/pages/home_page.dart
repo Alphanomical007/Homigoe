@@ -17,6 +17,7 @@ import '../../../categories/presentation/pages/sub_categories_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
+import '../../../referral/presentation/pages/referral_screen.dart';
 import 'popular_services_page.dart';
 import '../widgets/location_header.dart';
 import '../widgets/main_category_card.dart';
@@ -575,8 +576,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
 
     if (banner.actionType == 'screen' && targetId == 'referral') {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Referral program coming soon!')),
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const ReferralScreen()),
       );
       return;
     }

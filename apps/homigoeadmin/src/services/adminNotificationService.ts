@@ -20,8 +20,6 @@ export interface AdminBroadcastResult {
   delivered: number;
 }
 
-const USERS_COLLECTION = 'users';
-const NOTIFICATIONS_COLLECTION = 'notifications';
 const ADMIN_AUDIT_COLLECTION = 'admin_notifications';
 
 const ensureDb = (): Firestore => {

@@ -480,7 +480,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
   void _showComingSoon(BuildContext context, String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$feature coming soon!'),
+        content: Text('$feature is not available in this build.'),
         behavior: SnackBarBehavior.floating,
       ),
     );

@@ -1,8 +1,8 @@
 {
     "project_info": {
         "project_number": "152329461763",
-        "project_id": "homigoe-admin",
-        "storage_bucket": "homigoe-admin.appspot.com"
+        "project_id": "homigoe",
+        "storage_bucket": "homigoe.appspot.com"
     },
     "client": [
         {

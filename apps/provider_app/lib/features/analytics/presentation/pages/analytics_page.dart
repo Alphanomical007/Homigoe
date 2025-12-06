@@ -84,7 +84,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> with SingleTickerProvider
           ),
           const SizedBox(height: 8),
           Text(
-            'Detailed charts coming soon',
+            'Charts will appear once we have more data.',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),

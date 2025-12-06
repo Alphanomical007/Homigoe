@@ -5,10 +5,9 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { AuditLogService, AuditLog } from '@/services/db/auditLogService';
 import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
-import { Box, Typography, Chip, useTheme } from '@mui/material';
+import { Box, Typography, useTheme } from '@mui/material';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { Security } from '@mui/icons-material';
 
 const AuditLogsPage = () => {

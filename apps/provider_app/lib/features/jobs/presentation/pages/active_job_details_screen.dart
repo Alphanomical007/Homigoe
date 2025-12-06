@@ -605,16 +605,25 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
 
   /// Handle chat with customer action
   void _handleChatWithCustomer() {
+    final phoneNumber = _currentJob.customerPhone;
+    if (phoneNumber.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chat is unavailable and no phone number is on file.')),
+      );
+      return;
+    }
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Chat Coming Soon'),
-        content: const Text(
-            'In-app chat is currently under development. Please contact the customer directly via phone.'),
+        title: const Text('Chat unavailable'),
+        content: Text(
+          'Please contact ${_currentJob.customerName.isNotEmpty ? _currentJob.customerName : 'the customer'} by phone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: const Text('Close'),
           ),
           TextButton(
             onPressed: () {

@@ -1,7 +1,7 @@
 {
-    "name": "homigo-functions",
+    "name": "homigoe-functions",
     "version": "1.0.0",
-    "description": "Firebase Cloud Functions for the Homigo platform.",
+    "description": "Firebase Cloud Functions for the Homigoe platform.",
     "main": "lib/index.js",
     "scripts": {
         "build": "tsc",

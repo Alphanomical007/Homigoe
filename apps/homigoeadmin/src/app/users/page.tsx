@@ -26,8 +26,6 @@ import {
   GridActionsCellItem,
   GridRowParams,
   GridPaginationModel,
-  GridRowSelectionModel,
-  GridRowId,
 } from '@mui/x-data-grid';
 import {
   MoreVert as MoreVertIcon,
@@ -233,7 +231,8 @@ const UsersPage = () => {
       await fetchUsers();
       setRowSelectionModel([]);
       showSnackbar(`Bulk ${action} successful`, 'success');
-    } catch (e) {
+    } catch (error) {
+      console.error(error);
       showSnackbar(`Failed to ${action} users`, 'error');
     }
   };

@@ -1,8 +1,8 @@
-# Homigo Project Documentation
+# Homigoe Project Documentation
 
 **Last Updated:** October 28, 2025
 
-This document consolidates all technical documentation, setup guides, implementation summaries, and feature documentation for the Homigo service marketplace platform.
+This document consolidates all technical documentation, setup guides, implementation summaries, and feature documentation for the Homigoe service marketplace platform.
 
 ---
 
@@ -23,7 +23,7 @@ This document consolidates all technical documentation, setup guides, implementa
 
 ## Project Overview
 
-Homigo is an on-demand, hyper-local service platform connecting users with reliable local service providers. The platform consists of three main applications:
+Homigoe is an on-demand, hyper-local service platform connecting users with reliable local service providers. The platform consists of three main applications:
 
 - **Customer App** (Flutter): Service discovery, booking, chat, wallet, ratings
 - **Provider App** (Flutter): Job management, earnings tracking, notifications
@@ -32,11 +32,11 @@ Homigo is an on-demand, hyper-local service platform connecting users with relia
 ### Monorepo Structure
 
 ```
-Homigo/
+Homigoe/
 ├── apps/
 │   ├── customer_app/      # Flutter - Customer mobile app
 │   ├── provider_app/      # Flutter - Provider mobile app
-│   └── homigoadmin/       # Next.js - Admin web panel
+│   └── homigoeadmin/      # Next.js - Admin web panel
 ├── firebase/              # Firebase emulator configs, seed data
 ├── cloud_functions/       # Firebase Cloud Functions
 ├── project_summary/       # Technical documentation
@@ -129,7 +129,7 @@ Homigo/
 ### Emulator Configuration
 
 The Firebase Emulator Suite is configured to run on:
-- **Firestore**: localhost:8080
+- **Firestore**: localhost:8085
 - **Authentication**: localhost:9099
 - **Functions**: localhost:5001
 - **Storage**: localhost:9199
@@ -337,7 +337,7 @@ Payment infrastructure is in place with Razorpay integration planned.
 #### Firebase Emulator Won't Start
 ```bash
 # Kill existing processes
-netstat -ano | findstr "8080"
+netstat -ano | findstr "8085"
 taskkill /PID <process_id> /F
 
 # Clear saved state

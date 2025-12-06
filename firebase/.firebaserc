@@ -1,8 +1,8 @@
 {
     "projects": {
-        "default": "homigo-admin",
-        "development": "homigo-dev",
-        "production": "homigo-prod"
+        "default": "homigoe-admin",
+        "development": "homigoe-dev",
+        "production": "homigoe-prod"
     },
     "targets": {},
     "etags": {}

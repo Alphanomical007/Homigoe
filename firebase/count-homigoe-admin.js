@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
-process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8085';
 
 const admin = require('firebase-admin');
 
-admin.initializeApp({ projectId: 'homigo-admin' });
+admin.initializeApp({ projectId: 'homigoe' });
 
 const db = admin.firestore();
 

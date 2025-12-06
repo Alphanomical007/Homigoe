@@ -1,4 +1,4 @@
-# 🏠 Homigo — Your Local Service Marketplace
+# 🏠 Homigoe — Your Local Service Marketplace
 
 [![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com)
@@ -12,11 +12,11 @@ An on-demand, hyper‑local service platform connecting users with reliable loca
 ## Monorepo at a glance
 
 ```text
-Homigo/
+Homigoe/
 ├─ apps/
 │  ├─ customer_app/      # Flutter (Customer)
 │  ├─ provider_app/      # Flutter (Provider)
-│  └─ homigoadmin/       # Next.js (Admin Panel)
+│  └─ homigoeadmin/      # Next.js (Admin Panel)
 ├─ project_summary/
 │  └─ TECHNICAL_CHANGES.md
 ├─ scripts/

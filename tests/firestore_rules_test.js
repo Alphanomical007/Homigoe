@@ -27,7 +27,7 @@ async function main() {
   const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const rules = fs.readFileSync(rulesPath, 'utf8');
 
-  const projectId = config.projectId || 'homigo-rules-test';
+  const projectId = config.projectId || 'homigoe-rules-test';
 
   const testEnv = await initializeTestEnvironment({
     projectId,

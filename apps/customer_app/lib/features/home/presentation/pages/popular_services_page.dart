@@ -96,7 +96,7 @@ class PopularServicesPage extends ConsumerWidget {
                       Text(
                         loadError != null
                             ? 'Unable to load popular services'
-                            : 'Fresh services coming soon',
+                            : 'No popular services to show yet',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -105,7 +105,7 @@ class PopularServicesPage extends ConsumerWidget {
                       Text(
                         loadError != null
                             ? loadError.toString()
-                            : 'We are curating popular services. Check back shortly!',
+                            : 'We will surface popular services as soon as enough activity is available.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,

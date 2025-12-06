@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../core/config/firebase_emulator_config.dart';
 import '../../features/jobs/data/services/job_firestore_service.dart';
 import '../../features/jobs/presentation/pages/active_job_details_screen.dart';
 import '../../features/home/domain/models/provider_job.dart';
@@ -275,6 +276,10 @@ class PushNotificationService {
   }
 
   Future<void> _syncFcmToken() async {
+    if (FirebaseEmulatorConfig.isEmulatorEnabled) {
+      debugPrint('🔥 Provider app: Skipping FCM token sync in emulator mode');
+      return;
+    }
     try {
       final String? token = await _messaging.getToken();
       if (token == null) {

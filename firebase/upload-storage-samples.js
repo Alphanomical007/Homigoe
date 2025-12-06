@@ -18,8 +18,8 @@ process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
 process.env.FIREBASE_STORAGE_EMULATOR_HOST = 'localhost:9199';
 
 admin.initializeApp({
-    projectId: 'demo-homigo',
-    storageBucket: 'demo-homigo.appspot.com'
+    projectId: 'homigoe-admin',
+    storageBucket: 'homigoe-admin.appspot.com'
 });
 
 const bucket = admin.storage().bucket();

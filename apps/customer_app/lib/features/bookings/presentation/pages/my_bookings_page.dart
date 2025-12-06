@@ -9,6 +9,7 @@ import '../../../chat/models/chat_message.dart';
 import '../../../reviews/presentation/widgets/rating_review_bottom_sheet.dart';
 import '../../../reviews/services/review_service.dart';
 import '../../../reviews/models/review.dart';
+import '../../../help/presentation/pages/help_center_screen.dart';
 import '../widgets/booking_card.dart';
 import '../widgets/filter_tabs.dart';
 import '../../models/booking.dart';
@@ -431,11 +432,8 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
 
   /// Handle need help action
   void _handleNeedHelp(Booking booking) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Help center coming soon'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const HelpCenterScreen()),
     );
   }
 

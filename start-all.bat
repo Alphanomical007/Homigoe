@@ -35,7 +35,7 @@ if defined IMPORT_FLAGS (
 ) else (
 	set "IMPORT_FLAGS=--export-on-exit=./saved"
 )
-start "Firebase Emulator" cmd /k "cd /d %FIREBASE_DIR% && firebase emulators:start --project homigo-admin !IMPORT_FLAGS!"
+start "Firebase Emulator" cmd /k "cd /d %FIREBASE_DIR% && firebase emulators:start --project homigoe !IMPORT_FLAGS!"
 timeout /t 15 /nobreak > nul
 
 echo [2/4] Starting Flutter Customer App (Android Emulator)...

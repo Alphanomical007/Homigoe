@@ -7,8 +7,8 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    // Default landing goes through the animated intro first
-    router.replace('/intro');
+    // Redirect to login page
+    router.replace('/login');
   }, [router]);
 
   return (
@@ -21,7 +21,7 @@ export default function Home() {
       color: '#e6eeff',
       background: '#050915'
     }}>
-      <p>Loading intro...</p>
+      <p>Redirecting to login...</p>
     </div>
   );
 }

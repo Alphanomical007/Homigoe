@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/route_constants.dart';
 import '../../../../shared/theme/design_tokens.dart';
@@ -304,15 +305,19 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
       actions: [
         IconButton(
           icon: const Icon(Icons.call, color: Colors.white),
-          onPressed: () {
+          onPressed: () async {
             final phone = widget.args.otherUserPhone;
             if (phone == null || phone.isEmpty) {
               _showErrorSnackBar('Phone number not available for this provider');
               return;
             }
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Call $phone coming soon')),
-            );
+
+            final uri = Uri(scheme: 'tel', path: phone);
+            if (await canLaunchUrl(uri)) {
+              await launchUrl(uri);
+            } else {
+              _showErrorSnackBar('Unable to start a call right now.');
+            }
           },
         ),
       ],

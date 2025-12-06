@@ -10,11 +10,11 @@ const admin = require('firebase-admin');
 const http = require('http');
 
 // Setup Firebase Admin
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 
 admin.initializeApp({
-    projectId: 'homigoe-admin',
+    projectId: 'homigoe',
 });
 
 const auth = admin.auth();

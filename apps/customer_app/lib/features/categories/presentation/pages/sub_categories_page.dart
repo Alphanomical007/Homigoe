@@ -117,7 +117,7 @@ class SubCategoriesPage extends StatelessWidget {
               hasScrollBody: false,
               child: Center(
                 child: Text(
-                  'Services coming soon in this category.',
+                  'No services are available in this category yet.',
                   style: Theme.of(context)
                       .textTheme
                       .bodyLarge

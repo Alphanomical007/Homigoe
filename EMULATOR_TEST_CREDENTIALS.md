@@ -2,8 +2,8 @@
 
 ## Emulator Status
 ✅ **Firebase Emulator Suite Running**
-- Project ID: `homigo-admin`
-- Firestore: `localhost:8080`
+- Project ID: `homigoe`
+- Firestore: `localhost:8085`
 - Auth: `localhost:9099`
 - Emulator UI: `http://localhost:4000`
 

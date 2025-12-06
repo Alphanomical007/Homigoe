@@ -418,7 +418,7 @@ export default function ProfilePage() {
               updatedBy={formData?.updatedBy ?? profile?.updatedBy}
             />
             <Card>
-              <CardHeader title="Personal Details" subheader="Visible to the Homigo team" />
+              <CardHeader title="Personal Details" subheader="Visible to the Homigoe team" />
               <Divider />
               <CardContent>
                 <Grid container spacing={3}>

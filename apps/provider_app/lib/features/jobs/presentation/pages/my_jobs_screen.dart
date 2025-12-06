@@ -438,13 +438,13 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Chat Coming Soon'),
+        title: const Text('Chat unavailable'),
         content: Text(
-            'In-app chat with ${job.customerName} is currently under development. Please contact the customer directly via phone.'),
+            'Please contact ${job.customerName} by phone for this booking.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: const Text('Close'),
           ),
           TextButton(
             onPressed: () {
@@ -495,9 +495,8 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen>
 
   /// Handle view receipt for completed job
   void _handleViewReceipt(ProviderJob job) {
-    // Feature: Show receipt (Coming Soon)
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Viewing receipt for ${job.serviceName}')),
+      const SnackBar(content: Text('A receipt is not available for this job.')),
     );
   }
 

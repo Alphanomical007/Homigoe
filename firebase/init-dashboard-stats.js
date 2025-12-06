@@ -5,7 +5,7 @@ process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
 
 // Initialize Firebase Admin
 admin.initializeApp({
-    projectId: 'homigo-admin',
+    projectId: 'homigoe-admin',
 });
 
 const db = admin.firestore();

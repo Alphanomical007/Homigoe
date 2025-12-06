@@ -1,11 +1,11 @@
 const admin = require('firebase-admin');
 
 // Configure emulator
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
 
 // Initialize Firebase Admin
 admin.initializeApp({
-    projectId: 'homigo-admin',
+    projectId: 'homigoe',
 });
 
 const db = admin.firestore();

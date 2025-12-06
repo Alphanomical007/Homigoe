@@ -84,7 +84,7 @@ class QuickActionsCard extends StatelessWidget {
   void _showComingSoon(BuildContext context, String feature) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$feature feature coming soon!'),
+        content: Text('$feature is not available in this build.'),
         backgroundColor: DesignTokens.primary,
       ),
     );

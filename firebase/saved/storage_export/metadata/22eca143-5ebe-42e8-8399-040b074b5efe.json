@@ -1,15 +1,17 @@
 {
   "name": "chat-attachments/chat_002/msg_005/agreement.txt",
   "bucket": "demo-homigo.appspot.com",
-  "metageneration": 1,
+  "metageneration": 2,
   "generation": 1762987150714,
   "contentType": "text/plain",
   "storageClass": "STANDARD",
-  "downloadTokens": [],
+  "downloadTokens": [
+    "3ad464f7-7c02-4ba7-98fa-fcaadf354e68"
+  ],
   "etag": "XN3VEKXRRQRR6EedChM5WiFtv04",
   "customMetadata": {},
   "timeCreated": "2025-11-12T22:39:10.714Z",
-  "updated": "2025-11-12T22:39:10.714Z",
+  "updated": "2025-12-06T11:41:51.643Z",
   "size": 48,
   "md5Hash": "vekIKUwX/gkZZm/FHuQL6A==",
   "crc32c": "1678768047"

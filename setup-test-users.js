@@ -1,11 +1,11 @@
 const admin = require('firebase-admin');
 
 // Connect to Firebase Emulator
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 
 // Initialize Firebase Admin SDK
-admin.initializeApp({ projectId: 'demo-homigoe' });
+admin.initializeApp({ projectId: 'homigoe' });
 
 const auth = admin.auth();
 const firestore = admin.firestore();

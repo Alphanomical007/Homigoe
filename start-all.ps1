@@ -10,7 +10,7 @@ $firebaseDir = Join-Path $scriptDir "firebase"
 $firebaseSavedDir = Join-Path $firebaseDir "saved"
 $customerDir = Join-Path $scriptDir "apps\customer_app"
 $providerDir = Join-Path $scriptDir "apps\provider_app"
-$adminDir = Join-Path $scriptDir "apps\homigoadmin"
+$adminDir = Join-Path $scriptDir "apps\homigoeadmin"
 
 function Assert-Command {
 	param(
@@ -44,7 +44,7 @@ function Start-ServiceWindow {
 }
 
 Write-Host "Starting Firebase Emulator..." -ForegroundColor Yellow
-$emulatorCommand = "firebase emulators:start --project homigo-admin --import `"$firebaseSavedDir`" --export-on-exit `"$firebaseSavedDir`""
+$emulatorCommand = "firebase emulators:start --project homigoe-admin --import `"$firebaseSavedDir`" --export-on-exit `"$firebaseSavedDir`""
 Start-ServiceWindow -Title "Firebase Emulator" -WorkingDirectory $firebaseDir -Command $emulatorCommand
 Start-Sleep -Seconds 10
 

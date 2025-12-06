@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../more/presentation/pages/privacy_policy_page.dart';
 import '../../../more/presentation/pages/terms_of_service_page.dart';
 import '../../../profile/presentation/pages/data_export_screen.dart';
+import '../../../chat/presentation/pages/chat_list_page.dart';
 
 /// Help Center screen with FAQs and support options
 class HelpCenterScreen extends ConsumerStatefulWidget {
@@ -145,7 +147,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
           title: 'Call Us',
           subtitle: '1800-XXX-XXXX',
           description: 'Available Mon-Sat, 9 AM - 6 PM',
-          onTap: () => _showComingSoon(context, 'Phone Support'),
+          onTap: () => _launchUri(context, Uri(scheme: 'tel', path: '1800-123-4567')),
           color: Colors.blue,
         ),
         const SizedBox(height: 12),
@@ -154,7 +156,14 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
           title: 'Email Support',
           subtitle: 'support@homigoe.app',
           description: 'We\'ll respond within 24 hours',
-          onTap: () => _showComingSoon(context, 'Email Support'),
+          onTap: () => _launchUri(
+            context,
+            Uri(
+              scheme: 'mailto',
+              path: 'support@homigoe.app',
+              query: 'subject=Homigoe%20Support%20Request',
+            ),
+          ),
           color: Colors.orange,
         ),
         const SizedBox(height: 12),
@@ -163,7 +172,13 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
           title: 'Live Chat',
           subtitle: 'Chat with our support team',
           description: 'Available 24/7',
-          onTap: () => _showComingSoon(context, 'Live Chat'),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ChatListPage(),
+              ),
+            );
+          },
           color: Colors.green,
         ),
         const SizedBox(height: 12),
@@ -188,19 +203,28 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
             _SocialButton(
               icon: Icons.facebook,
               label: 'Facebook',
-              onTap: () => _showComingSoon(context, 'Facebook'),
+              onTap: () => _launchUri(
+                context,
+                Uri.parse('https://www.facebook.com/homigoe'),
+              ),
             ),
             const SizedBox(width: 12),
             _SocialButton(
               icon: Icons.camera_alt,
               label: 'Instagram',
-              onTap: () => _showComingSoon(context, 'Instagram'),
+              onTap: () => _launchUri(
+                context,
+                Uri.parse('https://www.instagram.com/homigoe'),
+              ),
             ),
             const SizedBox(width: 12),
             _SocialButton(
               icon: Icons.language,
               label: 'Twitter',
-              onTap: () => _showComingSoon(context, 'Twitter'),
+              onTap: () => _launchUri(
+                context,
+                Uri.parse('https://www.twitter.com/homigoe'),
+              ),
             ),
           ],
         ),
@@ -242,21 +266,36 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
           icon: Icons.cancel,
           title: 'Cancellation Policy',
           description: 'Booking cancellation rules',
-          onTap: () => _showComingSoon(context, 'Cancellation Policy'),
+          onTap: () => _showPolicyDialog(
+            context,
+            title: 'Cancellation Policy',
+            body:
+                '• Free cancellation up to 2 hours before service time.\n• 50% charge within 2 hours of service.\n• No charge for provider-initiated cancellations.',
+          ),
         ),
         const SizedBox(height: 12),
         _PolicyCard(
           icon: Icons.currency_rupee,
           title: 'Refund Policy',
           description: 'How refunds work',
-          onTap: () => _showComingSoon(context, 'Refund Policy'),
+          onTap: () => _showPolicyDialog(
+            context,
+            title: 'Refund Policy',
+            body:
+                '• Instant refunds for prepaid cancellations within policy.\n• Refunds appear in 5-7 business days depending on bank.\n• Wallet refunds are instant.',
+          ),
         ),
         const SizedBox(height: 12),
         _PolicyCard(
           icon: Icons.security,
           title: 'Safety Guidelines',
           description: 'Stay safe with Homigoe',
-          onTap: () => _showComingSoon(context, 'Safety Guidelines'),
+          onTap: () => _showPolicyDialog(
+            context,
+            title: 'Safety Guidelines',
+            body:
+                '• Providers are background-verified.\n• Share OTP only after identity verification.\n• Report suspicious behaviour via chat or call support.',
+          ),
         ),
         const SizedBox(height: 24),
         // Data Export Section
@@ -404,11 +443,32 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
     );
   }
 
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature coming soon!'),
-        behavior: SnackBarBehavior.floating,
+  Future<void> _launchUri(BuildContext context, Uri uri) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final bool launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+
+    if (!launched) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Could not open ${uri.toString()}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  void _showPolicyDialog(BuildContext context, {required String title, required String body}) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
       ),
     );
   }

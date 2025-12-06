@@ -324,7 +324,7 @@ export default function AdminNotificationComposer(): React.ReactElement {
                 <MenuItem value="customers">Customers</MenuItem>
               </Select>
               <FormHelperText sx={{ color: "rgba(255,255,255,0.8)" }}>
-                Select one or multiple audiences. Choosing "All Users" overrides other selections.
+                Select one or multiple audiences. Choosing &quot;All Users&quot; overrides other selections.
               </FormHelperText>
             </FormControl>
 

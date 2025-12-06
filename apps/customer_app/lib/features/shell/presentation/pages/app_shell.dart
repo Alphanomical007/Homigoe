@@ -8,6 +8,7 @@ import '../../../home/presentation/pages/home_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
+import '../../../help/presentation/pages/help_center_screen.dart';
 
 import '../../../location/services/location_service.dart';
 import '../../../../shared/providers/location_provider.dart';
@@ -265,17 +266,17 @@ class _AppShellState extends ConsumerState<AppShell> {
             _DrawerTile(
               icon: Icons.support_agent_outlined,
               label: 'Help centre',
-              onTap: () => _showComingSoon(context, 'Help centre'),
+              onTap: () => _openHelpCenter(context),
             ),
             _DrawerTile(
               icon: Icons.policy_outlined,
               label: 'Policies & privacy',
-              onTap: () => _showComingSoon(context, 'Policies & privacy'),
+              onTap: () => _showInfo(context, 'Policies & privacy details are available in-app during booking.'),
             ),
             _DrawerTile(
               icon: Icons.feedback_outlined,
               label: 'Send feedback',
-              onTap: () => _showComingSoon(context, 'Feedback'),
+              onTap: () => _showInfo(context, 'Feedback is handled via support@homigoe.com.'),
             ),
           ],
         ),
@@ -301,13 +302,19 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
   }
 
-  Future<void> _showComingSoon(BuildContext context, String feature) async {
+  Future<void> _openHelpCenter(BuildContext context) async {
+    await Navigator.of(context).maybePop();
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const HelpCenterScreen()),
+    );
+  }
+
+  Future<void> _showInfo(BuildContext context, String message) async {
     await Navigator.of(context).maybePop();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature is coming soon to Homigoe!'),
-      ),
+      SnackBar(content: Text(message)),
     );
   }
 

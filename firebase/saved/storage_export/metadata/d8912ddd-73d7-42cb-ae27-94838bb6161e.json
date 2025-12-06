@@ -1,15 +1,17 @@
 {
   "name": "orders/order_001/requirements/requirements.txt",
   "bucket": "demo-homigo.appspot.com",
-  "metageneration": 1,
+  "metageneration": 2,
   "generation": 1762987147150,
   "contentType": "text/plain",
   "storageClass": "STANDARD",
-  "downloadTokens": [],
+  "downloadTokens": [
+    "f57069f3-9163-4e15-a792-d02074029c76"
+  ],
   "etag": "F9IAfcMy/t0BYKl7PIiMDpGBdko",
   "customMetadata": {},
   "timeCreated": "2025-11-12T22:39:07.150Z",
-  "updated": "2025-11-12T22:39:07.150Z",
+  "updated": "2025-12-06T11:42:00.266Z",
   "size": 82,
   "md5Hash": "dL7I3SvQ0ywHgti5LSCZPQ==",
   "crc32c": "1891082053"

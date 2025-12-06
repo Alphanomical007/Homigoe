@@ -3,13 +3,13 @@ const fs = require('fs');
 const path = require('path');
 
 // ⚠️  MUST SET EMULATOR BEFORE INITIALIZING ADMIN SDK
-process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
+process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
 
 // Initialize Firebase Admin
-// ⚠️  CRITICAL: Must match the project ID in .firebaserc (homigo-admin)
+// ⚠️  CRITICAL: Must match the project ID in .firebaserc (homigoe)
 admin.initializeApp({
-    projectId: 'homigo-admin',
-    databaseURL: 'http://localhost:9000?ns=homigo-admin'
+    projectId: 'homigoe-admin',
+    databaseURL: 'http://localhost:9000?ns=homigoe-admin'
 });
 
 // Get Firestore reference
@@ -480,7 +480,7 @@ function generateDiverseBookings() {
 // MAIN EXECUTION
 // ============================================================================
 async function runFullReset() {
-    console.log('🚀 HOMIGO FIRESTORE - FULL RESET & IMPORT\n');
+    console.log('🚀 HOMIGOE FIRESTORE - FULL RESET & IMPORT\n');
     console.log('This will:');
     console.log('  1. Delete ALL existing collections');
     console.log('  2. Import users (customers + providers)');

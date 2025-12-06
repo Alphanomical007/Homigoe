@@ -9,6 +9,7 @@ import {
   Tooltip,
   Typography,
   Button,
+  Box,
 } from '@mui/material';
 import {
   CheckCircle as CheckCircleIcon,

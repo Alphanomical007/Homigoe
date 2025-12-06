@@ -20,7 +20,7 @@ class TestProviderHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Homigo Provider')),
+      appBar: AppBar(title: const Text('Homigoe Provider')),
       body: const Center(child: Text('Provider Dashboard')),
       bottomNavigationBar: NavigationBar(
         destinations: const [

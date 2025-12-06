@@ -82,7 +82,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                   setUser(null);
                   setToken(null);
                   setIsAdmin(false);
-                  setError('Admin privileges required. Please ensure you have run the setup script and logged in with admin@homigoe.com');
+                  setError('Admin privileges required. Please ensure you have run the setup script and logged in with admin@homigo.com');
                   setLoading(false);
                   return;
                 }

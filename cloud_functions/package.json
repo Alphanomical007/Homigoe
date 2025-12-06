@@ -1,6 +1,6 @@
 {
-  "name": "homigo-cloud-functions",
-  "description": "Cloud Functions powering Homigo booking payments and webhooks.",
+  "name": "homigoe-cloud-functions",
+  "description": "Cloud Functions powering Homigoe booking payments and webhooks.",
   "scripts": {
     "build": "tsc",
     "lint": "eslint --ext .ts src",

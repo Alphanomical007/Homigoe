@@ -352,7 +352,7 @@ class NetworkErrorEmptyState extends StatelessWidget {
   }
 }
 
-/// Coming soon empty state
+/// Placeholder empty state for unavailable features
 class ComingSoonEmptyState extends StatelessWidget {
   final String title;
   final String? description;
@@ -370,7 +370,7 @@ class ComingSoonEmptyState extends StatelessWidget {
     return EmptyStateWidget(
       customIllustration: _buildComingSoonIllustration(),
       title: title,
-      description: description ?? 'This feature is coming soon! We\'re working hard to bring you amazing new experiences.',
+      description: description ?? 'This feature is not available right now.',
       actionText: onNotifyMe != null ? 'Notify Me' : null,
       onActionPressed: onNotifyMe,
     );
