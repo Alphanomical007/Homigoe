@@ -253,6 +253,24 @@ class JobFirestoreService {
         });
   }
 
+  /// Watch job requests (pending jobs) for a provider
+  Stream<List<ProviderJob>> watchJobRequests(String providerId) {
+    debugPrint('🔍 JobFirestoreService: Watching job requests for provider: $providerId');
+    return _bookingsCollection
+        .where('providerId', isEqualTo: providerId)
+        .where('status', isEqualTo: 'pending')
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) {
+          debugPrint('✅ JobFirestoreService: Received ${snapshot.docs.length} job requests');
+          return snapshot.docs.map((doc) {
+            final data = doc.data();
+            data['id'] = doc.id;
+            return ProviderJob.fromJson(data);
+          }).toList();
+        });
+  }
+
   /// Create a new job booking
   Future<String> createJob(ProviderJob job) async {
     try {

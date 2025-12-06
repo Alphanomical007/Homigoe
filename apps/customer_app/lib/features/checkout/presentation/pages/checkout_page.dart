@@ -13,11 +13,18 @@ enum CheckoutStep { address, dateTime, addOns, promo, payment, confirmation }
 class CheckoutPage extends ConsumerStatefulWidget {
   final List<CheckoutItem> items;
   final VoidCallback? onCheckoutComplete;
+  final Future<CheckoutResult> Function({
+    required List<CheckoutItem> items,
+    required String address,
+    required DateTime scheduledDate,
+    required String timeSlot,
+  })? onPlaceOrder;
 
   const CheckoutPage({
     super.key,
     required this.items,
     this.onCheckoutComplete,
+    this.onPlaceOrder,
   });
 
   @override
@@ -140,6 +147,21 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
         final DateTime baseDate = now.add(const Duration(days: 1));
         final DateTime scheduledDate = _parseScheduledDate(baseDate, _selectedTime);
+
+        if (widget.onPlaceOrder != null) {
+          final result = await widget.onPlaceOrder!(
+            items: widget.items,
+            address: selectedAddress['address']!,
+            scheduledDate: scheduledDate,
+            timeSlot: _selectedTime ?? 'Anytime',
+          );
+
+          if (mounted) {
+            Navigator.of(context).pop(result);
+            widget.onCheckoutComplete?.call();
+          }
+          return;
+        }
 
         final submission = BookingSubmission(
           serviceName: widget.items.first.name,

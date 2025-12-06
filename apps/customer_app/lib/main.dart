@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter/foundation.dart'; // For PlatformDispatcher
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
@@ -49,6 +50,9 @@ Future<void> main() async {
       FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
       return true;
     };
+
+    // Initialize Performance Monitoring
+    FirebasePerformance.instance.setPerformanceCollectionEnabled(true);
 
     await FirebaseEmulatorConfig.configureEmulators();
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);

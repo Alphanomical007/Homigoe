@@ -295,8 +295,13 @@ export default function ServicesPage() {
       </Accordion>
     );
 
+  };
+
   if (loading) {
-        Alert,
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, display: 'flex', justifyContent: 'center' }}>
+        <CircularProgress />
+      </Container>
     );
   }
 

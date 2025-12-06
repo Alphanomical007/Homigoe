@@ -13,9 +13,10 @@ import '../../domain/models/customer_profile.dart';
 import '../controllers/profile_controller.dart';
 import 'package:customer_app/shared/theme/design_tokens.dart';
 import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
-import '../../features/favorites/presentation/pages/favorites_screen.dart';
+import '../../../favorites/presentation/pages/favorites_screen.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
 import '../../../../shared/widgets/cards/modern_card.dart';
+import '../../../../core/utils/image_compression_util.dart';
 import 'edit_profile_screen.dart';
 import 'manage_addresses_screen.dart';
 import 'payment_options_screen.dart';
@@ -161,22 +162,26 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
     try {
       final image = await picker.pickImage(
         source: source,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 85,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 90,
       );
 
       if (image != null && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Uploading photo...'),
+            content: Text('Compressing and uploading photo...'),
             backgroundColor: Colors.blue,
-            duration: Duration(seconds: 1),
+            duration: Duration(seconds: 2),
           ),
         );
         
+        // Compress image before upload to reduce file size
+        final imageFile = File(image.path);
+        final compressedFile = await ImageCompressionUtil.compressImage(imageFile);
+        
         await ref.read(profileControllerProvider.notifier)
-          .uploadProfilePhoto(File(image.path));
+          .uploadProfilePhoto(compressedFile);
           
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

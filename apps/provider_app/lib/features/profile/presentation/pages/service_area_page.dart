@@ -174,7 +174,7 @@ class _ServiceAreaPageState extends State<ServiceAreaPage> {
     setState(() => _isSaving = true);
 
     try {
-      final updatedProfile = await widget.service.updateProfile(
+      await widget.service.updateProfile(
         address: _cityController.text,
         // We assume updateProfile can accept workingRadius, currently it might not in the signature inspected in edit sheet.
         // We might need to check ProviderProfileService to see if it supports workingRadius updates.

@@ -283,7 +283,9 @@ class _ServiceCard extends StatelessWidget {
                     style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
-              const SizedBox(height: 8),
+              ],
+            ),
+            const SizedBox(height: 8),
 
             // Package Badge
             if (service.isPackage)

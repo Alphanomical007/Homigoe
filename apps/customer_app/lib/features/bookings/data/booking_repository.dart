@@ -118,6 +118,7 @@ class BookingRepository {
       'instructions': submission.instructions,
       'currency': submission.currency,
       'totalAmount': submission.amount,
+      'amount': submission.amount,
       'price': submission.amount,
       'payment': <String, dynamic>{'status': 'pending'},
       'createdAt': Timestamp.fromDate(now),

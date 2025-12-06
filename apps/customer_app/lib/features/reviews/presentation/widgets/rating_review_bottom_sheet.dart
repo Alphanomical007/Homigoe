@@ -50,6 +50,14 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
   int _rating = 5;
   bool _isSubmitting = false;
   bool _showCommentField = false;
+  bool _showDetailedRatings = false;
+  
+  // Detailed ratings (optional)
+  int? _qualityRating;
+  int? _punctualityRating;
+  int? _communicationRating;
+  int? _professionalismRating;
+  int? _valueForMoneyRating;
 
   @override
   void initState() {
@@ -118,6 +126,12 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
           ? null
           : _commentController.text.trim(),
       createdAt: DateTime.now(),
+      // Include detailed ratings if provided
+      qualityRating: _qualityRating,
+      punctualityRating: _punctualityRating,
+      communicationRating: _communicationRating,
+      professionalismRating: _professionalismRating,
+      valueForMoneyRating: _valueForMoneyRating,
     );
 
     // Capture context before async operations
@@ -189,6 +203,17 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
 
                           // Rating section
                           _buildRatingSection(),
+
+                          const SizedBox(height: 24),
+
+                          // Detailed ratings toggle
+                          _buildDetailedRatingsToggle(),
+
+                          // Detailed ratings section
+                          if (_showDetailedRatings) ...[
+                            const SizedBox(height: 24),
+                            _buildDetailedRatingsSection(),
+                          ],
 
                           const SizedBox(height: 32),
 
@@ -355,7 +380,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
       child: Column(
         children: [
           Text(
-            'Rate the service quality',
+            'Overall Rating',
             style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w600),
           ),
 
@@ -386,6 +411,240 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildDetailedRatingsToggle() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _showDetailedRatings = !_showDetailedRatings;
+          });
+        },
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+          decoration: BoxDecoration(
+            color: DesignTokens.background,
+            borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+            border: Border.all(
+              color: DesignTokens.borderSubtle,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                _showDetailedRatings ? Icons.expand_less : Icons.expand_more,
+                color: DesignTokens.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _showDetailedRatings
+                      ? 'Hide detailed ratings'
+                      : 'Add detailed ratings (optional)',
+                  style: DesignTokens.bodyMedium.copyWith(
+                    color: DesignTokens.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (_qualityRating != null ||
+                  _punctualityRating != null ||
+                  _communicationRating != null ||
+                  _professionalismRating != null ||
+                  _valueForMoneyRating != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: DesignTokens.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${[_qualityRating, _punctualityRating, _communicationRating, _professionalismRating, _valueForMoneyRating].whereType<int>().length}',
+                    style: DesignTokens.caption.copyWith(
+                      color: DesignTokens.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailedRatingsSection() {
+    return AnimatedSlide(
+      offset: _showDetailedRatings ? Offset.zero : const Offset(0, -0.3),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      child: AnimatedOpacity(
+        opacity: _showDetailedRatings ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 300),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: DesignTokens.background,
+              borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+              border: Border.all(color: DesignTokens.borderSubtle),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Rate specific aspects',
+                  style: DesignTokens.titleSmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Help others know more about your experience',
+                  style: DesignTokens.caption.copyWith(
+                    color: DesignTokens.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _buildDetailedRatingRow(
+                  icon: Icons.star,
+                  label: 'Quality of Work',
+                  rating: _qualityRating,
+                  onRatingChanged: (rating) {
+                    setState(() {
+                      _qualityRating = rating;
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildDetailedRatingRow(
+                  icon: Icons.access_time,
+                  label: 'Punctuality',
+                  rating: _punctualityRating,
+                  onRatingChanged: (rating) {
+                    setState(() {
+                      _punctualityRating = rating;
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildDetailedRatingRow(
+                  icon: Icons.chat_bubble_outline,
+                  label: 'Communication',
+                  rating: _communicationRating,
+                  onRatingChanged: (rating) {
+                    setState(() {
+                      _communicationRating = rating;
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildDetailedRatingRow(
+                  icon: Icons.business_center,
+                  label: 'Professionalism',
+                  rating: _professionalismRating,
+                  onRatingChanged: (rating) {
+                    setState(() {
+                      _professionalismRating = rating;
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildDetailedRatingRow(
+                  icon: Icons.attach_money,
+                  label: 'Value for Money',
+                  rating: _valueForMoneyRating,
+                  onRatingChanged: (rating) {
+                    setState(() {
+                      _valueForMoneyRating = rating;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailedRatingRow({
+    required IconData icon,
+    required String label,
+    required int? rating,
+    required Function(int?) onRatingChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: DesignTokens.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: DesignTokens.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            if (rating != null)
+              TextButton(
+                onPressed: () => onRatingChanged(null),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Clear',
+                  style: DesignTokens.caption.copyWith(
+                    color: DesignTokens.textMuted,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: List.generate(5, (index) {
+            final starValue = index + 1;
+            final isSelected = rating != null && rating >= starValue;
+            return GestureDetector(
+              onTap: () {
+                onRatingChanged(starValue);
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Icon(
+                  isSelected ? Icons.star : Icons.star_border,
+                  color: isSelected
+                      ? Colors.amber[600]
+                      : DesignTokens.textDisabled,
+                  size: 32,
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
     );
   }
 

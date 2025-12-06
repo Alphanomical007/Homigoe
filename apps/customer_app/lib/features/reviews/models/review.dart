@@ -6,10 +6,17 @@ class Review {
   final String providerId;
   final String providerName;
   final String serviceName;
-  final int rating; // 1-5 stars
+  final int rating; // 1-5 stars (overall rating)
   final String? comment;
   final DateTime createdAt;
   final bool isAnonymous;
+  
+  // Detailed ratings breakdown (optional)
+  final int? qualityRating; // Quality of work (1-5)
+  final int? punctualityRating; // On-time arrival (1-5)
+  final int? communicationRating; // Communication skills (1-5)
+  final int? professionalismRating; // Professional behavior (1-5)
+  final int? valueForMoneyRating; // Value for money (1-5)
 
   Review({
     required this.id,
@@ -22,6 +29,11 @@ class Review {
     this.comment,
     required this.createdAt,
     this.isAnonymous = false,
+    this.qualityRating,
+    this.punctualityRating,
+    this.communicationRating,
+    this.professionalismRating,
+    this.valueForMoneyRating,
   });
 
   /// Create Review from JSON
@@ -37,6 +49,11 @@ class Review {
       comment: json['comment'],
       createdAt: DateTime.tryParse(json['createdAt'] ?? '') ?? DateTime.now(),
       isAnonymous: json['isAnonymous'] ?? false,
+      qualityRating: json['qualityRating'],
+      punctualityRating: json['punctualityRating'],
+      communicationRating: json['communicationRating'],
+      professionalismRating: json['professionalismRating'],
+      valueForMoneyRating: json['valueForMoneyRating'],
     );
   }
 
@@ -53,6 +70,11 @@ class Review {
       'comment': comment,
       'createdAt': createdAt.toIso8601String(),
       'isAnonymous': isAnonymous,
+      if (qualityRating != null) 'qualityRating': qualityRating,
+      if (punctualityRating != null) 'punctualityRating': punctualityRating,
+      if (communicationRating != null) 'communicationRating': communicationRating,
+      if (professionalismRating != null) 'professionalismRating': professionalismRating,
+      if (valueForMoneyRating != null) 'valueForMoneyRating': valueForMoneyRating,
     };
   }
 
@@ -68,6 +90,11 @@ class Review {
     String? comment,
     DateTime? createdAt,
     bool? isAnonymous,
+    int? qualityRating,
+    int? punctualityRating,
+    int? communicationRating,
+    int? professionalismRating,
+    int? valueForMoneyRating,
   }) {
     return Review(
       id: id ?? this.id,
@@ -80,7 +107,38 @@ class Review {
       comment: comment ?? this.comment,
       createdAt: createdAt ?? this.createdAt,
       isAnonymous: isAnonymous ?? this.isAnonymous,
+      qualityRating: qualityRating ?? this.qualityRating,
+      punctualityRating: punctualityRating ?? this.punctualityRating,
+      communicationRating: communicationRating ?? this.communicationRating,
+      professionalismRating: professionalismRating ?? this.professionalismRating,
+      valueForMoneyRating: valueForMoneyRating ?? this.valueForMoneyRating,
     );
+  }
+  
+  /// Check if detailed ratings are available
+  bool get hasDetailedRatings {
+    return qualityRating != null ||
+        punctualityRating != null ||
+        communicationRating != null ||
+        professionalismRating != null ||
+        valueForMoneyRating != null;
+  }
+  
+  /// Calculate average of detailed ratings (if available)
+  double? get detailedRatingsAverage {
+    if (!hasDetailedRatings) return null;
+    
+    final ratings = [
+      qualityRating,
+      punctualityRating,
+      communicationRating,
+      professionalismRating,
+      valueForMoneyRating,
+    ].whereType<int>();
+    
+    if (ratings.isEmpty) return null;
+    
+    return ratings.reduce((a, b) => a + b) / ratings.length;
   }
 
   /// Get star display string

@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -117,7 +115,7 @@ class EarningsReportGenerator {
   }
 
   pw.Widget _buildTransactionsTable(EarningsReportData data) {
-    return pw.Table.fromTextArray(
+    return pw.TableHelper.fromTextArray(
       headers: ['Date', 'Description', 'Type', 'Amount'],
       data: data.transactions.map((t) {
         return [

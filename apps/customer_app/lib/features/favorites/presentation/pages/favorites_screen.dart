@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:homigo/features/favorites/data/favorites_service.dart';
-import 'package:homigo/shared/theme/design_tokens.dart';
-import 'package:homigo/features/search/domain/models/service_provider.dart';
-import 'package:homigo/features/services/presentation/pages/provider_details_page.dart';
+import '../../data/favorites_service.dart';
+import '../../../../shared/theme/design_tokens.dart';
+import '../../../search/domain/models/service_provider.dart';
+import '../../../services/presentation/pages/provider_details_page.dart';
 
 class FavoritesScreen extends ConsumerWidget {
   static const routeName = '/favorites';
@@ -69,35 +69,24 @@ class FavoritesScreen extends ConsumerWidget {
                 color: DesignTokens.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: DesignTokens.border),
+                  side: BorderSide(color: DesignTokens.borderSubtle),
                 ),
                 child: InkWell(
                   onTap: () {
                     // Navigate to provider details
-                    // We need to reconstruct a minimal ServiceProvider object or fetch it
-                    // Ideally we should navigate by ID and let the details page fetch
-                    // For now, let's create a minimal object since the details page might expect it
-                    // Or better, update ProviderDetailsPage to accept ID.
-                    // Assuming ProviderDetailsPage takes a ServiceProvider:
+                    final provider = ServiceProvider(
+                      id: favorite.providerId,
+                      name: favorite.providerName,
+                      category: favorite.serviceCategory,
+                      photoUrl: favorite.providerPhoto,
+                      rating: favorite.rating,
+                      reviewCount: favorite.reviewCount,
+                      isAvailable: favorite.isAvailable,
+                    );
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => ProviderDetailsPage(
-                          provider: ServiceProvider(
-                            id: favorite.providerId,
-                            name: favorite.providerName,
-                            category: favorite.serviceCategory,
-                            photoUrl: favorite.providerPhoto,
-                            rating: favorite.rating,
-                            reviewCount: favorite.reviewCount,
-                            // Defaults/Unknowns
-                            description: '', 
-                            hourlyRate: 0,
-                            isOnline: false,
-                            latitude: 0,
-                            longitude: 0,
-                          ),
-                        ),
+                        builder: (_) => ProviderDetailsPage(provider: provider),
                       ),
                     );
                   },
@@ -117,7 +106,7 @@ class FavoritesScreen extends ConsumerWidget {
                               : Container(
                                   width: 60,
                                   height: 60,
-                                  color: DesignTokens.primary.withOpacity(0.1),
+                                  color: DesignTokens.primary.withValues(alpha: 0.1),
                                   child: Icon(Icons.person, color: DesignTokens.primary),
                                 ),
                         ),
@@ -160,7 +149,7 @@ class FavoritesScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        Icon(Icons.favorite, color: DesignTokens.error),
+                        const Icon(Icons.favorite, color: DesignTokens.error),
                       ],
                     ),
                   ),
@@ -171,6 +160,7 @@ class FavoritesScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(child: Text('Error: $err')),
-      );
-    }
+      ),
+    );
+  }
 }

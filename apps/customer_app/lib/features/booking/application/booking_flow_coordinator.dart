@@ -124,36 +124,42 @@ class BookingFlowCoordinator {
     }
   }
 
-  }
-
   Future<void> startCartCheckout({
     required BuildContext context,
     required List<CartItem> items,
     required double totalAmount,
     required String currency,
+    String? defaultAddress,
   }) async {
     final repository = _ref.read(bookingRepositoryProvider);
     final auth = _ref.read(firebaseAuthProvider);
     final user = auth.currentUser;
 
+    // Use provided address or fetch from user profile if available
+    // For now, we use a default that prompts user to set their address
+    final address = defaultAddress ?? 'Please set your address in profile';
+
     // 1. Create all bookings (Pending Payment)
     final List<BookingSubmission> submissions = items.map((item) {
+      final timeOfDay = item.time;
       final scheduledAt = DateTime(
         item.date.year,
         item.date.month,
         item.date.day,
-      ).add(item.time.timeOfDay);
+        timeOfDay.hour,
+        timeOfDay.minute,
+      );
 
       return BookingSubmission(
         serviceName: item.service.name,
         serviceDescription: item.service.description,
         serviceIcon: 'assets/icons/services/cleaning.png', // Fallback
-        serviceCategory: item.service.category,
+        serviceCategory: item.service.parentServiceId,
         amount: item.totalPrice,
         currency: currency,
         scheduledAt: scheduledAt,
-        timeSlot: _formatTimeSlot(item.time.timeOfDay),
-        address: 'Default Address', // TODO: Get from Cart or User Profile
+        timeSlot: _formatTimeOfDay(timeOfDay),
+        address: address,
         instructions: null,
         recurrence: item.recurrence,
       );
@@ -216,7 +222,7 @@ class BookingFlowCoordinator {
     if (paymentResponse.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Payment of ${currency} $totalAmount received! Bookings confirmed.'),
+          content: Text('Payment of $currency $totalAmount received! Bookings confirmed.'),
         ),
       );
     } else {
@@ -249,6 +255,14 @@ class BookingFlowCoordinator {
 
   String _formatTimeSlot(Duration duration) {
     final start = DateTime(0).add(duration);
+    final end = start.add(const Duration(hours: 1));
+    final formatter = DateFormat('h:mm a');
+    return '${formatter.format(start)} - ${formatter.format(end)}';
+  }
+
+  String _formatTimeOfDay(TimeOfDay time) {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day, time.hour, time.minute);
     final end = start.add(const Duration(hours: 1));
     final formatter = DateFormat('h:mm a');
     return '${formatter.format(start)} - ${formatter.format(end)}';

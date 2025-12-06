@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:homigo/features/favorites/domain/models/favorite_provider.dart';
-import 'package:homigo/features/search/domain/models/service_provider.dart';
+import '../domain/models/favorite_provider.dart';
+import '../../search/domain/models/service_provider.dart';
 
 final favoritesServiceProvider = Provider<FavoritesService>((ref) {
   return FavoritesService(
@@ -76,10 +76,10 @@ class FavoritesService {
   }
 
   Future<bool> isFavorite(String providerId) async {
-    finalref = _favoritesRef;
-    if (finalref == null) return false;
+    final ref = _favoritesRef;
+    if (ref == null) return false;
 
-    final doc = await finalref.doc(providerId).get();
+    final doc = await ref.doc(providerId).get();
     return doc.exists;
   }
 }

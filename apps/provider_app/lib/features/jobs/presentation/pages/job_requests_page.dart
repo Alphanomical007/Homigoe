@@ -9,7 +9,7 @@ import '../../../authentication/domain/providers/auth_providers.dart';
 part 'job_requests_page.g.dart';
 
 @riverpod
-Stream<List<ProviderJob>> jobRequestsStream(JobRequestsStreamRef ref) {
+Stream<List<ProviderJob>> jobRequestsStream(Ref ref) {
   final providerId = ref.watch(currentProviderIdProvider);
   if (providerId.isEmpty) return const Stream.empty();
   return JobFirestoreService().watchJobRequests(providerId);
@@ -62,7 +62,7 @@ class JobRequestsPage extends ConsumerWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: requests.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
+            separatorBuilder: (context, index) => const SizedBox(height: 16),
             itemBuilder: (context, index) {
               final job = requests[index];
               return _JobRequestCard(
@@ -127,9 +127,9 @@ class _JobRequestCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+          boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -144,7 +144,7 @@ class _JobRequestCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: DesignTokens.primary.withOpacity(0.1),
+                  color: DesignTokens.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(Icons.work_outline, color: DesignTokens.primary),
@@ -160,7 +160,7 @@ class _JobRequestCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${job.customerName} • ${job.scheduledDate != null ? job.scheduledDate.toString().split(' ')[0] : 'No Date'}', // Simple date format
+                      '${job.customerName} • ${job.scheduledDate.toString().split(' ')[0]}', // Simple date format
                       style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
                     ),
                   ],
@@ -169,7 +169,7 @@ class _JobRequestCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: DesignTokens.secondary.withOpacity(0.1),
+                  color: DesignTokens.secondary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(

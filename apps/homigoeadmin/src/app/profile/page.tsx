@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Grid from "@mui/material/Grid";
 import {
   Alert,
   Avatar,
@@ -13,7 +14,6 @@ import {
   Chip,
   CircularProgress,
   Divider,
-  Grid,
   IconButton,
   LinearProgress,
   MenuItem,
@@ -22,7 +22,6 @@ import {
   TextField,
   Tooltip,
   Typography,
-  Chip,
   ChipProps,
 } from "@mui/material";
 import {
@@ -311,7 +310,7 @@ export default function ProfilePage() {
       )}
 
       <Grid container spacing={3}>
-        <Grid item xs={12} md={4}>
+        <Grid size={{ xs: 12, md: 4 }}>
           <Stack spacing={3}>
             <Card>
               <CardContent>
@@ -409,7 +408,7 @@ export default function ProfilePage() {
           </Stack>
         </Grid>
 
-        <Grid item xs={12} md={8}>
+        <Grid size={{ xs: 12, md: 8 }}>
           <Stack spacing={3}>
             <ProfileHealthCard
               syncSource={syncSource}
@@ -423,22 +422,22 @@ export default function ProfilePage() {
               <Divider />
               <CardContent>
                 <Grid container spacing={3}>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField label="Full Name" value={formData?.displayName ?? ""} onChange={(event) => handleBasicChange("displayName", event.target.value)} fullWidth required />
                   </Grid>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField label="Title" value={formData?.title ?? ""} onChange={(event) => handleBasicChange("title", event.target.value)} fullWidth />
                   </Grid>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField label="Email" value={formData?.email ?? ""} onChange={(event) => handleBasicChange("email", event.target.value)} fullWidth type="email" InputProps={{ startAdornment: <EmailIcon sx={{ mr: 1, color: "action.active" }} /> }} />
                   </Grid>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField label="Phone" value={formData?.phone ?? ""} onChange={(event) => handleBasicChange("phone", event.target.value)} fullWidth InputProps={{ startAdornment: <PhoneIcon sx={{ mr: 1, color: "action.active" }} /> }} />
                   </Grid>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField label="Location" value={formData?.location ?? ""} onChange={(event) => handleBasicChange("location", event.target.value)} fullWidth InputProps={{ startAdornment: <LocationIcon sx={{ mr: 1, color: "action.active" }} /> }} />
                   </Grid>
-                  <Grid item xs={12}>
+                  <Grid size={12}>
                     <TextField label="Short Bio" value={formData?.bio ?? ""} onChange={(event) => handleBasicChange("bio", event.target.value)} multiline rows={4} fullWidth />
                   </Grid>
                 </Grid>
@@ -450,10 +449,10 @@ export default function ProfilePage() {
               <Divider />
               <CardContent>
                 <Grid container spacing={3}>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField label="Availability" value={formData?.availability ?? ""} onChange={(event) => handleBasicChange("availability", event.target.value)} helperText="Examples: online, in meetings, traveling" fullWidth />
                   </Grid>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField select label="Digest Schedule" value={formData?.preferences.digestSchedule ?? "daily"} onChange={(event) => handlePreferenceChange("digestSchedule", event.target.value)} fullWidth>
                       {digestOptions.map((option) => (
                         <MenuItem key={option.value} value={option.value}>
@@ -462,10 +461,10 @@ export default function ProfilePage() {
                       ))}
                     </TextField>
                   </Grid>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField label="Primary Language" value={formData?.preferences.language ?? ""} onChange={(event) => handlePreferenceChange("language", event.target.value)} fullWidth />
                   </Grid>
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                     <TextField label="Timezone" value={formData?.preferences.timezone ?? ""} onChange={(event) => handlePreferenceChange("timezone", event.target.value)} fullWidth />
                   </Grid>
                 </Grid>
@@ -477,13 +476,13 @@ export default function ProfilePage() {
               <Divider />
               <CardContent>
                 <Grid container spacing={3}>
-                  <Grid item xs={12} md={4}>
+                  <Grid size={{ xs: 12, md: 4 }}>
                     <SnapshotStat label="Notifications" value={Object.values(formData?.preferences.notifications ?? {}).filter(Boolean).length} helper="channels enabled" />
                   </Grid>
-                  <Grid item xs={12} md={4}>
+                  <Grid size={{ xs: 12, md: 4 }}>
                     <SnapshotStat label="Links" value={Object.values(formData?.links ?? {}).filter(Boolean).length} helper="public profiles" />
                   </Grid>
-                  <Grid item xs={12} md={4}>
+                  <Grid size={{ xs: 12, md: 4 }}>
                     <SnapshotStat label="Last Updated" value={formData?.lastUpdated ? new Date(formData.lastUpdated).toLocaleDateString() : "Just now"} helper={formData?.updatedBy ? `by ${formData.updatedBy}` : "Automatic"} />
                   </Grid>
                 </Grid>

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../data/providers/earnings_provider.dart';
 import '../../../../data/providers/analytics_provider.dart';
-import '../../reports/application/earnings_report_generator.dart';
-import '../../reports/domain/models/earnings_report_data.dart';
+import '../../../reports/application/earnings_report_generator.dart';
+import '../../../reports/domain/models/earnings_report_data.dart';
 
 /// Withdrawal request model for demo
 class WithdrawalRequest {

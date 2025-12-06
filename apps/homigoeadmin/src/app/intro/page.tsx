@@ -6,7 +6,6 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { animate, stagger, splitText } from 'https://esm.sh/animejs';
 
 export default function IntroPage() {
   const router = useRouter();
@@ -16,78 +15,47 @@ export default function IntroPage() {
   const shellRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!titleRef.current) {
-      return undefined;
-    }
+    if (!titleRef.current) return undefined;
 
-    const { chars, revert } = splitText(titleRef.current, {
-      words: false,
-      chars: true,
-    });
-
-    const wobble = animate(chars, {
-      y: [
-        { to: '-2.75rem', ease: 'outExpo', duration: 600 },
-        { to: 0, ease: 'outBounce', duration: 800, delay: 100 },
+    const titleAnimation = titleRef.current.animate(
+      [
+        { transform: 'translateY(0) rotate(0deg)' },
+        { transform: 'translateY(-18px) rotate(-6deg)' },
+        { transform: 'translateY(0) rotate(0deg)' },
       ],
-      rotate: {
-        from: '-1turn',
-        delay: 0,
-      },
-      delay: stagger(50),
-      ease: 'inOutCirc',
-      loopDelay: 1000,
-      loop: true,
-    });
+      { duration: 1600, iterations: Infinity, easing: 'ease-in-out', delay: 80 },
+    );
 
-    return () => {
-      // anime.js animate returns a Web Animation instance; cancel to clean up.
-      wobble?.cancel?.();
-      wobble?.pause?.();
-      revert?.();
-    };
+    return () => titleAnimation.cancel();
   }, []);
 
   useEffect(() => {
-    if (!subtitleRef.current) {
-      return undefined;
-    }
+    if (!subtitleRef.current) return undefined;
 
-    const fadeIn = animate(subtitleRef.current, {
-      opacity: [0, 1],
-      y: [12, 0],
-      duration: 640,
-      ease: 'outCubic',
-      delay: 120,
-      autoplay: true,
-    });
+    const fadeIn = subtitleRef.current.animate(
+      [
+        { opacity: 0, transform: 'translateY(12px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 640, easing: 'ease-out', delay: 120, fill: 'forwards' },
+    );
 
-    return () => {
-      fadeIn?.cancel?.();
-    };
+    return () => fadeIn.cancel();
   }, []);
 
   useEffect(() => {
-    if (!pillRef.current) {
-      return undefined;
-    }
+    if (!pillRef.current) return undefined;
 
-    const bounce = animate(pillRef.current, {
-      translateY: [
-        { value: -18, duration: 420, easing: 'easeOutCubic' },
-        { value: 0, duration: 520, easing: 'easeOutBounce' },
+    const bounce = pillRef.current.animate(
+      [
+        { transform: 'translateY(0) scale(1)' },
+        { transform: 'translateY(-14px) scale(1.04)' },
+        { transform: 'translateY(0) scale(1)' },
       ],
-      scale: [
-        { value: 1.04, duration: 280, easing: 'easeOutQuad' },
-        { value: 1, duration: 340, easing: 'easeOutBack' },
-      ],
-      loop: true,
-      loopDelay: 900,
-      delay: 120,
-      direction: 'normal',
-    });
+      { duration: 820, iterations: Infinity, easing: 'ease-out', delay: 120 },
+    );
 
-    return () => bounce?.pause?.();
+    return () => bounce.cancel();
   }, []);
 
   useEffect(() => {
@@ -96,12 +64,13 @@ export default function IntroPage() {
         router.replace('/dashboard');
         return;
       }
-      const exit = animate(shellRef.current, {
-        opacity: [1, 0],
-        translateY: [0, -12],
-        duration: 200,
-        easing: 'easeInOutCubic',
-      });
+      const exit = shellRef.current.animate(
+        [
+          { opacity: 1, transform: 'translateY(0)' },
+          { opacity: 0, transform: 'translateY(-12px)' },
+        ],
+        { duration: 200, easing: 'ease-in-out', fill: 'forwards' },
+      );
       exit.finished.then(() => router.replace('/dashboard')).catch(() => {
         router.replace('/dashboard');
       });

@@ -12,6 +12,8 @@ import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
 import 'services_listing_page.dart';
 import 'sub_categories_page.dart';
+import '../../../reviews/models/review.dart';
+import '../../../reviews/presentation/widgets/detailed_rating_breakdown.dart';
 
 class ServiceOverviewPage extends ConsumerStatefulWidget {
   final MainCategory mainCategory;
@@ -31,11 +33,13 @@ class ServiceOverviewPage extends ConsumerStatefulWidget {
 
 class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
   ServiceVariant? _selectedVariant;
+  String? _selectedRecurrence;
 
   @override
   void initState() {
     super.initState();
     _selectedVariant = widget.service.defaultVariant;
+    _selectedRecurrence = 'One-time';
   }
 
   @override
@@ -208,6 +212,29 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
                               .toList(),
                         ),
                       ],
+                      SizedBox(height: AppSpacing.xl),
+                      Text(
+                        'Frequency',
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      SizedBox(height: AppSpacing.md),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: ['One-time', 'Weekly', 'Bi-weekly', 'Monthly'].map((option) {
+                          final isSelected = (_selectedRecurrence ?? 'One-time') == option;
+                          return ChoiceChip(
+                            label: Text(option),
+                            selected: isSelected,
+                            onSelected: (selected) async {
+                              setState(() {
+                                _selectedRecurrence = selected ? option : 'One-time';
+                              });
+                              await HomigoeHaptics.selectionChanged();
+                            },
+                          );
+                        }).toList(),
+                      ),
                       if (widget.service.badges.isNotEmpty) ...[
                         SizedBox(height: AppSpacing.xl),
                         Wrap(
@@ -223,6 +250,30 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
                               .toList(),
                         ),
                       ],
+                      SizedBox(height: AppSpacing.xl),
+                      Text(
+                        'Rating Breakdown',
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      SizedBox(height: AppSpacing.md),
+                      DetailedRatingBreakdown(
+                        review: Review(
+                          id: 'preview',
+                          bookingId: 'preview',
+                          customerId: 'preview',
+                          providerId: 'preview',
+                          providerName: 'Provider',
+                          serviceName: widget.service.name,
+                          rating: 5,
+                          createdAt: DateTime.now(),
+                          qualityRating: 5,
+                          punctualityRating: 5,
+                          communicationRating: 4,
+                          professionalismRating: 5,
+                          valueForMoneyRating: 5,
+                        ),
+                        showTitle: false,
+                      ),
                     ],
                   ),
                 ),
@@ -265,7 +316,7 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
   Future<void> _handleAddToCart() async {
     final notifier = ref.read(cartProvider.notifier);
     final cartItem = widget.service.toSubService(variant: _selectedVariant);
-    notifier.addItem(cartItem);
+    notifier.addItem(cartItem, recurrence: _selectedRecurrence);
     await HomigoeHaptics.lightImpact();
 
     if (!mounted) return;

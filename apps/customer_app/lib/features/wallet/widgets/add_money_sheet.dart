@@ -113,6 +113,8 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
           referenceId: response.paymentId,
         );
 
+        if (!mounted) return;
+        if (!context.mounted) return;
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
            SnackBar(
@@ -123,18 +125,18 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Verification Failed: $e'),
-            backgroundColor: DesignTokens.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (!mounted) return;
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Verification Failed: $e'),
+          backgroundColor: DesignTokens.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      setState(() {
+        _isLoading = false;
+      });
     } finally {
       if (mounted) {
         setState(() {

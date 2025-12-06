@@ -63,22 +63,4 @@ class ServiceSearchQuery {
     if (parts.isEmpty) return <String>[lower];
     return parts;
   }
-
-  ServiceSearchQuery copyWith({
-    String? text,
-    double? minPrice,
-    double? maxPrice,
-    String? ratingBand,
-    GeoPoint? center,
-    double? radiusKm,
-  }) {
-    return ServiceSearchQuery(
-      text: text ?? this.text,
-      minPrice: minPrice ?? this.minPrice,
-      maxPrice: maxPrice ?? this.maxPrice,
-      ratingBand: ratingBand ?? this.ratingBand,
-      center: center ?? this.center,
-      radiusKm: radiusKm ?? this.radiusKm,
-    );
-  }
 }

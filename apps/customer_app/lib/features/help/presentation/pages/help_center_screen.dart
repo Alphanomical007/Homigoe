@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
+import '../../../more/presentation/pages/privacy_policy_page.dart';
+import '../../../more/presentation/pages/terms_of_service_page.dart';
+import '../../../profile/presentation/pages/data_export_screen.dart';
 
 /// Help Center screen with FAQs and support options
 class HelpCenterScreen extends ConsumerStatefulWidget {
@@ -213,14 +216,26 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
           icon: Icons.privacy_tip,
           title: 'Privacy Policy',
           description: 'How we handle your data',
-          onTap: () => _showComingSoon(context, 'Privacy Policy'),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const PrivacyPolicyPage(),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 12),
         _PolicyCard(
           icon: Icons.description,
           title: 'Terms of Service',
           description: 'Terms and conditions',
-          onTap: () => _showComingSoon(context, 'Terms of Service'),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const TermsOfServicePage(),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 12),
         _PolicyCard(
@@ -242,6 +257,57 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
           title: 'Safety Guidelines',
           description: 'Stay safe with Homigoe',
           onTap: () => _showComingSoon(context, 'Safety Guidelines'),
+        ),
+        const SizedBox(height: 24),
+        // Data Export Section
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: colorScheme.primary.withValues(alpha: 0.3),
+              width: 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.download_outlined,
+                    color: colorScheme.primary,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Data Privacy',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Download all your personal data stored in Homigo (GDPR compliance)',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const DataExportScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.download, size: 18),
+                label: const Text('Export My Data'),
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -1,8 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../features/favorites/data/favorites_service.dart';
-import '../../../../features/search/domain/models/service_provider.dart';
+import '../../../favorites/data/favorites_service.dart';
+import '../../../search/domain/models/service_provider.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/cards/modern_card.dart';
@@ -162,24 +162,38 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                       ),
                       SizedBox(width: AppSpacing.md),
                       IconButton(
-                        onPressed: () {
-                          // Toggle favorite
-                          // Create a temporary ServiceProvider object to match the interface
-                          // Ideally we change the interface, but assuming strict adherence for now:
-                          final tempProvider = ServiceProvider(
-                            id: widget.service.id, // Using service ID as provider ID
+                        onPressed: () async {
+                          // Create a ServiceProvider from the service
+                          final provider = ServiceProvider(
+                            id: widget.service.id,
                             name: widget.service.name,
-                            category: widget.service.subCategoryId, // Or derive category
+                            category: widget.service.subCategoryId,
                             photoUrl: widget.service.imageUrl,
                             rating: widget.service.rating,
                             reviewCount: widget.service.reviewCount,
-                            description: widget.service.description, 
-                            hourlyRate: widget.service.basePrice,
-                            isOnline: true,
-                            latitude: 0,
-                            longitude: 0,
+                            description: widget.service.description,
                           );
-                          ref.read(favoritesServiceProvider).toggleFavorite(provider: tempProvider);
+                          
+                          final service = ref.read(favoritesServiceProvider);
+                          try {
+                            await service.toggleFavorite(provider: provider);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(isFavorite 
+                                    ? 'Removed from favorites' 
+                                    : 'Added to favorites'),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Error: $e')),
+                              );
+                            }
+                          }
                         },
                         icon: Icon(
                           isFavorite ? Icons.favorite : Icons.favorite_border,

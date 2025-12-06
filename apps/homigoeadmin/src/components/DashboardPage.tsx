@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Grid from '@mui/material/Unstable_Grid2';
+import Grid from '@mui/material/Grid';
 import {
   Avatar,
   Box,
@@ -59,8 +59,8 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import KPICard from '@/components/dashboard/KPICard';
 import { ParticleCard } from '@/components/react-bits/MagicBento';
 import ShinyText from '@/components/react-bits/ShinyText';
-import InfoTooltip from '@/components/ui/InfoTooltip';
-import ShadcnCallout from '@/components/ui/ShadcnCallout';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { db } from '@/lib/firebase';
 
 const DashboardPageContent: React.FC = () => {
@@ -414,7 +414,7 @@ const DashboardPageContent: React.FC = () => {
       </Box>
 
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid xs={12} sm={6} lg={3}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KPICard
             title="Total Revenue"
             value={`INR ${stats.totalRevenue.toLocaleString()}`}
@@ -424,7 +424,7 @@ const DashboardPageContent: React.FC = () => {
             clickable
           />
         </Grid>
-        <Grid xs={12} sm={6} lg={3}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KPICard
             title="Total Bookings"
             value={stats.totalBookings}
@@ -434,7 +434,7 @@ const DashboardPageContent: React.FC = () => {
             clickable
           />
         </Grid>
-        <Grid xs={12} sm={6} lg={3}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KPICard
             title="Active Providers"
             value={stats.activeProviders}
@@ -444,7 +444,7 @@ const DashboardPageContent: React.FC = () => {
             clickable
           />
         </Grid>
-        <Grid xs={12} sm={6} lg={3}>
+        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
           <KPICard
             title="Pending Bookings"
             value={stats.pendingBookings}
@@ -457,7 +457,7 @@ const DashboardPageContent: React.FC = () => {
       </Grid>
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
-        <Grid xs={12} lg={8}>
+        <Grid size={{ xs: 12, lg: 8 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -525,7 +525,7 @@ const DashboardPageContent: React.FC = () => {
           </ParticleCard>
         </Grid>
 
-        <Grid xs={12} lg={4}>
+        <Grid size={{ xs: 12, lg: 4 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -594,7 +594,7 @@ const DashboardPageContent: React.FC = () => {
       </Grid>
 
       <Grid container spacing={3} sx={{ mt: 0 }}>
-        <Grid xs={12} md={6} xl={4}>
+        <Grid size={{ xs: 12, md: 6, xl: 4 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -631,7 +631,7 @@ const DashboardPageContent: React.FC = () => {
           </ParticleCard>
         </Grid>
 
-        <Grid xs={12} md={6} xl={4}>
+        <Grid size={{ xs: 12, md: 6, xl: 4 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -666,7 +666,7 @@ const DashboardPageContent: React.FC = () => {
           </ParticleCard>
         </Grid>
 
-        <Grid xs={12} xl={4}>
+        <Grid size={{ xs: 12, xl: 4 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -710,7 +710,7 @@ const DashboardPageContent: React.FC = () => {
       </Grid>
 
       <Grid container spacing={3} sx={{ mt: 0 }}>
-        <Grid xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -730,7 +730,7 @@ const DashboardPageContent: React.FC = () => {
             </Stack>
           </ParticleCard>
         </Grid>
-        <Grid xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -744,16 +744,16 @@ const DashboardPageContent: React.FC = () => {
               <Typography variant="body2" color="text.secondary">Live cohorts</Typography>
             </Stack>
             <Grid container spacing={2}>
-              <Grid xs={6}>
+              <Grid size={6}>
                 <StatMini label="Sessions" value="1,284" delta="3.2%" positive mounted={mounted} delay={280} />
               </Grid>
-              <Grid xs={6}>
+              <Grid size={6}>
                 <StatMini label="Avg. duration" value="6m 12s" delta="1.1%" positive mounted={mounted} delay={300} />
               </Grid>
-              <Grid xs={6}>
+              <Grid size={6}>
                 <StatMini label="Retention" value="68%" delta="0.8%" positive mounted={mounted} delay={320} />
               </Grid>
-              <Grid xs={6}>
+              <Grid size={6}>
                 <StatMini label="CSAT" value="4.6" delta="0.3" positive mounted={mounted} delay={340} />
               </Grid>
             </Grid>
@@ -762,7 +762,7 @@ const DashboardPageContent: React.FC = () => {
       </Grid>
 
       <Grid container spacing={3} sx={{ mt: 1 }}>
-        <Grid xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -794,7 +794,7 @@ const DashboardPageContent: React.FC = () => {
           </ParticleCard>
         </Grid>
 
-        <Grid xs={12} md={6}>
+        <Grid size={{ xs: 12, md: 6 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}

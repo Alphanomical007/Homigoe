@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/chat_message.dart';
+import '../../../../core/utils/image_compression_util.dart';
 
 class ChatParticipant {
   const ChatParticipant({
@@ -174,7 +176,10 @@ class JobChatRepository {
         .child(jobId)
         .child('${DateTime.now().millisecondsSinceEpoch}_${file.name}');
 
-    final bytes = await file.readAsBytes();
+    // Compress image before upload to reduce file size and improve upload speed
+    final imageFile = File(file.path);
+    final compressedFile = await ImageCompressionUtil.compressImage(imageFile);
+    final bytes = await compressedFile.readAsBytes();
 
     final snapshot = await storageRef.putData(
       bytes,

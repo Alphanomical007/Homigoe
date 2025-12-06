@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/cart_provider.dart';
-import '../../booking/application/booking_flow_coordinator.dart';
+import '../../../booking/application/booking_flow_coordinator.dart';
 import '../../domain/models/cart.dart';
 import '../widgets/quantity_controls.dart';
+import '../../../checkout/presentation/pages/checkout_page.dart';
+import '../../../checkout/domain/models/checkout_models.dart';
 
 /// Full-page cart view accessible from bottom navigation
 class CartPage extends ConsumerWidget {
@@ -156,30 +158,63 @@ class CartPage extends ConsumerWidget {
                   onPressed: cart.isEmpty
                       ? null
                       : () async {
-                          final coordinator = ref.read(bookingFlowCoordinatorProvider);
-                          await coordinator.startCartCheckout(
-                            context: context,
-                            items: cart.items,
-                            totalAmount: cart.total,
-                            currency: 'INR',
+                          final checkoutItems = cart.items.map((item) => CheckoutItem(
+                            id: item.service.id,
+                            name: item.service.name,
+                            subtotal: item.totalPrice,
+                            price: item.service.price,
+                            quantity: item.quantity,
+                            imageUrl: item.service.imageUrl,
+                            serviceCategory: item.service.parentServiceId,
+                          )).toList();
+
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => CheckoutPage(
+                                items: checkoutItems,
+                                onCheckoutComplete: () {
+                                  ref.read(cartProvider.notifier).clear();
+                                },
+                                onPlaceOrder: ({
+                                  required items,
+                                  required address,
+                                  required scheduledDate,
+                                  required timeSlot,
+                                }) async {
+                                  final coordinator = ref.read(bookingFlowCoordinatorProvider);
+                                  
+                                  // Update items with selected schedule
+                                  final updatedItems = cart.items.map((item) {
+                                    return item.copyWith(
+                                      date: scheduledDate,
+                                      time: TimeOfDay.fromDateTime(scheduledDate),
+                                    );
+                                  }).toList();
+
+                                  await coordinator.startCartCheckout(
+                                    context: context,
+                                    items: updatedItems,
+                                    totalAmount: cart.total,
+                                    currency: 'INR',
+                                    defaultAddress: address,
+                                  );
+
+                                  return CheckoutResult(
+                                    success: true,
+                                    bookingId: 'batch',
+                                    transactionId: 'batch',
+                                    items: items,
+                                    subtotal: cart.subtotal,
+                                    gst: cart.tax,
+                                    platformFee: cart.platformFee,
+                                    discount: 0,
+                                    total: cart.total,
+                                    createdAt: DateTime.now(),
+                                  );
+                                },
+                              ),
+                            ),
                           );
-                          // Clear cart after successful checkout handled by coordinator/success page
-                          // For now, we clear it here assuming optimistic success or if coordinator returns
-                          // However, coordinator handles navigation/feedback. 
-                          // Ideally, we should listen to a state or clear upon success confirmation.
-                          // But given the Coordinator returns void, we can assume if it finished without throw, 
-                          // and showed success message, we might want to clear.
-                          // Coordinator shows SnackBar on success.
-                          // Let's rely on the user manually navigating or update coordinator to return success boolean.
-                          
-                          // For MVP: We will NOT clear cart automatically here to avoid data loss if failed.
-                          // The Payment Success flow should trigger cart clearing.
-                          // But since we don't have a callback from Coordinator, we will trust the flow.
-                          
-                          // Actually, let's clear it IF the Coordinator succeeds.
-                          // But Coordinator is void.
-                          // I'll leave it as is. User can manually clear or we'll update Coordinator later.
-                          // Actually, better UX: Coordinator handles it.
                         },
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),

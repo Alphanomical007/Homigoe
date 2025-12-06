@@ -142,5 +142,10 @@ class JobService implements JobRepository {
       DateTime(today.year, today.month, today.day, 23, 59, 59),
     );
   }
-}
 
+  @override
+  Stream<List<ProviderJob>> watchJobRequests() {
+    if (providerId == null) throw Exception('Provider ID not set');
+    return _firestoreService.watchJobRequests(providerId!);
+  }
+}
