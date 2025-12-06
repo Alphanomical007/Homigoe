@@ -17,23 +17,56 @@ const path = require('path');
 
 // Initialize Firebase Admin
 const isEmulator = process.env.FIRESTORE_EMULATOR_HOST || 'localhost:8085';
+// Ensure storage emulator is wired when available
+if (!process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
+    process.env.FIREBASE_STORAGE_EMULATOR_HOST = 'localhost:9199';
+}
 
 if (fs.existsSync('./service-account-key.json')) {
     // Production mode with service account
     const serviceAccount = require('./service-account-key.json');
     admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
+        credential: admin.credential.cert(serviceAccount),
+        storageBucket: serviceAccount.project_id + '.appspot.com'
     });
     console.log('✓ Initialized Firebase Admin with service account (Production mode)');
 } else {
     // Emulator mode
     process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8085';
-    admin.initializeApp({ projectId: 'homigoe-admin' });
+    const projectId = 'homigoe';
+    const storageBucketName = `${projectId}.appspot.com`;
+    admin.initializeApp({ projectId, storageBucket: storageBucketName });
     console.log('✓ Initialized Firebase Admin for Emulator');
     console.log(`  Connecting to: ${isEmulator}`);
+    console.log(`  Storage bucket: ${storageBucketName}`);
 }
 
 const db = admin.firestore();
+const storageBucket = admin.storage().bucket();
+
+async function wipeStorageBucket() {
+    const skip = process.env.SKIP_STORAGE_WIPE === '1' || process.env.SKIP_STORAGE_WIPE === 'true';
+    if (skip) {
+        console.log('• Skipping storage wipe (SKIP_STORAGE_WIPE is set).');
+        return;
+    }
+
+    console.log('\n🧹 Clearing storage bucket before import...');
+    const [files] = await storageBucket.getFiles();
+    if (!files.length) {
+        console.log('  • Bucket already empty');
+        return;
+    }
+
+    // Delete in parallel batches to keep it quick
+    const batchSize = 200;
+    for (let i = 0; i < files.length; i += batchSize) {
+        const slice = files.slice(i, i + batchSize);
+        await Promise.all(slice.map(f => f.delete().catch(() => null)));
+        console.log(`  • Deleted ${Math.min(i + batchSize, files.length)}/${files.length} objects`);
+    }
+    console.log('✓ Storage bucket cleared');
+}
 
 /**
  * Read JSON file
@@ -42,6 +75,21 @@ function readJsonFile(filename) {
     const filePath = path.join(__dirname, 'seed-data', filename);
     const data = fs.readFileSync(filePath, 'utf8');
     return JSON.parse(data);
+}
+
+/**
+ * Prefer richer consolidated seed files when present, falling back gracefully.
+ */
+function readSeedFile(candidateFilenames) {
+    for (const name of candidateFilenames) {
+        const filePath = path.join(__dirname, 'seed-data', name);
+        if (fs.existsSync(filePath)) {
+            console.log(`  • Using ${name}`);
+            return readJsonFile(name);
+        }
+    }
+
+    throw new Error(`No seed file found for candidates: ${candidateFilenames.join(', ')}`);
 }
 
 /**
@@ -144,6 +192,74 @@ function normalizeDocumentsWithProviderId(items) {
         }
 
         return normalized;
+    });
+}
+
+/**
+ * Map consolidated service categories into our canonical categoryId/headingId pairs.
+ */
+function mapServiceCategory(service) {
+    const categoryMap = {
+        'home-cleaning': { categoryId: 'cleaning', headingId: 'deep-cleaning' },
+        'deep-cleaning': { categoryId: 'cleaning', headingId: 'deep-cleaning' },
+        'housekeeping': { categoryId: 'cleaning', headingId: 'regular-cleaning' },
+        'sofa-carpet': { categoryId: 'cleaning', headingId: 'sofa-carpet' },
+        'kitchen-deep': { categoryId: 'cleaning', headingId: 'kitchen-deep' },
+        'bathroom-deep': { categoryId: 'cleaning', headingId: 'bathroom-deep' },
+        'ac-service': { categoryId: 'appliance-repair', headingId: 'ac-repair' },
+        'appliance-repair': { categoryId: 'appliance-repair', headingId: 'ac-repair' },
+        'washing-machine': { categoryId: 'appliance-repair', headingId: 'washing-machine' },
+        'refrigerator': { categoryId: 'appliance-repair', headingId: 'refrigerator' },
+        'microwave': { categoryId: 'appliance-repair', headingId: 'microwave' },
+        'plumbing': { categoryId: 'plumbing', headingId: 'repairs' },
+        'drainage': { categoryId: 'plumbing', headingId: 'drainage' },
+        'installation': { categoryId: 'plumbing', headingId: 'installation' },
+        'electrical': { categoryId: 'electrical', headingId: 'fans-lights' },
+        'smart-home': { categoryId: 'electrical', headingId: 'wiring' },
+        'wiring': { categoryId: 'electrical', headingId: 'wiring' },
+        'fans-lights': { categoryId: 'electrical', headingId: 'fans-lights' },
+        'switches': { categoryId: 'electrical', headingId: 'switches' },
+        'painting': { categoryId: 'painting', headingId: 'interior' },
+        'waterproofing': { categoryId: 'painting', headingId: 'waterproofing' },
+        'carpentry': { categoryId: 'carpentry', headingId: 'furniture' },
+        'door-window': { categoryId: 'carpentry', headingId: 'door-window' },
+        'assembly': { categoryId: 'carpentry', headingId: 'assembly' },
+        'pest-control': { categoryId: 'pest-control', headingId: 'general-pest' },
+        'termite': { categoryId: 'pest-control', headingId: 'termite' },
+        'bed-bugs': { categoryId: 'pest-control', headingId: 'bed-bugs' }
+    };
+
+    const categoryKey = service.categoryId || service.headingId || service.category;
+    return categoryMap[categoryKey] || { categoryId: 'cleaning', headingId: 'deep-cleaning' };
+}
+
+function normalizeServices(servicesRaw) {
+    return normalizeDocumentsWithProviderId(servicesRaw).map(service => {
+        const mapped = mapServiceCategory(service);
+        const normalizedProviderId = convertProviderProfileId(
+            service.providerId || service.providerProfileId || service.providerUserId || ''
+        );
+
+        const basePrice = service.basePrice ?? service.priceRange?.min ?? service.price ?? 299;
+        const durationMinutes = (service.duration && service.duration.min) || service.duration || 60;
+        const rating = service.averageRating || service.rating || 0;
+        const bookingCount = service.reviewCount || service.bookingCount || 0;
+
+        return {
+            ...service,
+            id: service.id || service.code || service.name,
+            providerId: normalizedProviderId || service.providerId,
+            providerProfileId: service.providerProfileId || normalizedProviderId,
+            categoryId: service.categoryId || mapped.categoryId,
+            headingId: service.headingId || mapped.headingId,
+            serviceName: service.name,
+            basePriceCents: Math.round(basePrice * 100),
+            estimatedDurationMinutes: durationMinutes,
+            averageRating: rating,
+            totalBookings: bookingCount,
+            isPopular: bookingCount > 300 || rating >= 4.8,
+            order: service.order || 0
+        };
     });
 }
 
@@ -481,21 +597,23 @@ async function importAllData() {
     console.log('='.repeat(60));
 
     try {
+        await wipeStorageBucket();
+
         // Import users first
-        const users = readJsonFile('users.json');
+        const users = readSeedFile(['users-consolidated.json', 'users.json']);
         await importCollection('users', users, 'uid');
 
         // Create admin collection
         await createAdmins(users);
 
         // Import providers
-        const providerSeeds = readJsonFile('providers.json');
+        const providerSeeds = readSeedFile(['providers.json']);
         const providers = normalizeProviderDocuments(providerSeeds);
         await deleteLegacyProviderDocuments(providers);
         await importCollection('providers', providers);
 
         // Import service categories with subcollections
-        const categorySeeds = readJsonFile('serviceCategories.json');
+        const categorySeeds = readSeedFile(['serviceCategories.json']);
         console.log(`\n📂 Importing service categories with headings...`);
         for (const category of categorySeeds) {
             const { id, headings, ...categoryData } = category;
@@ -524,48 +642,22 @@ async function importAllData() {
         }
 
         // Import services
-        const serviceSeeds = readJsonFile('services.json');
-        const services = normalizeDocumentsWithProviderId(serviceSeeds).map(service => {
-            // Map old category field to categoryId and headingId
-            const categoryMapping = {
-                'deep-cleaning': { categoryId: 'cleaning', headingId: 'deep-cleaning' },
-                'housekeeping': { categoryId: 'cleaning', headingId: 'regular-cleaning' },
-                'plumbing': { categoryId: 'plumbing', headingId: 'repairs' },
-                'electrical': { categoryId: 'electrical', headingId: 'installation' },
-                'carpentry': { categoryId: 'carpentry', headingId: 'furniture' },
-                'painting': { categoryId: 'painting', headingId: 'interior' },
-                'appliance-repair': { categoryId: 'appliance-repair', headingId: 'ac-repair' },
-                'pest-control': { categoryId: 'pest-control', headingId: 'general-pest' }
-            };
-
-            const mapping = categoryMapping[service.category] || { categoryId: 'cleaning', headingId: 'deep-cleaning' };
-            return {
-                ...service,
-                categoryId: mapping.categoryId,
-                headingId: mapping.headingId,
-                serviceName: service.name,
-                basePriceCents: service.pricing?.basePrice ? service.pricing.basePrice * 100 : 299900,
-                estimatedDurationMinutes: service.duration?.min || 60,
-                averageRating: service.rating || 0,
-                totalBookings: service.bookingCount || 0,
-                isPopular: service.bookingCount > 300 || service.rating >= 4.8,
-                order: 0
-            };
-        });
+        const serviceSeeds = readSeedFile(['services-consolidated.json', 'services.json']);
+        const services = normalizeServices(serviceSeeds);
         await importCollection('services', services);
 
         // Import orders
-        const orderSeeds = readJsonFile('orders.json');
+        const orderSeeds = readSeedFile(['orders.json']);
         const orders = normalizeDocumentsWithProviderId(orderSeeds);
         await importCollection('orders', orders);
 
         // Import bookings for provider app job streams
-        const bookingSeeds = readJsonFile('bookings-proper.json');
+        const bookingSeeds = readSeedFile(['bookings-consolidated.json', 'bookings-proper.json', 'bookings.json']);
         const bookings = normalizeDocumentsWithProviderId(bookingSeeds);
         await importCollection('bookings', bookings);
 
         // Import disputes
-        const disputeSeeds = readJsonFile('disputes.json');
+        const disputeSeeds = readSeedFile(['disputes-consolidated.json', 'disputes.json']);
         const disputes = normalizeDocumentsWithProviderId(disputeSeeds);
         await importCollection('disputes', disputes);
 
@@ -574,6 +666,41 @@ async function importAllData() {
 
         // Create notification fixtures & materialised views
         const notificationsCreated = await createNotificationFixtures();
+
+        // Import chats
+        let chatsCount = 0;
+        try {
+            const chatSeeds = readSeedFile(['chats.json']);
+            console.log(`\n📂 Importing chats with messages...`);
+            for (const chat of chatSeeds) {
+                const { id, messages, ...chatData } = chat;
+                
+                // Import chat thread
+                const chatRef = db.collection('chats').doc(id);
+                await chatRef.set(convertDates({
+                    ...chatData,
+                    createdAt: admin.firestore.Timestamp.fromDate(new Date(chatData.createdAt)),
+                    updatedAt: admin.firestore.Timestamp.fromDate(new Date(chatData.updatedAt)),
+                    lastMessageTime: admin.firestore.Timestamp.fromDate(new Date(chatData.lastMessageTime))
+                }));
+                console.log(`  ✅ Imported chat: ${id}`);
+                chatsCount++;
+
+                // Import messages
+                if (messages && messages.length > 0) {
+                    for (const message of messages) {
+                        const { id: messageId, ...messageData } = message;
+                        await chatRef.collection('messages').doc(messageId).set(convertDates({
+                            ...messageData,
+                            timestamp: admin.firestore.Timestamp.fromDate(new Date(messageData.timestamp))
+                        }));
+                    }
+                    console.log(`    ↳ Added ${messages.length} messages`);
+                }
+            }
+        } catch (e) {
+            console.log('  ⚠️ No chats.json found or error importing chats, skipping...');
+        }
 
         console.log('\n' + '='.repeat(60));
         console.log('\n✅ All seed data imported successfully!\n');
@@ -584,6 +711,7 @@ async function importAllData() {
         console.log(`  • ${orders.length} orders`);
         console.log(`  • ${bookings.length} bookings`);
         console.log(`  • ${disputes.length} disputes`);
+        console.log(`  • ${chatsCount} chats`);
         console.log(`  • 3 sample reviews`);
         console.log(`  • ${notificationsCreated} notifications (with feeds & inbox snapshots)`);
         console.log('\n🎉 Your Firestore database is now populated with test data!\n');

@@ -44,15 +44,15 @@ function Start-ServiceWindow {
 }
 
 Write-Host "Starting Firebase Emulator..." -ForegroundColor Yellow
-$emulatorCommand = "firebase emulators:start --project homigoe-admin --import `"$firebaseSavedDir`" --export-on-exit `"$firebaseSavedDir`""
+$emulatorCommand = "firebase emulators:start --project demo-homigoe-admin --import `"$firebaseSavedDir`" --export-on-exit `"$firebaseSavedDir`""
 Start-ServiceWindow -Title "Firebase Emulator" -WorkingDirectory $firebaseDir -Command $emulatorCommand
 Start-Sleep -Seconds 10
 
 Write-Host "Starting Flutter Customer App on Android Emulator..." -ForegroundColor Yellow
-Start-ServiceWindow -Title "Customer App" -WorkingDirectory $customerDir -Command "flutter run -t lib/main_emulator.dart"
+Start-ServiceWindow -Title "Customer App" -WorkingDirectory $customerDir -Command "flutter run -t lib/main.dart"
 
 Write-Host "Starting Flutter Provider App on Android Emulator..." -ForegroundColor Yellow
-Start-ServiceWindow -Title "Provider App" -WorkingDirectory $providerDir -Command "flutter run -t lib/main_emulator.dart"
+Start-ServiceWindow -Title "Provider App" -WorkingDirectory $providerDir -Command "flutter run -t lib/main.dart"
 
 Write-Host "Starting Admin Panel..." -ForegroundColor Yellow
 Start-ServiceWindow -Title "Admin Panel" -WorkingDirectory $adminDir -Command "npm run dev"

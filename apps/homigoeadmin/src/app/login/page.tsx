@@ -41,7 +41,7 @@ const LoginPage: React.FC = () => {
   // Redirect if already authenticated
   React.useEffect(() => {
     if (user) {
-      router.push('/');
+      router.push('/dashboard');
     }
   }, [user, router]);
 
@@ -69,7 +69,7 @@ const LoginPage: React.FC = () => {
       }
 
       await signInWithEmailAndPassword(auth, email, password);
-      router.push('/');
+      router.push('/dashboard');
     } catch (err: unknown) {
       console.error('Login error:', err);
 

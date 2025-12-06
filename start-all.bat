@@ -35,19 +35,19 @@ if defined IMPORT_FLAGS (
 ) else (
 	set "IMPORT_FLAGS=--export-on-exit=./saved"
 )
-start "Firebase Emulator" cmd /k "cd /d %FIREBASE_DIR% && firebase emulators:start --project homigoe !IMPORT_FLAGS!"
+start "Firebase Emulator" cmd /k "cd /d %FIREBASE_DIR% && firebase emulators:start --project demo-homigoe-admin !IMPORT_FLAGS!"
 timeout /t 15 /nobreak > nul
 
 echo [2/4] Starting Flutter Customer App (Android Emulator)...
-start "Customer App" cmd /k "cd /d %BASE_DIR%apps\customer_app && flutter run -t lib/main_emulator.dart"
+start "Customer App" cmd /k "cd /d %BASE_DIR%apps\customer_app && flutter run -t lib/main.dart"
 timeout /t 10 /nobreak > nul
 
 echo [3/4] Starting Flutter Provider App (Android Emulator)...
-start "Provider App" cmd /k "cd /d %BASE_DIR%apps\provider_app && flutter run -t lib/main_emulator.dart"
+start "Provider App" cmd /k "cd /d %BASE_DIR%apps\provider_app && flutter run -t lib/main.dart"
 timeout /t 10 /nobreak > nul
 
 echo [4/4] Starting Admin Panel...
-start "Admin Panel" cmd /k "cd /d %BASE_DIR%apps\homigoadmin && npm run dev"
+start "Admin Panel" cmd /k "cd /d %BASE_DIR%apps\homigoeadmin && npm run dev"
 
 echo.
 echo ========================================

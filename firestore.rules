@@ -435,6 +435,27 @@ service cloud.firestore {
       allow get, list, create, update, delete: if isAdmin();
     }
 
+    match /chats/{chatId} {
+      allow get, list: if isAdmin() || (isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.providerId == request.auth.uid));
+      allow create: if isSignedIn() && (request.resource.data.userId == request.auth.uid || request.resource.data.providerId == request.auth.uid);
+      allow update: if isAdmin() || (isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.providerId == request.auth.uid));
+      
+      match /messages/{messageId} {
+        allow get, list: if isAdmin() || (isSignedIn() && (
+          get(/databases/$(database)/documents/chats/$(chatId)).data.userId == request.auth.uid || 
+          get(/databases/$(database)/documents/chats/$(chatId)).data.providerId == request.auth.uid
+        ));
+        allow create: if isSignedIn() && (
+          get(/databases/$(database)/documents/chats/$(chatId)).data.userId == request.auth.uid || 
+          get(/databases/$(database)/documents/chats/$(chatId)).data.providerId == request.auth.uid
+        );
+        allow update: if isAdmin() || (isSignedIn() && (
+          get(/databases/$(database)/documents/chats/$(chatId)).data.userId == request.auth.uid || 
+          get(/databases/$(database)/documents/chats/$(chatId)).data.providerId == request.auth.uid
+        ));
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

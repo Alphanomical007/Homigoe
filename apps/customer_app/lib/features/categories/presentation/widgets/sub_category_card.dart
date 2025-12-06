@@ -35,7 +35,7 @@ class SubCategoryCard extends StatelessWidget {
                   children: [
                     Text(
                       subCategory.description,
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface.withValues(alpha: 0.7),

@@ -1,313 +1,641 @@
 [
   {
-    "id": "service_kol_001",
-    "providerId": "provider_profile_001",
-    "providerName": "Shuddhi Cleaners Kolkata",
-    "name": "Premium Apartment Deep Clean",
-    "category": "deep-cleaning",
-    "description": "Full-spectrum deep cleaning for Kolkata apartments with eco-friendly products and high-touch surface sanitisation.",
-    "detailedDescription": "Specialised Kolkata apartment service including steam sanitisation for washrooms, balcony glass detailing, modular kitchen degreasing, and HEPA vacuuming for upholstery. Crew carries BIS-certified disinfectants safe for pets and children.",
-    "images": [
-      "https://picsum.photos/800/600?random=410",
-      "https://picsum.photos/800/600?random=411"
-    ],
-    "pricing": {
-      "model": "flat-rate",
-      "basePrice": 3599,
-      "currency": "INR",
-      "priceBreakdown": {
-        "2bhk": 3599,
-        "3bhk": 4299,
-        "4bhk": 4999
-      },
-      "addOns": [
-        { "name": "Balcony glass polish", "price": 499 },
-        { "name": "Mattress steam sanitisation", "price": 899 }
-      ]
-    },
-    "duration": {
-      "min": 210,
-      "max": 360,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
-      "timeSlots": ["08:30-12:30", "13:30-17:30"]
-    },
-    "requirements": ["Running water", "Power backup access for equipment"],
-    "tags": ["deep-cleaning", "kolkata", "apartment", "eco-friendly"],
-    "rating": 4.9,
-    "reviewCount": 188,
-    "bookingCount": 512,
-    "isActive": true,
-    "cancellationPolicy": "Free cancellation up to 24 hours before the slot; 30% charge within 12 hours.",
-    "createdAt": "2023-11-02T00:00:00Z",
-    "updatedAt": "2025-10-22T00:00:00Z"
-  },
-  {
-    "id": "service_kol_002",
-    "providerId": "provider_profile_001",
-    "providerName": "Shuddhi Cleaners Kolkata",
-    "name": "Post-Festive RESET Service",
-    "category": "housekeeping",
-    "description": "Accelerated festive clean-up covering rangoli removal, upholstery shampoo and brass polishing for Kolkata homes.",
-    "detailedDescription": "Designed for Durga Puja and Diwali aftermath, the service handles rangoli pigment removal, brass decor polish, sofa shampooing, and puja room smoke stains. Includes natural deodorising mist with jasmine oils.",
-    "images": [
-      "https://picsum.photos/800/600?random=412",
-      "https://picsum.photos/800/600?random=413"
-    ],
-    "pricing": {
-      "model": "package",
-      "basePrice": 2899,
-      "currency": "INR",
-      "priceBreakdown": {
-        "compact-home": 2899,
-        "standard-home": 3499,
-        "large-home": 4199
-      },
-      "addOns": [
-        { "name": "Carpet shampoo (up to 60 sq ft)", "price": 699 },
-        { "name": "Silver utensil polish", "price": 549 }
-      ]
-    },
-    "duration": {
-      "min": 150,
-      "max": 300,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["monday", "wednesday", "friday", "saturday"],
-      "timeSlots": ["09:00-12:00", "14:00-17:00"]
-    },
-    "requirements": ["Access to balcony", "Dry storage space for cleaning kits"],
-    "tags": ["post-festive", "kolkata", "housekeeping"],
+    "id": "service_cleaning_001",
+    "categoryId": "cleaning",
+    "headingId": "deep-cleaning",
+    "name": "Full Home Deep Cleaning",
+    "description": "Complete deep cleaning of your home including bathrooms, kitchen, and living areas.",
+    "price": 2499,
+    "duration": 240,
     "rating": 4.8,
-    "reviewCount": 126,
-    "bookingCount": 274,
-    "isActive": true,
-    "cancellationPolicy": "Free cancellation up to 18 hours prior; 20% charge otherwise.",
-    "createdAt": "2024-09-24T00:00:00Z",
-    "updatedAt": "2025-10-18T00:00:00Z"
+    "reviewCount": 124,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Floor scrubbing and polishing",
+      "Bathroom deep cleaning",
+      "Kitchen oil stain removal",
+      "Cobweb removal"
+    ]
   },
   {
-    "id": "service_kol_003",
-    "providerId": "provider_profile_002",
-    "providerName": "JalSathi Plumbing & Water Care",
-    "name": "High-Rise Plumbing Emergency Response",
-    "category": "plumbing",
-    "description": "Rapid response plumbing team for leak isolation, riser repairs, and booster pump stabilisation in south Kolkata towers.",
-    "detailedDescription": "Includes on-site diagnostics, leak detection with thermography, emergency valve replacement, and booster pump recalibration for high-rise societies. Consumables billed at MRP with GST invoice.",
-    "images": [
-      "https://picsum.photos/800/600?random=414",
-      "https://picsum.photos/800/600?random=415"
-    ],
-    "pricing": {
-      "model": "visit-based",
-      "basePrice": 1199,
-      "currency": "INR",
-      "priceBreakdown": {
-        "weekday": 1199,
-        "weekend": 1499,
-        "after-hours": 1899
-      },
-      "addOns": [
-        { "name": "Water quality lab test", "price": 1399 },
-        { "name": "Temporary bypass piping", "price": 999 }
-      ]
-    },
-    "duration": {
-      "min": 60,
-      "max": 150,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
-      "timeSlots": ["07:30-11:30", "12:30-16:30", "18:00-22:00"]
-    },
-    "requirements": ["Society gate pass", "Lift access for equipment"],
-    "tags": ["plumbing", "emergency", "kolkata", "high-rise"],
+    "id": "service_cleaning_002",
+    "categoryId": "cleaning",
+    "headingId": "kitchen-deep",
+    "name": "Kitchen Deep Cleaning",
+    "description": "Intensive cleaning of kitchen surfaces, cabinets, and appliances.",
+    "price": 999,
+    "duration": 120,
     "rating": 4.7,
-    "reviewCount": 164,
-    "bookingCount": 398,
-    "isActive": true,
-    "cancellationPolicy": "₹500 standby charge if cancelled within 3 hours of slot.",
-    "createdAt": "2023-12-15T00:00:00Z",
-    "updatedAt": "2025-10-19T00:00:00Z"
+    "reviewCount": 85,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Chimney cleaning",
+      "Cabinet interior cleaning",
+      "Appliance exterior wiping",
+      "Floor scrubbing"
+    ]
   },
   {
-    "id": "service_kol_004",
-    "providerId": "provider_profile_002",
-    "providerName": "JalSathi Plumbing & Water Care",
-    "name": "RO Purifier AMC & Mineral Balancing",
-    "category": "water-purifier",
-    "description": "Annual maintenance contract for RO/UV purifiers with quarterly TDS balancing customised for Kolkata groundwater.",
-    "detailedDescription": "Includes four preventive visits, filter set replacement (sediment, carbon, RO membrane), UV lamp check, remineraliser calibration and post-service TDS report via email.",
-    "images": [
-      "https://picsum.photos/800/600?random=416",
-      "https://picsum.photos/800/600?random=417"
-    ],
-    "pricing": {
-      "model": "subscription",
-      "basePrice": 3299,
-      "currency": "INR",
-      "frequency": "annual",
-      "addOns": [
-        { "name": "Instant hot water module cleaning", "price": 599 },
-        { "name": "Extra mineral cartridge", "price": 499 }
-      ]
-    },
-    "duration": {
-      "min": 45,
-      "max": 70,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday"],
-      "timeSlots": ["09:00-12:00", "14:00-18:00"]
-    },
-    "requirements": ["Access to kitchen sink", "Recent water bill for reference"],
-    "tags": ["water-purifier", "subscription", "kolkata"],
-    "rating": 4.8,
-    "reviewCount": 112,
-    "bookingCount": 246,
-    "isActive": true,
-    "cancellationPolicy": "AMC refundable within 7 days of purchase if first visit not consumed.",
-    "createdAt": "2024-04-04T00:00:00Z",
-    "updatedAt": "2025-10-16T00:00:00Z"
-  },
-  {
-    "id": "service_kol_005",
-    "providerId": "provider_profile_003",
-    "providerName": "Eastern Electric Works",
-    "name": "Smart Lighting Retrofit",
-    "category": "smart-home",
-    "description": "Smart lighting design, wiring optimisation and app setup for heritage and modern Kolkata homes.",
-    "detailedDescription": "Covers site load audit, dimmable LED installation, voice assistant integration (Hindi/Bengali commands) and post-install training. Includes BESCOM-approved wiring accessories.",
-    "images": [
-      "https://picsum.photos/800/600?random=418",
-      "https://picsum.photos/800/600?random=419"
-    ],
-    "pricing": {
-      "model": "project",
-      "basePrice": 4999,
-      "currency": "INR",
-      "priceBreakdown": {
-        "living-suite": 4999,
-        "3bhk-pack": 10999,
-        "bungalow-pack": 18999
-      },
-      "addOns": [
-        { "name": "Smart curtain automation", "price": 6999 },
-        { "name": "UPS integration", "price": 3599 }
-      ]
-    },
-    "duration": {
-      "min": 180,
-      "max": 420,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["tuesday", "wednesday", "thursday", "friday", "saturday"],
-      "timeSlots": ["09:30-13:30", "14:30-18:30"]
-    },
-    "requirements": ["Electrical panel access", "Stable Wi-Fi network"],
-    "tags": ["smart-home", "lighting", "kolkata"],
-    "rating": 4.8,
-    "reviewCount": 138,
-    "bookingCount": 312,
-    "isActive": true,
-    "cancellationPolicy": "10% design fee retained if cancelled after site survey.",
-    "createdAt": "2023-10-12T00:00:00Z",
-    "updatedAt": "2025-10-17T00:00:00Z"
-  },
-  {
-    "id": "service_kol_006",
-    "providerId": "provider_profile_004",
-    "providerName": "Heritage Painters Collective",
-    "name": "Heritage Lime Wash Revival",
-    "category": "painting",
-    "description": "Traditional lime wash treatment with natural pigments to preserve Kolkata heritage facades and interiors.",
-    "detailedDescription": "Three-coat lime wash with hand-burnished finish, bamboo scaffolding, surface plaster touch-ups and VOC-free pigments. Ideal for south Kolkata heritage bungalows and boutique cafes.",
-    "images": [
-      "https://picsum.photos/800/600?random=420",
-      "https://picsum.photos/800/600?random=421"
-    ],
-    "pricing": {
-      "model": "area-based",
-      "basePrice": 10499,
-      "currency": "INR",
-      "priceBreakdown": {
-        "500_sq_ft": 10499,
-        "1000_sq_ft": 19499,
-        "1500_sq_ft": 26999
-      },
-      "addOns": [
-        { "name": "Gold leaf stencil work", "price": 5499 },
-        { "name": "Moisture barrier coat", "price": 3199 }
-      ]
-    },
-    "duration": {
-      "min": 240,
-      "max": 720,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday"],
-      "timeSlots": ["09:00-13:00", "14:00-18:00"]
-    },
-    "requirements": ["Dry weather window", "On-site water supply"],
-    "tags": ["painting", "heritage", "kolkata", "lime-wash"],
+    "id": "service_cleaning_003",
+    "categoryId": "cleaning",
+    "headingId": "bathroom-deep",
+    "name": "Bathroom Deep Cleaning",
+    "description": "Thorough cleaning and sanitization of bathrooms.",
+    "price": 599,
+    "duration": 60,
     "rating": 4.6,
-    "reviewCount": 158,
-    "bookingCount": 204,
-    "isActive": true,
-    "cancellationPolicy": "15% mobilisation fee retained if cancelled within 48 hours of start date.",
-    "createdAt": "2023-07-22T00:00:00Z",
-    "updatedAt": "2025-10-16T00:00:00Z"
+    "reviewCount": 210,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Tile scrubbing",
+      "Toilet bowl sanitization",
+      "Mirror and glass cleaning",
+      "Tap polishing"
+    ]
   },
   {
-    "id": "service_kol_007",
-    "providerId": "provider_profile_005",
-    "providerName": "MetroFix Appliance Care",
-    "name": "Split AC JetWash & Gas Check",
-    "category": "ac-service",
-    "description": "Comprehensive split AC service with coil jet-wash, blower sanitisation and R32 gas leak diagnostics.",
-    "detailedDescription": "Technicians perform high-pressure jet cleaning, anti-fungal blower treatment, drainage vacuum, and refrigerant pressure monitoring. Post-service report shared on WhatsApp within 30 minutes.",
-    "images": [
-      "https://picsum.photos/800/600?random=422",
-      "https://picsum.photos/800/600?random=423"
-    ],
-    "pricing": {
-      "model": "service-pack",
-      "basePrice": 1399,
-      "currency": "INR",
-      "priceBreakdown": {
-        "single-unit": 1399,
-        "dual-unit": 2599,
-        "triple-unit": 3699
-      },
-      "addOns": [
-        { "name": "Outdoor unit foam wash", "price": 499 },
-        { "name": "R32 top-up (per 100g)", "price": 349 }
-      ]
-    },
-    "duration": {
-      "min": 60,
-      "max": 120,
-      "unit": "minutes"
-    },
-    "availability": {
-      "daysOfWeek": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-      "timeSlots": ["08:00-11:00", "12:00-15:00", "16:00-19:00"]
-    },
-    "requirements": ["Power supply", "Nearby water outlet"],
-    "tags": ["ac-service", "maintenance", "kolkata"],
+    "id": "service_cleaning_004",
+    "categoryId": "cleaning",
+    "headingId": "sofa-carpet",
+    "name": "Sofa Shampooing (3 Seater)",
+    "description": "Professional shampooing to remove dust and stains from your sofa.",
+    "price": 799,
+    "duration": 90,
+    "rating": 4.9,
+    "reviewCount": 150,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Vacuuming",
+      "Shampoo application",
+      "Stain removal",
+      "Drying"
+    ]
+  },
+  {
+    "id": "service_cleaning_005",
+    "categoryId": "cleaning",
+    "headingId": "regular-cleaning",
+    "name": "Basic Home Cleaning",
+    "description": "Standard dusting, sweeping, and mopping for a tidy home.",
+    "price": 499,
+    "duration": 90,
+    "rating": 4.5,
+    "reviewCount": 60,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": true,
+    "features": [
+      "Dusting surfaces",
+      "Floor sweeping",
+      "Wet mopping",
+      "Trash removal"
+    ]
+  },
+  {
+    "id": "service_appliance_001",
+    "categoryId": "appliance-repair",
+    "headingId": "ac-repair",
+    "name": "AC Service (Split)",
+    "description": "Comprehensive servicing for split AC units to ensure cooling efficiency.",
+    "price": 599,
+    "duration": 60,
+    "rating": 4.8,
+    "reviewCount": 340,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Filter cleaning",
+      "Coil cleaning",
+      "Gas pressure check",
+      "Drain pipe cleaning"
+    ]
+  },
+  {
+    "id": "service_appliance_002",
+    "categoryId": "appliance-repair",
+    "headingId": "ac-repair",
+    "name": "AC Gas Refill",
+    "description": "Top-up or full gas refill for optimal cooling performance.",
+    "price": 2499,
+    "duration": 45,
     "rating": 4.7,
-    "reviewCount": 176,
-    "bookingCount": 389,
-    "isActive": true,
-    "cancellationPolicy": "₹300 technician dispatch fee if cancelled within 2 hours of slot.",
-    "createdAt": "2024-03-29T00:00:00Z",
-    "updatedAt": "2025-10-20T00:00:00Z"
+    "reviewCount": 120,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Leakage check",
+      "Gas refill",
+      "Performance testing"
+    ]
+  },
+  {
+    "id": "service_appliance_003",
+    "categoryId": "appliance-repair",
+    "headingId": "washing-machine",
+    "name": "Front Load Repair",
+    "description": "Diagnosis and repair of front load washing machine issues.",
+    "price": 349,
+    "duration": 60,
+    "rating": 4.6,
+    "reviewCount": 95,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Drum inspection",
+      "Motor check",
+      "Water inlet/outlet fix",
+      "Circuit board diagnosis"
+    ]
+  },
+  {
+    "id": "service_appliance_004",
+    "categoryId": "appliance-repair",
+    "headingId": "refrigerator",
+    "name": "Double Door Fridge Repair",
+    "description": "Expert repair for double door refrigerators.",
+    "price": 399,
+    "duration": 60,
+    "rating": 4.5,
+    "reviewCount": 78,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Compressor check",
+      "Gas leakage check",
+      "Thermostat replacement",
+      "Door seal fix"
+    ]
+  },
+  {
+    "id": "service_appliance_005",
+    "categoryId": "appliance-repair",
+    "headingId": "microwave",
+    "name": "Microwave Repair",
+    "description": "Fixing heating issues, turntable problems, and electrical faults.",
+    "price": 299,
+    "duration": 45,
+    "rating": 4.4,
+    "reviewCount": 45,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": true,
+    "features": [
+      "Magnetron check",
+      "Fuse replacement",
+      "Panel repair"
+    ]
+  },
+  {
+    "id": "service_plumbing_001",
+    "categoryId": "plumbing",
+    "headingId": "repairs",
+    "name": "Tap Leakage Repair",
+    "description": "Fixing dripping taps and minor pipe leaks.",
+    "price": 149,
+    "duration": 30,
+    "rating": 4.7,
+    "reviewCount": 180,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Washer replacement",
+      "Spindle repair",
+      "Leak sealing"
+    ]
+  },
+  {
+    "id": "service_plumbing_002",
+    "categoryId": "plumbing",
+    "headingId": "installation",
+    "name": "Wash Basin Installation",
+    "description": "Installation of new wash basins including pipe connections.",
+    "price": 599,
+    "duration": 90,
+    "rating": 4.6,
+    "reviewCount": 55,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Basin mounting",
+      "Tap connection",
+      "Drain pipe setup",
+      "Silicon sealing"
+    ]
+  },
+  {
+    "id": "service_plumbing_003",
+    "categoryId": "plumbing",
+    "headingId": "drainage",
+    "name": "Drain Blockage Removal",
+    "description": "Clearing clogged drains in bathrooms or kitchens.",
+    "price": 399,
+    "duration": 45,
+    "rating": 4.8,
+    "reviewCount": 110,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Chemical cleaning",
+      "Manual unclogging",
+      "Pipe inspection"
+    ]
+  },
+  {
+    "id": "service_plumbing_004",
+    "categoryId": "plumbing",
+    "headingId": "installation",
+    "name": "Water Motor Installation",
+    "description": "Installation of domestic water pumps.",
+    "price": 499,
+    "duration": 60,
+    "rating": 4.5,
+    "reviewCount": 40,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": true,
+    "features": [
+      "Motor mounting",
+      "Electrical connection",
+      "Pipe fitting"
+    ]
+  },
+  {
+    "id": "service_electrical_001",
+    "categoryId": "electrical",
+    "headingId": "fans-lights",
+    "name": "Ceiling Fan Installation",
+    "description": "Installation and assembly of ceiling fans.",
+    "price": 199,
+    "duration": 30,
+    "rating": 4.8,
+    "reviewCount": 250,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Fan assembly",
+      "Mounting on hook",
+      "Wiring connection",
+      "Regulator setup"
+    ]
+  },
+  {
+    "id": "service_electrical_002",
+    "categoryId": "electrical",
+    "headingId": "switches",
+    "name": "Switchboard Repair",
+    "description": "Repairing faulty switches and sockets.",
+    "price": 149,
+    "duration": 30,
+    "rating": 4.6,
+    "reviewCount": 130,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Switch replacement",
+      "Socket check",
+      "Wiring check"
+    ]
+  },
+  {
+    "id": "service_electrical_003",
+    "categoryId": "electrical",
+    "headingId": "wiring",
+    "name": "Inverter Installation",
+    "description": "Setting up inverter and battery for power backup.",
+    "price": 499,
+    "duration": 60,
+    "rating": 4.7,
+    "reviewCount": 65,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Battery connection",
+      "Inverter mounting",
+      "Mains integration"
+    ]
+  },
+  {
+    "id": "service_electrical_004",
+    "categoryId": "electrical",
+    "headingId": "wiring",
+    "name": "MCB Replacement",
+    "description": "Replacing faulty Miniature Circuit Breakers.",
+    "price": 249,
+    "duration": 30,
+    "rating": 4.9,
+    "reviewCount": 40,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": true,
+    "features": [
+      "Fault diagnosis",
+      "MCB replacement",
+      "Load testing"
+    ]
+  },
+  {
+    "id": "service_painting_001",
+    "categoryId": "painting",
+    "headingId": "interior",
+    "name": "Wall Painting (1 Room)",
+    "description": "Repainting walls for a single room (approx 10x10 ft).",
+    "price": 2999,
+    "duration": 480,
+    "rating": 4.7,
+    "reviewCount": 88,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Wall scraping",
+      "Putty touch-up",
+      "Primer application",
+      "Two coats of paint"
+    ]
+  },
+  {
+    "id": "service_painting_002",
+    "categoryId": "painting",
+    "headingId": "waterproofing",
+    "name": "Bathroom Waterproofing",
+    "description": "Treating bathroom walls and floors to prevent seepage.",
+    "price": 1499,
+    "duration": 240,
+    "rating": 4.6,
+    "reviewCount": 35,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Grouting",
+      "Chemical coating",
+      "Crack filling"
+    ]
+  },
+  {
+    "id": "service_painting_003",
+    "categoryId": "painting",
+    "headingId": "waterproofing",
+    "name": "Balcony Waterproofing",
+    "description": "Waterproofing solution for balconies.",
+    "price": 1999,
+    "duration": 300,
+    "rating": 4.5,
+    "reviewCount": 20,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": true,
+    "features": [
+      "Surface cleaning",
+      "Waterproof coating",
+      "Leak testing"
+    ]
+  },
+  {
+    "id": "service_carpentry_001",
+    "categoryId": "carpentry",
+    "headingId": "furniture",
+    "name": "General Furniture Repair",
+    "description": "Repairing broken chairs, tables, or cabinets.",
+    "price": 299,
+    "duration": 60,
+    "rating": 4.6,
+    "reviewCount": 115,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Wood fixing",
+      "Nailing/Gluing",
+      "Polishing touch-up"
+    ]
+  },
+  {
+    "id": "service_carpentry_002",
+    "categoryId": "carpentry",
+    "headingId": "door-window",
+    "name": "Door Hinge Repair",
+    "description": "Fixing squeaky or misaligned door hinges.",
+    "price": 199,
+    "duration": 45,
+    "rating": 4.7,
+    "reviewCount": 90,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Hinge replacement",
+      "Alignment adjustment",
+      "Lubrication"
+    ]
+  },
+  {
+    "id": "service_carpentry_003",
+    "categoryId": "carpentry",
+    "headingId": "assembly",
+    "name": "Bed Assembly",
+    "description": "Assembling a new bed frame.",
+    "price": 499,
+    "duration": 90,
+    "rating": 4.8,
+    "reviewCount": 70,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": true,
+    "features": [
+      "Frame assembly",
+      "Headboard attachment",
+      "Support slat installation"
+    ]
+  },
+  {
+    "id": "service_carpentry_004",
+    "categoryId": "carpentry",
+    "headingId": "door-window",
+    "name": "Door Lock Installation",
+    "description": "Installing new locks or replacing old ones.",
+    "price": 349,
+    "duration": 60,
+    "rating": 4.5,
+    "reviewCount": 105,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Lock fitting",
+      "Key testing",
+      "Door alignment check"
+    ]
+  },
+  {
+    "id": "service_pest_001",
+    "categoryId": "pest-control",
+    "headingId": "general-pest",
+    "name": "General Pest Control (2 BHK)",
+    "description": "Treatment for ants, cockroaches, and other common pests.",
+    "price": 899,
+    "duration": 60,
+    "rating": 4.7,
+    "reviewCount": 160,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Gel baiting",
+      "Spray treatment",
+      "Kitchen cabinet treatment"
+    ]
+  },
+  {
+    "id": "service_pest_002",
+    "categoryId": "pest-control",
+    "headingId": "general-pest",
+    "name": "Cockroach Control (Kitchen)",
+    "description": "Targeted treatment for cockroaches in the kitchen area.",
+    "price": 499,
+    "duration": 45,
+    "rating": 4.6,
+    "reviewCount": 95,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Gel application",
+      "Drain treatment",
+      "Crack sealing"
+    ]
+  },
+  {
+    "id": "service_pest_003",
+    "categoryId": "pest-control",
+    "headingId": "termite",
+    "name": "Termite Control (1 Room)",
+    "description": "Drill and fill treatment for termite infestation.",
+    "price": 1499,
+    "duration": 120,
+    "rating": 4.8,
+    "reviewCount": 45,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": true,
+    "features": [
+      "Wall drilling",
+      "Chemical injection",
+      "Hole sealing"
+    ]
+  },
+  {
+    "id": "service_pest_004",
+    "categoryId": "pest-control",
+    "headingId": "bed-bugs",
+    "name": "Bed Bug Treatment",
+    "description": "Intensive treatment to eliminate bed bugs.",
+    "price": 1299,
+    "duration": 90,
+    "rating": 4.5,
+    "reviewCount": 30,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Mattress spray",
+      "Furniture treatment",
+      "Follow-up check"
+    ]
+  },
+  {
+    "id": "service_cleaning_006",
+    "categoryId": "cleaning",
+    "headingId": "sofa-carpet",
+    "name": "Carpet Cleaning",
+    "description": "Deep cleaning and stain removal for carpets.",
+    "price": 399,
+    "duration": 60,
+    "rating": 4.4,
+    "reviewCount": 50,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Vacuuming",
+      "Shampooing",
+      "Spot treatment"
+    ]
+  },
+  {
+    "id": "service_appliance_006",
+    "categoryId": "appliance-repair",
+    "headingId": "ac-repair",
+    "name": "AC Installation (Split)",
+    "description": "Professional installation of split AC units.",
+    "price": 1499,
+    "duration": 120,
+    "rating": 4.7,
+    "reviewCount": 200,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": true,
+    "isNew": false,
+    "features": [
+      "Indoor unit mounting",
+      "Outdoor unit setup",
+      "Pipe connection",
+      "Gas check"
+    ]
+  },
+  {
+    "id": "service_electrical_005",
+    "categoryId": "electrical",
+    "headingId": "fans-lights",
+    "name": "Exhaust Fan Installation",
+    "description": "Installing exhaust fans in kitchens or bathrooms.",
+    "price": 249,
+    "duration": 45,
+    "rating": 4.6,
+    "reviewCount": 80,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": false,
+    "features": [
+      "Hole cutting (if needed)",
+      "Fan mounting",
+      "Electrical connection"
+    ]
+  },
+  {
+    "id": "service_carpentry_005",
+    "categoryId": "carpentry",
+    "headingId": "assembly",
+    "name": "Wardrobe Assembly",
+    "description": "Assembling modular wardrobes.",
+    "price": 799,
+    "duration": 180,
+    "rating": 4.8,
+    "reviewCount": 40,
+    "imageUrl": "https://placehold.co/600x400/png",
+    "isPopular": false,
+    "isNew": true,
+    "features": [
+      "Carcass assembly",
+      "Door fitting",
+      "Shelf installation"
+    ]
   }
 ]

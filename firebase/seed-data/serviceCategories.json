@@ -98,462 +98,8 @@
           "Toilet disinfection",
           "Tile scrubbing",
           "Descaling fixtures",
-          "Drain cleaning",
-          "Mirror polishing"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "plumbing",
-    "name": "Plumbing Services",
-    "description": "Expert plumbing solutions for leaks, installations, repairs and emergency services with licensed plumbers",
-    "imageUrl": "https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=1200&q=80",
-    "icon": "🔧",
-    "order": 2,
-    "isActive": true,
-    "avgRating": 4.6,
-    "totalBookings": 8930,
-    "highlights": [
-      "24/7 emergency service",
-      "Licensed plumbers",
-      "90-day warranty",
-      "Upfront pricing"
-    ],
-    "tags": ["essential", "verified", "emergency-available"],
-    "headings": [
-      {
-        "id": "tap-faucet",
-        "name": "Tap & Faucet Repair",
-        "description": "Fast repair and replacement of leaking taps, faucets and mixer units",
-        "imageUrl": "https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=1200&q=80",
-        "order": 1,
-        "isActive": true,
-        "estimatedDuration": "30 min - 1 hour",
-        "priceRange": "₹200 - ₹800",
-        "highlights": [
-          "Dripping tap repair",
-          "Mixer replacement",
-          "Cartridge change",
-          "Washer replacement",
-          "All brands covered"
-        ]
-      },
-      {
-        "id": "drainage",
-        "name": "Drainage & Blockage",
-        "description": "Professional drain unclogging and cleaning for kitchen, bathroom and main lines",
-        "imageUrl": "https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1200&q=80",
-        "order": 2,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹500 - ₹2,000",
-        "highlights": [
-          "Sink unclogging",
-          "Toilet blockage",
-          "Main line cleaning",
-          "Sewer jetting",
-          "CCTV inspection"
-        ]
-      },
-      {
-        "id": "pipe-leakage",
-        "name": "Pipe Leakage & Repair",
-        "description": "Leak detection and repair for water pipes, drainage pipes and concealed plumbing",
-        "imageUrl": "https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=1200&q=80",
-        "order": 3,
-        "isActive": true,
-        "estimatedDuration": "1-3 hours",
-        "priceRange": "₹400 - ₹3,000",
-        "highlights": [
-          "Leak detection",
-          "Pipe replacement",
-          "Concealed repair",
-          "Burst pipe fixing",
-          "Wall opening/closing"
-        ]
-      },
-      {
-        "id": "toilet-repair",
-        "name": "Toilet & Flush Repair",
-        "description": "Complete toilet repair including flush systems, cisterns and seat replacements",
-        "imageUrl": "https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1200&q=80",
-        "order": 4,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹300 - ₹1,500",
-        "highlights": [
-          "Flush mechanism",
-          "Cistern repair",
-          "Float valve",
-          "Toilet seat change",
-          "Leakage fixing"
-        ]
-      },
-      {
-        "id": "water-heater",
-        "name": "Water Heater & Geyser",
-        "description": "Installation, repair and servicing of geysers and water heating systems",
-        "imageUrl": "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1200&q=80",
-        "order": 5,
-        "isActive": true,
-        "estimatedDuration": "1-3 hours",
-        "priceRange": "₹500 - ₹2,500",
-        "highlights": [
-          "Geyser installation",
-          "Element replacement",
-          "Thermostat repair",
-          "Pipe connection",
-          "Safety valve check"
-        ]
-      },
-      {
-        "id": "water-tank",
-        "name": "Water Tank Services",
-        "description": "Water tank cleaning, repair, installation and overflow management",
-        "imageUrl": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80",
-        "order": 6,
-        "isActive": true,
-        "estimatedDuration": "2-4 hours",
-        "priceRange": "₹800 - ₹3,500",
-        "highlights": [
-          "Tank cleaning",
-          "Leak sealing",
-          "Overflow pipe repair",
-          "Float valve setup",
-          "Tank installation"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "electrical",
-    "name": "Electrical Services",
-    "description": "Certified electricians for wiring, installations, repairs and safety inspections",
-    "imageUrl": "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1200&q=80",
-    "icon": "⚡",
-    "order": 3,
-    "isActive": true,
-    "avgRating": 4.8,
-    "totalBookings": 7650,
-    "highlights": [
-      "Certified electricians",
-      "Safety-first approach",
-      "90-day warranty",
-      "Emergency repairs"
-    ],
-    "tags": ["essential", "verified", "safety-certified"],
-    "headings": [
-      {
-        "id": "switch-socket",
-        "name": "Switch & Socket Repair",
-        "description": "Replacement and repair of switches, sockets and electrical points",
-        "imageUrl": "https://images.unsplash.com/photo-1565008576549-57569a49371d?auto=format&fit=crop&w=1200&q=80",
-        "order": 1,
-        "isActive": true,
-        "estimatedDuration": "30 min - 1 hour",
-        "priceRange": "₹150 - ₹600",
-        "highlights": [
-          "Switch replacement",
-          "Socket repair",
-          "Modular fitting",
-          "USB sockets",
-          "Dimmer switches"
-        ]
-      },
-      {
-        "id": "light-fan",
-        "name": "Light & Fan Installation",
-        "description": "Professional installation of ceiling fans, lights, chandeliers and fixtures",
-        "imageUrl": "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80",
-        "order": 2,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹300 - ₹1,500",
-        "highlights": [
-          "Ceiling fan setup",
-          "LED lights",
-          "Chandelier hanging",
-          "Wall light fitting",
-          "Regulator install"
-        ]
-      },
-      {
-        "id": "wiring-rewiring",
-        "name": "Wiring & Rewiring",
-        "description": "Complete electrical wiring solutions for new installations and rewiring work",
-        "imageUrl": "https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=1200&q=80",
-        "order": 3,
-        "isActive": true,
-        "estimatedDuration": "3-8 hours",
-        "priceRange": "₹2,000 - ₹15,000",
-        "highlights": [
-          "House rewiring",
-          "New connections",
-          "Concealed wiring",
-          "Distribution board",
-          "Load calculation"
-        ]
-      },
-      {
-        "id": "mcb-fuse",
-        "name": "MCB & Circuit Breaker",
-        "description": "Installation and repair of MCBs, fuses and circuit protection systems",
-        "imageUrl": "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1200&q=80",
-        "order": 4,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹300 - ₹2,000",
-        "highlights": [
-          "MCB replacement",
-          "Distribution board",
-          "RCCB installation",
-          "Short circuit fix",
-          "Safety inspection"
-        ]
-      },
-      {
-        "id": "inverter-ups",
-        "name": "Inverter & UPS Services",
-        "description": "Installation, repair and battery replacement for inverters and UPS systems",
-        "imageUrl": "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1200&q=80",
-        "order": 5,
-        "isActive": true,
-        "estimatedDuration": "1-3 hours",
-        "priceRange": "₹500 - ₹3,000",
-        "highlights": [
-          "Inverter setup",
-          "Battery replacement",
-          "UPS installation",
-          "Wiring & earthing",
-          "Annual maintenance"
-        ]
-      },
-      {
-        "id": "doorbell-intercom",
-        "name": "Doorbell & Intercom",
-        "description": "Installation and repair of doorbells, intercoms and smart home entry systems",
-        "imageUrl": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=1200&q=80",
-        "order": 6,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹300 - ₹2,500",
-        "highlights": [
-          "Wireless doorbell",
-          "Video intercom",
-          "Smart doorbell",
-          "Buzzer systems",
-          "Multi-unit setup"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "carpentry",
-    "name": "Carpentry & Furniture",
-    "description": "Expert carpentry services for custom furniture, repairs, installations and wood finishing",
-    "imageUrl": "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=1200&q=80",
-    "icon": "🪵",
-    "order": 4,
-    "isActive": true,
-    "avgRating": 4.5,
-    "totalBookings": 5230,
-    "highlights": [
-      "Skilled carpenters",
-      "Custom designs",
-      "Quality materials",
-      "Free consultation"
-    ],
-    "tags": ["custom", "verified"],
-    "headings": [
-      {
-        "id": "furniture-assembly",
-        "name": "Furniture Assembly",
-        "description": "Professional assembly of flat-pack furniture from IKEA, Pepperfry and all brands",
-        "imageUrl": "https://images.unsplash.com/photo-1556912998-c57cc6b63cd7?auto=format&fit=crop&w=1200&q=80",
-        "order": 1,
-        "isActive": true,
-        "estimatedDuration": "1-4 hours",
-        "priceRange": "₹300 - ₹2,000",
-        "highlights": [
-          "All brands covered",
-          "Beds & wardrobes",
-          "Study tables",
-          "Bookshelves",
-          "Dining sets"
-        ]
-      },
-      {
-        "id": "wardrobe-cabinet",
-        "name": "Wardrobe & Cabinet Work",
-        "description": "Custom wardrobe design, installation and modular cabinet solutions",
-        "imageUrl": "https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=1200&q=80",
-        "order": 2,
-        "isActive": true,
-        "estimatedDuration": "1-3 days",
-        "priceRange": "₹8,000 - ₹50,000",
-        "highlights": [
-          "Custom wardrobes",
-          "Sliding doors",
-          "Kitchen cabinets",
-          "Shoe racks",
-          "TV units"
-        ]
-      },
-      {
-        "id": "furniture-repair",
-        "name": "Furniture Repair & Polish",
-        "description": "Restoration, repair and polishing services for all types of wooden furniture",
-        "imageUrl": "https://images.unsplash.com/photo-1551298370-9d3d53740c72?auto=format&fit=crop&w=1200&q=80",
-        "order": 3,
-        "isActive": true,
-        "estimatedDuration": "2-6 hours",
-        "priceRange": "₹500 - ₹5,000",
-        "highlights": [
-          "Wood polishing",
-          "Scratch repair",
-          "Joint fixing",
-          "Veneer work",
-          "Antique restoration"
-        ]
-      },
-      {
-        "id": "door-window",
-        "name": "Door & Window Work",
-        "description": "Installation, repair and maintenance of doors, windows and frames",
-        "imageUrl": "https://images.unsplash.com/photo-1534237710431-e2fc698436d0?auto=format&fit=crop&w=1200&q=80",
-        "order": 4,
-        "isActive": true,
-        "estimatedDuration": "2-4 hours",
-        "priceRange": "₹400 - ₹3,000",
-        "highlights": [
-          "Door installation",
-          "Window fitting",
-          "Lock replacement",
-          "Hinge repair",
-          "Frame alignment"
-        ]
-      },
-      {
-        "id": "bed-sofa",
-        "name": "Bed & Sofa Repair",
-        "description": "Repair and maintenance of beds, sofas and upholstered furniture",
-        "imageUrl": "https://images.unsplash.com/photo-1540574163026-643ea20ade25?auto=format&fit=crop&w=1200&q=80",
-        "order": 5,
-        "isActive": true,
-        "estimatedDuration": "2-5 hours",
-        "priceRange": "₹800 - ₹4,000",
-        "highlights": [
-          "Bed frame repair",
-          "Sofa spring fixing",
-          "Cushion replacement",
-          "Recliner repair",
-          "Foam replacement"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "painting",
-    "name": "Painting Services",
-    "description": "Professional painting solutions for interior and exterior with premium quality paints",
-    "imageUrl": "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=1200&q=80",
-    "icon": "🎨",
-    "order": 5,
-    "isActive": true,
-    "avgRating": 4.6,
-    "totalBookings": 4870,
-    "highlights": [
-      "Premium quality paints",
-      "Experienced painters",
-      "1-year warranty",
-      "Free color consultation"
-    ],
-    "tags": ["popular", "warranty-available"],
-    "headings": [
-      {
-        "id": "interior-painting",
-        "name": "Interior Wall Painting",
-        "description": "Transform your interiors with professional wall painting and smooth finishes",
-        "imageUrl": "https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=1200&q=80",
-        "order": 1,
-        "isActive": true,
-        "estimatedDuration": "1-3 days",
-        "priceRange": "₹12 - ₹30 per sq.ft",
-        "highlights": [
-          "Wall painting",
-          "Ceiling work",
-          "Putty & primer",
-          "2 coats finish",
-          "Room-wise service"
-        ]
-      },
-      {
-        "id": "exterior-painting",
-        "name": "Exterior Painting",
-        "description": "Weather-resistant exterior painting for lasting protection and enhanced curb appeal",
-        "imageUrl": "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80",
-        "order": 2,
-        "isActive": true,
-        "estimatedDuration": "2-5 days",
-        "priceRange": "₹15 - ₹40 per sq.ft",
-        "highlights": [
-          "Weatherproof coating",
-          "Wall preparation",
-          "Crack filling",
-          "Waterproofing",
-          "High-rise work"
-        ]
-      },
-      {
-        "id": "texture-design",
-        "name": "Texture & Designer Paint",
-        "description": "Creative texture painting and designer finishes for accent walls",
-        "imageUrl": "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1200&q=80",
-        "order": 3,
-        "isActive": true,
-        "estimatedDuration": "1-2 days",
-        "priceRange": "₹40 - ₹120 per sq.ft",
-        "highlights": [
-          "Royale texture",
-          "Asian textures",
-          "Stencil designs",
-          "Metallic finishes",
-          "3D patterns"
-        ]
-      },
-      {
-        "id": "wood-metal",
-        "name": "Wood & Metal Painting",
-        "description": "Specialized painting for wooden furniture, doors, grills and metal surfaces",
-        "imageUrl": "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=1200&q=80",
-        "order": 4,
-        "isActive": true,
-        "estimatedDuration": "1-3 days",
-        "priceRange": "₹500 - ₹5,000",
-        "highlights": [
-          "Door painting",
-          "Furniture paint",
-          "Grill painting",
-          "Rust treatment",
-          "Enamel & melamine"
-        ]
-      },
-      {
-        "id": "waterproofing",
-        "name": "Waterproofing Services",
-        "description": "Complete waterproofing solutions for terraces, bathrooms and external walls",
-        "imageUrl": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80",
-        "order": 5,
-        "isActive": true,
-        "estimatedDuration": "2-4 days",
-        "priceRange": "₹40 - ₹100 per sq.ft",
-        "highlights": [
-          "Terrace waterproofing",
-          "Bathroom leakage",
-          "External walls",
-          "5-year warranty",
-          "Chemical treatment"
+          "Mirror polishing",
+          "Floor scrubbing"
         ]
       }
     ]
@@ -561,121 +107,354 @@
   {
     "id": "appliance-repair",
     "name": "Appliance Repair",
-    "description": "Authorized service for AC, washing machines, refrigerators and all home appliances",
-    "imageUrl": "https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1200&q=80",
-    "icon": "🔌",
-    "order": 6,
+    "description": "Expert repair and maintenance services for all major home appliances by certified technicians",
+    "imageUrl": "https://images.unsplash.com/photo-1581092921461-eab62e97a782?auto=format&fit=crop&w=1200&q=80",
+    "icon": "🔧",
+    "order": 2,
     "isActive": true,
-    "avgRating": 4.7,
-    "totalBookings": 12340,
+    "avgRating": 4.6,
+    "totalBookings": 8900,
     "highlights": [
-      "Authorized service",
+      "Certified technicians",
       "Genuine spare parts",
-      "90-day warranty",
-      "Same-day repair"
+      "90-day warranty on repairs",
+      "Transparent pricing"
     ],
-    "tags": ["popular", "verified", "warranty-available"],
+    "tags": ["urgent", "repair", "warranty"],
     "headings": [
       {
-        "id": "ac-service",
+        "id": "ac-repair",
         "name": "AC Service & Repair",
-        "description": "Complete AC solutions including servicing, gas charging and repairs",
-        "imageUrl": "https://images.unsplash.com/photo-1631545806609-45c0e01ccb4e?auto=format&fit=crop&w=1200&q=80",
+        "description": "Complete AC servicing, gas charging, and repair for split and window units",
+        "imageUrl": "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1200&q=80",
         "order": 1,
         "isActive": true,
         "estimatedDuration": "1-2 hours",
-        "priceRange": "₹400 - ₹3,500",
+        "priceRange": "₹500 - ₹2,500",
         "highlights": [
-          "Deep cleaning",
+          "Filter cleaning",
           "Gas charging",
-          "Installation",
-          "Compressor repair",
-          "Annual contract"
+          "Leak detection",
+          "Compressor check",
+          "Installation/Uninstallation"
         ]
       },
       {
         "id": "washing-machine",
         "name": "Washing Machine Repair",
-        "description": "Expert repair for all washing machine brands with genuine parts",
-        "imageUrl": "https://images.unsplash.com/photo-1604335399105-a0c585fd81a1?auto=format&fit=crop&w=1200&q=80",
+        "description": "Repair services for front-load, top-load, and semi-automatic washing machines",
+        "imageUrl": "https://images.unsplash.com/photo-1626806775351-538af440648e?auto=format&fit=crop&w=1200&q=80",
         "order": 2,
         "isActive": true,
         "estimatedDuration": "1-2 hours",
-        "priceRange": "₹350 - ₹2,500",
+        "priceRange": "₹400 - ₹1,500",
         "highlights": [
-          "All brands",
           "Drum cleaning",
           "Motor repair",
-          "PCB replacement",
-          "Installation"
+          "PCB repair",
+          "Water inlet/outlet fix",
+          "Noise reduction"
         ]
       },
       {
         "id": "refrigerator",
         "name": "Refrigerator Repair",
-        "description": "Comprehensive fridge repair including cooling issues and compressor problems",
-        "imageUrl": "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=1200&q=80",
+        "description": "Fixing cooling issues, gas leakage, and other problems for single and double door fridges",
+        "imageUrl": "https://images.unsplash.com/photo-1571175443880-49e1d58b794a?auto=format&fit=crop&w=1200&q=80",
+        "order": 3,
+        "isActive": true,
+        "estimatedDuration": "1-3 hours",
+        "priceRange": "₹500 - ₹3,000",
+        "highlights": [
+          "Gas refilling",
+          "Compressor repair",
+          "Thermostat replacement",
+          "Door seal replacement",
+          "Defrost issues"
+        ]
+      },
+      {
+        "id": "microwave",
+        "name": "Microwave Repair",
+        "description": "Repair services for convection, grill, and solo microwave ovens",
+        "imageUrl": "https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?auto=format&fit=crop&w=1200&q=80",
+        "order": 4,
+        "isActive": true,
+        "estimatedDuration": "1 hour",
+        "priceRange": "₹300 - ₹1,200",
+        "highlights": [
+          "Magnetron replacement",
+          "Touch panel repair",
+          "Heating issues",
+          "Turntable fix",
+          "Sparking issues"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "plumbing",
+    "name": "Plumbing Services",
+    "description": "Reliable plumbing solutions for leaks, fittings, installations, and drainage issues",
+    "imageUrl": "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=1200&q=80",
+    "icon": "🚰",
+    "order": 3,
+    "isActive": true,
+    "avgRating": 4.5,
+    "totalBookings": 12300,
+    "highlights": [
+      "Experienced plumbers",
+      "Leak detection experts",
+      "Standard rates",
+      "Emergency support"
+    ],
+    "tags": ["essential", "emergency", "maintenance"],
+    "headings": [
+      {
+        "id": "repairs",
+        "name": "Leaks & Repairs",
+        "description": "Fixing leaking taps, pipes, and general plumbing repairs",
+        "imageUrl": "https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=1200&q=80",
+        "order": 1,
+        "isActive": true,
+        "estimatedDuration": "30-60 mins",
+        "priceRange": "₹300 - ₹1,000",
+        "highlights": [
+          "Tap washer replacement",
+          "Pipe leak fix",
+          "Flush tank repair",
+          "Shower repair",
+          "Valve replacement"
+        ]
+      },
+      {
+        "id": "installation",
+        "name": "Installation & Fittings",
+        "description": "Installation of new bathroom fittings, sinks, taps, and sanitary ware",
+        "imageUrl": "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=80",
+        "order": 2,
+        "isActive": true,
+        "estimatedDuration": "1-3 hours",
+        "priceRange": "₹500 - ₹2,500",
+        "highlights": [
+          "Tap installation",
+          "Sink installation",
+          "Commode installation",
+          "Shower installation",
+          "Geyser installation"
+        ]
+      },
+      {
+        "id": "drainage",
+        "name": "Drainage & Blockages",
+        "description": "Clearing clogged drains, sinks, and sewage pipes",
+        "imageUrl": "https://images.unsplash.com/photo-1603796846097-bee99e4a601f?auto=format&fit=crop&w=1200&q=80",
         "order": 3,
         "isActive": true,
         "estimatedDuration": "1-2 hours",
-        "priceRange": "₹400 - ₹3,000",
+        "priceRange": "₹600 - ₹2,000",
         "highlights": [
-          "Cooling issues",
-          "Gas charging",
-          "Compressor repair",
-          "Thermostat fix",
-          "Door seal"
+          "Sink unblocking",
+          "Toilet unblocking",
+          "Drain cleaning",
+          "Sewage pipe clearing",
+          "Chemical treatment"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "electrical",
+    "name": "Electrical Services",
+    "description": "Safe and professional electrical repairs, installations, and wiring services",
+    "imageUrl": "https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=1200&q=80",
+    "icon": "⚡",
+    "order": 4,
+    "isActive": true,
+    "avgRating": 4.8,
+    "totalBookings": 10500,
+    "highlights": [
+      "Licensed electricians",
+      "Safety first approach",
+      "Modern tools",
+      "Quick response"
+    ],
+    "tags": ["safety", "essential", "wiring"],
+    "headings": [
+      {
+        "id": "wiring",
+        "name": "Wiring & Rewiring",
+        "description": "Complete house wiring, fault detection, and circuit breaker installation",
+        "imageUrl": "https://images.unsplash.com/photo-1558402529-d2638a7023e9?auto=format&fit=crop&w=1200&q=80",
+        "order": 1,
+        "isActive": true,
+        "estimatedDuration": "2-5 hours",
+        "priceRange": "₹1,000 - ₹5,000",
+        "highlights": [
+          "New wiring",
+          "Short circuit fix",
+          "MCB installation",
+          "Earthing check",
+          "Inverter wiring"
         ]
       },
       {
-        "id": "microwave-oven",
-        "name": "Microwave & Oven Repair",
-        "description": "Repair and servicing of microwaves, OTGs and built-in ovens",
-        "imageUrl": "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?auto=format&fit=crop&w=1200&q=80",
-        "order": 4,
+        "id": "fans-lights",
+        "name": "Fans & Lights",
+        "description": "Installation and repair of ceiling fans, tube lights, chandeliers, and fancy lights",
+        "imageUrl": "https://images.unsplash.com/photo-1513506003013-d5316588d6f8?auto=format&fit=crop&w=1200&q=80",
+        "order": 2,
         "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹400 - ₹2,500",
+        "estimatedDuration": "30-90 mins",
+        "priceRange": "₹200 - ₹1,500",
         "highlights": [
-          "Heating issues",
-          "Door repair",
-          "Turntable fix",
-          "Panel replacement",
-          "All brands"
+          "Fan installation",
+          "Tube light fitting",
+          "Chandelier hanging",
+          "Switch replacement",
+          "Regulator change"
         ]
       },
       {
-        "id": "tv-repair",
-        "name": "TV Repair & Installation",
-        "description": "LED/LCD TV repair, wall mounting and smart TV setup services",
-        "imageUrl": "https://images.unsplash.com/photo-1593784991095-a205069470b6?auto=format&fit=crop&w=1200&q=80",
-        "order": 5,
+        "id": "switches",
+        "name": "Switches & Sockets",
+        "description": "Repair and replacement of faulty switches, sockets, and power points",
+        "imageUrl": "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=1200&q=80",
+        "order": 3,
         "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹400 - ₹4,000",
+        "estimatedDuration": "30-60 mins",
+        "priceRange": "₹150 - ₹500",
         "highlights": [
-          "Screen repair",
-          "Wall mounting",
-          "Smart TV setup",
-          "Port repair",
-          "Sound issues"
+          "Switchboard repair",
+          "Socket replacement",
+          "Power point installation",
+          "Fuse replacement",
+          "Extension board repair"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "painting",
+    "name": "Painting & Waterproofing",
+    "description": "Transform your home with professional painting and waterproofing solutions",
+    "imageUrl": "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=1200&q=80",
+    "icon": "🎨",
+    "order": 5,
+    "isActive": true,
+    "avgRating": 4.7,
+    "totalBookings": 5600,
+    "highlights": [
+      "Expert painters",
+      "Dust-free process",
+      "On-time completion",
+      "Color consultation"
+    ],
+    "tags": ["renovation", "decor", "long-term"],
+    "headings": [
+      {
+        "id": "interior",
+        "name": "Interior Painting",
+        "description": "Fresh coat of paint for your walls and ceilings with texture options",
+        "imageUrl": "https://images.unsplash.com/photo-1562663474-6cbb3eaa4d14?auto=format&fit=crop&w=1200&q=80",
+        "order": 1,
+        "isActive": true,
+        "estimatedDuration": "2-5 days",
+        "priceRange": "₹5,000 - ₹50,000",
+        "highlights": [
+          "Wall putty",
+          "Primer application",
+          "2 coats of paint",
+          "Texture painting",
+          "Stencil designs"
         ]
       },
       {
-        "id": "water-purifier",
-        "name": "Water Purifier Service",
-        "description": "Installation, repair and maintenance of RO, UV and water purification systems",
-        "imageUrl": "https://images.unsplash.com/photo-1548337138-e87d889cc369?auto=format&fit=crop&w=1200&q=80",
-        "order": 6,
+        "id": "waterproofing",
+        "name": "Waterproofing",
+        "description": "Solutions for damp walls, roof leakage, and bathroom seepage",
+        "imageUrl": "https://images.unsplash.com/photo-1621905252507-b35492cc74b4?auto=format&fit=crop&w=1200&q=80",
+        "order": 2,
+        "isActive": true,
+        "estimatedDuration": "1-3 days",
+        "priceRange": "₹3,000 - ₹20,000",
+        "highlights": [
+          "Roof waterproofing",
+          "Wall dampness treatment",
+          "Bathroom waterproofing",
+          "Crack filling",
+          "Chemical coating"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "carpentry",
+    "name": "Carpentry Services",
+    "description": "Skilled carpenters for furniture repair, assembly, and custom woodwork",
+    "imageUrl": "https://images.unsplash.com/photo-1611243003976-762555268728?auto=format&fit=crop&w=1200&q=80",
+    "icon": "🪚",
+    "order": 6,
+    "isActive": true,
+    "avgRating": 4.6,
+    "totalBookings": 7200,
+    "highlights": [
+      "Custom furniture",
+      "Quick repairs",
+      "Modern designs",
+      "Durable work"
+    ],
+    "tags": ["furniture", "repair", "woodwork"],
+    "headings": [
+      {
+        "id": "furniture",
+        "name": "Furniture Repair",
+        "description": "Repairing broken chairs, tables, beds, and cabinets",
+        "imageUrl": "https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?auto=format&fit=crop&w=1200&q=80",
+        "order": 1,
+        "isActive": true,
+        "estimatedDuration": "1-3 hours",
+        "priceRange": "₹500 - ₹3,000",
+        "highlights": [
+          "Chair repair",
+          "Table polishing",
+          "Bed joint fix",
+          "Cabinet hinge repair",
+          "Drawer channel fix"
+        ]
+      },
+      {
+        "id": "assembly",
+        "name": "Furniture Assembly",
+        "description": "Assembly of new furniture from IKEA, Amazon, etc.",
+        "imageUrl": "https://images.unsplash.com/photo-1505693416388-b034680c5006?auto=format&fit=crop&w=1200&q=80",
+        "order": 2,
         "isActive": true,
         "estimatedDuration": "1-2 hours",
-        "priceRange": "₹300 - ₹2,000",
+        "priceRange": "₹400 - ₹1,500",
         "highlights": [
-          "RO service",
-          "Filter replacement",
-          "Installation",
-          "TDS adjustment",
-          "AMC plans"
+          "Bed assembly",
+          "Wardrobe assembly",
+          "Table assembly",
+          "Shelf installation",
+          "TV unit assembly"
+        ]
+      },
+      {
+        "id": "door-window",
+        "name": "Door & Window",
+        "description": "Installation and repair of doors, windows, locks, and latches",
+        "imageUrl": "https://images.unsplash.com/photo-1506377550980-bc82657e72a3?auto=format&fit=crop&w=1200&q=80",
+        "order": 3,
+        "isActive": true,
+        "estimatedDuration": "1-2 hours",
+        "priceRange": "₹300 - ₹1,200",
+        "highlights": [
+          "Lock installation",
+          "Door stopper fix",
+          "Window mesh installation",
+          "Door alignment",
+          "Handle replacement"
         ]
       }
     ]
@@ -683,348 +462,70 @@
   {
     "id": "pest-control",
     "name": "Pest Control",
-    "description": "Professional pest management with eco-safe chemicals for all types of pests",
-    "imageUrl": "https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=1200&q=80",
-    "icon": "🦟",
+    "description": "Effective pest control treatments for cockroaches, termites, bed bugs, and more",
+    "imageUrl": "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1200&q=80",
+    "icon": "🐜",
     "order": 7,
     "isActive": true,
-    "avgRating": 4.5,
-    "totalBookings": 6780,
+    "avgRating": 4.8,
+    "totalBookings": 4500,
     "highlights": [
-      "Eco-safe chemicals",
-      "Licensed operators",
-      "Odorless treatment",
-      "3-month warranty"
+      "Odorless chemicals",
+      "Child safe",
+      "Long-lasting effect",
+      "Certified experts"
     ],
-    "tags": ["essential", "verified", "warranty-available"],
+    "tags": ["health", "hygiene", "safety"],
     "headings": [
       {
-        "id": "cockroach",
-        "name": "Cockroach Control",
-        "description": "Specialized cockroach treatment with gel and spray for complete elimination",
-        "imageUrl": "https://images.unsplash.com/photo-1583416750470-965b2707b355?auto=format&fit=crop&w=1200&q=80",
+        "id": "general-pest",
+        "name": "General Pest Control",
+        "description": "Treatment for cockroaches, ants, and silverfish",
+        "imageUrl": "https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=1200&q=80",
         "order": 1,
         "isActive": true,
         "estimatedDuration": "1-2 hours",
         "priceRange": "₹800 - ₹2,000",
         "highlights": [
-          "Gel treatment",
-          "Spray application",
-          "Kitchen focus",
-          "3-month warranty",
-          "Follow-up visit"
+          "Gel baiting",
+          "Spray treatment",
+          "Kitchen cabinet treatment",
+          "Drain treatment",
+          "3-month warranty"
         ]
       },
       {
         "id": "termite",
         "name": "Termite Control",
-        "description": "Advanced termite treatment with drilling method and long-term protection",
-        "imageUrl": "https://images.unsplash.com/photo-1528650423778-fd3e524de042?auto=format&fit=crop&w=1200&q=80",
+        "description": "Drill-fill-seal treatment for long-term termite protection",
+        "imageUrl": "https://images.unsplash.com/photo-1611243003976-762555268728?auto=format&fit=crop&w=1200&q=80",
         "order": 2,
         "isActive": true,
-        "estimatedDuration": "3-5 hours",
-        "priceRange": "₹3,000 - ₹8,000",
+        "estimatedDuration": "2-4 hours",
+        "priceRange": "₹3,000 - ₹10,000",
         "highlights": [
-          "Pre/post construction",
-          "Drilling method",
-          "Wood treatment",
-          "5-year warranty",
-          "Inspection report"
+          "Wall drilling",
+          "Chemical injection",
+          "Wooden furniture treatment",
+          "1-year warranty",
+          "Pre-construction options"
         ]
       },
       {
-        "id": "rodent",
-        "name": "Rodent Control",
-        "description": "Safe rodent elimination with eco-friendly baits and entry sealing",
-        "imageUrl": "https://images.unsplash.com/photo-1583433557876-4e0a0a9f8f9b?auto=format&fit=crop&w=1200&q=80",
+        "id": "bed-bugs",
+        "name": "Bed Bug Control",
+        "description": "Intensive treatment to eliminate bed bugs from mattresses and furniture",
+        "imageUrl": "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=80",
         "order": 3,
         "isActive": true,
         "estimatedDuration": "2-3 hours",
         "priceRange": "₹1,500 - ₹4,000",
         "highlights": [
-          "Rat/mice control",
-          "Entry sealing",
-          "Eco-friendly baits",
-          "Monitoring",
-          "Monthly plans"
-        ]
-      },
-      {
-        "id": "mosquito",
-        "name": "Mosquito Control",
-        "description": "Effective mosquito treatment for indoor and outdoor areas with larvicide",
-        "imageUrl": "https://images.unsplash.com/photo-1586158291800-2665f07bba79?auto=format&fit=crop&w=1200&q=80",
-        "order": 4,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹800 - ₹2,500",
-        "highlights": [
-          "Indoor fogging",
-          "Outdoor spray",
-          "Larvicide treatment",
-          "Breeding control",
-          "Monthly service"
-        ]
-      },
-      {
-        "id": "bed-bug",
-        "name": "Bed Bug Treatment",
-        "description": "Intensive bed bug elimination with heat and chemical treatment",
-        "imageUrl": "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80",
-        "order": 5,
-        "isActive": true,
-        "estimatedDuration": "2-4 hours",
-        "priceRange": "₹2,000 - ₹5,000",
-        "highlights": [
-          "Heat treatment",
-          "Chemical spray",
-          "Mattress treatment",
-          "Re-treatment",
-          "6-month warranty"
-        ]
-      },
-      {
-        "id": "general-pest",
-        "name": "General Pest Control",
-        "description": "Comprehensive treatment for ants, spiders and common household pests",
-        "imageUrl": "https://images.unsplash.com/photo-1572635196237-14b3f281503f?auto=format&fit=crop&w=1200&q=80",
-        "order": 6,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹600 - ₹1,800",
-        "highlights": [
-          "Ant control",
-          "Spider removal",
-          "Silverfish",
-          "Multi-pest",
-          "Eco-safe"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "salon",
-    "name": "Salon at Home",
-    "description": "Premium salon services at your doorstep with professional stylists",
-    "imageUrl": "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=80",
-    "icon": "💇",
-    "order": 8,
-    "isActive": true,
-    "avgRating": 4.8,
-    "totalBookings": 18920,
-    "highlights": [
-      "Professional stylists",
-      "Premium products",
-      "Hygienic tools",
-      "Flexible timing"
-    ],
-    "tags": ["popular", "trending", "women-special"],
-    "headings": [
-      {
-        "id": "haircut-styling",
-        "name": "Haircut & Styling",
-        "description": "Expert haircuts and styling for men and women by trained professionals",
-        "imageUrl": "https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=1200&q=80",
-        "order": 1,
-        "isActive": true,
-        "estimatedDuration": "45 min - 1.5 hours",
-        "priceRange": "₹300 - ₹1,500",
-        "highlights": [
-          "Men's haircut",
-          "Women's styling",
-          "Beard trim/shave",
-          "Blow dry",
-          "Hair spa"
-        ]
-      },
-      {
-        "id": "hair-color",
-        "name": "Hair Color & Treatment",
-        "description": "Professional hair coloring, highlights and keratin treatments",
-        "imageUrl": "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=80",
-        "order": 2,
-        "isActive": true,
-        "estimatedDuration": "2-4 hours",
-        "priceRange": "₹1,500 - ₹8,000",
-        "highlights": [
-          "Full hair color",
-          "Highlights/lowlights",
-          "Keratin treatment",
-          "Smoothening",
-          "Root touch-up"
-        ]
-      },
-      {
-        "id": "facial-cleanup",
-        "name": "Facial & Cleanup",
-        "description": "Professional facials, cleanup and skin treatments for glowing skin",
-        "imageUrl": "https://images.unsplash.com/photo-1516975080664-ed2fc6a32937?auto=format&fit=crop&w=1200&q=80",
-        "order": 3,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹500 - ₹2,500",
-        "highlights": [
-          "Gold/diamond facial",
-          "Cleanup & scrub",
-          "Bleach",
-          "De-tan",
-          "Face massage"
-        ]
-      },
-      {
-        "id": "waxing-threading",
-        "name": "Waxing & Threading",
-        "description": "Professional waxing and threading services with Rica wax",
-        "imageUrl": "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?auto=format&fit=crop&w=1200&q=80",
-        "order": 4,
-        "isActive": true,
-        "estimatedDuration": "30 min - 2 hours",
-        "priceRange": "₹200 - ₹1,500",
-        "highlights": [
-          "Full body waxing",
-          "Rica wax",
-          "Eyebrow threading",
-          "Upper lip",
-          "Face waxing"
-        ]
-      },
-      {
-        "id": "bridal-makeup",
-        "name": "Bridal & Party Makeup",
-        "description": "Professional bridal makeup and party looks by expert makeup artists",
-        "imageUrl": "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?auto=format&fit=crop&w=1200&q=80",
-        "order": 5,
-        "isActive": true,
-        "estimatedDuration": "2-4 hours",
-        "priceRange": "₹3,000 - ₹15,000",
-        "highlights": [
-          "Bridal makeup",
-          "HD makeup",
-          "Pre-bridal",
-          "Party look",
-          "Airbrush makeup"
-        ]
-      },
-      {
-        "id": "mehendi",
-        "name": "Mehendi Services",
-        "description": "Beautiful mehendi designs for weddings, parties and special occasions",
-        "imageUrl": "https://images.unsplash.com/photo-1598536835986-d6a6d8430e8f?auto=format&fit=crop&w=1200&q=80",
-        "order": 6,
-        "isActive": true,
-        "estimatedDuration": "1-4 hours",
-        "priceRange": "₹500 - ₹5,000",
-        "highlights": [
-          "Bridal mehendi",
-          "Arabic designs",
-          "Traditional patterns",
-          "Indo-Arabic",
-          "Portfolio review"
-        ]
-      },
-      {
-        "id": "manicure-pedicure",
-        "name": "Manicure & Pedicure",
-        "description": "Professional nail care with manicure, pedicure and nail art services",
-        "imageUrl": "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=1200&q=80",
-        "order": 7,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹400 - ₹1,500",
-        "highlights": [
-          "Classic manicure",
-          "Spa pedicure",
-          "Nail art",
-          "Gel polish",
-          "Nail extensions"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "home-automation",
-    "name": "Smart Home & Security",
-    "description": "Modern smart home solutions, CCTV installation and home automation systems",
-    "imageUrl": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=1200&q=80",
-    "icon": "🏠",
-    "order": 9,
-    "isActive": true,
-    "avgRating": 4.7,
-    "totalBookings": 3420,
-    "highlights": [
-      "Smart home experts",
-      "Branded products",
-      "Professional setup",
-      "1-year warranty"
-    ],
-    "tags": ["trending", "verified", "tech"],
-    "headings": [
-      {
-        "id": "cctv",
-        "name": "CCTV Installation",
-        "description": "Complete CCTV camera installation with DVR/NVR setup and remote viewing",
-        "imageUrl": "https://images.unsplash.com/photo-1557597774-9d273605dfa9?auto=format&fit=crop&w=1200&q=80",
-        "order": 1,
-        "isActive": true,
-        "estimatedDuration": "3-6 hours",
-        "priceRange": "₹8,000 - ₹40,000",
-        "highlights": [
-          "HD cameras",
-          "DVR/NVR setup",
-          "Remote viewing",
-          "Night vision",
-          "Recording storage"
-        ]
-      },
-      {
-        "id": "smart-locks",
-        "name": "Smart Lock Installation",
-        "description": "Installation of digital locks, biometric and app-controlled door systems",
-        "imageUrl": "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1200&q=80",
-        "order": 2,
-        "isActive": true,
-        "estimatedDuration": "1-2 hours",
-        "priceRange": "₹2,000 - ₹15,000",
-        "highlights": [
-          "Fingerprint locks",
-          "PIN code entry",
-          "App control",
-          "Card access",
-          "Auto-lock feature"
-        ]
-      },
-      {
-        "id": "home-automation",
-        "name": "Home Automation Setup",
-        "description": "Smart home automation with voice control, app integration and scheduling",
-        "imageUrl": "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=1200&q=80",
-        "order": 3,
-        "isActive": true,
-        "estimatedDuration": "3-8 hours",
-        "priceRange": "₹10,000 - ₹80,000",
-        "highlights": [
-          "Smart switches",
-          "Voice control",
-          "App integration",
-          "Scene automation",
-          "Energy monitoring"
-        ]
-      },
-      {
-        "id": "wifi-networking",
-        "name": "WiFi & Networking",
-        "description": "Professional WiFi setup, router installation and home network optimization",
-        "imageUrl": "https://images.unsplash.com/photo-1606904825846-647eb07f5be2?auto=format&fit=crop&w=1200&q=80",
-        "order": 4,
-        "isActive": true,
-        "estimatedDuration": "1-3 hours",
-        "priceRange": "₹500 - ₹5,000",
-        "highlights": [
-          "Router setup",
-          "WiFi extenders",
-          "Network security",
-          "Speed optimization",
-          "Mesh network"
+          "Mattress spray",
+          "Furniture treatment",
+          "Egg destruction",
+          "Two visits included",
+          "45-day warranty"
         ]
       }
     ]

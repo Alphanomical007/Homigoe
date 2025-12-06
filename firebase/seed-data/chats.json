@@ -1,0 +1,54 @@
+[
+  {
+    "id": "chat_001",
+    "userId": "customer_001",
+    "providerId": "provider_001",
+    "serviceId": "service_cleaning_001",
+    "serviceName": "Deep Home Cleaning",
+    "providerName": "Amit Sharma",
+    "providerImageUrl": "https://placehold.co/150",
+    "lastMessage": "Hello, are you available tomorrow?",
+    "lastMessageTime": "2023-10-27T10:30:00",
+    "unreadCount": 1,
+    "createdAt": "2023-10-27T10:00:00",
+    "updatedAt": "2023-10-27T10:30:00",
+    "messages": [
+      {
+        "id": "msg_001",
+        "chatId": "chat_001",
+        "senderId": "customer_001",
+        "senderName": "John Doe",
+        "text": "Hi, I'm interested in your cleaning service.",
+        "timestamp": "2023-10-27T10:00:00",
+        "read": true
+      },
+      {
+        "id": "msg_002",
+        "chatId": "chat_001",
+        "senderId": "provider_001",
+        "senderName": "Amit Sharma",
+        "text": "Hello! Yes, I am available. What time works for you?",
+        "timestamp": "2023-10-27T10:05:00",
+        "read": true
+      },
+      {
+        "id": "msg_003",
+        "chatId": "chat_001",
+        "senderId": "customer_001",
+        "senderName": "John Doe",
+        "text": "How about 10 AM?",
+        "timestamp": "2023-10-27T10:10:00",
+        "read": true
+      },
+      {
+        "id": "msg_004",
+        "chatId": "chat_001",
+        "senderId": "provider_001",
+        "senderName": "Amit Sharma",
+        "text": "Hello, are you available tomorrow?",
+        "timestamp": "2023-10-27T10:30:00",
+        "read": false
+      }
+    ]
+  }
+]

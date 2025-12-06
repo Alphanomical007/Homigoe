@@ -8,7 +8,7 @@
     "profile": {
       "firstName": "Amit",
       "lastName": "Sen",
-      "photoURL": "https://i.pravatar.cc/150?img=91",
+      "photoURL": "https://placehold.co/150x150/png",
       "address": {
         "street": "Block DD, 42 Canal Street",
         "city": "Kolkata",
@@ -40,7 +40,7 @@
     "profile": {
       "firstName": "Priya",
       "lastName": "Banerjee",
-      "photoURL": "https://i.pravatar.cc/150?img=92",
+      "photoURL": "https://placehold.co/150x150/png",
       "address": {
         "street": "15 Ballygunge Place",
         "city": "Kolkata",
@@ -72,7 +72,7 @@
     "profile": {
       "firstName": "Rahul",
       "lastName": "Ghosh",
-      "photoURL": "https://i.pravatar.cc/150?img=93",
+      "photoURL": "https://placehold.co/150x150/png",
       "address": {
         "street": "88/4 Action Area I, New Town",
         "city": "Kolkata",
@@ -104,7 +104,7 @@
     "profile": {
       "firstName": "Sneha",
       "lastName": "Mukherjee",
-      "photoURL": "https://i.pravatar.cc/150?img=94",
+      "photoURL": "https://placehold.co/150x150/png",
       "address": {
         "street": "9/1 Prince Anwar Shah Road",
         "city": "Kolkata",
@@ -136,7 +136,7 @@
     "profile": {
       "firstName": "Arjun",
       "lastName": "Dutta",
-      "photoURL": "https://i.pravatar.cc/150?img=95",
+      "photoURL": "https://placehold.co/150x150/png",
       "address": {
         "street": "28 Diamond Harbour Road",
         "city": "Kolkata",
@@ -168,7 +168,7 @@
     "profile": {
       "firstName": "Ritwik",
       "lastName": "Chakraborty",
-      "photoURL": "https://i.pravatar.cc/150?img=104"
+      "photoURL": "https://placehold.co/150x150/png"
     },
     "preferences": {
       "language": "en-IN",
@@ -193,7 +193,7 @@
     "profile": {
       "firstName": "Sujoy",
       "lastName": "Basu",
-      "photoURL": "https://i.pravatar.cc/150?img=105"
+      "photoURL": "https://placehold.co/150x150/png"
     },
     "preferences": {
       "language": "en-IN",
@@ -218,7 +218,7 @@
     "profile": {
       "firstName": "Ananya",
       "lastName": "Sarkar",
-      "photoURL": "https://i.pravatar.cc/150?img=106"
+      "photoURL": "https://placehold.co/150x150/png"
     },
     "preferences": {
       "language": "en-IN",
@@ -243,7 +243,7 @@
     "profile": {
       "firstName": "Sanjay",
       "lastName": "Roy",
-      "photoURL": "https://i.pravatar.cc/150?img=107"
+      "photoURL": "https://placehold.co/150x150/png"
     },
     "preferences": {
       "language": "en-IN",
@@ -268,7 +268,7 @@
     "profile": {
       "firstName": "Mehul",
       "lastName": "Sharma",
-      "photoURL": "https://i.pravatar.cc/150?img=108"
+      "photoURL": "https://placehold.co/150x150/png"
     },
     "preferences": {
       "language": "en-IN",
@@ -293,7 +293,7 @@
     "profile": {
       "firstName": "Admin",
       "lastName": "User",
-      "photoURL": "https://i.pravatar.cc/150?img=110"
+      "photoURL": "https://placehold.co/150x150/png"
     },
     "preferences": {
       "language": "en-IN",

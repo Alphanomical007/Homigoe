@@ -21,6 +21,8 @@ import 'features/location/presentation/pages/location_loading_screen.dart';
 import 'shared/providers/location_provider.dart';
 import 'config/firebase_options.dart';
 
+import 'config/routes/route_generator.dart';
+
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: homigoeFirebaseOptions);
@@ -217,6 +219,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       routes: {
         '/home': (context) => const AppShell(), // Home route after location fetch
       },
+      onGenerateRoute: RouteGenerator.generateRoute,
       themeMode: ThemeMode.light,
       debugShowCheckedModeBanner: false,
     );

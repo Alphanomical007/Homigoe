@@ -137,7 +137,7 @@ class _MainCategoryCardState extends State<MainCategoryCard>
               Expanded(
                 flex: 3,
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -158,7 +158,7 @@ class _MainCategoryCardState extends State<MainCategoryCard>
                           const SizedBox(height: 4),
                           Text(
                             widget.category.description,
-                            maxLines: 2,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurface.withValues(alpha: 0.6),

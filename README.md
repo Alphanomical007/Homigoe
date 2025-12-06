@@ -101,7 +101,7 @@ Admin (Next.js)
 ./start-admin.ps1
 
 # Option B: manual
-cd apps\homigoadmin
+cd apps\homigoeadmin
 npm install
 npm run dev
 ```
@@ -158,6 +158,52 @@ dart run import_services.dart
 ```
 
 Input file: `scripts/Services.csv`.
+
+## Data seeding & reset (Firestore + Storage)
+
+Quick one-liner (from repo root, PowerShell):
+
+```powershell
+./reset-and-seed.ps1
+```
+
+What it does:
+- Runs optional `fix_json_urls.py` if present
+- Wipes Storage (emulator) unless `SKIP_STORAGE_WIPE=1`
+- Imports Firestore/Storage seed data via `firebase/seed-all.js` → `import-seed-data.js`
+
+Manual run:
+
+```powershell
+cd firebase
+node seed-all.js
+```
+
+Keep storage files:
+
+```powershell
+set SKIP_STORAGE_WIPE=1
+node seed-all.js
+```
+
+Auth admin user (emulator):
+
+```powershell
+cd firebase
+node create-auth-users.js
+```
+
+Defaults / env expectations (emulator):
+- `FIRESTORE_EMULATOR_HOST=localhost:8085`
+- `FIREBASE_STORAGE_EMULATOR_HOST=localhost:9199`
+
+Prod safety: If `firebase/service-account-key.json` exists, seeding will target the real project/bucket. Remove or rename that file to stay in emulator mode.
+
+Seed data location and precedence:
+- `firebase/seed-data/`
+- Prefers consolidated files when present (e.g., `services-consolidated.json`, `users-consolidated.json`) and falls back to legacy files.
+
+More detail: `docs/seeding-reset-guide.md`.
 
 ## Troubleshooting (Windows)
 

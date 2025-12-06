@@ -1246,4 +1246,189 @@
             "style": "accent"
         }
     }
+    ,
+    {
+        "id": "svc_kol_el_07",
+        "code": "EL-07",
+        "tier": "Pro",
+        "segment": "Smart Home",
+        "vertical": "Electrical",
+        "providerProfileId": "provider_profile_003",
+        "providerUserId": "provider_003",
+        "providerId": "provider_profile_003",
+        "providerName": "Eastern Electric Works",
+        "name": "Smart Dimmer + Scene Setup",
+        "tagline": "Voice-ready mood lighting",
+        "category": "smart-home",
+        "description": "Install smart dimmers and configure 3 preset scenes with Alexa/Google routines across one room.",
+        "highlights": [
+            "Retrofit-friendly smart dimmers",
+            "Scene mapping for relax/reading/dinner",
+            "Voice + app controls validated before handoff"
+        ],
+        "features": [
+            "Module installation and wiring check",
+            "App onboarding for one family account",
+            "Routine setup with 3 scenes",
+            "Safety and overload test"
+        ],
+        "basePrice": 1899,
+        "priceRange": { "min": 1699, "max": 2399, "currency": "INR" },
+        "priceUnit": "per room",
+        "payoutModel": "₹350 Base + Commission",
+        "revenueModel": "Hybrid",
+        "availability": {
+            "daysOfWeek": ["monday","tuesday","wednesday","thursday","friday","saturday"],
+            "timeSlots": ["09:00-12:00","13:00-16:00","17:00-20:00"]
+        },
+        "duration": { "min": 60, "max": 90, "unit": "minutes" },
+        "images": [
+            "https://images.unsplash.com/photo-1505693416388-b034680c5006",
+            "https://images.unsplash.com/photo-1524758631624-e2822e304c36"
+        ],
+        "averageRating": 4.81,
+        "reviewCount": 122,
+        "createdAt": "2024-11-02T00:00:00Z",
+        "updatedAt": "2024-12-06T00:00:00Z",
+        "isActive": true,
+        "ribbon": { "label": "Voice Ready", "style": "info" }
+    },
+    {
+        "id": "svc_kol_pt_08",
+        "code": "PT-08",
+        "tier": "Pro",
+        "segment": "Waterproofing",
+        "vertical": "Painting",
+        "providerProfileId": "provider_profile_004",
+        "providerUserId": "provider_004",
+        "providerId": "provider_profile_004",
+        "providerName": "Metro Paint & Proof",
+        "name": "Terrace Leak Shield",
+        "tagline": "Monsoon-ready coating",
+        "category": "waterproofing",
+        "description": "Triple-layer terrace waterproofing with crack filling and UV topcoat for 3–4 years protection.",
+        "highlights": [
+            "Polymer-modified base coat",
+            "Elastomeric UV top layer",
+            "Thermal reflect additive for heat cut"
+        ],
+        "features": [
+            "Crack routing and filling",
+            "Two primer + two top coats",
+            "Pond test post curing",
+            "Warranty card issuance"
+        ],
+        "basePrice": 7999,
+        "priceRange": { "min": 6999, "max": 10999, "currency": "INR" },
+        "priceUnit": "per 100 sq.ft",
+        "payoutModel": "Sqft Linked",
+        "revenueModel": "Variable",
+        "availability": {
+            "daysOfWeek": ["monday","tuesday","wednesday","thursday","friday","saturday"],
+            "timeSlots": ["08:00-12:00","13:00-17:00"]
+        },
+        "duration": { "min": 240, "max": 360, "unit": "minutes" },
+        "images": [
+            "https://images.unsplash.com/photo-1589939705384-5185137a7f0f",
+            "https://images.unsplash.com/photo-1621905252507-b35492cc74b4"
+        ],
+        "averageRating": 4.75,
+        "reviewCount": 88,
+        "createdAt": "2024-10-28T00:00:00Z",
+        "updatedAt": "2024-12-06T00:00:00Z",
+        "isActive": true,
+        "ribbon": { "label": "Monsoon Saver", "style": "warning" }
+    },
+    {
+        "id": "svc_kol_pc_09",
+        "code": "PC-09",
+        "tier": "Standard",
+        "segment": "Vector Control",
+        "vertical": "Pest Control",
+        "providerProfileId": "provider_profile_006",
+        "providerUserId": "provider_006",
+        "providerId": "provider_profile_006",
+        "providerName": "SafeHome Pest Guard",
+        "name": "Mosquito & Fly Barrier",
+        "tagline": "Odorless outdoor shield",
+        "category": "pest-control",
+        "description": "Backyard and balcony mosquito treatment with larvicide for drains and perimeter misting.",
+        "highlights": [
+            "Child and pet safe formulation",
+            "Larvicide for water stagnation points",
+            "Includes window mesh inspection"
+        ],
+        "features": [
+            "Perimeter misting",
+            "Drain larvicide drop",
+            "Fogging in common areas",
+            "Mesh gap sealing checklist"
+        ],
+        "basePrice": 1399,
+        "priceRange": { "min": 1199, "max": 1899, "currency": "INR" },
+        "priceUnit": "per home",
+        "payoutModel": "Flat + SLA",
+        "revenueModel": "Fixed Fee",
+        "availability": {
+            "daysOfWeek": ["monday","tuesday","wednesday","thursday","friday","saturday","sunday"],
+            "timeSlots": ["07:00-10:00","17:00-20:00"]
+        },
+        "duration": { "min": 60, "max": 75, "unit": "minutes" },
+        "images": [
+            "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c",
+            "https://images.unsplash.com/photo-1585704032915-c3400ca199e7"
+        ],
+        "averageRating": 4.6,
+        "reviewCount": 54,
+        "createdAt": "2024-11-10T00:00:00Z",
+        "updatedAt": "2024-12-06T00:00:00Z",
+        "isActive": true,
+        "ribbon": { "label": "Outdoor Safe", "style": "secondary" }
+    },
+    {
+        "id": "svc_kol_pl_10",
+        "code": "PL-10",
+        "tier": "Pro",
+        "segment": "Water Quality",
+        "vertical": "Plumbing",
+        "providerProfileId": "provider_profile_002",
+        "providerUserId": "provider_002",
+        "providerId": "provider_profile_002",
+        "providerName": "JalSathi Plumbing & Water Care",
+        "name": "RO Filter Rebuild",
+        "tagline": "Taste + TDS reset",
+        "category": "plumbing",
+        "description": "Full RO service with membrane flush, pre/post carbon change, and TDS calibration for 10–12 LPH units.",
+        "highlights": [
+            "Includes TDS meter reading before/after",
+            "Leak check and pipe sanitisation",
+            "Spare parts billed transparently"
+        ],
+        "features": [
+            "Sediment + carbon cartridge swap",
+            "Membrane inspection and flush",
+            "Pump pressure check",
+            "TDS calibration for output water"
+        ],
+        "basePrice": 1199,
+        "priceRange": { "min": 1099, "max": 1699, "currency": "INR" },
+        "priceUnit": "per unit",
+        "payoutModel": "₹250 Base + Parts",
+        "revenueModel": "Hybrid",
+        "availability": {
+            "daysOfWeek": ["monday","tuesday","wednesday","thursday","friday","saturday"],
+            "timeSlots": ["09:00-12:00","14:00-17:00"]
+        },
+        "duration": { "min": 60, "max": 90, "unit": "minutes" },
+        "images": [
+            "https://images.unsplash.com/photo-1504384308090-c894fdcc538d",
+            "https://images.unsplash.com/photo-1616594039964-6783ff9c7810"
+        ],
+        "averageRating": 4.65,
+        "reviewCount": 71,
+        "createdAt": "2024-11-18T00:00:00Z",
+        "updatedAt": "2024-12-06T00:00:00Z",
+        "isActive": true,
+        "ribbon": { "label": "TDS Safe", "style": "success" }
+    }
 ]
