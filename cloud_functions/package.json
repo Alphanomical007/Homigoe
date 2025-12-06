@@ -12,7 +12,7 @@
     "node": "18"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.20.2",
+    "@modelcontextprotocol/sdk": "^1.24.0",
     "firebase-admin": "^12.5.0",
     "firebase-functions": "^4.8.1",
     "stripe": "^14.25.0"
