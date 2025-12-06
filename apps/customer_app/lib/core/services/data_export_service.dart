@@ -34,7 +34,7 @@ class DataExportService {
     // Save to file
     final directory = await getTemporaryDirectory();
     final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-');
-    final file = File('${directory.path}/homigo_user_data_$timestamp.json');
+    final file = File('${directory.path}/homigoe_user_data_$timestamp.json');
     await file.writeAsString(jsonData);
     
     return file.path;
@@ -48,8 +48,8 @@ class DataExportService {
     // ignore: deprecated_member_use
     await Share.shareXFiles(
       [file],
-      subject: 'Homigo User Data Export',
-      text: 'Your personal data export from Homigo',
+      subject: 'Homigoe User Data Export',
+      text: 'Your personal data export from Homigoe',
     );
   }
 

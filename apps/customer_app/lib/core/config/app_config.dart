@@ -36,9 +36,9 @@ class AppConfig {
   static String get apiBaseUrl {
     switch (environment) {
       case 'production':
-        return 'https://api.homigo.com';
+        return 'https://api.homigoe.com';
       case 'staging':
-        return 'https://staging-api.homigo.com';
+        return 'https://staging-api.homigoe.com';
       default:
         return 'http://localhost:5001'; // Local emulator
     }
@@ -53,11 +53,11 @@ class AppConfig {
   static bool get enableAnalytics => isProduction || isStaging;
 
   // App configuration
-  static const String appName = 'Homigo';
+  static const String appName = 'Homigoe';
   static const String appVersion = '1.0.0';
-  static const String supportEmail = 'support@homigo.com';
-  static const String privacyPolicyUrl = 'https://homigo.com/privacy';
-  static const String termsOfServiceUrl = 'https://homigo.com/terms';
+  static const String supportEmail = 'support@homigoe.com';
+  static const String privacyPolicyUrl = 'https://homigoe.com/privacy';
+  static const String termsOfServiceUrl = 'https://homigoe.com/terms';
 
   // Payment configuration
   static const int minWalletBalance = 0;

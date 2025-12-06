@@ -31,11 +31,11 @@ class TermsOfServicePage extends StatelessWidget {
             const SizedBox(height: 24),
             _buildSection(
               'Agreement to Terms',
-              'By accessing and using Homigo, you agree to be bound by these Terms of Service. If you disagree with any part of these terms, you may not use our services.',
+              'By accessing and using Homigoe, you agree to be bound by these Terms of Service. If you disagree with any part of these terms, you may not use our services.',
             ),
             _buildSection(
               'Service Description',
-              'Homigo is a platform that connects customers with local service providers. We facilitate:\n\n'
+              'Homigoe is a platform that connects customers with local service providers. We facilitate:\n\n'
                   '• Service discovery and browsing\n'
                   '• Booking and scheduling\n'
                   '• Payment processing\n'
@@ -95,7 +95,7 @@ class TermsOfServicePage extends StatelessWidget {
             ),
             _buildSection(
               'Platform Fees',
-              'Homigo charges platform fees for:\n\n'
+              'Homigoe charges platform fees for:\n\n'
                   '• Facilitating connections between customers and providers\n'
                   '• Payment processing\n'
                   '• Platform maintenance and support\n\n'
@@ -103,7 +103,7 @@ class TermsOfServicePage extends StatelessWidget {
             ),
             _buildSection(
               'Intellectual Property',
-              'All content, features, and functionality on Homigo are owned by us and protected by:\n\n'
+              'All content, features, and functionality on Homigoe are owned by us and protected by:\n\n'
                   '• Copyright laws\n'
                   '• Trademark laws\n'
                   '• Other intellectual property rights\n\n'
@@ -127,7 +127,7 @@ class TermsOfServicePage extends StatelessWidget {
             ),
             _buildSection(
               'Indemnification',
-              'You agree to indemnify and hold harmless Homigo from claims arising from:\n\n'
+              'You agree to indemnify and hold harmless Homigoe from claims arising from:\n\n'
                   '• Your violation of these Terms\n'
                   '• Your use of the services\n'
                   '• Your violation of any rights of others\n'
@@ -160,14 +160,14 @@ class TermsOfServicePage extends StatelessWidget {
             _buildSection(
               'Contact Information',
               'For questions about these Terms, contact us at:\n\n'
-                  'Email: legal@homigo.com\n'
+                  'Email: legal@homigoe.com\n'
                   'Address: [Your Company Address]\n'
                   'Phone: [Your Contact Number]',
             ),
             const SizedBox(height: 32),
             Center(
               child: Text(
-                '© ${DateTime.now().year} Homigo. All rights reserved.',
+                '© ${DateTime.now().year} Homigoe. All rights reserved.',
                 style: DesignTokens.bodySmall.copyWith(
                   color: DesignTokens.textDisabled,
                 ),

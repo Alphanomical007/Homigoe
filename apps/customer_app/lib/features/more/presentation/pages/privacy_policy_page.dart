@@ -31,7 +31,7 @@ class PrivacyPolicyPage extends StatelessWidget {
             const SizedBox(height: 24),
             _buildSection(
               'Introduction',
-              'Homigo ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application and services.',
+              'Homigoe ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application and services.',
             ),
             _buildSection(
               'Information We Collect',
@@ -111,14 +111,14 @@ class PrivacyPolicyPage extends StatelessWidget {
             _buildSection(
               'Contact Us',
               'If you have questions about this Privacy Policy or our data practices, contact us at:\n\n'
-                  'Email: privacy@homigo.com\n'
+                  'Email: privacy@homigoe.com\n'
                   'Address: [Your Company Address]\n'
                   'Phone: [Your Contact Number]',
             ),
             const SizedBox(height: 32),
             Center(
               child: Text(
-                '© ${DateTime.now().year} Homigo. All rights reserved.',
+                '© ${DateTime.now().year} Homigoe. All rights reserved.',
                 style: DesignTokens.bodySmall.copyWith(
                   color: DesignTokens.textDisabled,
                 ),
