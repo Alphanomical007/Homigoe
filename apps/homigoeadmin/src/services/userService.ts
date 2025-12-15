@@ -4,17 +4,17 @@
   doc,
   updateDoc,
   setDoc,
+  deleteDoc,
+  addDoc,
   query,
   where,
   Timestamp,
+  orderBy,
+  limit,
+  getDoc,
 } from 'firebase/firestore';
-import { auth, checkDemoMode, db } from '@/lib/firebase';
 
-const API_BASE = '/api';
-
-// Local cache keys for offline/demo support
-const SETTINGS_CACHE_KEY = 'homigoe-settings-cache';
-const PROFILE_CACHE_KEY = 'homigoe-profile-cache';
+import { auth, db } from '@/lib/firebase';
 
 export interface PaginationOptions {
   page?: number;
@@ -31,123 +31,6 @@ export interface PaginatedResult<T> {
   total: number;
 }
 
-const buildQueryString = (options: PaginationOptions = {}): string => {
-  const params = new URLSearchParams();
-
-  if (typeof options.page === 'number') params.set('page', `${options.page}`);
-  if (typeof options.pageSize === 'number') params.set('pageSize', `${options.pageSize}`);
-  if (options.search) params.set('search', options.search);
-  if (options.sortField) params.set('sortField', options.sortField);
-  if (options.sortOrder) params.set('sortOrder', options.sortOrder);
-  if (options.fetchAll) params.set('all', 'true');
-  if (options.status) params.set('status', options.status);
-
-  const queryString = params.toString();
-  return queryString ? `?${queryString}` : '';
-};
-
-const parseErrorResponse = async (response: Response): Promise<string> => {
-  try {
-    const data = await response.json();
-    if (data && typeof data.message === 'string') {
-      return data.message;
-    }
-  } catch (error) {
-    console.error('Failed to parse error response:', error);
-  }
-
-  return response.statusText || 'Unexpected error';
-};
-
-const getIdToken = async (forceRefresh = false): Promise<string | null> => {
-  if (checkDemoMode()) {
-    return 'demo-token';
-  }
-
-  const currentUser = auth?.currentUser;
-  if (!currentUser) {
-    return null;
-  }
-
-  try {
-    return await currentUser.getIdToken(forceRefresh);
-  } catch (error) {
-    console.error('Failed to get ID token:', error);
-    return null;
-  }
-};
-
-const fetchWithAuth = async <T>(endpoint: string, init: RequestInit = {}, retry = true): Promise<T> => {
-  if (checkDemoMode()) {
-    throw new Error('API requests are unavailable in demo mode');
-  }
-
-  let token = await getIdToken();
-
-  if (!token) {
-    throw new Error('Missing authentication token');
-  }
-
-  const headers = new Headers(init.headers ?? undefined);
-  headers.set('Authorization', `Bearer ${token}`);
-
-  if (init.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-
-  const response = await fetch(endpoint, { ...init, headers });
-
-  if (response.status === 401 && retry) {
-    token = await getIdToken(true);
-    if (!token) {
-      throw new Error('Authentication expired. Please sign in again.');
-    }
-
-    headers.set('Authorization', `Bearer ${token}`);
-    const retryResponse = await fetch(endpoint, { ...init, headers });
-
-    if (!retryResponse.ok) {
-      throw new Error(await parseErrorResponse(retryResponse));
-    }
-
-    return retryResponse.json() as Promise<T>;
-  }
-
-  if (!response.ok) {
-    throw new Error(await parseErrorResponse(response));
-  }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return response.json() as Promise<T>;
-};
-
-const readCache = <T>(key: string): T | null => {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch (error) {
-    console.warn(`Failed to read cache for ${key}:`, error);
-    return null;
-  }
-};
-
-const writeCache = <T>(key: string, value: T): void => {
-  if (typeof window === 'undefined') {
-    return;
-  }
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.warn(`Failed to write cache for ${key}:`, error);
-  }
-};
-
 export interface User {
   id: string;
   name: string;
@@ -162,45 +45,31 @@ export interface User {
   lastBooking?: Date;
 }
 
-interface ApiUserRecord {
-  id: string;
-  name: string;
-  email: string;
-  signupDate: string;
-  isActive: boolean;
-  phone?: string;
-  address?: string;
-  photoURL?: string;
-  totalBookings?: number;
-  totalSpent?: number;
-  lastBooking?: string;
-}
-
-const mapUserRecord = (record: ApiUserRecord): User => ({
-  id: record.id,
-  name: record.name,
-  email: record.email,
-  signupDate: new Date(record.signupDate),
-  isActive: Boolean(record.isActive),
-  phone: record.phone,
-  address: record.address,
-  photoURL: record.photoURL,
-  totalBookings: record.totalBookings,
-  totalSpent: record.totalSpent,
-  lastBooking: record.lastBooking ? new Date(record.lastBooking) : undefined,
-});
-
 export const UserService = {
   async getUsers(options: PaginationOptions = {}): Promise<PaginatedResult<User>> {
+    if (!db) return { data: [], total: 0 };
     try {
-      const response = await fetchWithAuth<{ data: ApiUserRecord[]; total: number }>(
-        `${API_BASE}/users${buildQueryString(options)}`,
-      );
+      let q = query(collection(db, 'users'), orderBy('createdAt', 'desc'));
+      q = query(q, limit(50));
 
-      return {
-        data: response.data.map(mapUserRecord),
-        total: response.total,
-      };
+      const snapshot = await getDocs(q);
+      const users: User[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          name: data.name || data.fullName || 'Unknown',
+          email: data.email || '',
+          signupDate: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+          isActive: data.isActive ?? true,
+          phone: data.phone,
+          address: data.address,
+          photoURL: data.photoURL,
+          totalBookings: data.totalBookings,
+          totalSpent: data.totalSpent,
+          lastBooking: data.lastBooking ? new Date(data.lastBooking.toDate ? data.lastBooking.toDate() : data.lastBooking) : undefined
+        };
+      });
+      return { data: users, total: users.length };
     } catch (error) {
       console.error('Error fetching users:', error);
       throw error;
@@ -213,51 +82,51 @@ export const UserService = {
   },
 
   async deactivateUser(userId: string): Promise<void> {
-    await fetchWithAuth(`${API_BASE}/users/${userId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ isActive: false }),
-    });
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'users', userId), { isActive: false });
   },
 
   async activateUser(userId: string): Promise<void> {
-    await fetchWithAuth(`${API_BASE}/users/${userId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ isActive: true }),
-    });
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'users', userId), { isActive: true });
   },
 
   async updateUser(userId: string, data: Partial<User>): Promise<void> {
-    await fetchWithAuth(`${API_BASE}/users/${userId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ ...data }),
-    });
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'users', userId), { ...data });
   },
 
   async addUserNote(userId: string, note: string): Promise<void> {
-    await fetchWithAuth(`${API_BASE}/users/${userId}/notes`, {
-      method: 'POST',
-      body: JSON.stringify({ note }),
+    if (!db) throw new Error('Firestore not initialized');
+    const user = auth?.currentUser;
+    await addDoc(collection(db, 'users', userId, 'notes'), {
+      note,
+      adminName: user?.displayName || 'Admin',
+      adminId: user?.uid || 'unknown',
+      timestamp: Timestamp.now(),
     });
   },
 
   async getUserNotes(userId: string): Promise<AdminNote[]> {
-    const response = await fetchWithAuth<{ data: ApiAdminNoteRecord[] }>(`${API_BASE}/users/${userId}/notes`);
-    return response.data.map((note) => ({
-      id: note.id,
-      adminName: note.adminName,
-      note: note.note,
-      timestamp: new Date(note.timestamp),
-    }));
+    if (!db) return [];
+    const snapshot = await getDocs(query(collection(db, 'users', userId, 'notes'), orderBy('timestamp', 'desc')));
+    return snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        adminName: data.adminName || 'Admin',
+        note: data.note,
+        timestamp: data.timestamp ? data.timestamp.toDate() : new Date(),
+      };
+    });
   },
 
   async bulkActivateUsers(userIds: string[]): Promise<void> {
-    const promises = userIds.map(id => this.activateUser(id));
-    await Promise.all(promises);
+    await Promise.all(userIds.map(id => this.activateUser(id)));
   },
 
   async bulkDeactivateUsers(userIds: string[]): Promise<void> {
-    const promises = userIds.map(id => this.deactivateUser(id));
-    await Promise.all(promises);
+    await Promise.all(userIds.map(id => this.deactivateUser(id)));
   },
 };
 
@@ -266,13 +135,6 @@ export interface AdminNote {
   adminName: string;
   note: string;
   timestamp: Date;
-}
-
-interface ApiAdminNoteRecord {
-  id: string;
-  adminName: string;
-  note: string;
-  timestamp: string;
 }
 
 export interface Provider {
@@ -287,59 +149,61 @@ export interface Provider {
   joinDate: Date;
 }
 
-interface ApiProviderRecord {
-  id: string;
-  name: string;
-  serviceCategory: string;
-  averageRating: number;
-  status: Provider['status'];
-  email: string;
-  phone?: string;
-  description?: string;
-  joinDate: string;
-}
-
-const mapProviderRecord = (record: ApiProviderRecord): Provider => ({
-  id: record.id,
-  name: record.name,
-  serviceCategory: record.serviceCategory,
-  averageRating: typeof record.averageRating === 'number' ? record.averageRating : 0,
-  status: record.status,
-  email: record.email,
-  phone: record.phone,
-  description: record.description,
-  joinDate: new Date(record.joinDate),
-});
-
 export const ProviderService = {
   async getProviders(options: PaginationOptions = {}): Promise<PaginatedResult<Provider>> {
-    const response = await fetchWithAuth<{ data: ApiProviderRecord[]; total: number }>(
-      `${API_BASE}/providers${buildQueryString(options)}`
-    );
-    return {
-      data: response.data.map(mapProviderRecord),
-      total: response.total,
-    };
+    if (!db) return { data: [], total: 0 };
+    try {
+      let q = query(collection(db, 'providers'), orderBy('createdAt', 'desc'));
+      q = query(q, limit(50));
+
+      const snapshot = await getDocs(q);
+      const providers: Provider[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          name: data.name || 'Unknown',
+          serviceCategory: data.serviceCategory || 'Uncategorized',
+          averageRating: data.averageRating ?? 0,
+          status: data.status || 'Pending Approval',
+          email: data.email || '',
+          phone: data.phone,
+          description: data.description,
+          joinDate: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+        };
+      });
+      return { data: providers, total: providers.length };
+    } catch (error) {
+      console.error('Error fetching providers:', error);
+      throw error;
+    }
   },
 
   async approveProvider(providerId: string, notes?: string): Promise<void> {
-    await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: 'Active', notes }),
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'providers', providerId), {
+      status: 'Active',
+      adminNotes: notes || null,
+      rejectionReason: null,
+      rejectionDetails: null,
+      updatedAt: Timestamp.now(),
     });
   },
 
   async rejectProvider(providerId: string, reason: string, details?: string): Promise<void> {
-    await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: 'Rejected', rejectionReason: reason, rejectionDetails: details }),
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'providers', providerId), {
+      status: 'Rejected',
+      rejectionReason: reason,
+      rejectionDetails: details || null,
+      updatedAt: Timestamp.now(),
     });
   },
 
   async suspendProvider(providerId: string): Promise<void> {
-    await fetchWithAuth(`${API_BASE}/providers/${providerId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: 'Suspended' }),
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'providers', providerId), {
+      status: 'Suspended',
+      updatedAt: Timestamp.now(),
     });
   },
 };
@@ -356,30 +220,6 @@ export interface ServiceItem {
   updatedAt?: Date;
 }
 
-interface ApiServiceRecord {
-  id: string;
-  name: string;
-  description: string;
-  basePrice: number;
-  icon?: string | null;
-  isActive: boolean;
-  category: string;
-  createdAt: string;
-  updatedAt?: string;
-}
-
-const mapServiceRecord = (record: ApiServiceRecord): ServiceItem => ({
-  id: record.id,
-  name: record.name,
-  description: record.description,
-  basePrice: Number(record.basePrice) || 0,
-  icon: record.icon ?? undefined,
-  isActive: Boolean(record.isActive),
-  category: record.category,
-  createdAt: new Date(record.createdAt),
-  updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
-});
-
 export interface ServicePayload {
   name: string;
   description: string;
@@ -391,54 +231,69 @@ export interface ServicePayload {
 
 export const ServicesService = {
   async getServices(options: PaginationOptions = {}): Promise<PaginatedResult<ServiceItem>> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
+    if (!db) return { data: [], total: 0 };
+    try {
+      let q = query(collection(db, 'services'), orderBy('createdAt', 'desc'));
+      q = query(q, limit(50));
+      const snapshot = await getDocs(q);
+      const services: ServiceItem[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          name: data.name || '',
+          description: data.description || '',
+          basePrice: Number(data.basePrice) || 0,
+          icon: data.icon,
+          isActive: data.isActive ?? true,
+          category: data.category || 'General',
+          createdAt: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+          updatedAt: data.updatedAt ? new Date(data.updatedAt.toDate ? data.updatedAt.toDate() : data.updatedAt) : undefined,
+        };
+      });
+      return { data: services, total: services.length };
+    } catch (error) {
+      console.error('Error fetching services:', error);
+      throw error;
     }
-
-    const response = await fetchWithAuth<{ data: ApiServiceRecord[]; total: number }>(
-      `${API_BASE}/services${buildQueryString(options)}`,
-    );
-
-    return {
-      data: response.data.map(mapServiceRecord),
-      total: response.total,
-    };
   },
 
   async createService(payload: ServicePayload): Promise<ServiceItem> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
 
-    const response = await fetchWithAuth<{ data: ApiServiceRecord }>(`${API_BASE}/services`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
+    if (!db) throw new Error('Firestore not initialized');
+
+    const docRef = await addDoc(collection(db, 'services'), {
+      ...payload,
+      createdAt: Timestamp.now(),
+      basePrice: Number(payload.basePrice),
     });
 
-    return mapServiceRecord(response.data);
+    return {
+      id: docRef.id,
+      ...payload,
+      isActive: payload.isActive ?? true,
+      createdAt: new Date(),
+    };
   },
 
   async updateService(serviceId: string, payload: Partial<ServicePayload>): Promise<void> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
 
-    await fetchWithAuth(`${API_BASE}/services/${serviceId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
+    if (!db) throw new Error('Firestore not initialized');
+
+    await updateDoc(doc(db, 'services', serviceId), {
+      ...payload,
+      updatedAt: Timestamp.now(),
     });
   },
 
   async deleteService(serviceId: string): Promise<void> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
 
-    await fetchWithAuth(`${API_BASE}/services/${serviceId}`, {
-      method: 'DELETE',
-    });
+    if (!db) throw new Error('Firestore not initialized');
+
+    await deleteDoc(doc(db, 'services', serviceId));
   },
 };
+
+export type BookingStatus = 'Pending' | 'Active' | 'In Progress' | 'Completed' | 'Canceled';
 
 export interface Booking {
   id: string;
@@ -449,7 +304,7 @@ export interface Booking {
   service: string;
   serviceCategory: string;
   scheduledDate: Date;
-  status: 'Pending' | 'Active' | 'In Progress' | 'Completed' | 'Canceled';
+  status: BookingStatus;
   description?: string;
   address: string;
   price?: number;
@@ -466,47 +321,7 @@ export interface AvailableProvider {
   status: string;
 }
 
-type ApiBookingStatus = 'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
-
-interface ApiBookingRecord {
-  id: string;
-  customerId: string;
-  customerName: string;
-  customerEmail?: string;
-  customerPhone?: string;
-  providerId?: string;
-  providerName?: string;
-  serviceId: string;
-  serviceName: string;
-  serviceCategory: string;
-  status: ApiBookingStatus;
-  paymentStatus: 'pending' | 'paid' | 'refunded';
-  scheduledDate: string;
-  scheduledTimeSlot?: string;
-  completedAt?: string | null;
-  address?: {
-    street?: string;
-    city?: string;
-    state?: string;
-    zipCode?: string;
-    country?: string;
-  };
-  pricing?: {
-    basePrice?: number;
-    additionalCharges?: Array<{ name: string; amount: number }>;
-    subtotal?: number;
-    tax?: number;
-    discount?: number;
-    total?: number;
-    currency?: string;
-  };
-  requirements?: string;
-  specialInstructions?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-const apiStatusToBookingStatus: Record<ApiBookingStatus, Booking['status']> = {
+const apiStatusToBookingStatus: Record<string, BookingStatus> = {
   pending: 'Pending',
   confirmed: 'Active',
   in_progress: 'In Progress',
@@ -514,7 +329,7 @@ const apiStatusToBookingStatus: Record<ApiBookingStatus, Booking['status']> = {
   cancelled: 'Canceled',
 };
 
-const bookingStatusToApiStatus: Record<Booking['status'], ApiBookingStatus> = {
+const bookingStatusToApiStatus: Record<BookingStatus, string> = {
   Pending: 'pending',
   Active: 'confirmed',
   'In Progress': 'in_progress',
@@ -522,19 +337,15 @@ const bookingStatusToApiStatus: Record<Booking['status'], ApiBookingStatus> = {
   Canceled: 'cancelled',
 };
 
-const formatAddress = (address?: ApiBookingRecord['address']): string => {
-  if (!address) {
-    return '';
-  }
-
+const formatAddress = (address?: any): string => {
+  if (!address) return '';
   const parts = [address.street, address.city, address.state, address.zipCode, address.country]
     .map((part) => (part ?? '').trim())
     .filter(Boolean);
-
   return parts.join(', ');
 };
 
-const mapBookingRecord = (record: ApiBookingRecord): Booking => ({
+const mapBookingRecord = (record: any): Booking => ({
   id: record.id,
   customerId: record.customerId,
   customerName: record.customerName,
@@ -553,18 +364,25 @@ const mapBookingRecord = (record: ApiBookingRecord): Booking => ({
 
 export const BookingService = {
   async getBookings(options: PaginationOptions = {}): Promise<PaginatedResult<Booking>> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
+    const { status } = options;
+    if (!db) return { data: [], total: 0 };
+    try {
+      let q = query(collection(db, 'bookings'), orderBy('createdAt', 'desc'));
+      if (status && status !== 'All') {
+        const apiStatus = bookingStatusToApiStatus[status as BookingStatus];
+        if (apiStatus) q = query(q, where('status', '==', apiStatus));
+      }
+      q = query(q, limit(50));
+      const snapshot = await getDocs(q);
+      const bookings: Booking[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return mapBookingRecord({ ...data, id: doc.id });
+      });
+      return { data: bookings, total: bookings.length };
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+      throw error;
     }
-
-    const response = await fetchWithAuth<{ data: ApiBookingRecord[]; total: number }>(
-      `${API_BASE}/bookings${buildQueryString(options)}`,
-    );
-
-    return {
-      data: response.data.map(mapBookingRecord),
-      total: response.total,
-    };
   },
 
   async getAllBookings(): Promise<Booking[]> {
@@ -573,49 +391,32 @@ export const BookingService = {
   },
 
   subscribeToBookings(callback: (bookings: Booking[]) => void): (() => void) {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
 
     let isActive = true;
-
     const fetchAndNotify = async () => {
       try {
         const { data } = await BookingService.getBookings({ fetchAll: true, page: 0, pageSize: 500 });
-        if (isActive) {
-          callback(data);
-        }
+        if (isActive) callback(data);
       } catch (error) {
         console.error('Failed to refresh bookings:', error);
       }
     };
-
     fetchAndNotify();
     const interval = setInterval(fetchAndNotify, 30000);
-
-    return () => {
-      isActive = false;
-      clearInterval(interval);
-    };
+    return () => { isActive = false; clearInterval(interval); };
   },
 
   async getAvailableProviders(serviceCategory: string): Promise<AvailableProvider[]> {
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
-
-    const providersCollection = collection(db, 'providers');
+    if (!db) throw new Error('Firestore not initialized');
     const providersQuery = query(
-      providersCollection,
+      collection(db, 'providers'),
       where('serviceCategory', '==', serviceCategory),
       where('status', '==', 'Active'),
       where('isOnline', '==', true),
     );
     const querySnapshot = await getDocs(providersQuery);
-
     return querySnapshot.docs.map((snapshot) => {
       const data = snapshot.data();
-
       return {
         id: snapshot.id,
         name: data.name,
@@ -628,138 +429,56 @@ export const BookingService = {
   },
 
   async assignProvider(bookingId: string, providerId: string, providerName: string): Promise<void> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
 
-    await fetchWithAuth(`${API_BASE}/bookings`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        id: bookingId,
-        providerId,
-        providerName,
-        status: 'confirmed',
-      }),
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'bookings', bookingId), {
+      providerId,
+      providerName,
+      status: 'confirmed',
+      updatedAt: Timestamp.now(),
     });
   },
 
-  async updateStatus(bookingId: string, status: Booking['status']): Promise<void> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
+  async updateStatus(bookingId: string, status: BookingStatus): Promise<void> {
 
+    if (!db) throw new Error('Firestore not initialized');
     const apiStatus = bookingStatusToApiStatus[status] ?? 'pending';
-
-    await fetchWithAuth(`${API_BASE}/bookings`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        id: bookingId,
-        status: apiStatus,
-      }),
+    await updateDoc(doc(db, 'bookings', bookingId), {
+      status: apiStatus,
+      updatedAt: Timestamp.now(),
     });
   },
 
   async addAdminNote(bookingId: string, note: string): Promise<void> {
-    if (checkDemoMode()) {
 
-      // In demo mode, just log the note
-      return;
-    }
-
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
-
-    // TODO: Replace with secure backend API when available
-    const noteRef = doc(collection(db, 'orders', bookingId, 'adminNotes'));
-    await setDoc(noteRef, {
+    if (!db) throw new Error('Firestore not initialized');
+    const user = auth?.currentUser;
+    await addDoc(collection(db, 'orders', bookingId, 'adminNotes'), {
       note,
-      adminId: 'current-admin-id', // TODO: Get from auth context
-      adminName: 'Admin', // TODO: Get from auth context
+      adminId: user?.uid || 'current-admin-id',
+      adminName: user?.displayName || 'Admin',
       timestamp: Timestamp.now(),
     });
-
-
   },
 
   async resolveDispute(bookingId: string, resolution: string): Promise<void> {
-    if (checkDemoMode()) {
 
-      // In demo mode, just log the resolution
-      return;
-    }
-
-    if (!db) {
-      throw new Error('Firestore not initialized');
-    }
-
-    // TODO: Update dispute status when backend structure is ready
-    const bookingRef = doc(db, 'orders', bookingId);
-    await updateDoc(bookingRef, {
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'orders', bookingId), {
       'dispute.status': 'Resolved',
       'dispute.resolution': resolution,
       'dispute.resolvedAt': Timestamp.now(),
-      'dispute.resolvedBy': 'current-admin-id', // TODO: Get from auth context
+      'dispute.resolvedBy': auth?.currentUser?.uid || 'current-admin-id',
       updatedAt: Timestamp.now(),
     });
-
-
   },
 };
 
 export type DisputeStatus = 'Pending' | 'In Review' | 'Resolved' | 'Refund Issued';
 
-export interface Dispute {
-  id: string;
-  bookingId: string;
-  customerName: string;
-  providerName: string;
-  issueType: string;
-  description: string;
-  status: DisputeStatus;
-  requestedAt: Date;
-  totalAmount: number;
-  refundAmount?: number;
-  resolutionNotes?: string;
-  evidenceUrls?: string[];
-  updatedAt?: Date;
-}
-
-interface ApiDisputeRecord {
-  id: string;
-  bookingId: string;
-  customerName: string;
-  providerName: string;
-  issueType?: string;
-  description?: string;
-  status: DisputeStatus;
-  requestedAt: string;
-  totalAmount?: number;
-  refundAmount?: number;
-  resolutionNotes?: string;
-  evidenceUrls?: string[];
-  updatedAt?: string;
-}
-
-const mapDisputeRecord = (record: ApiDisputeRecord): Dispute => ({
-  id: record.id,
-  bookingId: record.bookingId,
-  customerName: record.customerName,
-  providerName: record.providerName,
-  issueType: record.issueType ?? 'General',
-  description: record.description ?? '',
-  status: record.status,
-  requestedAt: new Date(record.requestedAt),
-  totalAmount: Number(record.totalAmount ?? 0),
-  refundAmount: typeof record.refundAmount === 'number' ? record.refundAmount : undefined,
-  resolutionNotes: record.resolutionNotes,
-  evidenceUrls: Array.isArray(record.evidenceUrls) ? record.evidenceUrls : undefined,
-  updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
-});
-
 export interface UpdateDisputePayload {
   status: DisputeStatus;
-  resolutionNotes?: string;
+  notes?: string;
 }
 
 export interface IssueRefundPayload {
@@ -767,21 +486,66 @@ export interface IssueRefundPayload {
   notes?: string;
 }
 
+export interface Dispute {
+  id: string;
+  bookingId: string;
+  customerName: string;
+  providerName: string;
+  issueType: string;
+  status: DisputeStatus;
+  description?: string;
+  resolutionNotes?: string;
+  evidenceUrls?: string[];
+  totalAmount?: number;
+  refundAmount?: number;
+  requestedAt: Date;
+  createdAt: Date;
+}
+
 export const DisputeService = {
   async getDisputes(options: PaginationOptions = {}): Promise<PaginatedResult<Dispute>> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
-
+    const { status, search } = options;
+    if (!db) return { data: [], total: 0 };
     try {
-      const response = await fetchWithAuth<{ data: ApiDisputeRecord[]; total: number }>(
-        `${API_BASE}/disputes${buildQueryString(options)}`,
-      );
+      let q = query(collection(db, 'disputes'), orderBy('createdAt', 'desc'));
 
-      return {
-        data: response.data.map(mapDisputeRecord),
-        total: response.total,
-      };
+      if (status && status !== 'all') {
+        q = query(q, where('status', '==', status));
+      }
+
+      q = query(q, limit(50));
+
+      const snapshot = await getDocs(q);
+      const disputes: Dispute[] = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          bookingId: data.bookingId || '',
+          customerName: data.customerName || 'Unknown',
+          providerName: data.providerName || 'Unknown',
+          issueType: data.issueType || 'General',
+          status: data.status || 'Pending',
+          description: data.description,
+          resolutionNotes: data.resolutionNotes,
+          evidenceUrls: data.evidenceUrls,
+          totalAmount: data.totalAmount,
+          refundAmount: data.refundAmount,
+          requestedAt: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+          createdAt: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+        };
+      });
+
+      let filteredData = disputes;
+      if (search) {
+        const lowerSearch = search.toLowerCase();
+        filteredData = disputes.filter(d =>
+          d.bookingId.toLowerCase().includes(lowerSearch) ||
+          d.customerName.toLowerCase().includes(lowerSearch) ||
+          d.providerName.toLowerCase().includes(lowerSearch)
+        );
+      }
+
+      return { data: filteredData, total: filteredData.length };
     } catch (error) {
       console.error('Error fetching disputes:', error);
       throw error;
@@ -789,268 +553,107 @@ export const DisputeService = {
   },
 
   async updateDispute(disputeId: string, payload: UpdateDisputePayload): Promise<void> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
-
-    await fetchWithAuth(`${API_BASE}/disputes/${disputeId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'disputes', disputeId), {
+      status: payload.status,
+      resolutionNotes: payload.notes,
+      updatedAt: Timestamp.now(),
     });
   },
 
   async issueRefund(disputeId: string, payload: IssueRefundPayload): Promise<void> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
-
-    await fetchWithAuth(`${API_BASE}/disputes/${disputeId}/refund`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
+    if (!db) throw new Error('Firestore not initialized');
+    await updateDoc(doc(db, 'disputes', disputeId), {
+      status: 'Refund Issued',
+      refundAmount: payload.amount,
+      resolutionNotes: payload.notes,
+      resolvedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
   },
 
   async deleteDispute(disputeId: string): Promise<void> {
-    if (checkDemoMode()) {
-      throw new Error('Demo mode is not supported. Please configure Firebase.');
-    }
-
-    await fetchWithAuth(`${API_BASE}/disputes/${disputeId}`, {
-      method: 'DELETE',
-    });
-  },
-};
-
-export interface SystemSettings {
-  company: {
-    name: string;
-    email: string;
-    phone: string;
-    address: string;
-    businessHours: string;
-  };
-  platform: {
-    serviceCommission: number;
-    minBookingAmount: number;
-    cancellationCharge: number;
-    maxServiceRadius: number;
-  };
-  notifications: {
-    email: boolean;
-    sms: boolean;
-    push: boolean;
-    bookingAlerts: boolean;
-  };
-  security: {
-    twoFactorAuth: boolean;
-    sessionTimeout: number;
-  };
-  localization: {
-    language: string;
-    timeZone: string;
-    currency: string;
-    dateFormat: string;
-  };
-}
-
-type SettingsWithSource = SystemSettings & { __source?: 'remote' | 'cache' | 'demo' };
-
-const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
-  company: {
-    name: 'Homigoe Services',
-    email: 'admin@homigoe.com',
-    phone: '+1 (555) 123-4567',
-    address: '123 Admin St, Tech City',
-    businessHours: 'Mon-Fri 9AM-6PM',
-  },
-  platform: {
-    serviceCommission: 15,
-    minBookingAmount: 25,
-    cancellationCharge: 10,
-    maxServiceRadius: 50,
-  },
-  notifications: {
-    email: true,
-    sms: true,
-    push: true,
-    bookingAlerts: true,
-  },
-  security: {
-    twoFactorAuth: false,
-    sessionTimeout: 30,
-  },
-  localization: {
-    language: 'en',
-    timeZone: 'UTC',
-    currency: 'USD',
-    dateFormat: 'MM/DD/YYYY',
-  },
-};
-
-const mergeSettings = (base: SystemSettings, override?: Partial<SystemSettings>): SystemSettings => ({
-  company: { ...base.company, ...(override?.company ?? {}) },
-  platform: { ...base.platform, ...(override?.platform ?? {}) },
-  notifications: { ...base.notifications, ...(override?.notifications ?? {}) },
-  security: { ...base.security, ...(override?.security ?? {}) },
-  localization: { ...base.localization, ...(override?.localization ?? {}) },
-});
-
-export const SettingsService = {
-  async getSettings(): Promise<SettingsWithSource> {
-    const cached = readCache<SystemSettings>(SETTINGS_CACHE_KEY);
-
-    if (checkDemoMode()) {
-      const merged = mergeSettings(DEFAULT_SYSTEM_SETTINGS, cached ?? undefined);
-      writeCache(SETTINGS_CACHE_KEY, merged);
-      return { ...merged, __source: cached ? 'cache' : 'demo' };
-    }
-
-    try {
-      const response = await fetchWithAuth<{ data: SystemSettings }>(`${API_BASE}/settings`);
-      const normalized = mergeSettings(DEFAULT_SYSTEM_SETTINGS, response.data);
-      writeCache(SETTINGS_CACHE_KEY, normalized);
-      return { ...normalized, __source: 'remote' };
-    } catch (error) {
-      console.error('Falling back to cached settings:', error);
-      const fallback = mergeSettings(DEFAULT_SYSTEM_SETTINGS, cached ?? undefined);
-      if (!cached) {
-        writeCache(SETTINGS_CACHE_KEY, fallback);
-      }
-      return { ...fallback, __source: cached ? 'cache' : 'demo' };
-    }
-  },
-
-  async updateSettings(settings: Partial<SystemSettings>): Promise<void> {
-    const cached = readCache<SystemSettings>(SETTINGS_CACHE_KEY);
-
-    if (checkDemoMode()) {
-      const merged = mergeSettings(DEFAULT_SYSTEM_SETTINGS, mergeSettings(cached ?? DEFAULT_SYSTEM_SETTINGS, settings));
-      writeCache(SETTINGS_CACHE_KEY, merged);
-      return;
-    }
-
-    try {
-      await fetchWithAuth(`${API_BASE}/settings`, {
-        method: 'PATCH',
-        body: JSON.stringify(settings),
-      });
-      const merged = mergeSettings(DEFAULT_SYSTEM_SETTINGS, mergeSettings(cached ?? DEFAULT_SYSTEM_SETTINGS, settings));
-      writeCache(SETTINGS_CACHE_KEY, merged);
-    } catch (error) {
-      console.error('Failed to update settings remotely. Saving to cache instead:', error);
-      const merged = mergeSettings(DEFAULT_SYSTEM_SETTINGS, mergeSettings(cached ?? DEFAULT_SYSTEM_SETTINGS, settings));
-      writeCache(SETTINGS_CACHE_KEY, merged);
-    }
+    if (!db) throw new Error('Firestore not initialized');
+    await deleteDoc(doc(db, 'disputes', disputeId));
   },
 };
 
 export interface AdminProfile {
   displayName: string;
-  title: string;
+  title?: string;
   email: string;
-  phone: string;
-  location: string;
-  bio: string;
+  phone?: string;
+  location?: string;
+  bio?: string;
+  availability?: string;
   photoUrl?: string;
-  availability: string;
+  preferences: {
+    digestSchedule: 'daily' | 'weekly' | 'monthly';
+    language: string;
+    timezone: string;
+    notifications: {
+      email: boolean;
+      push: boolean;
+      sms: boolean;
+      slack?: boolean;
+    };
+  };
   links: {
     website?: string;
     linkedin?: string;
     twitter?: string;
   };
-  preferences: {
-    notifications: {
-      email: boolean;
-      sms: boolean;
-      push: boolean;
-      digest: boolean;
-    };
-    language: string;
-    timezone: string;
-    digestSchedule: 'daily' | 'weekly' | 'monthly';
-  };
   lastUpdated?: string;
   updatedBy?: string;
 }
 
-type AdminProfileWithSource = AdminProfile & { __source?: 'remote' | 'cache' | 'demo' };
-
-const DEFAULT_ADMIN_PROFILE: AdminProfile = {
-  displayName: 'Demo Admin',
-  title: 'Operations Lead',
-  email: 'admin@homigoe.com',
-  phone: '+1 (555) 000-1111',
-  location: 'Remote',
-  bio: 'Keep the platform humming and providers supported.',
-  photoUrl: undefined,
-  availability: 'online',
-  links: {
-    website: 'https://homigoe.com',
-    linkedin: 'https://linkedin.com/in/demo-admin',
-    twitter: 'https://twitter.com/homigoe',
-  },
-  preferences: {
-    notifications: {
-      email: true,
-      sms: true,
-      push: true,
-      digest: true,
-    },
-    language: 'en',
-    timezone: 'UTC',
-    digestSchedule: 'weekly',
-  },
-  lastUpdated: new Date().toISOString(),
-  updatedBy: 'local-cache',
-};
-
 export const AdminProfileService = {
-  async getProfile(): Promise<AdminProfileWithSource> {
-    const cached = readCache<AdminProfile>(PROFILE_CACHE_KEY);
-
-    if (checkDemoMode()) {
-      const merged = { ...DEFAULT_ADMIN_PROFILE, ...(cached ?? {}) };
-      writeCache(PROFILE_CACHE_KEY, merged);
-      return { ...merged, __source: cached ? 'cache' : 'demo' };
+  async getProfile(): Promise<AdminProfile> {
+    if (!db) {
+      return {
+        displayName: 'Admin User',
+        email: auth?.currentUser?.email || 'admin@homigoe.com',
+        preferences: {
+          digestSchedule: 'daily',
+          language: 'en',
+          timezone: 'UTC',
+          notifications: { email: true, push: true, sms: false }
+        },
+        links: {}
+      };
     }
 
-    try {
-      const response = await fetchWithAuth<{ data: AdminProfile }>(`${API_BASE}/profile`);
-      const profile = { ...DEFAULT_ADMIN_PROFILE, ...response.data };
-      writeCache(PROFILE_CACHE_KEY, profile);
-      return { ...profile, __source: 'remote' };
-    } catch (error) {
-      console.error('Falling back to cached profile:', error);
-      const profile = { ...DEFAULT_ADMIN_PROFILE, ...(cached ?? {}) };
-      if (!cached) {
-        writeCache(PROFILE_CACHE_KEY, profile);
-      }
-      return { ...profile, __source: cached ? 'cache' : 'demo' };
-    }
-  },
+    const docRef = doc(db, 'adminProfiles', 'default');
+    const snapshot = await getDoc(docRef);
 
-  async updateProfile(payload: Partial<AdminProfile>): Promise<AdminProfileWithSource> {
-    const cached = readCache<AdminProfile>(PROFILE_CACHE_KEY);
-
-    if (checkDemoMode()) {
-      const merged = { ...DEFAULT_ADMIN_PROFILE, ...(cached ?? {}), ...payload, lastUpdated: new Date().toISOString(), updatedBy: 'demo-admin' };
-      writeCache(PROFILE_CACHE_KEY, merged);
-      return { ...merged, __source: cached ? 'cache' : 'demo' };
-    }
-
-    try {
-      const response = await fetchWithAuth<{ data: AdminProfile }>(`${API_BASE}/profile`, {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      });
-      const profile = { ...DEFAULT_ADMIN_PROFILE, ...response.data };
-      writeCache(PROFILE_CACHE_KEY, profile);
-      return { ...profile, __source: 'remote' };
-    } catch (error) {
-      console.error('Failed to update profile remotely. Saving to cache instead:', error);
-      const profile = { ...DEFAULT_ADMIN_PROFILE, ...(cached ?? {}), ...payload, lastUpdated: new Date().toISOString(), updatedBy: 'cache-write' };
-      writeCache(PROFILE_CACHE_KEY, profile);
-      return { ...profile, __source: cached ? 'cache' : 'demo' };
+    if (snapshot.exists()) {
+      return snapshot.data() as AdminProfile;
+    } else {
+      return {
+        displayName: 'Admin User',
+        email: auth?.currentUser?.email || 'admin@homigoe.com',
+        preferences: {
+          digestSchedule: 'daily',
+          language: 'en',
+          timezone: 'UTC',
+          notifications: { email: true, push: true, sms: false }
+        },
+        links: {}
+      };
     }
   },
+
+  async updateProfile(data: AdminProfile): Promise<AdminProfile> {
+    if (!db) throw new Error('Firestore not initialized');
+
+    const docRef = doc(db, 'adminProfiles', 'default');
+    const updatedData = {
+      ...data,
+      lastUpdated: new Date().toISOString(),
+      updatedBy: auth?.currentUser?.email || 'Admin',
+    };
+
+    await setDoc(docRef, updatedData, { merge: true });
+    return updatedData;
+  }
 };

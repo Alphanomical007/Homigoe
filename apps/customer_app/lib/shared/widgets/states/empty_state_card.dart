@@ -41,7 +41,7 @@ class EmptyStateCard extends StatelessWidget {
                 height: 80,
                 decoration: BoxDecoration(
                   // ignore: deprecated_member_use
-                  color: DesignTokens.primary.withOpacity(0.1),
+                  color: DesignTokens.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(

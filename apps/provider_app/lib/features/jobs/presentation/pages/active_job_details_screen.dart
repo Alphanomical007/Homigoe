@@ -10,6 +10,8 @@ import '../../../../shared/widgets/primary_button.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../widgets/job_completion_dialog.dart';
 import '../../data/services/job_firestore_service.dart';
+import '../../../chat/domain/models/chat_message.dart';
+import '../../../chat/presentation/pages/chat_page.dart';
 
 /// Active job details screen with mark as complete functionality
 class ActiveJobDetailsScreen extends StatefulWidget {
@@ -485,79 +487,55 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
     );
   }
 
-  /// Handle mark as complete action with confirmation
+  /// Handle mark as complete action  /// Handle mark as complete
   Future<void> _handleMarkAsComplete() async {
-    final confirmed = await showDialog<bool>(
+    final result = await showDialog<dynamic>(
       context: context,
-      barrierDismissible: false,
-      builder: (context) => JobCompletionDialog(
-        job: _currentJob,
-      ),
+      builder: (ctx) => JobCompletionDialog(job: _currentJob),
     );
 
-    if (confirmed == true) {
-      await _updateJobStatusToCompleted();
+    if (result != null && result is JobCompletionResult) {
+      final extraData = <String, dynamic>{};
+      if (result.beforePhotoUrl != null) {
+        extraData['beforePhotoUrl'] = result.beforePhotoUrl;
+      }
+      if (result.afterPhotoUrl != null) {
+        extraData['afterPhotoUrl'] = result.afterPhotoUrl;
+      }
+      await _updateJobStatusToCompleted(extraData: extraData.isEmpty ? null : extraData);
+    } else if (result == true) {
+       // Fallback for backward compatibility if dialog returns boolean
+       await _updateJobStatusToCompleted();
     }
   }
 
   /// Update job status to completed in Firestore
-  Future<void> _updateJobStatusToCompleted() async {
-    setState(() {
-      _isUpdatingStatus = true;
-    });
+  Future<void> _updateJobStatusToCompleted({Map<String, dynamic>? extraData}) async {
+    setState(() => _isUpdatingStatus = true);
 
     try {
-      // Update job status using the Firestore service
-      await _jobService.updateJobStatus(_currentJob.id, JobStatus.completed);
-
-      setState(() {
-        _currentJob = _currentJob.copyWith(
-          status: JobStatus.completed,
-          completedAt: DateTime.now(),
-          requiresRating: true,
-        );
-      });
-
-      // Show success message
+      await _jobService.updateJobStatus(
+        _currentJob.id,
+        JobStatus.completed,
+        extraData: extraData,
+      );
+      
       if (mounted) {
+        Navigator.pop(context); // Return to dashboard
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text('Job marked as complete successfully! Customer will be notified to rate your service.'),
-                ),
-              ],
-            ),
+          const SnackBar(
+            content: Text('Job marked as completed successfully'),
             backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            duration: const Duration(seconds: 4),
           ),
         );
-
-        // Navigate back to jobs list
-        Navigator.of(context).pop(true);
       }
     } catch (e) {
+      debugPrint('Error completing job: $e');
       if (mounted) {
+        setState(() => _isUpdatingStatus = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to complete job: $e'),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-          ),
+          SnackBar(content: Text('Error: ${e.toString()}')),
         );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isUpdatingStatus = false;
-        });
       }
     }
   }
@@ -605,34 +583,21 @@ class _ActiveJobDetailsScreenState extends State<ActiveJobDetailsScreen> {
 
   /// Handle chat with customer action
   void _handleChatWithCustomer() {
-    final phoneNumber = _currentJob.customerPhone;
-    if (phoneNumber.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Chat is unavailable and no phone number is on file.')),
-      );
-      return;
-    }
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Chat unavailable'),
-        content: Text(
-          'Please contact ${_currentJob.customerName.isNotEmpty ? _currentJob.customerName : 'the customer'} by phone.',
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatPage(
+          args: ChatPageArgs(
+            jobId: _currentJob.id,
+            jobTitle: _currentJob.serviceName,
+            otherUserId: _currentJob.customerId,
+            otherUserName: _currentJob.customerName,
+            otherUserRole: ChatParticipantRole.customer,
+            currentUserRole: ChatParticipantRole.provider,
+            otherUserAvatar: _currentJob.customerPhoto,
+            otherUserPhone: _currentJob.customerPhone,
+            serviceIcon: _currentJob.serviceIconData,
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _handleCallCustomer();
-            },
-            child: const Text('Call Customer'),
-          ),
-        ],
       ),
     );
   }

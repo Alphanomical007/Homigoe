@@ -59,12 +59,14 @@ class ChatThread {
       id: doc.id,
       userId: data['userId'] as String? ?? '',
       providerId: data['providerId'] as String? ?? '',
-      serviceId: data['serviceId'] as String? ?? '',
+      serviceId: (data['serviceId'] ?? data['serviceCategoryKey']) as String? ?? '',
       serviceName: data['serviceName'] as String? ?? '',
       lastMessage: data['lastMessage'] as String? ?? '',
-      lastMessageTime: (data['lastMessageTime'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      lastMessageTime: (data['lastMessageTime'] as Timestamp?)?.toDate() ?? 
+          (data['updatedAt'] as Timestamp?)?.toDate() ?? 
+          DateTime.now(),
       unreadCount: data['unreadCount'] as int? ?? 0,
-      providerImageUrl: data['providerImageUrl'] as String?,
+      providerImageUrl: (data['providerImageUrl'] ?? data['providerPhoto']) as String?,
       providerName: data['providerName'] as String?,
     );
   }

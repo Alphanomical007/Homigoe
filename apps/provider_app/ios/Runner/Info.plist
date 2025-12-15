@@ -43,6 +43,10 @@
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Homigoe Provider needs your location to match you with nearby jobs and track your route.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Homigoe Provider needs your location to track your route while on duty.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 </dict>

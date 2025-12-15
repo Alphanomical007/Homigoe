@@ -23,7 +23,7 @@ final authControllerProvider =
   return AuthController(ref);
 });
 
-/// Local session manager used when the app runs with mock authentication.
+
 
 
 /// Currently authenticated provider user, if any.

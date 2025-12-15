@@ -423,6 +423,8 @@ export const GridScan: React.FC<GridScanProps> = ({
         }
       }
     };
+
+
     const onEnter = () => {
       if (leaveTimer) {
         clearTimeout(leaveTimer);
@@ -603,6 +605,7 @@ export const GridScan: React.FC<GridScanProps> = ({
         container.removeChild(renderer.domElement);
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     sensitivity,
     lineThickness,
@@ -723,6 +726,8 @@ export const GridScan: React.FC<GridScanProps> = ({
   useEffect(() => {
     let stop = false;
     let lastDetect = 0;
+    const videoElement = videoRef.current;
+
 
     const start = async () => {
       if (!enableWebcam || !modelsReady) return;
@@ -801,6 +806,7 @@ export const GridScan: React.FC<GridScanProps> = ({
         }
 
         if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (video as any).requestVideoFrameCallback(() => detect(performance.now()));
         } else {
           requestAnimationFrame(detect);
@@ -814,7 +820,8 @@ export const GridScan: React.FC<GridScanProps> = ({
 
     return () => {
       stop = true;
-      const video = videoRef.current;
+      const video = videoElement;
+
       if (video) {
         const stream = video.srcObject as MediaStream | null;
         if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -868,7 +875,7 @@ function smoothDampVec2(
   const x = omega * deltaTime;
   const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
 
-  let change = current.clone().sub(target);
+  const change = current.clone().sub(target);
   const originalTo = target.clone();
 
   const maxChange = maxSpeed * smoothTime;

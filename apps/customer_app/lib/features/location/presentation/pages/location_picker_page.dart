@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart';
 
 /// Represents a map-picked location with both coordinates and a human-readable address.
 class PickedLocation {
@@ -48,9 +49,8 @@ class LocationPickerPage extends StatefulWidget {
 class _LocationPickerPageState extends State<LocationPickerPage> {
   static const LatLng _kolkataFallback = LatLng(22.5743533, 88.3628733);
 
-  final Completer<GoogleMapController> _mapController = Completer();
+  final MapController _mapController = MapController();
 
-  LatLng _cameraTarget = _kolkataFallback;
   LatLng _selectedCoordinate = _kolkataFallback;
   String? _resolvedAddress;
   Placemark? _latestPlacemark;
@@ -58,16 +58,18 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   bool _isResolvingAddress = false;
   bool _isRecentering = false;
   String? _errorMessage;
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
     _selectedCoordinate = widget.initialPosition ?? _kolkataFallback;
-    _cameraTarget = _selectedCoordinate;
     _resolvedAddress = widget.initialAddress;
+    
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _resolveAddress(_selectedCoordinate);
-      if (widget.initialPosition == null) {
+      if (widget.initialPosition != null) {
+          _resolveAddress(_selectedCoordinate);
+      } else {
         _locateUser();
       }
     });
@@ -75,6 +77,8 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    _mapController.dispose();
     super.dispose();
   }
 
@@ -89,7 +93,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
       );
       final LatLng target = LatLng(position.latitude, position.longitude);
-      await _animateTo(target);
+      _mapController.move(target, 16);
       setState(() => _selectedCoordinate = target);
       await _resolveAddress(target);
     } on PermissionDeniedException catch (error) {
@@ -103,18 +107,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
         setState(() => _isRecentering = false);
       }
     }
-  }
-
-  Future<void> _animateTo(LatLng position) async {
-    if (!_mapController.isCompleted) {
-      return;
-    }
-    final controller = await _mapController.future;
-    await controller.animateCamera(
-      CameraUpdate.newCameraPosition(
-        CameraPosition(target: position, zoom: 16),
-      ),
-    );
   }
 
   Future<void> _resolveAddress(LatLng coordinate) async {
@@ -157,13 +149,28 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
     } catch (error) {
       setState(() {
         _resolvedAddress = 'Tap confirm to use coordinates';
-        _errorMessage = 'Reverse geocoding failed: $error';
+        _errorMessage = 'Reverse geocoding failed: ${_cleanErrorMessage(error)}';
         _latestPlacemark = null;
       });
     } finally {
       if (mounted) {
         setState(() => _isResolvingAddress = false);
       }
+    }
+  }
+
+  String _cleanErrorMessage(dynamic error) {
+      return error.toString().replaceAll('Exception:', '').trim();
+  }
+
+  void _onMapPositionChanged(MapCamera camera, bool hasGesture) {
+    if (hasGesture) {
+      setState(() => _selectedCoordinate = camera.center);
+      
+      if (_debounce?.isActive ?? false) _debounce!.cancel();
+      _debounce = Timer(const Duration(milliseconds: 600), () {
+        _resolveAddress(camera.center);
+      });
     }
   }
 
@@ -183,7 +190,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
 
   @override
   Widget build(BuildContext context) {
-  final address = _resolvedAddress ?? 'Finding address…';
+    final address = _resolvedAddress ?? 'Finding address…';
 
     return Scaffold(
       appBar: AppBar(
@@ -197,32 +204,56 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
       ),
       body: Stack(
         children: [
-          GoogleMap(
-            initialCameraPosition: CameraPosition(target: _selectedCoordinate, zoom: 16),
-            onMapCreated: (controller) => _mapController.complete(controller),
-            myLocationButtonEnabled: false,
-            myLocationEnabled: true,
-            zoomControlsEnabled: false,
-            onCameraMove: (position) {
-              _cameraTarget = position.target;
-              setState(() => _selectedCoordinate = position.target);
-            },
-            onCameraIdle: () => _resolveAddress(_cameraTarget),
+          FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: _selectedCoordinate,
+              initialZoom: 16.0,
+              onPositionChanged: _onMapPositionChanged,
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate, 
+              ),
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.homigo.customer_app',
+                // Important: Always follow OSM's usage policy using a user agent
+              ),
+              // Show a marker always at the center of the screen/map
+              // But actually, we want the "pin" to stay fixed at center while map moves
+              // So we don't necessarily need a MarkerLayer for the selection pin
+              // We can just put a centered Icon over the map.
+              // However, showing a marker at the _selectedCoordinate is also fine.
+            ],
           ),
+           
+          // Centered Pin
           const Center(
-            child: Icon(
-              Icons.location_on,
-              size: 36,
-              color: Colors.redAccent,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 36), // Adjust for pin icon anchor
+              child: Icon(
+                Icons.location_on,
+                size: 48,
+                color: Colors.redAccent,
+              ),
             ),
           ),
+
           Positioned(
             right: 16,
-            bottom: 160,
+            bottom: 180, // Moved up slightly to clear the card
             child: FloatingActionButton(
+              heroTag: 'recenter_btn',
               onPressed: _isRecentering ? null : _locateUser,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+               foregroundColor: Theme.of(context).colorScheme.primary,
               child: _isRecentering
-                  ? const CircularProgressIndicator(strokeWidth: 2)
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.my_location),
             ),
           ),

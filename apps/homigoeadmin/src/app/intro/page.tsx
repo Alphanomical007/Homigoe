@@ -104,7 +104,7 @@ export default function IntroPage() {
   );
 }
 
-const styles: any = {
+const styles: { [key: string]: React.CSSProperties } = {
   page: {
     minHeight: '100vh',
     display: 'grid',

@@ -24,7 +24,7 @@ class ErrorCard extends StatelessWidget {
       padding: const EdgeInsets.all(DesignTokens.spacing20),
       margin: const EdgeInsets.only(bottom: DesignTokens.spacing16),
       // ignore: deprecated_member_use
-      borderColor: DesignTokens.error.withOpacity(0.2),
+      borderColor: DesignTokens.error.withValues(alpha: 0.2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -36,7 +36,7 @@ class ErrorCard extends StatelessWidget {
                 padding: const EdgeInsets.all(DesignTokens.spacing8),
                 decoration: BoxDecoration(
                   // ignore: deprecated_member_use
-                  color: DesignTokens.error.withOpacity(0.1),
+                  color: DesignTokens.error.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -103,7 +103,7 @@ class SuccessCard extends StatelessWidget {
       padding: const EdgeInsets.all(DesignTokens.spacing20),
       margin: const EdgeInsets.only(bottom: DesignTokens.spacing16),
       // ignore: deprecated_member_use
-      borderColor: DesignTokens.success.withOpacity(0.2),
+      borderColor: DesignTokens.success.withValues(alpha: 0.2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -115,7 +115,7 @@ class SuccessCard extends StatelessWidget {
                 padding: const EdgeInsets.all(DesignTokens.spacing8),
                 decoration: BoxDecoration(
                   // ignore: deprecated_member_use
-                  color: DesignTokens.success.withOpacity(0.1),
+                  color: DesignTokens.success.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(

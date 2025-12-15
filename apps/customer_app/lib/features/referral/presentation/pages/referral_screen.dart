@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import '../../profile/presentation/controllers/profile_controller.dart';
+import '../presentation/controllers/referral_controller.dart';
+import '../domain/models/referral.dart';
 
 /// Referral screen for sharing referral codes and tracking referrals
 class ReferralScreen extends ConsumerWidget {
@@ -10,11 +14,15 @@ class ReferralScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    
+    final profileAsync = ref.watch(profileControllerProvider);
+    final profile = profileAsync.valueOrNull;
 
-    // Mock referral code (in production, fetch from user profile)
-    const String referralCode = 'HOMIGO2024';
-    const int referralCount = 5;
-    const double totalEarnings = 500.0;
+    // Real referral code from profile
+    final String referralCode = profile?.referralCode ?? 'Unavailable';
+    // Backend tracking for these stats
+    final int referralCount = profile?.referralCount ?? 0;
+    final double totalEarnings = profile?.referralEarnings ?? 0.0;
 
     return Scaffold(
       appBar: AppBar(
@@ -54,8 +62,8 @@ class ReferralScreen extends ConsumerWidget {
             
             const SizedBox(height: 24),
             
-            // Referral History (optional)
-            _buildReferralHistory(context, theme, colorScheme),
+            // Referral History
+            _buildReferralHistory(context, theme, colorScheme, ref),
             
             const SizedBox(height: 32),
           ],
@@ -345,51 +353,61 @@ class ReferralScreen extends ConsumerWidget {
     BuildContext context,
     ThemeData theme,
     ColorScheme colorScheme,
+    WidgetRef ref,
   ) {
-    // Mock referral data
-    final referrals = [
-      {'name': 'Priya Sharma', 'date': 'Sep 28, 2025', 'amount': '₹100', 'status': 'Credited'},
-      {'name': 'Rahul Kumar', 'date': 'Sep 15, 2025', 'amount': '₹100', 'status': 'Credited'},
-      {'name': 'Amit Patel', 'date': 'Sep 10, 2025', 'amount': '₹100', 'status': 'Credited'},
-      {'name': 'Sneha Singh', 'date': 'Sep 5, 2025', 'amount': '₹100', 'status': 'Pending'},
-      {'name': 'Ravi Verma', 'date': 'Aug 30, 2025', 'amount': '₹100', 'status': 'Credited'},
-    ];
+    final referralsAsync = ref.watch(referralControllerProvider);
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Referral History',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+    return referralsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, _) => const SizedBox.shrink(), // Hiding error for cleaner UI
+      data: (referrals) {
+        if (referrals.isEmpty) return const SizedBox.shrink();
+
+        final historyItems = referrals.map((r) => {
+          'name': r.refereeName,
+          'date': DateFormat('MMM d, yyyy').format(r.date),
+          'amount': '₹${r.amount.toStringAsFixed(0)}',
+          'status': r.status.label,
+        }).toList();
+
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Referral History',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        _showReferralHistoryDialog(context, historyItems);
+                      },
+                      child: const Text('View All'),
+                    ),
+                  ],
                 ),
-                TextButton(
-                  onPressed: () {
-                    _showReferralHistoryDialog(context, referrals);
-                  },
-                  child: const Text('View All'),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              // Show max 5 items in the preview list
+              ...historyItems.take(5).map((referral) => _ReferralHistoryItem(
+                name: referral['name']!,
+                date: referral['date']!,
+                amount: referral['amount']!,
+                status: referral['status']!,
+                theme: theme,
+              )),
+            ],
           ),
-          const SizedBox(height: 12),
-          ...referrals.map((referral) => _ReferralHistoryItem(
-            name: referral['name']!,
-            date: referral['date']!,
-            amount: referral['amount']!,
-            status: referral['status']!,
-            theme: theme,
-          )),
-        ],
-      ),
+        );
+      },
     );
   }
 

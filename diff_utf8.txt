@@ -1,8 +1,0 @@
-﻿ apps/homigoadmin/src/app/bookings/page.tsx         |  771 ++++--------
- apps/homigoadmin/src/app/providers/page.tsx        |  319 ++---
- apps/homigoadmin/src/app/users/page.tsx            |  471 +++-----
- apps/homigoadmin/src/components/DashboardPage.tsx  |  708 ++++-------
- apps/homigoadmin/src/components/ServicesPage.tsx   | 1223 +++++---------------
- apps/homigoadmin/src/components/TopAppBar.tsx      |  164 +--
- .../src/components/layout/DashboardLayout.tsx      |  239 +---
- 7 files changed, 1240 insertions(+), 2655 deletions(-)

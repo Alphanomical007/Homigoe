@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'package:customer_app/shared/utils/geohash_util.dart';
 
@@ -209,7 +209,7 @@ class _AddEditAddressScreenState extends ConsumerState<AddEditAddressScreen> {
                       labelText: 'City',
                       prefixIcon: Icon(Icons.location_city_outlined),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      borderRadius: BorderRadius.all(Radius.circular(12)),
                       ),
                     ),
                     textCapitalization: TextCapitalization.words,

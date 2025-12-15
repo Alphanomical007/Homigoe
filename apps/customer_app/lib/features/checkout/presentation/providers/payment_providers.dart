@@ -32,8 +32,10 @@ final currentUserIdProvider = Provider<String?>((ref) {
 /// Provides Razorpay adapter
 final razorpayAdapterProvider = Provider<RazorpayPaymentAdapter>((ref) {
   final firestore = ref.watch(firestoreProvider);
+  final auth = ref.watch(firebaseAuthProvider);
   return RazorpayPaymentAdapter(
     firestore: firestore,
+    auth: auth,
     razorpayKeyId: PaymentConfig.razorpayKeyId,
     razorpayKeySecret: PaymentConfig.razorpayKeySecret,
   );

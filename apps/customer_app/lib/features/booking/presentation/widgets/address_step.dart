@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../features/location/services/location_service.dart';
+import '../../../../features/profile/presentation/controllers/profile_controller.dart';
 
 import '../../models/booking_data.dart';
 
 /// Step 2: Address selection with Google Places integration
-class AddressStep extends StatefulWidget {
+class AddressStep extends ConsumerStatefulWidget {
   final BookingData bookingData;
   final VoidCallback onNext;
   final VoidCallback onPrevious;
@@ -19,39 +23,15 @@ class AddressStep extends StatefulWidget {
   });
 
   @override
-  State<AddressStep> createState() => _AddressStepState();
+  ConsumerState<AddressStep> createState() => _AddressStepState();
 }
 
-class _AddressStepState extends State<AddressStep> {
+class _AddressStepState extends ConsumerState<AddressStep> {
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   String? _selectedAddress;
+  Timer? _debounce;
   
-  // Mock saved addresses for UI preview
-  final List<Map<String, dynamic>> _savedAddresses = [
-    {
-      'title': 'Home',
-      'address': '123, MG Road, Bangalore, Karnataka 560001',
-      'type': 'home',
-      'icon': Icons.home,
-    },
-    {
-      'title': 'Office',
-      'address': '456, Brigade Road, Bangalore, Karnataka 560025',
-      'type': 'work',
-      'icon': Icons.work,
-    },
-  ];
-
-  // Mock search results for UI preview
-  final List<String> _searchResults = [
-    'HSR Layout, Bangalore, Karnataka',
-    'Koramangala, Bangalore, Karnataka',
-    'Indiranagar, Bangalore, Karnataka',
-    'Whitefield, Bangalore, Karnataka',
-    'Electronic City, Bangalore, Karnataka',
-  ];
-
   bool _isSearching = false;
   List<String> _filteredResults = [];
 
@@ -66,6 +46,7 @@ class _AddressStepState extends State<AddressStep> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _addressController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -82,16 +63,25 @@ class _AddressStepState extends State<AddressStep> {
   }
 
   void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    
     setState(() {
       _isSearching = query.isNotEmpty;
-      if (query.isNotEmpty) {
-        _filteredResults = _searchResults
-            .where((address) => address.toLowerCase().contains(query.toLowerCase()))
-            .toList();
-      } else {
+      if (query.isEmpty) {
         _filteredResults.clear();
       }
     });
+
+    if (query.isNotEmpty) {
+      _debounce = Timer(const Duration(milliseconds: 1000), () async {
+        final results = await ref.read(locationServiceProvider).searchAddress(query);
+        if (mounted) {
+          setState(() {
+            _filteredResults = results;
+          });
+        }
+      });
+    }
   }
 
   void _updateBookingData() {
@@ -279,6 +269,9 @@ class _AddressStepState extends State<AddressStep> {
 
   /// Build saved addresses section
   Widget _buildSavedAddresses() {
+    final profile = ref.watch(profileControllerProvider).valueOrNull;
+    final savedAddresses = profile?.addresses ?? [];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -328,111 +321,120 @@ class _AddressStepState extends State<AddressStep> {
         ],
         
         // Saved addresses
-        Text(
-          'Saved Addresses',
-          style: DesignTokens.headlineSmall.copyWith(
-            fontWeight: FontWeight.w600,
+        if (savedAddresses.isNotEmpty) ...[
+          Text(
+            'Saved Addresses',
+            style: DesignTokens.headlineSmall.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-        
+          
+          const SizedBox(height: 16),
+          
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: savedAddresses.length,
+                    itemBuilder: (context, index) {
+                      final addressData = savedAddresses[index];
+                      final isSelected = _selectedAddress == addressData.formattedAddress;
+                      
+                      IconData icon = Icons.location_on;
+                      if (addressData.label.toLowerCase().contains('home')) icon = Icons.home;
+                      if (addressData.label.toLowerCase().contains('work') || addressData.label.toLowerCase().contains('office')) icon = Icons.work;
+                      
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Card(
+                          elevation: 0,
+                          color: isSelected ? DesignTokens.primary.withValues(alpha: 0.1) : DesignTokens.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: isSelected ? DesignTokens.primary : DesignTokens.borderSubtle,
+                              width: isSelected ? 2 : 1,
+                            ),
+                          ),
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              radius: 20,
+                              backgroundColor: isSelected
+                                  ? DesignTokens.primary
+                                  : DesignTokens.textHigh.withValues(alpha: 0.08),
+                              child: Icon(
+                                icon,
+                                color:
+                                    isSelected ? Colors.white : DesignTokens.textHigh,
+                              ),
+                            ),
+                            title: Text(
+                              addressData.label,
+                              style: DesignTokens.titleSmall.copyWith(
+                                color: DesignTokens.textHigh,
+                              ),
+                            ),
+                            subtitle: Text(
+                              addressData.formattedAddress ?? '${addressData.line1}, ${addressData.city}',
+                              style: DesignTokens.bodySmall.copyWith(
+                                color: DesignTokens.textMuted,
+                              ),
+                              maxLines: 2, 
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: isSelected
+                                ? Icon(
+                                    Icons.check_circle,
+                                    color: DesignTokens.primary,
+                                  )
+                                : null,
+                            onTap: () => _onAddressSelected(addressData.formattedAddress ?? addressData.line1),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ] else ...[
+             const SizedBox(height: 16),
+             Center(child: Text("No saved addresses found.", style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted))),
+             const SizedBox(height: 16),
+        ],
+
         const SizedBox(height: 16),
-        
-        Flexible(
-          child: SingleChildScrollView(
-            child: Column(
+
+        // Add new address button
+        InkWell(
+          onTap: () {
+            // Navigate to Add Address Screen
+            Navigator.of(context).pushNamed('/add-address');
+          },
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: DesignTokens.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: DesignTokens.borderSubtle, style: BorderStyle.solid),
+            ),
+            child: Row(
               children: [
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _savedAddresses.length,
-                  itemBuilder: (context, index) {
-                    final addressData = _savedAddresses[index];
-                    final isSelected = _selectedAddress == addressData['address'];
-                    
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Card(
-                        elevation: 0,
-                        color: isSelected ? DesignTokens.primary.withValues(alpha: 0.1) : DesignTokens.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: isSelected ? DesignTokens.primary : DesignTokens.borderSubtle,
-                            width: isSelected ? 2 : 1,
-                          ),
-                        ),
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            radius: 20,
-                            backgroundColor: isSelected
-                                ? DesignTokens.primary
-                                : DesignTokens.textHigh.withValues(alpha: 0.08),
-                            child: Icon(
-                              addressData['icon'] as IconData,
-                              color:
-                                  isSelected ? Colors.white : DesignTokens.textHigh,
-                            ),
-                          ),
-                          title: Text(
-                            addressData['title'],
-                            style: DesignTokens.titleSmall.copyWith(
-                              color: DesignTokens.textHigh,
-                            ),
-                          ),
-                          subtitle: Text(
-                            addressData['address'],
-                            style: DesignTokens.bodySmall.copyWith(
-                              color: DesignTokens.textMuted,
-                            ),
-                          ),
-                          trailing: isSelected
-                              ? Icon(
-                                  Icons.check_circle,
-                                  color: DesignTokens.primary,
-                                )
-                              : null,
-                          onTap: () => _onAddressSelected(addressData['address']),
-                        ),
-                      ),
-                    );
-                  },
+                Icon(
+                  Icons.add_circle_outline,
+                  color: DesignTokens.primary,
                 ),
-                
-                const SizedBox(height: 16),
-                
-                // Add new address button
-                InkWell(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Manage addresses from your profile for now.'),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: DesignTokens.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: DesignTokens.borderSubtle, style: BorderStyle.solid),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.add_circle_outline,
-                          color: DesignTokens.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Add New Address',
-                          style: DesignTokens.bodyMedium.copyWith(
-                            color: DesignTokens.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+                const SizedBox(width: 12),
+                Text(
+                  'Add New Address',
+                  style: DesignTokens.bodyMedium.copyWith(
+                    color: DesignTokens.primary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

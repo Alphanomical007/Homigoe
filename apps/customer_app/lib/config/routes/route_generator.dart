@@ -14,6 +14,19 @@ import '../../features/checkout/presentation/pages/payment_success_page.dart';
 import '../../features/checkout/presentation/pages/payment_failure_page.dart';
 import '../../features/checkout/presentation/pages/transaction_history_page.dart';
 import '../../features/checkout/domain/models/transaction.dart';
+import '../../features/checkout/presentation/pages/checkout_page.dart';
+import '../../features/cart/presentation/pages/cart_page.dart';
+import '../../features/wallet/screens/wallet_screen.dart';
+import '../../features/referral/presentation/pages/referral_screen.dart';
+import '../../features/address/presentation/pages/address_list_screen.dart';
+import '../../features/address/presentation/pages/add_edit_address_screen.dart';
+import '../../features/favorites/presentation/pages/favorites_screen.dart';
+import '../../features/location/presentation/pages/location_picker_page.dart';
+import '../../features/services/presentation/pages/service_detail_page.dart';
+import '../../features/notifications/presentation/pages/notification_center_page.dart';
+import '../../features/help/presentation/pages/help_center_screen.dart';
+import '../../features/profile/presentation/pages/edit_profile_screen.dart';
+import '../../features/profile/domain/models/customer_profile.dart';
 
 /// Route generator for the application
 class RouteGenerator {
@@ -137,6 +150,90 @@ class RouteGenerator {
           settings: settings,
         );
       
+      // Payment Routes
+      case RouteConstants.checkout:
+        return MaterialPageRoute(
+          builder: (_) => const CheckoutPage(),
+          settings: settings,
+        );
+
+      case RouteConstants.cart:
+        return MaterialPageRoute(
+          builder: (_) => const CartPage(),
+          settings: settings,
+        );
+
+      // Feature Routes
+      case RouteConstants.wallet:
+        return MaterialPageRoute(
+          builder: (_) => const WalletScreen(),
+          settings: settings,
+        );
+
+      case RouteConstants.referral:
+        return MaterialPageRoute(
+          builder: (_) => const ReferralScreen(),
+          settings: settings,
+        );
+
+      case RouteConstants.addressList:
+        return MaterialPageRoute(
+          builder: (_) => const AddressListScreen(),
+          settings: settings,
+        );
+
+      case RouteConstants.addAddress:
+         return MaterialPageRoute(
+           // Assuming AddEditAddressScreen takes an optional address argument for editing
+           builder: (_) => const AddEditAddressScreen(), 
+           settings: settings,
+         );
+
+      case RouteConstants.favorites:
+        return MaterialPageRoute(
+          builder: (_) => const FavoritesScreen(),
+          settings: settings,
+        );
+
+      case RouteConstants.locationPicker:
+        return MaterialPageRoute(
+          builder: (_) => const LocationPickerPage(),
+          settings: settings,
+        );
+
+      case RouteConstants.serviceDetails:
+         final args = settings.arguments;
+         if (args is String) {
+             // Assuming it takes ID
+             return MaterialPageRoute(
+                 builder: (_) => ServiceDetailScreenWrapper(serviceId: args),
+                 settings: settings,
+             );
+         }
+         return _errorRoute('Missing service ID');
+
+      case RouteConstants.notifications:
+        return MaterialPageRoute(
+          builder: (_) => const NotificationCenterPage(),
+          settings: settings,
+        );
+
+      case RouteConstants.help:
+        return MaterialPageRoute(
+          builder: (_) => const HelpCenterScreen(),
+          settings: settings,
+        );
+
+      case RouteConstants.editProfile:
+        final args = settings.arguments;
+        if (args is CustomerProfile) {
+          return MaterialPageRoute(
+            builder: (_) => EditProfileScreen(profile: args),
+            settings: settings,
+          );
+        }
+        return _errorRoute('Missing profile data');
+
       // Add more routes as needed
       
       default:

@@ -9,6 +9,7 @@ admin.initializeApp();
 import { sendBookingNotification } from './notifications/bookingNotifications';
 import { generateInvoice } from './documents/invoiceGenerator';
 import { fanOutNotification } from './notifications/processors/fanOutNotifications';
+import { sendPushNotification } from './triggers/notificationTriggers';
 import { updateProviderStats } from './analytics/providerStats';
 import type { HttpsFunction } from 'firebase-functions';
 
@@ -28,6 +29,8 @@ import {
 	updateDashboardStatsOnBookingChange,
 	recalculateDashboardStatsDaily,
 } from './triggers/dashboardStats';
+
+import { updateProviderEarningsOnJobCompletion } from './triggers/providerEarnings';
 
 import { createRazorpayOrder, verifyRazorpayPayment } from './razorpay';
 
@@ -56,7 +59,11 @@ export {
 	updateDashboardStatsOnBookingChange,
 	recalculateDashboardStatsDaily,
 
+	updateProviderEarningsOnJobCompletion,
+
 	createRazorpayOrder,
 	verifyRazorpayPayment,
+
+	sendPushNotification,
 };
 

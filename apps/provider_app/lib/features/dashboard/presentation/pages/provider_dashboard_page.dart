@@ -11,7 +11,7 @@ import '../widgets/job_queue_card.dart';
 import '../../domain/models/job_request.dart';
 import '../../domain/models/dashboard_stats.dart';
 import '../providers/dashboard_providers.dart';
-import '../../../jobs/presentation/widgets/incoming_job_alert.dart';
+
 import '../../../jobs/presentation/pages/active_job_details_screen.dart';
 import '../../../home/domain/models/provider_job.dart' show ProviderJob;
 import '../../../home/presentation/pages/earnings_detail_screen.dart';
@@ -19,6 +19,7 @@ import '../../../notifications/domain/models/provider_notification.dart';
 import '../../../notifications/presentation/pages/provider_notifications_page.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../notifications/presentation/widgets/provider_notification_alert.dart';
+import '../../../location/services/location_service.dart';
 
 enum _EarningsRange { today, week, month, allTime }
 
@@ -42,7 +43,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
   void initState() {
     super.initState();
     // Listen for incoming job requests
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       ref.read(jobAlertListenerProvider);
     });
 
@@ -73,7 +74,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
             continue;
           }
           _handledNotificationIds.add(notification.id);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
+          WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
             if (mounted) {
               _showBreakingNotificationAlert(notification);
             }
@@ -95,39 +96,43 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     final providerStatus = ref.watch(providerStatusProvider);
     final dashboardStats = ref.watch(dashboardStatsProvider);
     final jobQueue = ref.watch(jobQueueProvider);
-    final incomingJob = ref.watch(incomingJobProvider);
+
+
     final notificationInbox = ref.watch(providerNotificationInboxProvider);
     ref.watch(providerNotificationsProvider);
+
+    // Listen for provider status changes to toggle location tracking
+    ref.listen(providerStatusProvider, (previous, next) async {
+      if (next.isOnline) {
+        try {
+          await ref.read(locationServiceProvider).startTracking();
+        } catch (e) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Location tracking failed: $e'),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+            );
+            // Revert to offline if tracking fails
+            ref.read(providerStatusProvider.notifier).toggleStatus(false);
+          }
+        }
+      } else {
+        await ref.read(locationServiceProvider).stopTracking();
+      }
+    });
 
     final int? unreadNotifications = notificationInbox.when<int?>(
       data: (summary) => summary?.unreadCount ?? 0,
       loading: () => null,
-      error: (Object error, StackTrace stackTrace) {
-        debugPrint('DashboardPage: failed to read inbox summary - $error');
-        debugPrintStack(stackTrace: stackTrace);
-        return 0;
-      },
+      error: (error, stackTrace) => null,
     );
 
-    // Show incoming job alert when available
-    if (incomingJob != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _showIncomingJobAlert(context, incomingJob);
-      });
-    }
-
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(dashboardStatsProvider);
-          ref.invalidate(jobQueueProvider);
-        },
-        color: Theme.of(context).colorScheme.primary,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
+      backgroundColor: DesignTokens.background,
+      body: CustomScrollView(
+        slivers: [
             // Status Header
             SliverToBoxAdapter(
               child: StatusHeader(
@@ -437,34 +442,11 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
             ),
           ],
         ),
-      ),
+
     );
   }
 
-  void _showIncomingJobAlert(BuildContext context, JobRequest job) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.8),
-      builder: (context) => IncomingJobAlert(
-        job: job,
-        onAccept: () {
-          Navigator.of(context).pop();
-          ref.read(incomingJobProvider.notifier).acceptJob(job.id);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Job accepted! Starting navigation...'),
-              backgroundColor: Color(0xFF10B981),
-            ),
-          );
-        },
-        onDecline: () {
-          Navigator.of(context).pop();
-          ref.read(incomingJobProvider.notifier).declineJob(job.id);
-        },
-      ),
-    );
-  }
+
 
   Future<void> _showBreakingNotificationAlert(
     ProviderNotification notification,
@@ -480,7 +462,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
             context: context,
             barrierDismissible: false,
             barrierColor: Colors.black.withValues(alpha: 0.75),
-            builder: (_) =>
+            builder: (context) =>
                 ProviderNotificationAlert(notification: notification),
           );
 
@@ -558,7 +540,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
 
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => ActiveJobDetailsScreen(job: job),
+            builder: (context) => ActiveJobDetailsScreen(job: job),
             settings: RouteSettings(name: 'job-details/$orderId'),
           ),
         );
@@ -590,14 +572,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     Navigator.of(context).pushNamed(ProviderNotificationsPage.routeName);
   }
 
-  String _formatCurrency(double amount) {
-    final int decimals = amount == amount.roundToDouble() ? 0 : 2;
-    return NumberFormat.currency(
-      locale: 'en_IN',
-      symbol: '₹',
-      decimalDigits: decimals,
-    ).format(amount);
-  }
+
 
   Future<void> _showJobsSummary(
     BuildContext context,
@@ -1039,6 +1014,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
         ),
       ),
     );
+  }
+  String _formatCurrency(double value) {
+    return NumberFormat.simpleCurrency(name: 'INR', decimalDigits: 0).format(value);
   }
 }
 

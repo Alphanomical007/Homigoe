@@ -1,11 +1,11 @@
 {
-  "projectId": "homigoe",
-  "apiKey": "AIzaSyD0i-x_pZQ_oIliuyFrUr4li-nmCjeWE54",
-  "authDomain": "homigoe.firebaseapp.com",
-  "databaseURL": "https://homigoe.firebaseio.com",
-  "storageBucket": "homigoe.appspot.com",
-  "messagingSenderId": "152329461763",
-  "appId": "1:152329461763:android:64a0767f485cf99adb724a",
+  "projectId": "homigoe-2025",
+  "apiKey": "AIzaSyDk_Kfp55to1XrMAOsiEVr2s7F6XTAInAc",
+  "authDomain": "homigoe-2025.firebaseapp.com",
+  "databaseURL": "https://homigoe-2025.firebaseio.com",
+  "storageBucket": "homigoe-2025.firebasestorage.app",
+  "messagingSenderId": "937120573964",
+  "appId": "1:937120573964:web:9b27a17f5c20f2d6d49c29",
   "useEmulator": true,
   "emulator": {
     "firestore": {

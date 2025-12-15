@@ -4,14 +4,13 @@ import '../../../../shared/theme/design_tokens.dart';
 import '../providers/wallet_provider.dart';
 import '../widgets/transaction_list_item.dart';
 import '../widgets/add_money_sheet.dart';
+import '../../checkout/presentation/providers/payment_providers.dart';
 
 /// Enhanced wallet screen with transaction filters and better UX
 class WalletScreen extends ConsumerStatefulWidget {
-  final String userId;
 
   const WalletScreen({
     super.key,
-    required this.userId,
   });
 
   @override
@@ -37,8 +36,20 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
 
   @override
   Widget build(BuildContext context) {
-    final walletAsync = ref.watch(walletStreamProvider(widget.userId));
-    final transactionsAsync = ref.watch(transactionStreamProvider(widget.userId));
+    final currentUserId = ref.watch(currentUserIdProvider);
+
+    if (currentUserId == null) {
+      return Scaffold(
+        backgroundColor: DesignTokens.surface,
+        appBar: AppBar(title: const Text('My Wallet')),
+        body: const Center(
+          child: Text('Please log in to view your wallet'),
+        ),
+      );
+    }
+
+    final walletAsync = ref.watch(walletStreamProvider(currentUserId));
+    final transactionsAsync = ref.watch(transactionStreamProvider(currentUserId));
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -61,8 +72,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
           IconButton(
             icon: Icon(Icons.refresh, color: colorScheme.primary),
             onPressed: () {
-              ref.invalidate(walletStreamProvider(widget.userId));
-              ref.invalidate(transactionStreamProvider(widget.userId));
+              ref.invalidate(walletStreamProvider(currentUserId));
+              ref.invalidate(transactionStreamProvider(currentUserId));
             },
             tooltip: 'Refresh',
           ),
@@ -71,8 +82,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
       body: RefreshIndicator(
         color: colorScheme.primary,
         onRefresh: () async {
-          ref.invalidate(walletStreamProvider(widget.userId));
-          ref.invalidate(transactionStreamProvider(widget.userId));
+          ref.invalidate(walletStreamProvider(currentUserId));
+          ref.invalidate(transactionStreamProvider(currentUserId));
         },
         child: CustomScrollView(
           slivers: [
@@ -157,7 +168,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                           const SizedBox(height: 12),
                           TextButton(
                             onPressed: () {
-                              ref.invalidate(walletStreamProvider(widget.userId));
+                              ref.invalidate(walletStreamProvider(currentUserId));
                             },
                             child: const Text(
                               'Retry',
@@ -318,7 +329,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                       const SizedBox(height: 12),
                       TextButton(
                         onPressed: () {
-                          ref.invalidate(transactionStreamProvider(widget.userId));
+                          ref.invalidate(transactionStreamProvider(currentUserId));
                         },
                         child: const Text('Retry'),
                       ),

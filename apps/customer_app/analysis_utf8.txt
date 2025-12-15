@@ -1,0 +1,7 @@
+﻿Analyzing customer_app...                                       
+
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\pages\booking_detail_screen.dart:198:7 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\pages\booking_detail_screen.dart:215:44 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\pages\booking_detail_screen.dart:264:38 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\pages\booking_detail_screen.dart:271:38 - use_build_context_synchronously
+

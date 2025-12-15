@@ -32,14 +32,14 @@ class EarningsData {
     );
   }
 
-  /// Factory for demo/mock data
-  factory EarningsData.demo() {
+  /// Factory for empty/initial data
+  factory EarningsData.empty() {
     return EarningsData(
-      totalEarnings: 15250.50,
-      todayEarnings: 450.00,
-      weeklyEarnings: 3200.00,
-      completedJobs: 145,
-      pendingJobs: 5,
+      totalEarnings: 0.0,
+      todayEarnings: 0.0,
+      weeklyEarnings: 0.0,
+      completedJobs: 0,
+      pendingJobs: 0,
       lastUpdated: DateTime.now(),
     );
   }
@@ -68,14 +68,14 @@ class EarningsData {
 }
 
 /// Riverpod provider for real-time earnings stream
-/// Returns live earnings data from Firestore or demo data if not available
+/// Returns live earnings data from Firestore or empty data if not available
 /// 
 /// Usage: ref.watch(earningsProvider('providerId'))
 final earningsProvider = StreamProvider.family.autoDispose<EarningsData, String>((ref, providerId) {
   try {
     if (providerId.isEmpty) {
-      // Return demo data if no provider ID provided
-      return Stream.value(EarningsData.demo());
+      // Return empty data if no provider ID provided
+      return Stream.value(EarningsData.empty());
     }
 
     // Stream real-time earnings from Firestore
@@ -87,20 +87,20 @@ final earningsProvider = StreamProvider.family.autoDispose<EarningsData, String>
         .snapshots()
         .map((snapshot) {
           if (!snapshot.exists) {
-            // Return demo data if document doesn't exist
-            return EarningsData.demo();
+            // Return empty data if document doesn't exist
+            return EarningsData.empty();
           }
           return EarningsData.fromFirestore(snapshot);
         })
         .handleError((error) {
-          // Log error and return demo data on failure
+          // Log error and return empty data on failure
           // print('Error fetching earnings: $error');
-          return EarningsData.demo();
+          return EarningsData.empty();
         });
   } catch (error) {
-    // Return demo data on any exception
+    // Return empty data on any exception
     // print('Exception in earningsProvider: $error');
-    return Stream.value(EarningsData.demo());
+    return Stream.value(EarningsData.empty());
   }
 });
 
@@ -109,7 +109,7 @@ final earningsProvider = StreamProvider.family.autoDispose<EarningsData, String>
 final earningsSnapshotProvider = FutureProvider.family.autoDispose<EarningsData, String>((ref, providerId) async {
   try {
     if (providerId.isEmpty) {
-      return EarningsData.demo();
+      return EarningsData.empty();
     }
 
     final snapshot = await FirebaseFirestore.instance
@@ -120,13 +120,13 @@ final earningsSnapshotProvider = FutureProvider.family.autoDispose<EarningsData,
         .get();
 
     if (!snapshot.exists) {
-      return EarningsData.demo();
+      return EarningsData.empty();
     }
 
     return EarningsData.fromFirestore(snapshot);
   } catch (error) {
-    // Error handled gracefully with demo data
-    return EarningsData.demo();
+    // Error handled gracefully with empty data
+    return EarningsData.empty();
   }
 });
 

@@ -6,6 +6,7 @@ import '../../domain/models/dashboard_stats.dart';
 import '../../domain/models/job_request.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart'
   show providerIdProvider, jobFirestoreServiceProvider;
+import '../../../location/services/location_service.dart';
 
 /// Provider status model
 class ProviderStatus {
@@ -15,17 +16,31 @@ class ProviderStatus {
 
 /// Provider status notifier
 class ProviderStatusNotifier extends StateNotifier<ProviderStatus> {
-  ProviderStatusNotifier() : super(const ProviderStatus(isOnline: false));
+  ProviderStatusNotifier(this.ref) : super(const ProviderStatus(isOnline: false));
 
-  void toggleStatus(bool isOnline) {
+  final Ref ref;
+
+  Future<void> toggleStatus(bool isOnline) async {
     state = ProviderStatus(isOnline: isOnline);
+    final locationService = ref.read(locationServiceProvider);
+    
+    if (isOnline) {
+      try {
+        await locationService.startTracking();
+      } catch (e) {
+        debugPrint('Failed to start location tracking: $e');
+        // Optionally revert status or show error, but for now we fallback to online without tracking
+      }
+    } else {
+      await locationService.stopTracking();
+    }
   }
 }
 
 /// Provider status provider
 final providerStatusProvider =
     StateNotifierProvider<ProviderStatusNotifier, ProviderStatus>((ref) {
-  return ProviderStatusNotifier();
+  return ProviderStatusNotifier(ref);
 });
 
 /// Dashboard stats provider (fetch from API/Firebase)

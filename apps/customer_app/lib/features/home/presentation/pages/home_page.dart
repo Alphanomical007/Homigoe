@@ -18,6 +18,7 @@ import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../referral/presentation/pages/referral_screen.dart';
+import 'provider_map_page.dart';
 import 'popular_services_page.dart';
 import '../widgets/location_header.dart';
 import '../widgets/main_category_card.dart';
@@ -341,9 +342,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ],
                     ),
                     TextButton.icon(
-                      onPressed: () => _openSearch(context),
-                      icon: const Icon(Icons.tune, size: 18),
-                      label: const Text('Filter'),
+                      onPressed: () => _openMap(context),
+                      icon: const Icon(Icons.map_outlined, size: 18),
+                      label: const Text('Map View'),
                     ),
                   ],
                 ),
@@ -462,6 +463,14 @@ class _HomePageState extends ConsumerState<HomePage> {
         onSearchChanged: (query) {
           // Handle search query changes
         },
+      ),
+    );
+  }
+
+  void _openMap(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const ProviderMapPage(),
       ),
     );
   }

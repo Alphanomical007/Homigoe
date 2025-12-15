@@ -7,6 +7,7 @@ import '../../domain/models/checkout_models.dart';
 class ScheduleSelectionStep extends StatelessWidget {
   final DateTime? selectedDate;
   final TimeSlot? selectedTimeSlot;
+  final List<TimeSlot> availableTimeSlots;
   final ValueChanged<DateTime> onDateSelected;
   final ValueChanged<TimeSlot> onTimeSlotSelected;
 
@@ -14,6 +15,7 @@ class ScheduleSelectionStep extends StatelessWidget {
     super.key,
     required this.selectedDate,
     required this.selectedTimeSlot,
+    required this.availableTimeSlots,
     required this.onDateSelected,
     required this.onTimeSlotSelected,
   });
@@ -49,7 +51,10 @@ class ScheduleSelectionStep extends StatelessWidget {
                       isSameDay(selectedDate, day);
                 },
                 onDaySelected: (selectedDay, focusedDay) {
-                  if (selectedDay.isAfter(now.subtract(const Duration(days: 1)))) {
+                  // Allow selecting today
+                  if (selectedDay.year == now.year && selectedDay.month == now.month && selectedDay.day == now.day) {
+                     onDateSelected(selectedDay);
+                  } else if (selectedDay.isAfter(now)) {
                     onDateSelected(selectedDay);
                   }
                 },
@@ -87,7 +92,7 @@ class ScheduleSelectionStep extends StatelessWidget {
                   },
                 ),
                 enabledDayPredicate: (day) {
-                  return day.isAfter(now.subtract(const Duration(days: 1)));
+                   return !day.isBefore(DateTime(now.year, now.month, now.day));
                 },
               ),
             ),
@@ -121,12 +126,17 @@ class ScheduleSelectionStep extends StatelessWidget {
   }
 
   Widget _buildTimeSlots(BuildContext context, ThemeData theme) {
-    final timeSlots = _getAvailableTimeSlots();
+    if (availableTimeSlots.isEmpty) {
+       return Padding(
+         padding: const EdgeInsets.all(8.0),
+         child: Text("No slots available for this date."),
+       );
+    }
 
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: timeSlots.map((slot) {
+      children: availableTimeSlots.map((slot) {
         final isSelected = selectedTimeSlot?.id == slot.id;
         
         return FilterChip(
@@ -159,53 +169,5 @@ class ScheduleSelectionStep extends StatelessWidget {
         );
       }).toList(),
     );
-  }
-
-  List<TimeSlot> _getAvailableTimeSlots() {
-    // Mock time slots - in real app, fetch from backend based on selectedDate
-    return const [
-      TimeSlot(
-        id: 'slot_1',
-        label: '8:00 AM - 10:00 AM',
-        startTime: '08:00',
-        endTime: '10:00',
-        isAvailable: true,
-      ),
-      TimeSlot(
-        id: 'slot_2',
-        label: '10:00 AM - 12:00 PM',
-        startTime: '10:00',
-        endTime: '12:00',
-        isAvailable: true,
-      ),
-      TimeSlot(
-        id: 'slot_3',
-        label: '12:00 PM - 2:00 PM',
-        startTime: '12:00',
-        endTime: '14:00',
-        isAvailable: false, // Example of unavailable slot
-      ),
-      TimeSlot(
-        id: 'slot_4',
-        label: '2:00 PM - 4:00 PM',
-        startTime: '14:00',
-        endTime: '16:00',
-        isAvailable: true,
-      ),
-      TimeSlot(
-        id: 'slot_5',
-        label: '4:00 PM - 6:00 PM',
-        startTime: '16:00',
-        endTime: '18:00',
-        isAvailable: true,
-      ),
-      TimeSlot(
-        id: 'slot_6',
-        label: '6:00 PM - 8:00 PM',
-        startTime: '18:00',
-        endTime: '20:00',
-        isAvailable: true,
-      ),
-    ];
   }
 }

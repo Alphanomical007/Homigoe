@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.verifyRazorpayPayment = exports.createRazorpayOrder = exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.fanOutNotification = exports.sendBookingNotification = void 0;
+exports.sendPushNotification = exports.verifyRazorpayPayment = exports.createRazorpayOrder = exports.updateProviderEarningsOnJobCompletion = exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.fanOutNotification = exports.sendBookingNotification = void 0;
 const admin = __importStar(require("firebase-admin"));
 // Initialize Firebase Admin as early as possible so other modules that import
 // this file (or sibling modules) don't attempt to use admin services before
@@ -46,6 +46,8 @@ const invoiceGenerator_1 = require("./documents/invoiceGenerator");
 Object.defineProperty(exports, "generateInvoice", { enumerable: true, get: function () { return invoiceGenerator_1.generateInvoice; } });
 const fanOutNotifications_1 = require("./notifications/processors/fanOutNotifications");
 Object.defineProperty(exports, "fanOutNotification", { enumerable: true, get: function () { return fanOutNotifications_1.fanOutNotification; } });
+const notificationTriggers_1 = require("./triggers/notificationTriggers");
+Object.defineProperty(exports, "sendPushNotification", { enumerable: true, get: function () { return notificationTriggers_1.sendPushNotification; } });
 const providerStats_1 = require("./analytics/providerStats");
 Object.defineProperty(exports, "updateProviderStats", { enumerable: true, get: function () { return providerStats_1.updateProviderStats; } });
 const index_1 = require("./api/index");
@@ -61,6 +63,8 @@ Object.defineProperty(exports, "updateProviderAvailability", { enumerable: true,
 const dashboardStats_1 = require("./triggers/dashboardStats");
 Object.defineProperty(exports, "updateDashboardStatsOnBookingChange", { enumerable: true, get: function () { return dashboardStats_1.updateDashboardStatsOnBookingChange; } });
 Object.defineProperty(exports, "recalculateDashboardStatsDaily", { enumerable: true, get: function () { return dashboardStats_1.recalculateDashboardStatsDaily; } });
+const providerEarnings_1 = require("./triggers/providerEarnings");
+Object.defineProperty(exports, "updateProviderEarningsOnJobCompletion", { enumerable: true, get: function () { return providerEarnings_1.updateProviderEarningsOnJobCompletion; } });
 const razorpay_1 = require("./razorpay");
 Object.defineProperty(exports, "createRazorpayOrder", { enumerable: true, get: function () { return razorpay_1.createRazorpayOrder; } });
 Object.defineProperty(exports, "verifyRazorpayPayment", { enumerable: true, get: function () { return razorpay_1.verifyRazorpayPayment; } });

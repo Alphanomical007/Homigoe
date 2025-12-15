@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 
-import '../../../../features/empty_states/presentation/widgets/empty_state_widgets.dart';
+
 import '../../../../features/bookings/presentation/pages/my_bookings_page.dart';
 
 /// A hub screen to access utilities, showcases, and auxiliary pages
@@ -19,28 +19,7 @@ class MorePage extends StatelessWidget {
         children: [
 
 
-          const _SectionHeader('Utilities'),
-          _NavTile(
-            title: 'Empty States',
-            subtitle: 'Network and generic empty states',
-            icon: Icons.hourglass_empty_outlined,
-            // Use a simple scaffold to preview empty states widgets
-            builder: (_) => Scaffold(
-              appBar: AppBar(title: const Text('Empty States Preview')),
-              body: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  NetworkErrorEmptyState(onRetry: () {}),
-                  const SizedBox(height: 16),
-                  ErrorEmptyState(
-                    title: 'Something went wrong',
-                    description: 'Please try again later',
-                    onRetry: () {},
-                  ),
-                ],
-              ),
-            ),
-          ),
+
 
           const _SectionHeader('My Stuff'),
           _NavTile(

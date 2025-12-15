@@ -9,7 +9,7 @@ class ChatFirestoreDatasource {
 
   /// Reference to chats collection
   CollectionReference<Map<String, dynamic>> get _chatsCollection =>
-      _firestore.collection('chats');
+      _firestore.collection('bookings');
 
   /// Reference to messages subcollection for a specific chat
   CollectionReference<Map<String, dynamic>> _messagesCollection(String chatId) =>

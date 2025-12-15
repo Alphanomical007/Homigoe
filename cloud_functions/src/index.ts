@@ -468,3 +468,88 @@ export const onBookingUpdated = functions
       bookingId: context.params.bookingId,
     });
   });
+
+export const onChatMessageCreated = functions
+  .region('asia-south1')
+  .firestore.document('bookings/{bookingId}/messages/{messageId}')
+  .onCreate(async (snapshot, context) => {
+    const messageData = snapshot.data();
+    if (!messageData) {
+      return;
+    }
+
+    const bookingId = context.params.bookingId;
+    const senderRole = messageData.senderRole as string;
+    const senderName = messageData.senderName as string;
+    const messageText = messageData.message as string;
+    const imageUrl = messageData.imageUrl as string | undefined;
+
+    // Ignore system messages
+    if (senderRole === 'system') {
+      return;
+    }
+
+    try {
+      let recipientId = messageData.receiverId as string | undefined;
+      let recipientCollection = '';
+
+      // Determine recipient based on sender role
+      if (senderRole === 'provider') {
+        recipientCollection = 'users'; // Recipient is customer
+        if (!recipientId) {
+          // Fallback: fetch booking to get customerId
+          const bookingSnap = await admin.firestore().collection('bookings').doc(bookingId).get();
+          recipientId = bookingSnap.data()?.customerId as string;
+        }
+      } else if (senderRole === 'customer') {
+        recipientCollection = 'providers'; // Recipient is provider
+        if (!recipientId) {
+          // Fallback: fetch booking to get providerId
+          const bookingSnap = await admin.firestore().collection('bookings').doc(bookingId).get();
+          recipientId = bookingSnap.data()?.providerId as string;
+        }
+      } else {
+        // Unknown role or admin
+        return;
+      }
+
+      if (!recipientId) {
+        functions.logger.warn('Recipient ID not found for chat message', { bookingId, messageId: context.params.messageId });
+        return;
+      }
+
+      const recipientRef = admin.firestore().collection(recipientCollection).doc(recipientId);
+      const recipientSnap = await recipientRef.get();
+
+      if (!recipientSnap.exists) {
+        functions.logger.warn('Recipient document not found', { recipientId, recipientCollection });
+        return;
+      }
+
+      const recipientData = recipientSnap.data() || {};
+      const tokens = sanitizeTokens(recipientData.fcmTokens);
+
+      if (tokens.length === 0) {
+        return; // No tokens to send to
+      }
+
+      const body = imageUrl ? 'Sent a photo' : messageText;
+
+      await sendMulticast(tokens, {
+        notification: {
+          title: senderName || 'New Message',
+          body: body,
+        },
+        data: {
+          type: 'chat_message',
+          jobId: bookingId,
+          bookingId: bookingId, // Redundant but safe
+          click_action: 'FLUTTER_NOTIFICATION_CLICK',
+        },
+      }, recipientRef);
+
+    } catch (error) {
+      functions.logger.error('Failed to send chat notification', { error, bookingId });
+    }
+  });
+

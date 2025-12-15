@@ -58,6 +58,8 @@ class BookingFlowCoordinator {
             scheduledAt: scheduledAt,
             timeSlot: timeSlot,
             address: request.address,
+            latitude: request.coordinate?.latitude,
+            longitude: request.coordinate?.longitude,
             instructions: null,
           ),
         ),
@@ -110,17 +112,30 @@ class BookingFlowCoordinator {
     if (!context.mounted) return;
 
     if (paymentResponse.success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Payment received! We\'ll notify you once the provider confirms your booking.'),
-        ),
-      );
+      await repository.markBookingAsPaid(result.bookingId);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Payment received! We\'ll notify you once the provider confirms your booking.',
+            ),
+          ),
+        );
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Payment was not completed. You can retry from the My Bookings screen.'),
-        ),
+      await repository.recordPaymentFailure(
+        result.bookingId,
+        paymentResponse.message ?? 'Payment failed',
       );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Payment was not completed. You can retry from the My Bookings screen.',
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -220,17 +235,34 @@ class BookingFlowCoordinator {
     if (!context.mounted) return;
 
     if (paymentResponse.success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Payment of $currency $totalAmount received! Bookings confirmed.'),
-        ),
-      );
+      // Mark all bookings as paid
+      for (final result in results) {
+        await repository.markBookingAsPaid(result.bookingId);
+      }
+      
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Payment of $currency $totalAmount received! Bookings confirmed.'),
+          ),
+        );
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Payment not completed. Please try again.'),
-        ),
-      );
+      // Record failure for all bookings
+      for (final result in results) {
+         await repository.recordPaymentFailure(
+           result.bookingId, 
+           paymentResponse.message ?? 'Payment failed',
+         );
+      }
+      
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Payment not completed. Please try again.'),
+          ),
+        );
+      }
     }
   }
 

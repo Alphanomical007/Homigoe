@@ -7,6 +7,7 @@ interface NotificationData {
   title: string;
   body: string;
   type: 'booking' | 'payment' | 'message' | 'system';
+  targetCollection?: 'users' | 'providers';
   data?: Record<string, any>;
 }
 
@@ -19,7 +20,7 @@ export const sendBookingNotification = functions
   .firestore.document('bookings/{bookingId}')
   .onWrite(async (change: any, context: any) => {
     const bookingId = context.params.bookingId;
-    
+
     // Check if this is a new booking or an update
     const isNew = !change.before.exists;
     const bookingData = change.after.data();
@@ -28,25 +29,32 @@ export const sendBookingNotification = functions
       return; // Booking was deleted
     }
 
-    const { customerId, providerId, status, serviceId } = bookingData;
+    const { customerId, providerId, status, serviceId, serviceName: existingServiceName } = bookingData;
 
     try {
-      // Get service details
-      const serviceDoc = await admin.firestore().collection('services').doc(serviceId).get();
-      const serviceName = serviceDoc.data()?.name || 'Service';
+      // Use existing service name or fetch if missing (fallback to 'Service')
+      let serviceName = existingServiceName || 'Service';
+
+      if (!serviceName && serviceId) {
+        const serviceDoc = await admin.firestore().collection('services').doc(serviceId).get();
+        serviceName = serviceDoc.data()?.name || 'Service';
+      }
 
       if (isNew) {
-        // New booking created - notify provider
-        await createNotification({
-          userId: providerId,
-          title: 'New Booking Request',
-          body: `You have a new booking request for ${serviceName}`,
-          type: 'booking',
-          data: {
-            bookingId,
-            action: 'new_booking',
-          },
-        });
+        // Only notify provider if status is pending (ready for assignment)
+        if (status === 'pending') {
+          await createNotification({
+            userId: providerId,
+            title: 'New Booking Request',
+            body: `You have a new booking request for ${serviceName}`,
+            type: 'booking',
+            targetCollection: 'providers',
+            data: {
+              bookingId,
+              action: 'new_booking',
+            },
+          });
+        }
 
         // Confirm to customer
         await createNotification({
@@ -58,11 +66,12 @@ export const sendBookingNotification = functions
             bookingId,
             action: 'booking_created',
           },
+          targetCollection: 'users',
         });
       } else {
         // Booking updated - check status change
         const oldStatus = change.before.data()?.status;
-        
+
         if (status !== oldStatus) {
           await handleStatusChange(bookingId, status, oldStatus, customerId, providerId, serviceName);
         }
@@ -81,6 +90,23 @@ async function handleStatusChange(
   serviceName: string
 ) {
   switch (newStatus) {
+    case 'pending':
+      // Status changed to pending (e.g. after payment success) - Notify Provider
+      if (oldStatus !== 'pending') {
+        await createNotification({
+          userId: providerId,
+          title: 'New Booking Request',
+          body: `You have a new booking request for ${serviceName}`,
+          type: 'booking',
+          data: {
+            bookingId,
+            action: 'new_booking',
+          },
+          targetCollection: 'providers',
+        });
+      }
+      break;
+
     case 'confirmed':
       await createNotification({
         userId: customerId,
@@ -88,6 +114,7 @@ async function handleStatusChange(
         body: `Your booking for ${serviceName} has been confirmed`,
         type: 'booking',
         data: { bookingId, action: 'booking_confirmed' },
+        targetCollection: 'users',
       });
       break;
 
@@ -98,6 +125,7 @@ async function handleStatusChange(
         body: `Your ${serviceName} service has started`,
         type: 'booking',
         data: { bookingId, action: 'booking_started' },
+        targetCollection: 'users',
       });
       break;
 
@@ -108,14 +136,16 @@ async function handleStatusChange(
         body: `Your ${serviceName} service has been completed`,
         type: 'booking',
         data: { bookingId, action: 'booking_completed' },
+        targetCollection: 'users',
       });
-      
+
       await createNotification({
         userId: providerId,
         title: 'Service Completed',
         body: `You have completed a ${serviceName} service`,
         type: 'booking',
         data: { bookingId, action: 'booking_completed' },
+        targetCollection: 'providers',
       });
       break;
 
@@ -127,6 +157,7 @@ async function handleStatusChange(
         body: `The ${serviceName} booking has been canceled`,
         type: 'booking',
         data: { bookingId, action: 'booking_canceled' },
+        targetCollection: oldStatus === 'pending' ? 'providers' : 'users',
       });
       break;
   }

@@ -1,4 +1,0 @@
-﻿Analyzing pending_review_screen.dart...                         
-
-  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - apps\provider_app\lib\features\onboarding_v2\presentation\pages\pending_review_screen.dart:48:37 - undefined_getter
-

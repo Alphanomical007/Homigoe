@@ -23,26 +23,39 @@ interface DashboardStats {
   lastUpdated: string;
 }
 
+// Helper to extract amount from booking document
+function getBookingAmount(data: any): number {
+  if (!data) return 0;
+  // Check for nested pricing object (API schema)
+  if (data.pricing?.total) return Number(data.pricing.total) || 0;
+  // Check for flat fields (App schema)
+  if (data.totalAmount) return Number(data.totalAmount) || 0;
+  if (data.amount) return Number(data.amount) || 0;
+  if (data.price) return Number(data.price) || 0;
+  return 0;
+}
+
 /**
  * Recalculate complete statistics (fallback method)
  */
 async function recalculateAllStats(): Promise<DashboardStats> {
-  const [ordersSnapshot, usersSnapshot] = await Promise.all([
-    db.collection('orders').get(),
+  // Query 'bookings' instead of 'orders'
+  const [bookingsSnapshot, usersSnapshot] = await Promise.all([
+    db.collection('bookings').get(),
     db.collection('users').get(),
   ]);
 
   // Calculate Total Revenue
   let totalRevenue = 0;
-  ordersSnapshot.docs.forEach((doc) => {
-    const order = doc.data();
-    if (order.status === 'completed' && order.pricing?.total) {
-      totalRevenue += Number(order.pricing.total) || 0;
+  bookingsSnapshot.docs.forEach((doc) => {
+    const booking = doc.data();
+    if (booking.status === 'completed') {
+      totalRevenue += getBookingAmount(booking);
     }
   });
 
   // Count Active Jobs
-  const activeJobs = ordersSnapshot.docs.filter((doc) => {
+  const activeJobs = bookingsSnapshot.docs.filter((doc) => {
     const status = doc.data().status;
     return status === 'in_progress' || status === 'confirmed';
   }).length;
@@ -54,7 +67,7 @@ async function recalculateAllStats(): Promise<DashboardStats> {
   }).length;
 
   // Count Pending Approvals
-  const pendingApprovals = ordersSnapshot.docs.filter((doc) => {
+  const pendingApprovals = bookingsSnapshot.docs.filter((doc) => {
     return doc.data().status === 'pending';
   }).length;
 
@@ -70,9 +83,10 @@ async function recalculateAllStats(): Promise<DashboardStats> {
     const nextDate = new Date(date);
     nextDate.setDate(nextDate.getDate() + 1);
 
-    const dayBookings = ordersSnapshot.docs.filter((doc) => {
-      const orderData = doc.data();
-      const createdAt = orderData.createdAt?.toDate?.() || new Date(orderData.createdAt);
+    const dayBookings = bookingsSnapshot.docs.filter((doc) => {
+      const data = doc.data();
+      // Handle both Timestamp and Date objects
+      const createdAt = data.createdAt?.toDate?.() || new Date(data.createdAt || Date.now());
       return createdAt >= date && createdAt < nextDate;
     }).length;
 
@@ -85,10 +99,11 @@ async function recalculateAllStats(): Promise<DashboardStats> {
   // Calculate Service Popularity
   const serviceCounts = new Map<string, { name: string; count: number }>();
 
-  ordersSnapshot.docs.forEach((doc) => {
-    const order = doc.data();
-    const serviceId = order.serviceId;
-    const serviceName = order.serviceName || 'Unknown Service';
+  bookingsSnapshot.docs.forEach((doc) => {
+    const data = doc.data();
+    // Apps use 'serviceName', 'serviceId'
+    const serviceId = data.serviceId || 'unknown';
+    const serviceName = data.serviceName || data.service || 'Unknown Service';
 
     if (serviceId) {
       const current = serviceCounts.get(serviceId);
@@ -118,14 +133,15 @@ async function recalculateAllStats(): Promise<DashboardStats> {
 
 /**
  * Trigger: When a booking is created, updated, or deleted
+ * CHANGED: Listening to 'bookings' instead of 'orders'
  */
 export const updateDashboardStatsOnBookingChange = functions.firestore
-  .document('orders/{orderId}')
-  .onWrite(async (change, context) => {
+  .document('bookings/{bookingId}')
+  .onWrite(async (change: functions.Change<functions.firestore.DocumentSnapshot>, context: functions.EventContext) => {
     const before = change.before.exists ? change.before.data() : null;
     const after = change.after.exists ? change.after.data() : null;
 
-    console.log('📊 Dashboard stats update triggered by order:', context.params.orderId);
+    console.log('📊 Dashboard stats update triggered by booking:', context.params.bookingId);
 
     try {
       // Get current stats
@@ -146,15 +162,21 @@ export const updateDashboardStatsOnBookingChange = functions.firestore
       // Incremental update logic
       let needsFullRecalc = false;
 
-      // Update Total Revenue (if order was completed)
-      if (after && after.status === 'completed' && after.pricing?.total) {
+      // Update Total Revenue (if booking was completed)
+      const afterAmount = getBookingAmount(after);
+      const beforeAmount = getBookingAmount(before);
+
+      if (after && after.status === 'completed') {
         if (!before || before.status !== 'completed') {
-          currentStats.totalRevenue += Number(after.pricing.total) || 0;
+          // Just completed
+          currentStats.totalRevenue += afterAmount;
+        } else if (before && before.status === 'completed' && afterAmount !== beforeAmount) {
+          // Both completed, but amount changed
+          currentStats.totalRevenue = currentStats.totalRevenue - beforeAmount + afterAmount;
         }
-      } else if (before && before.status === 'completed' && before.pricing?.total) {
-        if (!after || after.status !== 'completed') {
-          currentStats.totalRevenue -= Number(before.pricing.total) || 0;
-        }
+      } else if (before && before.status === 'completed' && (!after || after.status !== 'completed')) {
+        // Was completed, now not (or deleted)
+        currentStats.totalRevenue -= beforeAmount;
       }
 
       // Update Active Jobs count
@@ -180,6 +202,9 @@ export const updateDashboardStatsOnBookingChange = functions.firestore
       // For booking trends and service popularity, trigger full recalc
       // (These are complex and it's more reliable to recalculate)
       needsFullRecalc = true;
+
+      // Also force full recalc if we suspect drift or simplified logic isn't enough
+      // For now, minimizing reads is prioritized for trends/popularity
 
       if (needsFullRecalc) {
         console.log('Complex stats changed, triggering full recalculation...');

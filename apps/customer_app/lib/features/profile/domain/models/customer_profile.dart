@@ -43,6 +43,8 @@ class CustomerProfile {
     this.referralCode,
     this.referredBy,
     this.notes,
+    this.referralCount = 0,
+    this.referralEarnings = 0.0,
     this.isVerified = false,
     this.isActive = true,
   }) : addresses = List<SavedAddress>.unmodifiable(addresses ?? const <SavedAddress>[]);
@@ -89,6 +91,8 @@ class CustomerProfile {
   final String? referralCode;
   final String? referredBy;
   final String? notes;
+  final int referralCount;
+  final double referralEarnings;
   final bool isVerified;
   final bool isActive;
 
@@ -139,6 +143,8 @@ class CustomerProfile {
     String? referralCode,
     String? referredBy,
     String? notes,
+    int? referralCount,
+    double? referralEarnings,
     bool? isVerified,
     bool? isActive,
   }) {
@@ -175,6 +181,8 @@ class CustomerProfile {
       referralCode: referralCode ?? this.referralCode,
       referredBy: referredBy ?? this.referredBy,
       notes: notes ?? this.notes,
+      referralCount: referralCount ?? this.referralCount,
+      referralEarnings: referralEarnings ?? this.referralEarnings,
       isVerified: isVerified ?? this.isVerified,
       isActive: isActive ?? this.isActive,
     );
@@ -218,6 +226,8 @@ class CustomerProfile {
       'referralCode': referralCode,
       'referredBy': referredBy,
       'notes': notes,
+      'referralCount': referralCount,
+      'referralEarnings': referralEarnings,
       'isVerified': isVerified,
       'isActive': isActive,
     };
@@ -263,6 +273,8 @@ class CustomerProfile {
       referralCode: data['referralCode'] as String?,
       referredBy: data['referredBy'] as String?,
       notes: data['notes'] as String?,
+      referralCount: data['referralCount'] as int? ?? 0,
+      referralEarnings: (data['referralEarnings'] as num?)?.toDouble() ?? 0.0,
       isVerified: data['isVerified'] as bool? ?? false,
       isActive: data['isActive'] as bool? ?? true,
     );

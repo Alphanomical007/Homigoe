@@ -1,6 +1,6 @@
 {
     "projects": {
-        "default": "homigoe-admin",
+        "default": "homigoe-2025",
         "development": "homigoe-dev",
         "production": "homigoe-prod"
     },

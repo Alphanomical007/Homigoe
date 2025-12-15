@@ -97,13 +97,11 @@ const LoginPage: React.FC = () => {
             errorMessage = 'Too many failed attempts. Please try again later.';
             break;
           default:
-            errorMessage = err.message || 'An unexpected error occurred.';
+            const possibleMessage = (err as { message?: string }).message;
+            errorMessage = possibleMessage || 'An unexpected error occurred.';
         }
-      } else if (typeof err === 'object' && err !== null) {
-        const possibleMessage = (err as { message?: unknown }).message;
-        if (typeof possibleMessage === 'string' && possibleMessage.trim().length > 0) {
-          errorMessage = possibleMessage;
-        }
+      } else if (err && typeof err === 'object' && 'message' in err) {
+        errorMessage = String((err as { message: string }).message);
       }
 
       setError(errorMessage);
@@ -140,77 +138,86 @@ const LoginPage: React.FC = () => {
           py: { xs: 6, md: 8 },
         }}
       >
-        <Box sx={{ width: '100%', maxWidth: 520, position: 'relative' }}>
+        <Box sx={{ width: '100%', maxWidth: 480, position: 'relative' }}>
+          {/* Glow behind the card */}
           <Box
             sx={{
               position: 'absolute',
-              inset: 'auto -15% -20% -15%',
-              height: 280,
-              background: 'radial-gradient(circle at 35% 20%, rgba(126, 232, 250, 0.45), transparent 55%)',
-              filter: 'blur(55px)',
-              opacity: 0.9,
-              zIndex: 0,
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              width: '120%',
+              height: '120%',
+              background: 'conic-gradient(from 180deg at 50% 50%, #2a8af6 0deg, #a853ba 180deg, #e92a67 360deg)',
+              filter: 'blur(75px)',
+              opacity: 0.15,
+              borderRadius: '50%',
+              zIndex: -1,
             }}
           />
 
           <Card
             sx={{
               position: 'relative',
-              maxWidth: 520,
-              width: '100%',
               borderRadius: 4,
+              // Glassmorphism
+              background: 'rgba(10, 10, 10, 0.4)', // Dark semi-transparent
+              backdropFilter: 'blur(20px)',
+              WebkitBackdropFilter: 'blur(20px)',
               border: '1px solid rgba(255, 255, 255, 0.08)',
-              background: 'linear-gradient(145deg, rgba(8, 11, 32, 0.92), rgba(4, 7, 20, 0.78))',
-              boxShadow: '0 40px 80px rgba(2, 4, 24, 0.65)',
-              backdropFilter: 'blur(22px)',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
               overflow: 'hidden',
             }}
           >
-            <CardContent sx={{ p: { xs: 4, md: 5 } }}>
-              <Box sx={{ textAlign: 'center', mb: 4 }}>
+            {/* Inner highlight (border gradient simulation) */}
+            <Box
+              sx={{
+                position: 'absolute',
+                inset: 0,
+                borderRadius: 4,
+                padding: '1px',
+                background: 'linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.02))',
+                WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                WebkitMaskComposite: 'xor',
+                maskComposite: 'exclude',
+                pointerEvents: 'none',
+              }}
+            />
+
+            <CardContent sx={{ p: { xs: 4, sm: 5 } }}>
+              <Box sx={{ textAlign: 'center', mb: 5 }}>
                 <Box
                   sx={{
-                    width: 84,
-                    height: 84,
-                    borderRadius: '32%',
+                    width: 64,
+                    height: 64,
+                    borderRadius: '24%',
                     background: 'linear-gradient(135deg, #6930c3 0%, #56cfe1 100%)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     color: '#fff',
-                    fontWeight: 700,
-                    fontSize: '2.4rem',
+                    fontWeight: 800,
+                    fontSize: '1.8rem',
                     mx: 'auto',
-                    mb: 2.5,
-                    boxShadow: '0 12px 30px rgba(105, 48, 195, 0.45)',
+                    mb: 3,
+                    boxShadow: '0 8px 32px rgba(105, 48, 195, 0.3)',
                   }}
                 >
                   H
                 </Box>
                 <Typography
-                  variant="overline"
+                  variant="h5"
                   sx={{
-                    letterSpacing: '0.35em',
-                    color: 'rgba(255, 255, 255, 0.6)',
-                    fontSize: '0.75rem',
-                  }}
-                >
-                  CONTROL ROOM
-                </Typography>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    mt: 1,
                     fontWeight: 700,
-                    background: 'linear-gradient(120deg, #fdfbfb 0%, #bebaff 60%, #94bbe9 100%)',
-                    WebkitBackgroundClip: 'text',
-                    color: 'transparent',
+                    color: '#fff',
+                    letterSpacing: '-0.02em',
+                    mb: 1,
                   }}
                 >
-                  Homigoe Admin
+                  Welcome back
                 </Typography>
-                <Typography sx={{ color: 'rgba(235, 237, 255, 0.72)' }}>
-                  Authenticate to orchestrate experiences, providers, and live ops.
+                <Typography sx={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '0.925rem' }}>
+                  Enter your credentials to access the admin panel.
                 </Typography>
               </Box>
 
@@ -218,25 +225,29 @@ const LoginPage: React.FC = () => {
                 <Alert
                   severity="info"
                   sx={{
-                    mb: 3,
+                    mb: 4,
                     borderRadius: 2,
-                    border: '1px solid rgba(126, 232, 250, 0.3)',
-                    backgroundColor: 'rgba(5, 9, 28, 0.8)',
+                    border: '1px solid rgba(126, 232, 250, 0.2)',
+                    backgroundColor: 'rgba(126, 232, 250, 0.05)',
                     color: '#d0f5ff',
+                    '& .MuiAlert-icon': { color: '#7ee8fa' },
                   }}
                 >
-                  Emulator credentials: <strong>{seededAdminEmail}</strong> / <strong>{seededAdminPassword}</strong>. Ensure you run <code>node firebase/create-auth-users.js</code> when reseeding.
+                  Emulator Credentials: <strong>{seededAdminEmail}</strong> / <strong>{seededAdminPassword}</strong>
                 </Alert>
               )}
 
               {error && (
                 <Alert
                   severity="error"
+                  onClose={() => setError('')}
                   sx={{
-                    mb: 3,
+                    mb: 4,
                     borderRadius: 2,
-                    border: '1px solid rgba(255, 138, 128, 0.35)',
-                    backgroundColor: 'rgba(32, 6, 12, 0.8)',
+                    border: '1px solid rgba(255, 99, 99, 0.2)',
+                    backgroundColor: 'rgba(255, 99, 99, 0.05)',
+                    color: '#ffcbcb',
+                    '& .MuiAlert-icon': { color: '#ff8a8a' },
                   }}
                 >
                   {error}
@@ -244,94 +255,135 @@ const LoginPage: React.FC = () => {
               )}
 
               <Box component="form" onSubmit={handleSubmit} noValidate>
-                <TextField
-                  fullWidth
-                  label="Email address"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                  autoFocus
-                  sx={{ mb: 2.5 }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <EmailIcon sx={{ color: 'rgba(255, 255, 255, 0.65)' }} />
-                      </InputAdornment>
-                    ),
-                    sx: {
-                      color: '#fff',
-                      '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(255, 255, 255, 0.2)',
-                      },
-                      '&:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(126, 232, 250, 0.65)',
-                      },
-                      '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#7ee8fa',
-                      },
-                    },
-                  }}
-                  InputLabelProps={{
-                    sx: {
+                <Box sx={{ mb: 2.5 }}>
+                  <Typography
+                    component="label"
+                    htmlFor="email-input"
+                    sx={{
+                      display: 'block',
+                      mb: 1,
+                      fontSize: '0.875rem',
+                      fontWeight: 500,
                       color: 'rgba(255, 255, 255, 0.7)',
-                      '&.Mui-focused': {
-                        color: '#fafbff',
+                    }}
+                  >
+                    Email
+                  </Typography>
+                  <TextField
+                    id="email-input"
+                    fullWidth
+                    // label removed in favor of custom label above for cleaner look
+                    placeholder="name@example.com"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                    autoFocus
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <EmailIcon sx={{ color: 'rgba(255, 255, 255, 0.4)', fontSize: 20 }} />
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        color: '#fff',
+                        fontSize: '0.95rem',
+                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                        borderRadius: 2,
+                        transition: 'all 0.2s ease',
+                        '& fieldset': {
+                          borderColor: 'rgba(255, 255, 255, 0.1)',
+                          borderWidth: '1px',
+                        },
+                        '&:hover': {
+                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          '& fieldset': {
+                            borderColor: 'rgba(255, 255, 255, 0.2)',
+                          },
+                        },
+                        '&.Mui-focused': {
+                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          '& fieldset': {
+                            borderColor: '#7ee8fa',
+                            boxShadow: '0 0 0 4px rgba(126, 232, 250, 0.1)',
+                          },
+                        },
                       },
-                    },
-                  }}
-                />
+                    }}
+                    hiddenLabel
+                  />
+                </Box>
 
-                <TextField
-                  fullWidth
-                  label="Password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                  sx={{ mb: 3 }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <LockIcon sx={{ color: 'rgba(255, 255, 255, 0.65)' }} />
-                      </InputAdornment>
-                    ),
-                    endAdornment: (
-                      <InputAdornment position="end">
-                        <IconButton
-                          aria-label="toggle password visibility"
-                          onClick={() => setShowPassword(!showPassword)}
-                          edge="end"
-                          sx={{ color: '#fff' }}
-                        >
-                          {showPassword ? <VisibilityOff /> : <Visibility />}
-                        </IconButton>
-                      </InputAdornment>
-                    ),
-                    sx: {
-                      color: '#fff',
-                      '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(255, 255, 255, 0.2)',
-                      },
-                      '&:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: 'rgba(126, 232, 250, 0.65)',
-                      },
-                      '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#7ee8fa',
-                      },
-                    },
-                  }}
-                  InputLabelProps={{
-                    sx: {
+                <Box sx={{ mb: 4 }}>
+                  <Typography
+                    component="label"
+                    htmlFor="password-input"
+                    sx={{
+                      display: 'block',
+                      mb: 1,
+                      fontSize: '0.875rem',
+                      fontWeight: 500,
                       color: 'rgba(255, 255, 255, 0.7)',
-                      '&.Mui-focused': {
-                        color: '#fafbff',
+                    }}
+                  >
+                    Password
+                  </Typography>
+                  <TextField
+                    id="password-input"
+                    fullWidth
+                    placeholder="••••••••"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockIcon sx={{ color: 'rgba(255, 255, 255, 0.4)', fontSize: 20 }} />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton
+                            aria-label="toggle password visibility"
+                            onClick={() => setShowPassword(!showPassword)}
+                            edge="end"
+                            sx={{ color: 'rgba(255, 255, 255, 0.4)', mr: -0.5 }}
+                          >
+                            {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                      sx: {
+                        color: '#fff',
+                        fontSize: '0.95rem',
+                        backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                        borderRadius: 2,
+                        transition: 'all 0.2s ease',
+                        '& fieldset': {
+                          borderColor: 'rgba(255, 255, 255, 0.1)',
+                          borderWidth: '1px',
+                        },
+                        '&:hover': {
+                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          '& fieldset': {
+                            borderColor: 'rgba(255, 255, 255, 0.2)',
+                          },
+                        },
+                        '&.Mui-focused': {
+                          backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                          '& fieldset': {
+                            borderColor: '#7ee8fa',
+                            boxShadow: '0 0 0 4px rgba(126, 232, 250, 0.1)',
+                          },
+                        },
                       },
-                    },
-                  }}
-                />
+                    }}
+                    hiddenLabel
+                  />
+                </Box>
 
                 <Button
                   fullWidth
@@ -340,15 +392,22 @@ const LoginPage: React.FC = () => {
                   size="large"
                   disabled={loading}
                   sx={{
-                    py: 1.5,
-                    fontSize: '1rem',
-                    borderRadius: 3,
+                    py: 1.75,
+                    fontSize: '0.95rem',
+                    borderRadius: 2.5,
                     fontWeight: 600,
-                    letterSpacing: '0.04em',
-                    background: 'linear-gradient(120deg, #6930c3 0%, #56cfe1 100%)',
-                    boxShadow: '0 18px 35px rgba(86, 207, 225, 0.35)',
+                    textTransform: 'none',
+                    letterSpacing: '0.02em',
+                    background: '#fff',
+                    color: '#000',
+                    boxShadow: '0 4px 12px rgba(255, 255, 255, 0.2)',
                     '&:hover': {
-                      background: 'linear-gradient(120deg, #4c1d95 0%, #48bfe3 100%)',
+                      background: '#f0f0f0',
+                      boxShadow: '0 6px 16px rgba(255, 255, 255, 0.3)',
+                    },
+                    '&.Mui-disabled': {
+                      background: 'rgba(255, 255, 255, 0.12)',
+                      color: 'rgba(255, 255, 255, 0.3)',
                     },
                   }}
                 >
@@ -356,17 +415,17 @@ const LoginPage: React.FC = () => {
                 </Button>
               </Box>
 
-              <Typography
-                variant="caption"
-                sx={{
-                  display: 'block',
-                  textAlign: 'center',
-                  mt: 4,
-                  color: 'rgba(226, 229, 255, 0.54)',
-                }}
-              >
-                © 2025 Homigoe. All rights reserved.
-              </Typography>
+              <Box sx={{ mt: 4, textAlign: 'center' }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: 'rgba(255, 255, 255, 0.4)',
+                    fontSize: '0.75rem',
+                  }}
+                >
+                  Protected by Homigoe Security
+                </Typography>
+              </Box>
             </CardContent>
           </Card>
         </Box>

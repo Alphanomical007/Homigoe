@@ -1,0 +1,13 @@
+
+> homigoeadmin@0.1.0 lint
+> eslint
+
+
+C:\Users\anike\OneDrive\Desktop\Superongo\Homigo\DEC\Homigo\apps\homigoeadmin\src\app\intro\page.tsx
+  107:15  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\anike\OneDrive\Desktop\Superongo\Homigo\DEC\Homigo\apps\homigoeadmin\src\components\react-bits\GridScan.tsx
+  606:6  warning  React Hook useEffect has missing dependencies: 'maxSpeed', 'skewScale', 'smoothTime', 'tiltScale', 'yBoost', and 'yawScale'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 2 problems (1 error, 1 warning)
+

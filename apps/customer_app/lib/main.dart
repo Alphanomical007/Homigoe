@@ -5,7 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_performance/firebase_performance.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart'; // For PlatformDispatcher
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
@@ -16,7 +15,7 @@ import 'features/shell/presentation/pages/app_shell.dart';
 import 'features/auth/presentation/pages/login_page.dart';
 import 'features/auth/presentation/auth_controller.dart';
 import 'screens/decrypt_splash.dart';
-import 'core/config/firebase_emulator_config.dart';
+
 import 'features/location/presentation/pages/location_loading_screen.dart';
 import 'shared/providers/location_provider.dart';
 import 'config/firebase_options.dart';
@@ -41,44 +40,34 @@ Future<void> main() async {
     statusBarBrightness: Brightness.light,
   ));
   
-  final bool emulatorEnabled = FirebaseEmulatorConfig.isEmulatorEnabled;
+
   bool disableNetwork = false;
   try {
     await Firebase.initializeApp(options: homigoeFirebaseOptions);
     
-    if (!emulatorEnabled) {
-      // Pass all uncaught "fatal" errors from the framework to Crashlytics
-      FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-      // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
-      PlatformDispatcher.instance.onError = (error, stack) {
-        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-        return true;
-      };
-    }
+    // Pass all uncaught "fatal" errors from the framework to Crashlytics
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
 
     // Initialize Performance Monitoring
     FirebasePerformance.instance.setPerformanceCollectionEnabled(true);
 
-    await FirebaseEmulatorConfig.configureEmulators();
 
-    // Force fresh auth session in emulator to avoid stale/invalid refresh tokens
-    if (emulatorEnabled) {
-      try {
-        await FirebaseAuth.instance.signOut();
-        debugPrint('🔄 Customer app: Signed out to clear stale emulator tokens');
-      } catch (e) {
-        debugPrint('⚠️ Customer app: Sign-out failed while clearing emulator tokens: $e');
-      }
-    }
+
+
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error');
     debugPrint('$stackTrace');
-    disableNetwork = !emulatorEnabled;
+    disableNetwork = true;
   }
 
-  if (disableNetwork && !emulatorEnabled) {
+  if (disableNetwork) {
     try {
       await FirebaseFirestore.instance.disableNetwork();
     } catch (e) {
@@ -111,11 +100,7 @@ class _MyAppState extends ConsumerState<MyApp> {
     try {
       final initService = ref.read(appInitializationServiceProvider);
       await initService.initializeApp();
-      if (!FirebaseEmulatorConfig.isEmulatorEnabled) {
-        await ref.read(pushNotificationServiceProvider).initialize();
-      } else {
-        debugPrint('Push notifications skipped while using the emulator.');
-      }
+      await ref.read(pushNotificationServiceProvider).initialize();
       if (mounted && _initFailed) {
         setState(() {
           _initFailed = false;

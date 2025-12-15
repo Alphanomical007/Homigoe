@@ -1,12 +1,15 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:customer_app/shared/theme/design_tokens.dart';
 import 'package:customer_app/shared/widgets/cards/modern_card.dart';
 import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
 import '../../domain/models/customer_profile.dart';
 import '../controllers/profile_controller.dart';
+import '../../../core/services/image_upload_service.dart';
 
 /// Edit Profile Screen
 /// 
@@ -359,6 +362,68 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     );
   }
   
+  Future<void> _handlePhotoUpdate(ImageSource source) async {
+    Navigator.pop(context); // Close bottom sheet first
+    
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? image = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+
+      if (image == null) return;
+
+      if (mounted) {
+        setState(() => _isLoading = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Uploading photo...'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+
+      // Convert XFile to File
+      final File file = File(image.path);
+      
+      // Upload using service
+      final uploadService = ref.read(imageUploadServiceProvider);
+      final downloadUrl = await uploadService.uploadImage(
+        file: file,
+        pathPrefix: 'customer_profiles/${widget.profile.uid}',
+      );
+
+      if (mounted) {
+        setState(() {
+          _photoUrlController.text = downloadUrl;
+          _isLoading = false;
+        });
+        
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Photo uploaded successfully! Don\'t forget to Save.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error updating photo: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   void _showPhotoOptions() {
     showModalBottomSheet<void>(
       context: context,
@@ -383,28 +448,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ListTile(
                 leading: const Icon(Icons.camera_alt),
                 title: const Text('Take Photo'),
-                onTap: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Camera capture is not enabled in this build.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
+                onTap: () => _handlePhotoUpdate(ImageSource.camera),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library),
                 title: const Text('Choose from Gallery'),
-                onTap: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Gallery access is not available on this device.'),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
+                onTap: () => _handlePhotoUpdate(ImageSource.gallery),
               ),
               ListTile(
                 leading: const Icon(Icons.link),

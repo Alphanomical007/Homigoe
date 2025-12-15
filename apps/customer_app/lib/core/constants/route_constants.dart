@@ -34,4 +34,13 @@ class RouteConstants {
   static const String notifications = '/notifications';
   static const String help = '/help';
   static const String about = '/about';
+
+  // Feature Routes
+  static const String wallet = '/wallet';
+  static const String referral = '/referral';
+  static const String addressList = '/address-list';
+  static const String addAddress = '/add-address';
+  static const String favorites = '/favorites';
+  static const String cart = '/cart';
+  static const String locationPicker = '/location-picker';
 }

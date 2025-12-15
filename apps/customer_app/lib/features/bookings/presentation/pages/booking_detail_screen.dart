@@ -192,6 +192,9 @@ class BookingDetailScreen extends ConsumerWidget {
     if (pickedDate == null) {
       return;
     }
+    
+    // Check if widget is still in tree before showing next dialog
+    if (!context.mounted) return;
 
     final TimeOfDay initialTime = TimeOfDay.fromDateTime(initialDate);
     final TimeOfDay? pickedTime = await showTimePicker(
@@ -212,6 +215,10 @@ class BookingDetailScreen extends ConsumerWidget {
     );
 
     final String formattedSlot = DateFormat('hh:mm a').format(newSchedule);
+    
+    // Check context again before showing snackbar
+    if (!context.mounted) return;
+    
     final messenger = ScaffoldMessenger.of(context);
 
     try {
@@ -251,30 +258,33 @@ class BookingDetailScreen extends ConsumerWidget {
             child: const Text('No, Keep It'),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(context).pop();
 
-              ref
-                  .read(bookingRepositoryProvider)
-                  .cancelBooking(
-                    booking.id,
-                    reason: 'Customer cancelled via app',
-                  )
-                  .then((_) {
+              try {
+                await ref
+                    .read(bookingRepositoryProvider)
+                    .cancelBooking(
+                      booking.id,
+                      reason: 'Customer cancelled via app',
+                    );
+                
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Booking cancelled'),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
-              }).catchError((error) {
+              } catch (error) {
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('Cancellation failed: $error'),
                     behavior: SnackBarBehavior.floating,
                   ),
                 );
-              });
+              }
             },
             style: TextButton.styleFrom(foregroundColor: Colors.red),
             child: const Text('Yes, Cancel'),

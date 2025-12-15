@@ -170,6 +170,38 @@ class LocationService {
     _ref.read(locationLoadingProvider.notifier).state = value;
   }
 
+  Future<List<String>> searchAddress(String query) async {
+    if (query.length < 3) return [];
+    
+    try {
+      List<Location> locations = await locationFromAddress(query);
+      if (locations.isEmpty) return [];
+
+      // We only take the top 5 distinct locations to avoid spamming
+      final results = <String>{};
+      
+      for (final loc in locations.take(5)) {
+        try {
+          // Reverse geocode to get readable address
+          List<Placemark> placemarks = await placemarkFromCoordinates(
+            loc.latitude,
+            loc.longitude,
+          );
+          if (placemarks.isNotEmpty) {
+            results.add(_formatAddress(placemarks.first));
+          }
+        } catch (_) {
+          // Ignore reverse geocode errors for specific items
+        }
+      }
+      
+      return results.toList();
+    } catch (e) {
+      debugPrint('Error searching address: $e');
+      return [];
+    }
+  }
+
   String _formatAddress(Placemark place) {
     final List<String> parts = <String>[];
 

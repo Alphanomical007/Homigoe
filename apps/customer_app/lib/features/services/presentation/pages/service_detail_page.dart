@@ -8,6 +8,8 @@ import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/cards/modern_card.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/service_variant.dart';
+import '../../data/services_repository.dart';
+
 
 /// Enhanced service detail page with rich information display and booking flow
 class ServiceDetailPage extends ConsumerStatefulWidget {
@@ -503,6 +505,43 @@ class _DetailMetric extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+final serviceByIdProvider = FutureProvider.family<ServiceModel?, String>((ref, id) {
+  return ref.read(servicesRepositoryProvider).getServiceById(id);
+});
+
+class ServiceDetailScreenWrapper extends ConsumerWidget {
+  final String serviceId;
+
+  const ServiceDetailScreenWrapper({
+    super.key,
+    required this.serviceId,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final serviceAsync = ref.watch(serviceByIdProvider(serviceId));
+
+    return serviceAsync.when(
+      data: (service) {
+        if (service == null) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('Service not found')),
+          );
+        }
+        return ServiceDetailPage(service: service);
+      },
+      loading: () => const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, stack) => Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text('Error: $error')),
+      ),
     );
   }
 }

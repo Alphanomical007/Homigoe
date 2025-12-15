@@ -1,0 +1,4 @@
+# MCP Toolbox for Databases Configuration
+# This file is required for the server to start. 
+# Add your database connections here.
+tools: []

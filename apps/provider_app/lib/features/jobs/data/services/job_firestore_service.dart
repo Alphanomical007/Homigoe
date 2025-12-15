@@ -38,7 +38,7 @@ class JobFirestoreService {
       _firestore.collection('bookings');
 
   /// Update job status in Firestore
-  Future<void> updateJobStatus(String jobId, JobStatus status) async {
+  Future<void> updateJobStatus(String jobId, JobStatus status, {Map<String, dynamic>? extraData}) async {
     try {
       final DocumentReference<Map<String, dynamic>> docRef = _bookingsCollection
           .doc(jobId);
@@ -70,6 +70,9 @@ class JobFirestoreService {
         if (status == JobStatus.completed) {
           updateData['completedAt'] = FieldValue.serverTimestamp();
           updateData['requiresRating'] = true;
+          if (extraData != null) {
+            updateData.addAll(extraData);
+          }
         }
 
         transaction.update(docRef, updateData);

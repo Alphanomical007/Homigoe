@@ -2,13 +2,15 @@ import 'dart:developer';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+
 
 
 import '../../auth/presentation/auth_providers.dart';
 import '../models/booking.dart';
+import '../../checkout/domain/models/checkout_models.dart';
 
 /// Input payload used when creating a booking and payment intent.
 class BookingSubmission {
@@ -39,6 +41,8 @@ class BookingSubmission {
   final String? preferredProviderId;
   final String? serviceCategory;
   final String? recurrence;
+  final double? latitude;
+  final double? longitude;
 }
 
 /// Result returned after a booking is persisted and a payment intent created.
@@ -110,17 +114,20 @@ class BookingRepository {
           submission.preferredProviderId!.isNotEmpty)
         'preferredProviderId': submission.preferredProviderId,
       if (submission.recurrence != null) 'recurrence': submission.recurrence,
-      'status': BookingStatus.pending.firestoreValue,
+      'status': BookingStatus.paymentProcessing.firestoreValue,
+      'payment': <String, dynamic>{'status': 'processing'},
       'scheduledAt': Timestamp.fromDate(submission.scheduledAt),
       'scheduledDate': Timestamp.fromDate(submission.scheduledAt),
       'timeSlot': submission.timeSlot,
       'address': submission.address,
+      if (submission.latitude != null && submission.longitude != null)
+        'location': GeoPoint(submission.latitude!, submission.longitude!),
       'instructions': submission.instructions,
       'currency': submission.currency,
       'totalAmount': submission.amount,
       'amount': submission.amount,
       'price': submission.amount,
-      'payment': <String, dynamic>{'status': 'pending'},
+
       'createdAt': Timestamp.fromDate(now),
       'updatedAt': Timestamp.fromDate(now),
     };
@@ -134,17 +141,7 @@ class BookingRepository {
 
       await docRef.set(bookingData);
 
-      final String? assignedProviderId = bookingData['providerId'] as String?;
-      if (assignedProviderId != null && assignedProviderId.isNotEmpty) {
-        await _notifyProviderOfBooking(
-          providerId: assignedProviderId,
-          bookingId: docRef.id,
-          submission: submission,
-          customerId: user.uid,
-          customerName: displayName,
-          providerName: bookingData['providerName'] as String?,
-        );
-      }
+
 
       return BookingCreationResult(
         bookingId: docRef.id,
@@ -177,6 +174,20 @@ class BookingRepository {
           'payment.status': 'processing',
           'updatedAt': FieldValue.serverTimestamp(),
         });
+  }
+
+  /// Updates the booking status to `pending` after successful payment,
+  /// making it visible to providers.
+  Future<void> markBookingAsPaid(String bookingId) async {
+    final docRef = _firestore.collection('bookings').doc(bookingId);
+
+    await docRef.update(<String, dynamic>{
+      'status': BookingStatus.pending.firestoreValue,
+      'payment.status': 'completed',
+      'payment.paidAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
   }
 
   /// Cancels a booking on behalf of the signed-in customer.
@@ -510,124 +521,7 @@ class BookingRepository {
     return collapsed.replaceAll(RegExp(r'^-+|-+$'), '');
   }
 
-  Future<void> _notifyProviderOfBooking({
-    required String providerId,
-    required String bookingId,
-    required BookingSubmission submission,
-    required String customerId,
-    required String customerName,
-    String? providerName,
-  }) async {
 
-
-    final String trimmedCustomerName = customerName.trim().isEmpty
-        ? 'Customer'
-        : customerName.trim();
-    final String trimmedSlot = submission.timeSlot.trim();
-    final String fallbackSlot =
-        DateFormat('EEE, d MMM • h:mm a').format(submission.scheduledAt);
-    final String scheduleLabel = trimmedSlot.isNotEmpty ? trimmedSlot : fallbackSlot;
-    final String serviceName = submission.serviceName;
-    final String notificationTitle = 'New booking: $serviceName';
-    final String notificationBody =
-        '$trimmedCustomerName scheduled $serviceName for $scheduleLabel';
-
-    final Map<String, dynamic> metadata = <String, dynamic>{
-      'bookingId': bookingId,
-      'orderId': bookingId,
-      'serviceName': serviceName,
-      'serviceCategory': submission.serviceCategory,
-      'customerId': customerId,
-      'customerName': trimmedCustomerName,
-      'scheduledAt': Timestamp.fromDate(submission.scheduledAt),
-      'timeSlot': submission.timeSlot,
-      'address': submission.address,
-      if (providerName != null && providerName.isNotEmpty)
-        'providerName': providerName,
-      'status': 'pending',
-      'deepLink': 'homigoe://provider/jobs/$bookingId',
-    };
-    metadata.removeWhere((String key, dynamic value) => value == null);
-
-    final Map<String, bool> channels = <String, bool>{'in_app': true};
-
-    final WriteBatch batch = _firestore.batch();
-    final DocumentReference<Map<String, dynamic>> notificationRef =
-        _firestore.collection('notifications').doc();
-    final DocumentReference<Map<String, dynamic>> feedDocRef =
-        _firestore.collection('notificationFeeds').doc(providerId);
-    final DocumentReference<Map<String, dynamic>> feedItemRef =
-        feedDocRef.collection('items').doc(notificationRef.id);
-    final DocumentReference<Map<String, dynamic>> inboxRef =
-        _firestore.collection('notificationInbox').doc(providerId);
-
-    final FieldValue serverTimestamp = FieldValue.serverTimestamp();
-
-    final Map<String, dynamic> notificationPayload = <String, dynamic>{
-      'id': notificationRef.id,
-      'userId': providerId,
-      'type': 'job_alert',
-      'title': notificationTitle,
-      'body': notificationBody,
-      'metadata': metadata,
-      'channels': channels,
-      'isRead': false,
-      'createdAt': serverTimestamp,
-      'updatedAt': serverTimestamp,
-    };
-
-    batch.set(notificationRef, notificationPayload);
-
-    batch.set(feedItemRef, <String, dynamic>{
-      'notificationId': notificationRef.id,
-      'type': 'job_alert',
-      'title': notificationTitle,
-      'body': notificationBody,
-      'metadata': metadata,
-      'channels': channels,
-      'isRead': false,
-      'createdAt': serverTimestamp,
-    });
-
-    batch.set(
-      feedDocRef,
-      <String, dynamic>{
-        'userId': providerId,
-        'latestNotificationId': notificationRef.id,
-        'latestNotificationTitle': notificationTitle,
-        'latestNotificationType': 'job_alert',
-        'lastSyncedAt': serverTimestamp,
-        'updatedAt': serverTimestamp,
-      },
-      SetOptions(merge: true),
-    );
-
-    batch.set(
-      inboxRef,
-      <String, dynamic>{
-        'userId': providerId,
-        'unreadCount': FieldValue.increment(1),
-        'lastNotification': <String, dynamic>{
-          'notificationId': notificationRef.id,
-          'title': notificationTitle,
-          'type': 'job_alert',
-          'createdAt': serverTimestamp,
-        },
-        'updatedAt': serverTimestamp,
-      },
-      SetOptions(merge: true),
-    );
-
-    try {
-      await batch.commit();
-    } catch (error, stackTrace) {
-      log(
-        'Failed to notify provider $providerId about booking $bookingId',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-  }
 
   /// Records a payment failure so the customer can attempt the charge again.
   Future<void> recordPaymentFailure(String bookingId, String message) async {
@@ -719,6 +613,85 @@ class BookingRepository {
         .toList();
     
     return Future.wait(futures);
+  }
+
+  /// Returns available time slots for a specific date.
+  /// Currently generates standard slots, but can be extended to check Firestore availability.
+  Future<List<TimeSlot>> getAvailableTimeSlots(DateTime date) async {
+    // Simulate network delay
+    await Future.delayed(const Duration(milliseconds: 300));
+    
+    final List<TimeSlot> allSlots = [
+      const TimeSlot(
+        id: 'slot_1',
+        label: '08:00 AM - 10:00 AM',
+        startTime: '08:00',
+        endTime: '10:00',
+        isAvailable: true,
+      ),
+      const TimeSlot(
+        id: 'slot_2',
+        label: '10:00 AM - 12:00 PM',
+        startTime: '10:00',
+        endTime: '12:00',
+        isAvailable: true,
+      ),
+      const TimeSlot(
+        id: 'slot_3',
+        label: '12:00 PM - 02:00 PM',
+        startTime: '12:00',
+        endTime: '14:00',
+        isAvailable: true,
+      ),
+      const TimeSlot(
+        id: 'slot_4',
+        label: '02:00 PM - 04:00 PM',
+        startTime: '14:00',
+        endTime: '16:00',
+        isAvailable: true,
+      ),
+      const TimeSlot(
+        id: 'slot_5',
+        label: '04:00 PM - 06:00 PM',
+        startTime: '16:00',
+        endTime: '18:00',
+        isAvailable: true,
+      ),
+      const TimeSlot(
+        id: 'slot_6',
+        label: '06:00 PM - 08:00 PM',
+        startTime: '18:00',
+        endTime: '20:00',
+        isAvailable: true,
+      ),
+    ];
+
+    // Filter past slots if date is today
+    if (DateUtils.isSameDay(date, DateTime.now())) {
+      final now = DateTime.now();
+      return allSlots.map((slot) {
+        final parts = slot.startTime.split(':');
+        final slotHour = int.parse(parts[0]);
+        final slotMinute = int.parse(parts[1]);
+        final slotTime = DateTime(date.year, date.month, date.day, slotHour, slotMinute);
+        
+        // If slot start time is in the past, mark unavailable
+        if (slotTime.isBefore(now)) {
+           // We could remove it or mark isAvailable=false. 
+           // let's mark unavailable if we want to show it disabled
+           return TimeSlot(
+             id: slot.id,
+             label: slot.label,
+             startTime: slot.startTime,
+             endTime: slot.endTime,
+             isAvailable: false,
+           );
+        }
+        return slot;
+      }).toList();
+    }
+
+    return allSlots;
   }
 }
 

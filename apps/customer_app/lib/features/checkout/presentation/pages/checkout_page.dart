@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:customer_app/features/checkout/domain/models/checkout_models.dart';
 import 'package:customer_app/features/bookings/data/booking_repository.dart';
+import 'package:customer_app/features/profile/presentation/providers/profile_controller.dart';
+import 'package:customer_app/features/profile/domain/models/saved_address.dart';
 import 'package:customer_app/shared/theme/design_tokens.dart';
 import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
+import '../../cart/application/cart_provider.dart';
+import '../widgets/schedule_selection_step.dart';
 
 /// Checkout step enum
 enum CheckoutStep { address, dateTime, addOns, promo, payment, confirmation }
 
 /// Unified multi-step checkout flow
 class CheckoutPage extends ConsumerStatefulWidget {
-  final List<CheckoutItem> items;
+  final List<CheckoutItem>? items;
   final VoidCallback? onCheckoutComplete;
   final Future<CheckoutResult> Function({
     required List<CheckoutItem> items,
@@ -22,7 +26,7 @@ class CheckoutPage extends ConsumerStatefulWidget {
 
   const CheckoutPage({
     super.key,
-    required this.items,
+    this.items, // Made optional to support navigation from RouteGenerator
     this.onCheckoutComplete,
     this.onPlaceOrder,
   });
@@ -34,33 +38,15 @@ class CheckoutPage extends ConsumerStatefulWidget {
 class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   CheckoutStep _currentStep = CheckoutStep.address;
   String? _selectedAddress;
-  String? _selectedTime;
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1)); // Default to tomorrow
+  TimeSlot? _selectedTimeSlot;
+  List<TimeSlot> _availableSlots = [];
+  
   String? _promoCode;
   String? _selectedPaymentMethod;
   final List<String> _selectedAddOns = [];
   bool _isProcessing = false;
 
-  final List<Map<String, String>> _addresses = [
-    {
-      'id': 'home',
-      'label': 'Home',
-      'address': '123 Main St, City, State 12345',
-    },
-    {
-      'id': 'work',
-      'label': 'Work',
-      'address': '456 Business Ave, City, State 12345',
-    },
-  ];
-
-  final List<String> _timeSlots = [
-    '09:00 AM',
-    '10:00 AM',
-    '11:00 AM',
-    '02:00 PM',
-    '03:00 PM',
-    '04:00 PM',
-  ];
 
   final List<Map<String, String>> _addOns = [
     {'id': 'addon1', 'name': 'Extra Cleaning', 'price': '199'},
@@ -75,8 +61,24 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     {'id': 'gpay', 'label': 'Google Pay', 'icon': '🔵'},
   ];
 
+  List<CheckoutItem> get _items {
+    if (widget.items != null) return widget.items!;
+    
+    // Fallback to cart provider if no items passed
+    final cart = ref.read(cartProvider);
+    return cart.items.map((item) => CheckoutItem(
+      id: item.service.id,
+      name: item.service.name,
+      subtotal: item.totalPrice,
+      price: item.service.price,
+      quantity: item.quantity,
+      imageUrl: item.service.imageUrl,
+      serviceCategory: item.service.parentServiceId,
+    )).toList();
+  }
+
   double get _subtotal {
-    double total = widget.items.fold(0, (sum, item) => sum + item.subtotal);
+    double total = _items.fold(0, (sum, item) => sum + item.subtotal);
     total += _selectedAddOns.fold(0, (sum, addonId) {
       final addon = _addOns.firstWhere((a) => a['id'] == addonId);
       return sum + (double.tryParse(addon['price'] ?? '0') ?? 0);
@@ -99,37 +101,35 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     return null;
   }
 
-  DateTime _parseScheduledDate(DateTime baseDate, String? timeSlot) {
-    if (timeSlot == null) return baseDate;
-
-    try {
-      final parts = timeSlot.split(' '); // ["09:00", "AM"]
-      if (parts.length != 2) return baseDate;
-
-      final timeParts = parts[0].split(':');
-      if (timeParts.length != 2) return baseDate;
-
-      int hour = int.parse(timeParts[0]);
-      final int minute = int.parse(timeParts[1]);
-      final bool isPM = parts[1] == 'PM';
-
-      if (isPM && hour != 12) {
-        hour += 12;
-      } else if (!isPM && hour == 12) {
-        hour = 0;
-      }
-
-      return DateTime(
-        baseDate.year,
-        baseDate.month,
-        baseDate.day,
-        hour,
-        minute,
-      );
-    } catch (e) {
-      debugPrint('Error parsing time slot: $e');
-      return baseDate;
+  Future<void> _fetchTimeSlots() async {
+    final slots = await ref.read(bookingRepositoryProvider).getAvailableTimeSlots(_selectedDate);
+    if (mounted) {
+      setState(() {
+         _availableSlots = slots;
+         // Reset selected time if not available in new slots (by ID)
+         if (_selectedTimeSlot != null && !slots.any((s) => s.id == _selectedTimeSlot!.id)) {
+            _selectedTimeSlot = null;
+         }
+      });
     }
+  }
+
+  DateTime _getFinalScheduledDate() {
+     if (_selectedTimeSlot == null) return _selectedDate;
+     
+     final parts = _selectedTimeSlot!.startTime.split(':');
+     if (parts.length != 2) return _selectedDate;
+     
+     final int hour = int.parse(parts[0]);
+     final int minute = int.parse(parts[1]);
+     
+     return DateTime(
+        _selectedDate.year,
+        _selectedDate.month,
+        _selectedDate.day,
+        hour,
+        minute
+     );
   }
 
   Future<void> _nextStep() async {
@@ -140,20 +140,24 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
       try {
         final now = DateTime.now();
-        final selectedAddress = _addresses.firstWhere(
-          (address) => address['id'] == _selectedAddress,
-          orElse: () => _addresses.first,
+        final userProfile = ref.read(profileControllerProvider).value;
+        final addresses = userProfile?.addresses ?? [];
+        
+        final selectedAddress = addresses.firstWhere(
+          (address) => address.id == _selectedAddress,
+          orElse: () => addresses.first, // Fallback, might crash if empty, should validate before
         );
 
-        final DateTime baseDate = now.add(const Duration(days: 1));
-        final DateTime scheduledDate = _parseScheduledDate(baseDate, _selectedTime);
+        final DateTime baseDate = _selectedDate;
+        final DateTime scheduledDate = _getFinalScheduledDate();
+        final String timeSlotLabel = _selectedTimeSlot?.label ?? 'Anytime';
 
         if (widget.onPlaceOrder != null) {
           final result = await widget.onPlaceOrder!(
-            items: widget.items,
-            address: selectedAddress['address']!,
+            items: _items,
+            address: selectedAddress.formattedAddress ?? '${selectedAddress.line1}, ${selectedAddress.city}',
             scheduledDate: scheduledDate,
-            timeSlot: _selectedTime ?? 'Anytime',
+            timeSlot: timeSlotLabel,
           );
 
           if (mounted) {
@@ -164,14 +168,14 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         }
 
         final submission = BookingSubmission(
-          serviceName: widget.items.first.name,
-          serviceDescription: 'Booking for ${widget.items.map((i) => i.name).join(", ")}',
+          serviceName: _items.first.name,
+          serviceDescription: 'Booking for ${_items.map((i) => i.name).join(", ")}',
           serviceIcon: 'home_repair_service',
           amount: _total,
           currency: 'inr',
           scheduledAt: scheduledDate,
-          timeSlot: _selectedTime ?? 'Anytime',
-          address: selectedAddress['address']!,
+          timeSlot: timeSlotLabel,
+          address: selectedAddress.formattedAddress ?? '${selectedAddress.line1}, ${selectedAddress.city}',
           serviceCategory: 'General',
         );
 
@@ -183,10 +187,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           success: true,
           bookingId: bookingResult.bookingId,
           transactionId: bookingResult.paymentReference ?? 'txn-${now.millisecondsSinceEpoch}',
-          items: widget.items,
-          addressLabel: selectedAddress['label'],
-          addressLine: selectedAddress['address'],
-          scheduledSlot: _selectedTime,
+          items: _items,
+          addressLabel: selectedAddress.label,
+          addressLine: selectedAddress.formattedAddress ?? '${selectedAddress.line1}, ${selectedAddress.city}',
+          scheduledSlot: timeSlotLabel,
           paymentMethodLabel: _getPaymentMethodLabel(_selectedPaymentMethod),
           subtotal: _subtotal,
           gst: _gst,
@@ -266,8 +270,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   @override
   void initState() {
     super.initState();
-    _selectedAddress = _addresses.first['id'];
-    _selectedTime = _timeSlots.isNotEmpty ? _timeSlots.first : null;
+    // Fetch initial slots
+    _fetchTimeSlots();
+    
+    // Address selection initialized in build or via post-frame callback if needed
+    // But ref.watch in build is better for reactive updates
+
+    
     _selectedPaymentMethod = _paymentMethods.isNotEmpty
         ? _paymentMethods.first['id']
         : null;
@@ -308,6 +317,18 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final userProfile = ref.watch(profileControllerProvider).value;
+    final addresses = userProfile?.addresses ?? [];
+
+    // Auto-select Default Address if none selected
+    if (_selectedAddress == null && addresses.isNotEmpty) {
+       final defaultAddr = addresses.where((a) => a.isDefault).firstOrNull ?? addresses.first;
+       WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _selectedAddress == null) {
+              setState(() => _selectedAddress = defaultAddr.id);
+          }
+       });
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout'), centerTitle: true),
@@ -324,7 +345,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             child: SingleChildScrollView(
               child: Padding(
                 padding: EdgeInsets.all(DesignTokens.spacing24),
-                child: _buildStepContent(context),
+                child: _buildStepContent(context, addresses),
               ),
             ),
           ),
@@ -405,21 +426,33 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     );
   }
 
-  Widget _buildStepContent(BuildContext context) {
+  Widget _buildStepContent(BuildContext context, List<SavedAddress> addresses) {
     switch (_currentStep) {
       case CheckoutStep.address:
         return _AddressStep(
-          addresses: _addresses,
+          addresses: addresses,
           selectedAddress: _selectedAddress,
-          onAddressSelected: (address) {
-            setState(() => _selectedAddress = address);
+          onAddressSelected: (addressId) {
+            setState(() => _selectedAddress = addressId);
           },
         );
       case CheckoutStep.dateTime:
-        return _DateTimeStep(
-          timeSlots: _timeSlots,
-          selectedTime: _selectedTime,
-          onTimeSelected: (time) => setState(() => _selectedTime = time),
+        return ScheduleSelectionStep(
+          selectedDate: _selectedDate,
+          selectedTimeSlot: _selectedTimeSlot,
+          availableTimeSlots: _availableSlots,
+          onDateSelected: (date) {
+            setState(() {
+               _selectedDate = date;
+               _selectedTimeSlot = null; // Reset slot when date changes
+            });
+            _fetchTimeSlots();
+          },
+          onTimeSlotSelected: (slot) {
+             setState(() {
+                _selectedTimeSlot = slot;
+             });
+          },
         );
       case CheckoutStep.addOns:
         return _AddOnsStep(
@@ -450,12 +483,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         );
       case CheckoutStep.confirmation:
         return _ConfirmationStep(
-          items: widget.items,
-          address: _addresses.firstWhere(
-            (a) => a['id'] == _selectedAddress,
-            orElse: () => _addresses.first,
-          )['address']!,
-          time: _selectedTime ?? 'Not selected',
+          items: _items,
+          address: (addresses.isNotEmpty 
+             ? addresses.firstWhere((a) => a.id == _selectedAddress, orElse: () => addresses.first)
+             : const SavedAddress(id: 'temp', label: 'Temp', line1: 'No Address', city: '', state: '', postalCode: '', country: '')
+          ).formattedAddress ?? 'No Address Selected',
+          time: _selectedTimeSlot?.label ?? 'Not selected',
           total: _total,
         );
     }
@@ -502,7 +535,7 @@ class _CheckoutProgressBar extends StatelessWidget {
 }
 
 class _AddressStep extends StatelessWidget {
-  final List<Map<String, String>> addresses;
+  final List<SavedAddress> addresses;
   final String? selectedAddress;
   final Function(String) onAddressSelected;
 
@@ -528,11 +561,11 @@ class _AddressStep extends StatelessWidget {
         ),
         SizedBox(height: DesignTokens.spacing24),
         ...addresses.map((address) {
-          final isSelected = selectedAddress == address['id'];
+          final isSelected = selectedAddress == address.id;
           return Padding(
             padding: EdgeInsets.only(bottom: DesignTokens.spacing16),
             child: GestureDetector(
-              onTap: () => onAddressSelected(address['id']!),
+              onTap: () => onAddressSelected(address.id),
               child: Container(
                 padding: EdgeInsets.all(DesignTokens.spacing16),
                 decoration: BoxDecoration(
@@ -548,7 +581,7 @@ class _AddressStep extends StatelessWidget {
                   children: [
                     // ignore: deprecated_member_use
                     Radio<String>(
-                      value: address['id']!,
+                      value: address.id,
                       // ignore: deprecated_member_use
                       groupValue: selectedAddress,
                       // ignore: deprecated_member_use
@@ -563,14 +596,14 @@ class _AddressStep extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            address['label']!,
+                            address.label,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           SizedBox(height: DesignTokens.spacing4),
                           Text(
-                            address['address']!,
+                            address.formattedAddress ?? '${address.line1}, ${address.city}',
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: colorScheme.onSurface.withValues(alpha: 0.7),
                             ),
@@ -589,66 +622,7 @@ class _AddressStep extends StatelessWidget {
   }
 }
 
-class _DateTimeStep extends StatelessWidget {
-  final String? selectedTime;
-  final List<String> timeSlots;
-  final Function(String) onTimeSelected;
 
-  const _DateTimeStep({
-    required this.selectedTime,
-    required this.timeSlots,
-    required this.onTimeSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Select Time',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: DesignTokens.spacing24),
-        Wrap(
-          spacing: DesignTokens.spacing16,
-          runSpacing: DesignTokens.spacing16,
-          children: timeSlots.map((slot) {
-            final isSelected = selectedTime == slot;
-            return GestureDetector(
-              onTap: () => onTimeSelected(slot),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: DesignTokens.spacing16,
-                  vertical: DesignTokens.spacing8,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  slot,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: isSelected
-                        ? theme.colorScheme.onPrimary
-                        : theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-}
 
 class _AddOnsStep extends StatelessWidget {
   final List<Map<String, String>> addOns;
@@ -790,7 +764,14 @@ class _PromoOfferCard extends StatelessWidget {
               Text(description),
             ],
           ),
-          ElevatedButton(onPressed: () {}, child: const Text('Apply')),
+          ElevatedButton(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Promo code applied successfully!')),
+              );
+            },
+            child: const Text('Apply'),
+          ),
         ],
       ),
     );

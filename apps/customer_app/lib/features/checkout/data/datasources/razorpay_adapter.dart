@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
@@ -10,6 +11,7 @@ import '../../domain/repositories/payment_repository.dart';
 /// Handles one-time transactions with Razorpay
 class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
   final FirebaseFirestore _firestore;
+  final FirebaseAuth _auth;
   final String _razorpayKeyId;
   final String _razorpayKeySecret;
   
@@ -17,9 +19,11 @@ class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
 
   RazorpayPaymentAdapter({
     required FirebaseFirestore firestore,
+    required FirebaseAuth auth,
     required String razorpayKeyId,
     required String razorpayKeySecret,
   })  : _firestore = firestore,
+        _auth = auth,
         _razorpayKeyId = razorpayKeyId,
         _razorpayKeySecret = razorpayKeySecret;
 
@@ -43,7 +47,8 @@ class RazorpayPaymentAdapter implements IPaymentGatewayAdapter {
       final transactionId = _firestore.collection('transactions').doc().id;
       final transactionModel = Transaction(
         id: transactionId,
-        userId: '', // Will be set from auth context
+
+        userId: _auth.currentUser?.uid ?? '', // Will be set from auth context
         bookingId: request.bookingId,
         amount: request.amount,
         currency: request.currency,

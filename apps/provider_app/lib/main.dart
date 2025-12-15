@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'screens/decrypt_splash.dart';
 import 'config/firebase_options.dart';
-import 'core/config/firebase_emulator_config.dart';
 import 'shared/theme/theme.dart';
 import 'features/analytics/presentation/pages/analytics_page.dart';
 import 'features/authentication/domain/providers/auth_providers.dart';
@@ -20,6 +18,14 @@ import 'features/shell/presentation/pages/provider_app_shell.dart';
 import 'shared/navigation/app_navigator.dart';
 import 'shared/notifications/push_notification_service.dart';
 import 'shared/theme/homigoe_scroll_behavior.dart';
+import 'core/constants/route_constants.dart';
+import 'features/earnings/presentation/pages/earnings_page.dart';
+import 'features/jobs/presentation/pages/my_jobs_screen.dart';
+import 'features/jobs/presentation/pages/active_job_details_screen.dart';
+import 'features/profile/presentation/pages/provider_profile_page.dart';
+import 'features/home/domain/models/provider_job.dart';
+import 'features/profile/domain/models/provider_profile.dart';
+import 'features/profile/data/services/provider_profile_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,40 +40,19 @@ void main() async {
   try {
     // Initialize Firebase before any other SDK usage.
     await Firebase.initializeApp(options: homigoeFirebaseOptions);
-
-    // Clear any stale emulator tokens so we force a fresh login.
-    if (FirebaseEmulatorConfig.isEmulatorEnabled) {
-      await FirebaseAuth.instance.signOut();
-    }
-    
-    // Pass all uncaught "fatal" errors from the framework to Crashlytics
-    // FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-    // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
-    // PlatformDispatcher.instance.onError = (error, stack) {
-    //   FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    //   return true;
-    // };
-
-    // Wire up the local Firebase emulator if enabled.
-    await FirebaseEmulatorConfig.configureEmulators();
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
 
-  if (!FirebaseEmulatorConfig.isEmulatorEnabled) {
-    try {
-      await PushNotificationService.instance.initialize(
-        navigatorKey: AppNavigator.navigatorKey,
-      );
-    } catch (error) {
-      debugPrint('Failed to initialize push notifications: $error');
-    }
-  } else {
-    debugPrint(
-      'Push notifications skipped while running against the emulator.',
+  try {
+    await PushNotificationService.instance.initialize(
+      navigatorKey: AppNavigator.navigatorKey,
     );
+  } catch (error) {
+    debugPrint('Failed to initialize push notifications: $error');
   }
+
 
   runApp(const ProviderScope(child: MyApp()));
 }
@@ -83,11 +68,7 @@ class MyApp extends StatelessWidget {
       scrollBehavior: const HomigoeScrollBehavior(),
       navigatorKey: AppNavigator.navigatorKey,
       builder: (context, child) {
-        if (!FirebaseEmulatorConfig.isEmulatorEnabled) {
-          return child ?? const SizedBox.shrink();
-        }
-        final Widget base = child ?? const SizedBox.expand();
-        return Stack(children: <Widget>[base, const _EmulatorBanner()]);
+        return child ?? const SizedBox.shrink();
       },
       home: Consumer(
         builder: (context, ref, _) => DecryptSplash(
@@ -116,6 +97,7 @@ class MyApp extends StatelessWidget {
         ),
       ),
       routes: {
+        RouteConstants.login: (context) => const LoginPage(),
         ServicesManagementPage.routeName: (context) =>
             const ServicesManagementPage(),
         SchedulePage.routeName: (context) => const SchedulePage(),
@@ -124,6 +106,21 @@ class MyApp extends StatelessWidget {
         ProviderNotificationsPage.routeName: (context) =>
             const ProviderNotificationsPage(),
         '/provider-shell': (context) => const ProviderAppShell(),
+        // Added Routes
+        RouteConstants.earnings: (context) => const EarningsPage(),
+        RouteConstants.myJobs: (context) => const MyJobsScreen(),
+        RouteConstants.activeJobDetails: (context) {
+          final args = ModalRoute.of(context)!.settings.arguments as ProviderJob;
+          return ActiveJobDetailsScreen(job: args);
+        },
+        RouteConstants.profile: (context) {
+          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          return ProviderProfilePage(
+            profile: args['profile'] as ProviderProfile,
+            service: args['service'] as ProviderProfileService,
+            isOwnProfile: args['isOwnProfile'] as bool? ?? false,
+          );
+        },
       },
       themeMode: ThemeMode.light,
       debugShowCheckedModeBanner: false,
@@ -131,31 +128,3 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class _EmulatorBanner extends StatelessWidget {
-  const _EmulatorBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      top: 8,
-      right: 8,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Colors.orange.shade700,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          child: Text(
-            'EMU',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
