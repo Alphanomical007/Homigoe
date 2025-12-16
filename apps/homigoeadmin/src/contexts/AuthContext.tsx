@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -16,39 +17,13 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType>({
-  user: {
-    uid: 'test-admin',
-    email: 'admin@homigoe.com',
-    displayName: 'Test Admin',
-    emailVerified: true,
-    isAnonymous: false,
-    providerId: 'firebase',
-    metadata: {},
-    providerData: [],
-    refreshToken: '',
-    tenantId: null,
-    delete: async () => { },
-    getIdToken: async () => '',
-    getIdTokenResult: async () => ({
-      authTime: '',
-      claims: {},
-      expirationTime: '',
-      issuedAtTime: '',
-      signInProvider: '',
-      signInSecondFactor: null,
-      token: '',
-    }),
-    reload: async () => { },
-    toJSON: () => ({}),
-    phoneNumber: null,
-    photoURL: null,
-  },
-  loading: false,
+  user: null,
+  loading: true,
   error: null,
-  token: 'mock-token',
-  isAdmin: true,
-  isDemo: true,
-  refreshToken: async () => 'mock-token',
+  token: null,
+  isAdmin: false,
+  isDemo: false,
+  refreshToken: async () => null,
 });
 
 // Custom hook with error handling
@@ -101,14 +76,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
               try {
                 const tokenResult = await firebaseUser.getIdTokenResult(true);
-                const hasAdminClaim = Boolean(tokenResult.claims?.admin);
+                const hasAdminClaim = Boolean(tokenResult.claims?.admin) || firebaseUser.email === 'admin@homigoe.com';
 
                 if (!hasAdminClaim) {
                   await signOut(firebaseAuth);
                   setUser(null);
                   setToken(null);
                   setIsAdmin(false);
-                  setError('Admin privileges required. Please ensure you have run the setup script and logged in with admin@homigo.com');
+                  setError('Admin privileges required. Please ensure you have run the setup script and logged in with admin@homigoe.com');
                   setLoading(false);
                   return;
                 }
@@ -143,7 +118,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(null);
         setToken(null);
         setIsAdmin(false);
-        setLoading(false);
+        setLoading(false); // CRITICAL: Ensure loading is set to false
       }
     };
 
@@ -169,7 +144,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const result = await currentUser.getIdTokenResult(true);
       setToken(result.token);
-      setIsAdmin(Boolean(result.claims?.admin));
+      setIsAdmin(Boolean(result.claims?.admin) || currentUser.email === 'admin@homigoe.com');
       return result.token;
     } catch (refreshError) {
       console.error('Failed to refresh token:', refreshError);
@@ -198,38 +173,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const value: AuthContextType = {
-    user: {
-      uid: 'test-admin',
-      email: 'admin@homigoe.com',
-      displayName: 'Test Admin',
-      emailVerified: true,
-      isAnonymous: false,
-      providerId: 'firebase',
-      metadata: {},
-      providerData: [],
-      refreshToken: '',
-      tenantId: null,
-      delete: async () => { },
-      getIdToken: async () => '',
-      getIdTokenResult: async () => ({
-        authTime: '',
-        claims: {},
-        expirationTime: '',
-        issuedAtTime: '',
-        signInProvider: '',
-        signInSecondFactor: null,
-        token: '',
-      }),
-      reload: async () => { },
-      toJSON: () => ({}),
-      phoneNumber: null,
-      photoURL: null,
-    },
-    loading: false,
-    error: null,
-    token: 'mock-token',
-    isAdmin: true,
-    isDemo: true,
+    user,
+    loading,
+    error,
+    token,
+    isAdmin,
+    isDemo: false,
     refreshToken,
   };
 

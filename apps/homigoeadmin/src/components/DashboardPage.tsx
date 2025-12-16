@@ -23,7 +23,9 @@ import {
   Tooltip,
   Skeleton,
   Theme,
+  CircularProgress,
 } from '@mui/material';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   AttachMoney,
   Bolt,
@@ -33,6 +35,7 @@ import {
   MoreVert,
   People,
   WarningAmber,
+  CloudUpload,
 } from '@mui/icons-material';
 import {
   Area,
@@ -88,10 +91,13 @@ interface PopularityData {
 }
 
 interface BookingDoc {
-  createdAt: any;
+  id: string;
+  [key: string]: any;
 }
 
-// --- Helper Functions ---
+import { seedDatabase } from '@/lib/seedData'; // Import the seed function
+
+// ... helper functions ...
 
 const getActivityColor = (type: string, theme: Theme) => {
   switch (type) {
@@ -154,7 +160,25 @@ const DashboardPageContent = () => {
   const [dateRange, setDateRange] = useState<'1d' | '7d' | '30d' | '90d'>('7d');
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null); // Added missing state
   const [syncSource, setSyncSource] = useState<'live' | 'cache'>('live');
+  const [seeding, setSeeding] = useState(false);
+  const { user } = useAuth(); // Ensure user is available if not already
+
+  const handleSeed = async () => {
+    if (!db) return;
+    try {
+      setSeeding(true);
+      await seedDatabase(db);
+      alert('Data populated successfully! The dashboard will update shortly.');
+      window.location.reload();
+    } catch (err: any) {
+      console.error(err);
+      alert('Failed to seed data: ' + err.message);
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const [stats, setStats] = useState<DashboardStats>({
     totalRevenue: 0,
@@ -274,7 +298,7 @@ const DashboardPageContent = () => {
         .sort((a, b) => b.value - a.value)
         .slice(0, 5);
 
-      const docs: BookingDoc[] = snapshot.docs.map((doc) => ({ createdAt: doc.data().createdAt }));
+      const docs: BookingDoc[] = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
       setBookingDocs(docs);
 
       const trends = buildTrends(docs, dateRangeDays);
@@ -285,7 +309,11 @@ const DashboardPageContent = () => {
       setServicePopularityData(popularityData);
       setBookingTrendsData(trends);
       setStats((prev) => ({ ...prev, totalBookings, pendingBookings, totalRevenue: revenue, bookingsToday: todaysBookings }));
-      setSyncSource('live');
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching bookings:", error);
+      // setSyncSource('cache'); // REMOVING MOCK DATA FALLBACK
+      setError("Failed to load live data. Please check connection.");
       setLoading(false);
     });
 
@@ -318,6 +346,8 @@ const DashboardPageContent = () => {
         } as ActivityItem;
       });
       setRecentActivity(items);
+    }, (error) => {
+      console.error("Error fetching activity:", error);
     });
 
     const providersUnsub = onSnapshot(query(collection(db, 'users'), where('role', '==', 'provider')), (snapshot) => {
@@ -327,10 +357,14 @@ const DashboardPageContent = () => {
         return ['online', 'busy'].includes(status);
       }).length;
       setStats((prev) => ({ ...prev, activeProviders }));
+    }, (error) => {
+      console.error("Error fetching providers:", error);
     });
 
     const usersUnsub = onSnapshot(collection(db, 'users'), (snapshot) => {
       setStats((prev) => ({ ...prev, totalUsers: snapshot.size }));
+    }, (error) => {
+      console.error("Error fetching users:", error);
     });
 
     return () => {
@@ -354,26 +388,87 @@ const DashboardPageContent = () => {
   }, [bookingDocs, dateRangeDays]);
 
   const handleExport = useCallback(() => {
-    if (!bookingTrendsData.length) {
+    if (!bookingDocs.length) {
       alert('No booking data available for the selected range to export.');
       return;
     }
 
-    const headers = ['Date', 'Bookings'];
-    const rows = bookingTrendsData.map((d) => [d.name, d.bookings]);
-    const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const headers = [
+      'Booking ID',
+      'Date',
+      'Service',
+      'Customer',
+      'Provider',
+      'Status',
+      'Price',
+      'Address',
+      'Requires'
+    ];
 
-    // Add UTF-8 BOM for Excel compatibility
-    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8' });
+    // Safely escape CSV values
+    const safeVal = (val: any) => {
+      const str = String(val ?? '');
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+
+    const rows = bookingDocs.map((doc: any) => {
+      // Defensive Date Handling
+      let dateStr = 'N/A';
+      try {
+        if (doc.createdAt) {
+          dateStr = doc.createdAt.toDate
+            ? doc.createdAt.toDate().toLocaleDateString()
+            : new Date(doc.createdAt).toLocaleDateString();
+        }
+      } catch (e) {
+        dateStr = 'Invalid Date';
+      }
+
+      // Defensive Address Handling
+      const addressStr = typeof doc.address === 'object'
+        ? Object.values(doc.address || {}).filter(Boolean).join(', ')
+        : (doc.address || '');
+
+      // Field Fallbacks
+      const id = doc.id || 'N/A';
+      const service = doc.serviceName || doc.service || 'Unknown Service';
+      const customer = doc.customerName || doc.customerId || 'Unknown Customer';
+      const provider = doc.providerName || doc.providerId || 'Unassigned';
+      const status = doc.status || 'Pending';
+      const price = doc.pricing?.total ?? doc.price ?? doc.amount ?? 0;
+      const notes = doc.specialInstructions || doc.requirements || doc.description || '';
+
+      return [
+        safeVal(id),
+        safeVal(dateStr),
+        safeVal(service),
+        safeVal(customer),
+        safeVal(provider),
+        safeVal(status),
+        safeVal(price),
+        safeVal(addressStr),
+        safeVal(notes)
+      ].join(',');
+    });
+
+    const csvContent = [headers.join(','), ...rows].join('\r\n');
+
+    // Add UTF-8 BOM for Excel compatibility + text/csv MIME type
+    const blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `homigoe_analytics_${dateRange}_${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
+    link.href = url;
+    link.download = `homigoe_analytics_${dateRange}_${new Date().toISOString().split('T')[0]}.csv`;
+    link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
+
+    // Cleanup
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 100);
   }, [bookingTrendsData, dateRange]);
 
   return (
@@ -391,6 +486,19 @@ const DashboardPageContent = () => {
         </Box>
         <Box sx={{ display: { xs: 'none', sm: 'block' }, textAlign: 'right' }}>
           <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="flex-end" sx={{ mb: 1 }}>
+            {stats.totalBookings === 0 && (
+              <Button
+                variant="outlined"
+                color="primary"
+                size="small"
+                onClick={handleSeed}
+                disabled={seeding || loading}
+                startIcon={seeding ? <CircularProgress size={16} /> : <CloudUpload fontSize="small" />}
+                sx={{ mr: 2, borderStyle: 'dashed' }}
+              >
+                {seeding ? 'Seeding...' : 'Populate Sample Data'}
+              </Button>
+            )}
             {([
               { label: 'Today', value: '1d' },
               { label: 'Week', value: '7d' },
@@ -747,6 +855,32 @@ const DashboardPageContent = () => {
               </Stack>
               <Typography variant="body2" color="text.secondary">Live Stats</Typography>
             </Stack>
+
+            {/* Seeding Button for Empty States - Visible only if no bookings and not loading */}
+            {!loading && mounted && stats.totalBookings === 0 && (
+              <Box sx={{ mb: 4, p: 3, border: '1px dashed grey', borderRadius: 2, textAlign: 'center' }}>
+                <Typography variant="h6" gutterBottom>No live data found.</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                  Your database seems empty. Click below to generate sample data (Auth, Bookings, Providers).
+                </Typography>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  onClick={handleSeed}
+                  disabled={seeding || loading}
+                >
+                  {seeding ? 'Populating...' : 'Populate Sample Data'}
+                </Button>
+              </Box>
+            )}
+
+            {error && (
+              <Box sx={{ mb: 4, p: 3, border: '1px dashed red', borderRadius: 2, textAlign: 'center', color: 'error.main' }}>
+                <Typography variant="h6" gutterBottom>Error Loading Data</Typography>
+                <Typography variant="body2">{error}</Typography>
+              </Box>
+            )}
+
             <Grid container spacing={2}>
               <Grid size={{ xs: 6 }}>
                 <StatMini label="Sessions" value="1,284" delta="3.2%" positive mounted={mounted} delay={280} />

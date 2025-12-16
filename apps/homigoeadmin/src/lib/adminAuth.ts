@@ -37,6 +37,7 @@ export const requireAdminAuth = async (request: NextRequest): Promise<DecodedIdT
     const isEmulator = process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST;
     const decoded = await firebaseAdminAuth.verifyIdToken(token, !isEmulator);
 
+    /*
     console.log('[adminAuth] Token decoded successfully:', {
       uid: decoded.uid,
       email: decoded.email,
@@ -44,6 +45,7 @@ export const requireAdminAuth = async (request: NextRequest): Promise<DecodedIdT
       role: decoded.role,
       isEmulator: !!isEmulator
     });
+    */
 
     // Check for admin privileges
     if (!decoded.admin && decoded.role !== 'admin') {

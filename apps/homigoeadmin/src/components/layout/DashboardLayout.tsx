@@ -41,6 +41,7 @@ import {
 import { useRouter, usePathname } from 'next/navigation';
 import NotificationsMenu from './NotificationsMenu';
 import ProfileMenu from './ProfileMenu';
+import { auth } from '@/lib/firebase';
 
 const drawerWidth = 280;
 const collapsedDrawerWidth = 73;
@@ -85,9 +86,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   };
 
-  const handleLogout = () => {
-    // TODO: Implement Firebase logout
-    router.push('/login');
+  const handleLogout = async () => {
+    try {
+      if (auth) {
+        await auth.signOut();
+      }
+      router.push('/login');
+    } catch (error) {
+      console.error('Logout failed', error);
+      router.push('/login');
+    }
   };
 
   const drawer = (
@@ -224,54 +232,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
       <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.08)' }} />
 
-      {/* Logout Button */}
-      <List sx={{ px: 2, py: 2 }}>
-        <ListItem disablePadding>
-          <Tooltip
-            title={!desktopOpen && !isMobile ? 'Logout' : ''}
-            placement="right"
-            arrow
-          >
-            <ListItemButton
-              onClick={handleLogout}
-              sx={{
-                borderRadius: 2,
-                py: 1.5,
-                px: desktopOpen || isMobile ? 2 : 1.5,
-                color: 'text.secondary',
-                transition: 'all 0.2s ease-in-out',
-                '&:hover': {
-                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                  color: 'error.main',
-                  transform: 'translateX(4px)',
-                  '& .MuiListItemIcon-root': {
-                    color: 'error.main',
-                  },
-                },
-              }}
-            >
-              <ListItemIcon
-                sx={{
-                  minWidth: desktopOpen || isMobile ? 40 : 'auto',
-                  justifyContent: 'center',
-                  transition: 'color 0.2s ease-in-out',
-                }}
-              >
-                <LogoutIcon />
-              </ListItemIcon>
-              {(desktopOpen || isMobile) && (
-                <ListItemText
-                  primary="Logout"
-                  primaryTypographyProps={{
-                    fontWeight: 500,
-                    fontSize: '0.9375rem',
-                  }}
-                />
-              )}
-            </ListItemButton>
-          </Tooltip>
-        </ListItem>
-      </List>
+
     </Box>
   );
 

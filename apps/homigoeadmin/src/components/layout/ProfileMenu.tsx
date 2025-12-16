@@ -16,8 +16,8 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
 import { useEffect } from 'react';
 
 const ProfileMenu: React.FC = () => {
@@ -28,18 +28,22 @@ const ProfileMenu: React.FC = () => {
     const [profileImage, setProfileImage] = useState<string | null>(null);
 
     useEffect(() => {
-        const fetchAdminProfile = async () => {
-            try {
-                const docRef = doc(db, 'adminProfiles', 'default');
-                const docSnap = await getDoc(docRef);
-                if (docSnap.exists()) {
-                    setProfileImage(docSnap.data().photoUrl);
-                }
-            } catch (error) {
-                console.error("Error fetching admin profile:", error);
+        // Use onSnapshot for real-time updates
+        const docRef = doc(db, 'adminProfiles', 'default');
+        const unsubscribe = onSnapshot(docRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                setProfileImage(data.photoUrl);
+                // We could also update display name here if we had a local state for it, 
+                // but currently it relies on Auth Context 'user'.
+                // If you want to show the DB name instead of Auth name:
+                // setDisplayName(data.displayName); 
             }
-        };
-        fetchAdminProfile();
+        }, (error) => {
+            console.error("Error listening to admin profile:", error);
+        });
+
+        return () => unsubscribe();
     }, []);
 
     const handleClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -50,10 +54,21 @@ const ProfileMenu: React.FC = () => {
         setAnchorEl(null);
     };
 
-    const handleLogout = () => {
-        // Implement logout logic here
-        router.push('/login');
-        handleClose();
+    const handleLogout = async () => {
+        try {
+            if (auth) {
+                await auth.signOut();
+            } else {
+                console.warn("Auth instance not found, forcing local redirect");
+            }
+            // Force hard reload to clear any lingering client state
+            window.location.href = '/login';
+            handleClose();
+        } catch (error) {
+            console.error("Error signing out:", error);
+            alert("Logout failed. Forcing redirect...");
+            window.location.href = '/login';
+        }
     };
 
     return (

@@ -62,7 +62,7 @@ export const UserService = {
           signupDate: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
           isActive: data.isActive ?? true,
           phone: data.phone,
-          address: data.address,
+          address: formatAddress(data.address),
           photoURL: data.photoURL,
           totalBookings: data.totalBookings,
           totalSpent: data.totalSpent,
@@ -90,7 +90,7 @@ export const UserService = {
           signupDate: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
           isActive: data.isActive ?? true,
           phone: data.phone,
-          address: data.address,
+          address: formatAddress(data.address),
           photoURL: data.photoURL,
           totalBookings: data.totalBookings,
           totalSpent: data.totalSpent,
@@ -361,7 +361,14 @@ export interface Booking {
   status: BookingStatus;
   description?: string;
   address: string;
+  location?: { latitude: number; longitude: number };
   price?: number;
+  pricing?: {
+    total: number;
+    subtotal: number;
+    tax: number;
+    currency: string;
+  };
   createdAt: Date;
   updatedAt?: Date;
 }
@@ -391,12 +398,21 @@ const bookingStatusToApiStatus: Record<BookingStatus, string> = {
   Canceled: 'cancelled',
 };
 
-const formatAddress = (address?: any): string => {
+export const formatAddress = (address?: any): string => {
   if (!address) return '';
-  const parts = [address.street, address.city, address.state, address.zipCode, address.country]
+  if (typeof address === 'string') return address;
+  const parts = [address.street, address.area, address.city, address.state, address.zipCode, address.country]
     .map((part) => (part ?? '').trim())
     .filter(Boolean);
   return parts.join(', ');
+};
+
+const safeDate = (val: any): Date => {
+  if (!val) return new Date();
+  if (val.toDate && typeof val.toDate === 'function') {
+    return val.toDate();
+  }
+  return new Date(val);
 };
 
 const mapBookingRecord = (record: any): Booking => ({
@@ -407,13 +423,23 @@ const mapBookingRecord = (record: any): Booking => ({
   providerName: record.providerName || undefined,
   service: record.serviceName,
   serviceCategory: record.serviceCategory,
-  scheduledDate: new Date(record.scheduledDate),
+  scheduledDate: safeDate(record.scheduledDate),
   status: apiStatusToBookingStatus[record.status] ?? 'Pending',
   description: record.requirements || record.specialInstructions || undefined,
   address: formatAddress(record.address),
-  price: record.pricing?.total ?? record.pricing?.subtotal ?? undefined,
-  createdAt: new Date(record.createdAt),
-  updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
+  location: record.location && record.location.latitude && record.location.longitude ? {
+    latitude: record.location.latitude,
+    longitude: record.location.longitude
+  } : undefined,
+  price: record.pricing?.total ?? record.pricing?.subtotal ?? record.price ?? undefined,
+  pricing: record.pricing ? {
+    total: Number(record.pricing.total) || 0,
+    subtotal: Number(record.pricing.subtotal) || 0,
+    tax: Number(record.pricing.tax) || 0,
+    currency: record.pricing.currency || 'INR'
+  } : undefined,
+  createdAt: safeDate(record.createdAt),
+  updatedAt: record.updatedAt ? safeDate(record.updatedAt) : undefined,
 });
 
 export const BookingService = {
@@ -507,7 +533,7 @@ export const BookingService = {
 
     if (!db) throw new Error('Firestore not initialized');
     const user = auth?.currentUser;
-    await addDoc(collection(db, 'orders', bookingId, 'adminNotes'), {
+    await addDoc(collection(db, 'bookings', bookingId, 'adminNotes'), {
       note,
       adminId: user?.uid || 'current-admin-id',
       adminName: user?.displayName || 'Admin',
@@ -518,7 +544,7 @@ export const BookingService = {
   async resolveDispute(bookingId: string, resolution: string): Promise<void> {
 
     if (!db) throw new Error('Firestore not initialized');
-    await updateDoc(doc(db, 'orders', bookingId), {
+    await updateDoc(doc(db, 'bookings', bookingId), {
       'dispute.status': 'Resolved',
       'dispute.resolution': resolution,
       'dispute.resolvedAt': Timestamp.now(),
@@ -530,9 +556,7 @@ export const BookingService = {
   async getBookingNotes(bookingId: string): Promise<any[]> {
     if (!db) return [];
     try {
-      // Trying 'orders' first as seen in addAdminNote, but check 'bookings' consistency if needed.
-      // addAdminNote uses 'orders'.
-      const q = query(collection(db, 'orders', bookingId, 'adminNotes'), orderBy('timestamp', 'desc'));
+      const q = query(collection(db, 'bookings', bookingId, 'adminNotes'), orderBy('timestamp', 'desc'));
       const snapshot = await getDocs(q);
       return snapshot.docs.map(doc => ({
         id: doc.id,
@@ -547,8 +571,69 @@ export const BookingService = {
 
   async getBookingTimeline(bookingId: string): Promise<any[]> {
     if (!db) return [];
-    // Currently no dedicated timeline collection, simplified return or future implementation
-    return [];
+    try {
+      // 1. Try fetching dedicated timeline collection if it exists
+      const timelineRef = collection(db, 'bookings', bookingId, 'timeline');
+      const snapshot = await getDocs(query(timelineRef, orderBy('timestamp', 'desc')));
+      if (!snapshot.empty) return snapshot.docs.map(d => d.data());
+
+      // 2. Fallback: Infer from booking document (simplified)
+      const docRef = doc(db, 'bookings', bookingId);
+      const snapshotDoc = await getDoc(docRef);
+      if (!snapshotDoc.exists()) return [];
+
+      const data = snapshotDoc.data();
+      const events: any[] = [];
+
+      // Created
+      if (data.createdAt) {
+        events.push({
+          id: 'evt_created',
+          status: 'Created',
+          description: 'Booking request created',
+          timestamp: data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
+          actor: data.customerName || 'Customer'
+        });
+      }
+
+      // Status-based inference (this is approximate if we don't store history)
+      if (data.status === 'confirmed' || data.status === 'in_progress' || data.status === 'completed') {
+        events.push({
+          id: 'evt_confirmed',
+          status: 'Confirmed',
+          description: 'Provider assigned and booking confirmed',
+          timestamp: data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(), // Approximate
+          actor: 'System'
+        });
+      }
+
+      if (data.status === 'completed') {
+        events.push({
+          id: 'evt_completed',
+          status: 'Completed',
+          description: 'Service completed successfully',
+          timestamp: data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(),
+          actor: data.providerName || 'Provider'
+        });
+      }
+
+      // Ensure at least one event exists if we have data
+      if (events.length === 0 && data.createdAt) {
+        events.push({
+          id: 'evt_created_fallback',
+          status: 'Created',
+          description: 'Booking initialized',
+          timestamp: new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt),
+          actor: 'System'
+        });
+      }
+
+      return events.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+
+    } catch (e) {
+      console.warn('Error generating timeline', e);
+      return [];
+    }
   },
 };
 

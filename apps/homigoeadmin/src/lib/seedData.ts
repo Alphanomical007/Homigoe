@@ -1,23 +1,4 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, collection, doc, writeBatch, Timestamp } from 'firebase/firestore';
-import { getAuth, signInAnonymously } from 'firebase/auth';
-
-// Configuration - REPLACE with your actual config if not using emulator
-const firebaseConfig = {
-    apiKey: "AIzaSyDk_Kfp55to1XrMAOsiEVr2s7F6XTAInAc",
-    authDomain: "homigoe-2025.firebaseapp.com",
-    projectId: "homigoe-2025",
-    storageBucket: "homigoe-2025.firebasestorage.app",
-    messagingSenderId: "937120573964",
-    appId: "1:937120573964:web:9b27a17f5c20f2d6d49c29"
-};
-
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
+import { doc, writeBatch, Timestamp, Firestore } from 'firebase/firestore';
 
 // --- DATA CONSTANTS ---
 
@@ -209,7 +190,6 @@ const SERVICES = [
         "isPopular": true,
         "features": ["Filter cleaning", "Coil cleaning", "Gas pressure check", "Drain pipe cleaning"]
     },
-    // Adding more diverse services to look "Original"
     {
         "id": "service_painting_001",
         "categoryId": "painting",
@@ -477,8 +457,6 @@ const PROVIDERS_DATA = [
     }
 ];
 
-
-// Random generators for vastness
 const MUMBAI_AREAS = [
     { area: 'Bandra West', zip: '400050', state: 'Maharashtra', city: 'Mumbai' },
     { area: 'Andheri East', zip: '400069', state: 'Maharashtra', city: 'Mumbai' },
@@ -490,7 +468,6 @@ const MUMBAI_AREAS = [
 const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 const randomFloat = (min: number, max: number) => Math.random() * (max - min) + min;
 
-// Coordinates for Mumbai and Kolkata to generate realistic points
 const CITIES = {
     Mumbai: { lat: 19.0760, lng: 72.8777 },
     Kolkata: { lat: 22.5726, lng: 88.3639 }
@@ -505,220 +482,207 @@ const getRandomLocation = (city: 'Mumbai' | 'Kolkata') => {
     };
 };
 
-export default function SeedPage() {
-    const [status, setStatus] = useState('Idle');
-    const [progress, setProgress] = useState(0);
+export async function seedDatabase(db: Firestore) {
+    console.log('Starting in-app seed...');
 
-    const runSeed = async () => {
-        setStatus('Starting detailed & vast seed...');
+    let batch = writeBatch(db);
+    let opCount = 0;
+    const COMMIT_THRESHOLD = 450;
 
-        try {
-            await signInAnonymously(auth);
-            console.log('Signed in anonymously.');
-        } catch (e) {
-            console.error('Failed to sign in anonymously:', e);
-            setStatus('Failed to sign in: ' + e);
-            return;
-        }
-
-        let batch = writeBatch(db);
-        let opCount = 0;
-        const COMMIT_THRESHOLD = 450;
-
-        const commitBatch = async () => {
-            if (opCount > 0) {
-                await batch.commit();
-                console.log(`Committed ${opCount} operations.`);
-                batch = writeBatch(db);
-                opCount = 0;
-            }
-        };
-
-        try {
-            // 1. Categories & Headings
-            setStatus('Seeding Categories...');
-            for (const cat of CATEGORIES) {
-                batch.set(doc(db, 'serviceCategories', cat.id), {
-                    name: cat.name,
-                    description: cat.description,
-                    imageUrl: cat.imageUrl,
-                    icon: cat.icon,
-                    order: cat.order,
-                    isActive: cat.isActive,
-                    createdAt: Timestamp.now(),
-                    updatedAt: Timestamp.now()
-                });
-                opCount++;
-                for (const heading of cat.headings) {
-                    batch.set(doc(db, 'serviceCategories', cat.id, 'headings', heading.id), {
-                        name: heading.name,
-                        order: heading.order,
-                        isActive: heading.isActive,
-                        createdAt: Timestamp.now()
-                    });
-                    opCount++;
-                }
-                if (opCount >= COMMIT_THRESHOLD) await commitBatch();
-            }
-
-            // 2. Services
-            setStatus('Seeding Services...');
-            for (const service of SERVICES) {
-                batch.set(doc(db, 'services', service.id), {
-                    name: service.name,
-                    serviceName: service.name,
-                    description: service.description,
-                    price: service.price,
-                    basePrice: service.price,
-                    duration: service.duration,
-                    rating: service.rating,
-                    reviewCount: service.reviewCount,
-                    imageUrl: service.imageUrl,
-                    isPopular: service.isPopular,
-                    features: service.features,
-                    categoryId: service.categoryId,
-                    headingId: service.headingId,
-                    isActive: true,
-                    createdAt: Timestamp.now(),
-                    updatedAt: Timestamp.now(),
-                    location: 'Mumbai & Kolkata'
-                });
-                opCount++;
-                if (opCount >= COMMIT_THRESHOLD) await commitBatch();
-            }
-
-            // 3. Authenticated Users
-            setStatus('Seeding Authenticated Users...');
-            for (const user of VALIDATED_USERS) {
-                const userData = {
-                    name: user.displayName,
-                    email: user.email,
-                    phone: user.phoneNumber,
-                    role: user.role,
-                    isActive: true,
-                    createdAt: Timestamp.now(),
-                    photoURL: `https://i.pravatar.cc/150?u=${user.uid}`,
-                    address: user.profile?.address || { city: 'Kolkata', country: 'IN' },
-                    stats: { totalBookings: randomInt(5, 50), totalSpent: randomInt(5000, 50000) },
-                    location: getRandomLocation('Kolkata')
-                };
-                batch.set(doc(db, 'users', user.uid), userData);
-                opCount++;
-            }
-
-            // 4. Provider Profiles
-            setStatus('Seeding Provider Profiles...');
-            for (const provider of PROVIDERS_DATA) {
-                batch.set(doc(db, 'providers', provider.userId), {
-                    id: provider.userId,
-                    businessName: provider.businessName,
-                    description: provider.description,
-                    serviceCategories: provider.serviceCategories,
-                    contactInfo: provider.contactInfo,
-                    address: provider.address,
-                    serviceArea: provider.serviceArea,
-                    hourlyRate: provider.hourlyRate,
-                    businessHours: provider.businessHours,
-                    serviceType: provider.serviceType,
-                    experience: provider.experience,
-                    isVerified: provider.isVerified,
-                    verificationDocuments: provider.verificationDocuments.map(d => ({
-                        ...d,
-                        uploadedAt: Timestamp.fromDate(new Date(d.uploadedAt))
-                    })),
-                    location: getRandomLocation('Kolkata'),
-                    rating: provider.rating,
-                    reviewCount: provider.reviewCount,
-                    completedJobs: provider.completedJobs,
-                    yearsInBusiness: provider.yearsInBusiness,
-                    status: provider.status,
-                    joinDate: Timestamp.now(),
-                    createdAt: Timestamp.now(),
-                    updatedAt: Timestamp.now()
-                });
-                opCount++;
-            }
-
-            // 5. Random Users (Vastness)
-            setStatus('Seeding Random Users...');
-            for (let i = 0; i < 120; i++) {
-                const userId = `user-gen-${i}`;
-                const loc = MUMBAI_AREAS[i % MUMBAI_AREAS.length];
-                const userData = {
-                    name: `User ${i} Generated`,
-                    email: `user${i}@generated.com`,
-                    phone: `+9190000${randomInt(10000, 99999)}`,
-                    role: 'customer',
-                    isActive: true,
-                    createdAt: Timestamp.now(),
-                    photoURL: `https://i.pravatar.cc/150?u=${userId}`,
-                    address: {
-                        street: `Street ${i}`,
-                        city: 'Mumbai',
-                        area: loc.area,
-                        zipCode: loc.zip,
-                        state: loc.state,
-                        country: 'India'
-                    },
-                    stats: { totalBookings: randomInt(0, 5), totalSpent: randomInt(0, 5000) },
-                    location: getRandomLocation(loc.city === 'Mumbai' ? 'Mumbai' : 'Kolkata')
-                };
-                batch.set(doc(db, 'users', userId), userData);
-                opCount++;
-                if (opCount >= COMMIT_THRESHOLD) await commitBatch();
-            }
-
-            // 6. Admin Profile
-            setStatus('Seeding Admin Profile...');
-            batch.set(doc(db, 'adminProfiles', 'default'), {
-                displayName: 'Aniket Superongo',
-                title: 'System Administrator',
-                email: 'admin@homigoe.com',
-                location: 'Mumbai, India',
-                bio: 'Super Admin with full access.',
-                photoUrl: 'https://i.pravatar.cc/300?u=admin-superongo',
-                createdAt: Timestamp.now(),
-                preferences: {
-                    digestSchedule: 'daily',
-                    language: 'en',
-                    timezone: 'IST',
-                    notifications: {
-                        email: true,
-                        push: true,
-                        sms: false,
-                        slack: false
-                    }
-                },
-                links: {
-                    website: 'https://homigoe.com',
-                    linkedin: 'linkedin.com/in/aniketsuperongo',
-                    twitter: '@homigoe'
-                }
-            });
-            opCount++;
-
-            await commitBatch();
-            setStatus('Seeding Complete! You can verify the data now.');
-            console.log('Seeding complete!');
-        } catch (err: any) {
-            console.error(err);
-            setStatus('Error: ' + err.message);
+    const commitBatch = async () => {
+        if (opCount > 0) {
+            await batch.commit();
+            console.log(`Committed ${opCount} operations.`);
+            batch = writeBatch(db);
+            opCount = 0;
         }
     };
 
-    return (
-        <div className="p-10">
-            <h1 className="text-2xl font-bold mb-4">Database Seeder</h1>
-            <p className="mb-4">Click the button below to seed the database with improved data.</p>
-            <button
-                onClick={runSeed}
-                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-            >
-                Run Seeder
-            </button>
-            <div className="mt-4 p-4 border rounded bg-gray-50">
-                <p>Status: <span className="font-semibold">{status}</span></p>
-            </div>
-        </div>
-    );
+    // 1. Categories
+    for (const cat of CATEGORIES) {
+        batch.set(doc(db, 'serviceCategories', cat.id), {
+            name: cat.name,
+            description: cat.description,
+            imageUrl: cat.imageUrl,
+            icon: cat.icon,
+            order: cat.order,
+            isActive: cat.isActive,
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now()
+        });
+        opCount++;
+        for (const heading of cat.headings) {
+            batch.set(doc(db, 'serviceCategories', cat.id, 'headings', heading.id), {
+                name: heading.name,
+                order: heading.order,
+                isActive: heading.isActive,
+                createdAt: Timestamp.now()
+            });
+            opCount++;
+        }
+        if (opCount >= COMMIT_THRESHOLD) await commitBatch();
+    }
+
+    // 2. Services
+    for (const service of SERVICES) {
+        batch.set(doc(db, 'services', service.id), {
+            name: service.name,
+            serviceName: service.name,
+            description: service.description,
+            price: service.price,
+            basePrice: service.price,
+            duration: service.duration,
+            rating: service.rating,
+            reviewCount: service.reviewCount,
+            imageUrl: service.imageUrl,
+            isPopular: service.isPopular,
+            features: service.features,
+            categoryId: service.categoryId,
+            headingId: service.headingId,
+            isActive: true,
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+            location: 'Mumbai & Kolkata'
+        });
+        opCount++;
+        if (opCount >= COMMIT_THRESHOLD) await commitBatch();
+    }
+
+    // 3. Users
+    for (const user of VALIDATED_USERS) {
+        const userData = {
+            name: user.displayName,
+            email: user.email,
+            phone: user.phoneNumber,
+            role: user.role,
+            isActive: true,
+            createdAt: Timestamp.now(),
+            photoURL: `https://i.pravatar.cc/150?u=${user.uid}`,
+            address: user.profile?.address || { city: 'Kolkata', country: 'IN' },
+            stats: { totalBookings: randomInt(5, 50), totalSpent: randomInt(5000, 50000) },
+            location: getRandomLocation('Kolkata')
+        };
+        batch.set(doc(db, 'users', user.uid), userData);
+        opCount++;
+    }
+
+    // 4. Providers
+    for (const provider of PROVIDERS_DATA) {
+        batch.set(doc(db, 'providers', provider.userId), {
+            ...provider,
+            verificationDocuments: provider.verificationDocuments.map(d => ({ ...d, uploadedAt: Timestamp.fromDate(new Date(d.uploadedAt)) })),
+            location: getRandomLocation('Kolkata'),
+            joinDate: Timestamp.now(),
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now()
+        });
+        opCount++;
+    }
+
+    // 5. Random Users
+    for (let i = 0; i < 20; i++) { // Reduced to 20 for in-app speed
+        const userId = `user-gen-${i}`;
+        const loc = MUMBAI_AREAS[i % MUMBAI_AREAS.length];
+        const userData = {
+            name: `User ${i} Generated`,
+            email: `user${i}@generated.com`,
+            phone: `+9190000${randomInt(10000, 99999)}`,
+            role: 'customer',
+            status: 'online',
+            isOnline: true,
+            presenceStatus: 'online',
+            isActive: true,
+            createdAt: Timestamp.now(),
+            photoURL: `https://i.pravatar.cc/150?u=${userId}`,
+            address: {
+                street: `Street ${i}`,
+                city: 'Mumbai',
+                area: loc.area,
+                zipCode: loc.zip,
+                state: loc.state,
+                country: 'India'
+            },
+            stats: { totalBookings: randomInt(0, 5), totalSpent: randomInt(0, 5000) },
+            location: getRandomLocation(loc.city === 'Mumbai' ? 'Mumbai' : 'Kolkata')
+        };
+        batch.set(doc(db, 'users', userId), userData);
+        opCount++;
+        if (opCount >= COMMIT_THRESHOLD) await commitBatch();
+    }
+
+    // 6. Admin Profile
+    batch.set(doc(db, 'adminProfiles', 'default'), {
+        displayName: 'Aniket Superongo',
+        title: 'System Administrator',
+        email: 'admin@homigoe.com',
+        location: 'Mumbai, India',
+        bio: 'Super Admin with full access.',
+        photoUrl: 'https://i.pravatar.cc/300?u=admin-superongo',
+        createdAt: Timestamp.now(),
+        preferences: {
+            digestSchedule: 'daily',
+            language: 'en',
+            timezone: 'IST',
+            notifications: { email: true, push: true, sms: false, slack: false }
+        },
+        links: {
+            website: 'https://homigoe.com',
+            linkedin: 'linkedin.com/in/aniketsuperongo',
+            twitter: '@homigoe'
+        }
+    });
+    opCount++;
+
+    // 7. Bookings
+    console.log('Seeding bookings...');
+    const BOOKING_STATUSES = ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled'];
+    const PAST_DAYS = 30;
+
+    for (let i = 0; i < 30; i++) { // Generated 30 bookings
+        const isCompleted = Math.random() > 0.5;
+        const status = isCompleted ? 'completed' : BOOKING_STATUSES[randomInt(0, BOOKING_STATUSES.length - 1)];
+        const service = SERVICES[randomInt(0, SERVICES.length - 1)];
+        const customer = VALIDATED_USERS[randomInt(0, 1)];
+        const provider = PROVIDERS_DATA[randomInt(0, PROVIDERS_DATA.length - 1)];
+
+        const dateOffset = randomInt(0, PAST_DAYS);
+        const bookingDate = new Date();
+        bookingDate.setDate(bookingDate.getDate() - dateOffset);
+
+        const bookingId = `booking_${i}_${Date.now()}`;
+
+        const bookingData = {
+            id: bookingId,
+            serviceId: service.id,
+            serviceName: service.name,
+            serviceImage: service.imageUrl,
+            customerId: customer.uid,
+            customerName: customer.displayName,
+            customerAvatar: `https://i.pravatar.cc/150?u=${customer.uid}`,
+            providerId: provider.userId,
+            providerName: provider.businessName,
+            providerAvatar: `https://i.pravatar.cc/150?u=${provider.userId}`,
+            status: status,
+            date: Timestamp.fromDate(bookingDate),
+            time: "10:00 AM",
+            price: service.price,
+            totalAmount: service.price,
+            pricing: { total: service.price, subtotal: service.price, tax: 0, discount: 0 },
+            address: { street: "123 Test St", city: "Kolkata", zipCode: "700001", country: "India" },
+            location: {
+                latitude: 22.5726 + (Math.random() * 0.01),
+                longitude: 88.3639 + (Math.random() * 0.01),
+                address: "123 Test St, Kolkata"
+            },
+            createdAt: Timestamp.fromDate(bookingDate),
+            updatedAt: Timestamp.fromDate(bookingDate)
+        };
+
+        batch.set(doc(db, 'bookings', bookingId), bookingData);
+        opCount++;
+        if (opCount >= COMMIT_THRESHOLD) await commitBatch();
+    }
+
+    await commitBatch();
+    console.log('In-app seeding complete!');
 }

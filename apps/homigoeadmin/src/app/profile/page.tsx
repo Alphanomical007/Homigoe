@@ -399,9 +399,9 @@ export default function ProfilePage() {
               <CardHeader title="Links" subheader="Public contact points" action={<LinkIcon color="action" />} />
               <CardContent>
                 <Stack spacing={2}>
-                  <TextField label="Website" value={formData?.links.website ?? ""} onChange={(event) => handleLinkChange("website", event.target.value)} fullWidth size="small" />
-                  <TextField label="LinkedIn" value={formData?.links.linkedin ?? ""} onChange={(event) => handleLinkChange("linkedin", event.target.value)} fullWidth size="small" />
-                  <TextField label="Twitter" value={formData?.links.twitter ?? ""} onChange={(event) => handleLinkChange("twitter", event.target.value)} fullWidth size="small" />
+                  <TextField label="Website" value={formData?.links?.website ?? ""} onChange={(event) => handleLinkChange("website", event.target.value)} fullWidth size="small" />
+                  <TextField label="LinkedIn" value={formData?.links?.linkedin ?? ""} onChange={(event) => handleLinkChange("linkedin", event.target.value)} fullWidth size="small" />
+                  <TextField label="Twitter" value={formData?.links?.twitter ?? ""} onChange={(event) => handleLinkChange("twitter", event.target.value)} fullWidth size="small" />
                 </Stack>
               </CardContent>
             </Card>

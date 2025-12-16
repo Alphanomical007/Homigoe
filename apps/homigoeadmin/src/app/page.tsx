@@ -9,13 +9,24 @@ export default function Home() {
   const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (loading) return;
+    // Safety timeout: If loading takes more than 3 seconds, force redirect based on current user state
+    const timeout = setTimeout(() => {
+      if (loading) {
+        console.warn('Auth loading timed out in root page, forcing redirect');
+        if (user) router.replace('/dashboard');
+        else router.replace('/login');
+      }
+    }, 3000);
 
-    if (user) {
-      router.replace('/dashboard');
-    } else {
-      router.replace('/login');
+    if (!loading) {
+      if (user) {
+        router.replace('/dashboard');
+      } else {
+        router.replace('/login');
+      }
     }
+
+    return () => clearTimeout(timeout);
   }, [user, loading, router]);
 
   return (
@@ -25,10 +36,25 @@ export default function Home() {
       alignItems: 'center',
       height: '100vh',
       fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-      color: '#e6eeff',
-      background: '#050915'
+      background: '#050915',
+      flexDirection: 'column',
+      gap: '16px'
     }}>
-      <p>Redirecting...</p>
+      <div style={{
+        width: '40px',
+        height: '40px',
+        border: '3px solid rgba(126, 232, 250, 0.1)',
+        borderTop: '3px solid #7ee8fa',
+        borderRadius: '50%',
+        animation: 'spin 1s linear infinite',
+      }} />
+      <style jsx>{`
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `}</style>
+      <p style={{ color: '#7ee8fa', fontSize: '14px', letterSpacing: '0.05em' }}>INITIALIZING...</p>
     </div>
   );
 }

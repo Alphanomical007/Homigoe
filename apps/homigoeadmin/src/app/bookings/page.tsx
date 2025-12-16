@@ -159,7 +159,7 @@ const BookingsPage = () => {
 
   const columns: GridColDef[] = [
     { field: 'id', headerName: 'ID', width: 90 },
-    { field: 'serviceName', headerName: 'Service', width: 200, renderCell: (params) => <Typography variant="body2" fontWeight={600}>{params.value}</Typography> },
+    { field: 'service', headerName: 'Service', width: 200, renderCell: (params) => <Typography variant="body2" fontWeight={600}>{params.value}</Typography> },
     { field: 'customerName', headerName: 'Customer', width: 150 },
     { field: 'providerName', headerName: 'Provider', width: 150 },
     {
@@ -179,7 +179,7 @@ const BookingsPage = () => {
       }
     },
     {
-      field: 'totalPrice',
+      field: 'price',
       headerName: 'Price',
       width: 100,
       valueFormatter: (value: number) => `₹${value || 0}`

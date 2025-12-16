@@ -5,6 +5,7 @@
     "private": true,
     "scripts": {
         "dev": "next dev --turbo",
+        "seed": "ts-node src/scripts/seed_db.ts",
         "build": "next build",
         "start": "next start",
         "lint": "eslint",
@@ -17,7 +18,9 @@
         "@mui/lab": "^7.0.1-beta.18",
         "@mui/material": "^7.3.4",
         "@mui/x-data-grid": "^8.13.1",
+        "csv-parse": "^6.1.0",
         "date-fns": "^4.1.0",
+        "dotenv": "^17.2.3",
         "face-api.js": "^0.22.2",
         "firebase": "^12.3.0",
         "firebase-admin": "^12.6.0",

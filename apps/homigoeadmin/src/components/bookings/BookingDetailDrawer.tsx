@@ -262,11 +262,38 @@ export default function BookingDetailDrawer({
                 </Typography>
               </Box>
               <Box sx={{ gridColumn: 'span 2' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <MoneyIcon color="success" />
-                  <Typography variant="h6" color="success.main">
-                    {formatCurrency(booking.price || 0)}
-                  </Typography>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  {booking.pricing ? (
+                    <>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <Typography variant="body2" color="text.secondary">Subtotal</Typography>
+                        <Typography variant="body2">{formatCurrency(booking.pricing.subtotal)}</Typography>
+                      </Box>
+                      {booking.pricing.tax > 0 && (
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <Typography variant="body2" color="text.secondary">Tax</Typography>
+                          <Typography variant="body2">{formatCurrency(booking.pricing.tax)}</Typography>
+                        </Box>
+                      )}
+                      <Divider sx={{ my: 0.5 }} />
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Typography variant="subtitle1" fontWeight={600}>Total</Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <MoneyIcon color="success" />
+                          <Typography variant="h6" color="success.main">
+                            {formatCurrency(booking.pricing.total)}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </>
+                  ) : (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <MoneyIcon color="success" />
+                      <Typography variant="h6" color="success.main">
+                        {formatCurrency(booking.price || 0)}
+                      </Typography>
+                    </Box>
+                  )}
                 </Box>
               </Box>
             </Box>
@@ -396,13 +423,18 @@ export default function BookingDetailDrawer({
             <Typography variant="body2" color="text.secondary" gutterBottom>
               {booking.address}
             </Typography>
-            {/* 
-              TODO: Map requires lat/lng. The flat booking object might not have it unless 'address' is richer. 
-              Disabling map for now if no coordinates. 
-            */}
-            <Box sx={{ width: '100%', height: 250, bgcolor: '#f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Typography variant="caption" color="text.secondary">Map view requires coordinates</Typography>
-            </Box>
+            {/* Map View */}
+            {booking.location ? (
+              <Box sx={{ width: '100%', height: 250, borderRadius: 2, overflow: 'hidden' }}>
+                <SingleLocationMap
+                  center={[booking.location.latitude, booking.location.longitude]}
+                />
+              </Box>
+            ) : (
+              <Box sx={{ width: '100%', height: 250, bgcolor: '#f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Typography variant="caption" color="text.secondary">Map view requires coordinates</Typography>
+              </Box>
+            )}
           </CardContent>
         </Card>
 
