@@ -1,14 +1,13 @@
-import { 
-  collection, 
-  query, 
-  where, 
-  getDocs, 
+import {
+  collection,
+  query,
+  where,
+  getDocs,
   Timestamp,
   orderBy,
-  limit 
+  limit
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { ProviderService } from './userService';
 
 export interface DashboardStats {
   totalRevenue: number;
@@ -33,19 +32,7 @@ export interface ServiceDistribution {
  */
 export async function getDashboardStats(): Promise<DashboardStats> {
   if (!db) {
-    // Demo mode - count actual pending approvals from demo data
-    const providers = await ProviderService.getProviders({ 
-      page: 0, 
-      pageSize: 1000 // Get all to count accurately
-    });
-    const pendingCount = providers.data.filter(p => p.status === 'Pending Approval').length;
-    
-    return {
-      totalRevenue: 45680,
-      activeJobs: 23,
-      onlineProviders: 47,
-      pendingApprovals: pendingCount,
-    };
+    throw new Error('Firebase is not initialized');
   }
 
   try {
@@ -98,12 +85,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     };
   } catch (error) {
     console.error('Error fetching dashboard stats:', error);
-    // Return demo data on error
     return {
-      totalRevenue: 45680,
-      activeJobs: 23,
-      onlineProviders: 47,
-      pendingApprovals: 12,
+      totalRevenue: 0,
+      activeJobs: 0,
+      onlineProviders: 0,
+      pendingApprovals: 0,
     };
   }
 }
@@ -113,8 +99,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
  */
 export async function getBookingsTrend(): Promise<BookingTrend[]> {
   if (!db) {
-    // Demo mode - return mock data
-    return generateMockBookingsTrend();
+    return [];
   }
 
   try {
@@ -129,10 +114,10 @@ export async function getBookingsTrend(): Promise<BookingTrend[]> {
     );
 
     const snapshot = await getDocs(bookingsQuery);
-    
+
     // Group bookings by date
     const bookingsByDate: { [key: string]: number } = {};
-    
+
     snapshot.docs.forEach((doc) => {
       const data = doc.data();
       const date = data.createdAt?.toDate();
@@ -156,7 +141,7 @@ export async function getBookingsTrend(): Promise<BookingTrend[]> {
     return trend;
   } catch (error) {
     console.error('Error fetching bookings trend:', error);
-    return generateMockBookingsTrend();
+    return [];
   }
 }
 
@@ -165,14 +150,7 @@ export async function getBookingsTrend(): Promise<BookingTrend[]> {
  */
 export async function getServiceDistribution(): Promise<ServiceDistribution[]> {
   if (!db) {
-    // Demo mode - return mock data
-    return [
-      { name: 'Cleaning', value: 45, percentage: 35 },
-      { name: 'Plumbing', value: 30, percentage: 23 },
-      { name: 'Electrical', value: 25, percentage: 19 },
-      { name: 'Carpentry', value: 20, percentage: 15 },
-      { name: 'Other', value: 10, percentage: 8 },
-    ];
+    return [];
   }
 
   try {
@@ -183,7 +161,7 @@ export async function getServiceDistribution(): Promise<ServiceDistribution[]> {
     );
 
     const snapshot = await getDocs(completedBookingsQuery);
-    
+
     // Count bookings by service type
     const serviceCount: { [key: string]: number } = {};
     let total = 0;
@@ -208,30 +186,6 @@ export async function getServiceDistribution(): Promise<ServiceDistribution[]> {
     return distribution;
   } catch (error) {
     console.error('Error fetching service distribution:', error);
-    return [
-      { name: 'Cleaning', value: 45, percentage: 35 },
-      { name: 'Plumbing', value: 30, percentage: 23 },
-      { name: 'Electrical', value: 25, percentage: 19 },
-      { name: 'Carpentry', value: 20, percentage: 15 },
-      { name: 'Other', value: 10, percentage: 8 },
-    ];
+    return [];
   }
-}
-
-/**
- * Generate mock bookings trend data for demo mode
- */
-function generateMockBookingsTrend(): BookingTrend[] {
-  const trend: BookingTrend[] = [];
-  const now = new Date();
-  
-  for (let i = 29; i >= 0; i--) {
-    const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-    const dateKey = date.toISOString().split('T')[0];
-    // Generate random count between 5 and 25
-    const count = Math.floor(Math.random() * 20) + 5;
-    trend.push({ date: dateKey, count });
-  }
-  
-  return trend;
 }

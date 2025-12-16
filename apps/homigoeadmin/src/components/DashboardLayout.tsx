@@ -35,6 +35,8 @@ import {
   Logout as LogoutIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
+  Gavel as GavelIcon,
+  Security as SecurityIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -45,13 +47,23 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
+import {
+  Category as CategoryIcon,
+  Handyman as HandymanIcon,
+  Timeline as TimelineIcon,
+} from '@mui/icons-material';
+
 const menuItems = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
+  { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
   { text: 'Live Map', icon: <MapIcon />, path: '/live-map' },
-  { text: 'Users', icon: <PeopleIcon />, path: '/users' },
-  { text: 'Providers', icon: <PersonIcon />, path: '/providers' },
   { text: 'Bookings', icon: <AssignmentIcon />, path: '/bookings' },
-  { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
+  { text: 'Services', icon: <CategoryIcon />, path: '/services' },
+  { text: 'Providers', icon: <HandymanIcon />, path: '/providers' },
+  { text: 'Users', icon: <PeopleIcon />, path: '/users' },
+  { text: 'Notifications', icon: <NotificationsIcon />, path: '/admin/notifications' },
+  { text: 'Disputes & Refunds', icon: <GavelIcon />, path: '/disputes' },
+  { text: 'Audit Logs', icon: <SecurityIcon />, path: '/audit-logs' },
+  // { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
@@ -282,7 +294,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       sx={{
         display: 'flex',
         minHeight: '100vh',
-        background: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.12), transparent 32%), radial-gradient(circle at 80% 0%, rgba(59,130,246,0.16), transparent 36%), linear-gradient(180deg, #0b1224 0%, #0f172a 45%, #0b1224 100%)',
+        backgroundColor: 'background.default',
+        // Optional: Subtle gradient overlay for extra "slickness" if desired, but kept minimal
+        // background: (theme) => theme.palette.mode === 'dark' 
+        //   ? 'linear-gradient(180deg, #111827 0%, #000000 100%)' 
+        //   : 'background.default'
       }}
     >
       <CssBaseline />

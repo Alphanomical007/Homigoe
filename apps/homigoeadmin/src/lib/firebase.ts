@@ -124,8 +124,7 @@ export const isFirebaseConfigured = (): boolean => {
   return auth !== null && db !== null;
 };
 
-// Demo mode deprecated; always false
-export const checkDemoMode = (): boolean => false;
+
 
 // Emulator mode detection function
 export const isUsingEmulator = (): boolean => {

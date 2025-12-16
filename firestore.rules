@@ -167,7 +167,7 @@ service cloud.firestore {
         updated.price == existing.price &&
         (!mapHasKey(existing, 'payment') || updated.payment == existing.payment) &&
         updated.createdAt == existing.createdAt &&
-  updated.status in ['cancelled', 'canceled', 'Canceled', 'cancelledByCustomer'] &&
+        updated.status in ['cancelled', 'canceled', 'Canceled', 'cancelledByCustomer'] &&
         updated.updatedAt is timestamp && updated.updatedAt >= existing.updatedAt &&
         (!mapHasKey(updated, 'cancelledAt') || updated.cancelledAt is timestamp) &&
         (!mapHasKey(updated, 'cancellationReason') || updated.cancellationReason is string);
@@ -454,6 +454,11 @@ service cloud.firestore {
           get(/databases/$(database)/documents/chats/$(chatId)).data.providerId == request.auth.uid
         ));
       }
+    }
+
+    match /adminProfiles/{profileId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /{document=**} {

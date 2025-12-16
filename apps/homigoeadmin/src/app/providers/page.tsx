@@ -423,27 +423,19 @@ const ProvidersPageContent: React.FC = () => {
           {/* Header */}
           <div ref={containerRef} className="bento-section">
             <GlobalSpotlight gridRef={containerRef} />
-            <ParticleCard
-              className="magic-bento-card magic-bento-card--border-glow"
-              enableTilt={false}
-              style={{
-                padding: '16px',
-                marginBottom: '16px',
-                background: 'linear-gradient(135deg, #1e293b 0%, #0c1220ff 100%)',
-                color: 'white',
-                borderRadius: 8,
-              }}
-            >
-              <Typography variant="h5" component="h1" sx={{ fontWeight: 'bold', mb: 0.5 }}>
-                Providers Management
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="body2" sx={{ opacity: 0.9 }}>
-                  Manage service providers and their offerings.
+            <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Box>
+                <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, background: 'linear-gradient(45deg, #2196F3 30%, #21CBF3 90%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                  Providers Management
                 </Typography>
-                <InfoTooltip label="Grid fetches from ProviderService with server filters; actions refetch after completion." />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="body1" color="text.secondary">
+                    Manage service providers and their offerings.
+                  </Typography>
+                  <InfoTooltip label="Grid fetches from ProviderService with server filters; actions refetch after completion." />
+                </Box>
               </Box>
-            </ParticleCard>
+            </Box>
 
             <Box sx={{ mb: 2 }}>
               <ShadcnCallout
@@ -654,9 +646,9 @@ const ProvidersPageContent: React.FC = () => {
             <ProviderActionDialog
               open={actionDialog.open}
               onClose={() => setActionDialog({ ...actionDialog, open: false })}
-              type={actionDialog.type}
+              actionType={actionDialog.type}
               providerName={actionDialog.provider.name}
-              onSubmit={handleActionSubmit}
+              onConfirm={(action, reason) => handleActionSubmit({ reason, details: reason })}
             />
           )}
         </Box>

@@ -354,7 +354,7 @@ const buildPayloadFromTree = (root: ServiceNode): ServiceTreePayload => {
 
 export default function AddServiceForm() {
   const router = useRouter();
-  const { token, refreshToken, isDemo, loading: authLoading } = useAuth();
+  const { token, refreshToken, loading: authLoading } = useAuth();
   const isMountedRef = useRef(true);
   const [tree, setTree] = useState<ServiceNode>(() => cloneTree(initialTree));
   const [selectedNode, setSelectedNode] = useState<ServiceNode | null>(null);
@@ -407,36 +407,6 @@ export default function AddServiceForm() {
     }
   }, [liveTree, liveLoading, liveError]);
 
-  const authenticatedFetch = useCallback(
-    async (input: RequestInfo | URL, init?: RequestInit, retryOn401 = true) => {
-      const execute = async (forceRefreshToken: boolean): Promise<Response> => {
-        const authToken = forceRefreshToken ? await refreshToken() : token || (await refreshToken());
-
-        if (!authToken) {
-          throw new Error('Unable to authenticate. Please sign in again.');
-        }
-
-        const headers = new Headers(init?.headers ?? undefined);
-        headers.set('Authorization', `Bearer ${authToken}`);
-
-        return fetch(input, {
-          ...init,
-          headers,
-        });
-      };
-
-      let response = await execute(false);
-
-      if (response.status === 401 && retryOn401) {
-        console.warn('[AddServiceForm] Token rejected, retrying with a fresh token...');
-        response = await execute(true);
-      }
-
-      return response;
-    },
-    [refreshToken, token],
-  );
-
   const loadServiceTree = useCallback(async () => {
     if (liveTree) {
       setTree(normalizeIncomingTree(liveTree as unknown as ServiceNode));
@@ -454,66 +424,18 @@ export default function AddServiceForm() {
         return;
       }
 
-      setLoadingTree(true);
-      setLoadError(null);
 
-      if (isDemo) {
-        if (typeof window !== 'undefined') {
-          const stored = window.localStorage.getItem('homigo_service_tree');
-          if (stored) {
-            try {
-              const parsed = JSON.parse(stored);
-              if (isMountedRef.current) {
-                setTree(normalizeIncomingTree(parsed));
-                setSelectedNode(null);
-                setMenuNode(null);
-              }
-            } catch (parseError) {
-              console.error('Failed to parse stored service tree', parseError);
-            }
-          } else if (isMountedRef.current) {
-            setTree(cloneTree(initialTree));
-            setSelectedNode(null);
-            setMenuNode(null);
-          }
-        }
 
-        return;
-      }
+      // If not demo and not liveTree yet, we just wait for useServiceTree to update
+      // which handles the loading state via liveLoading prop passed to useEffect
 
-      const response = await authenticatedFetch('/api/service-tree');
-
-      if (response.status === 204) {
-        if (isMountedRef.current) {
-          setTree(cloneTree(initialTree));
-          setSelectedNode(null);
-          setMenuNode(null);
-        }
-        return;
-      }
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(result?.error ?? 'Failed to load service setup.');
-      }
-
-      if (result?.tree && isMountedRef.current) {
-        setTree(normalizeIncomingTree(result.tree));
-        setSelectedNode(null);
-        setMenuNode(null);
-      }
     } catch (error) {
       console.error('Failed to load service tree', error);
       if (isMountedRef.current) {
         setLoadError(error instanceof Error ? error.message : 'Failed to load services.');
       }
-    } finally {
-      if (isMountedRef.current) {
-        setLoadingTree(false);
-      }
     }
-  }, [authLoading, authenticatedFetch, isDemo, liveTree]);
+  }, [authLoading, liveTree]);
 
   useEffect(() => {
     loadServiceTree();
@@ -530,7 +452,7 @@ export default function AddServiceForm() {
       duration: 30,
       isActive: true,
     });
-    
+
     // Find and set the parent node
     const findNode = (node: ServiceNode): ServiceNode | null => {
       if (node.id === parentId) return node;
@@ -542,7 +464,7 @@ export default function AddServiceForm() {
       }
       return null;
     };
-    
+
     const parent = findNode(tree);
     if (parent) {
       setSelectedNode(parent);
@@ -590,7 +512,7 @@ export default function AddServiceForm() {
     setAddDialogOpen(false);
     setNewNodeName('');
     setNewNodeImage('');
-    
+
     // Show success notification
     setAddSuccess(`${addType.charAt(0).toUpperCase() + addType.slice(1)} "${newNodeName}" added successfully!`);
     setTimeout(() => setAddSuccess(null), 3000);
@@ -669,9 +591,9 @@ export default function AddServiceForm() {
       return node;
     };
 
-  setTree((currentTree) => updateInTree(currentTree));
+    setTree((currentTree) => updateInTree(currentTree));
     setEditDialogOpen(false);
-    
+
     // Show success notification
     setAddSuccess(`Updated "${newNodeName}" successfully!`);
     setTimeout(() => setAddSuccess(null), 3000);
@@ -719,7 +641,7 @@ export default function AddServiceForm() {
       return node;
     };
 
-  setTree((currentTree) => updateInTree(currentTree));
+    setTree((currentTree) => updateInTree(currentTree));
     setImageDialogOpen(false);
   };
 
@@ -756,7 +678,7 @@ export default function AddServiceForm() {
       return node;
     };
 
-  setTree((currentTree) => updateInTree(currentTree));
+    setTree((currentTree) => updateInTree(currentTree));
     setServiceDetailDialogOpen(false);
   };
 

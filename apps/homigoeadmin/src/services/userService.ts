@@ -657,3 +657,91 @@ export const AdminProfileService = {
     return updatedData;
   }
 };
+
+export interface SystemSettings {
+  company: {
+    name: string;
+    email: string;
+    phone: string;
+    address: string;
+    businessHours: string;
+  };
+  platform: {
+    serviceCommission: number;
+    minBookingAmount: number;
+    cancellationCharge: number;
+    maxServiceRadius: number;
+  };
+  notifications: {
+    email: boolean;
+    sms: boolean;
+    push: boolean;
+    bookingAlerts: boolean;
+  };
+  security: {
+    twoFactorAuth: boolean;
+    sessionTimeout: number;
+  };
+  localization: {
+    language: string;
+    timeZone: string;
+    currency: string;
+    dateFormat: string;
+  };
+}
+
+export const SettingsService = {
+  async getSettings(): Promise<SystemSettings> {
+    const defaultSettings: SystemSettings = {
+      company: {
+        name: '',
+        email: '',
+        phone: '',
+        address: '',
+        businessHours: '9 AM - 6 PM',
+      },
+      platform: {
+        serviceCommission: 15,
+        minBookingAmount: 100,
+        cancellationCharge: 10,
+        maxServiceRadius: 25,
+      },
+      notifications: {
+        email: true,
+        sms: true,
+        push: true,
+        bookingAlerts: true,
+      },
+      security: {
+        twoFactorAuth: false,
+        sessionTimeout: 30,
+      },
+      localization: {
+        language: 'English',
+        timeZone: 'IST',
+        currency: 'INR',
+        dateFormat: 'DD/MM/YYYY',
+      },
+    };
+
+    if (!db) return defaultSettings;
+
+    try {
+      const docRef = doc(db, 'settings', 'system');
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        return { ...defaultSettings, ...snapshot.data() } as SystemSettings;
+      }
+      return defaultSettings;
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+      return defaultSettings;
+    }
+  },
+
+  async updateSettings(settings: SystemSettings): Promise<void> {
+    if (!db) throw new Error('Firestore not initialized');
+    const docRef = doc(db, 'settings', 'system');
+    await setDoc(docRef, settings, { merge: true });
+  },
+};

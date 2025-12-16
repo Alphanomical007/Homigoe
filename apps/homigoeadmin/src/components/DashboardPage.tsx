@@ -19,25 +19,19 @@ import {
   useTheme,
   MenuItem,
   FormControl,
-  Theme,
   Select,
   Tooltip,
   Skeleton,
+  Theme,
 } from '@mui/material';
 import {
-  Add,
   AttachMoney,
   Bolt,
   CalendarToday,
-  CheckCircle,
   CloudDone,
-  CloudOff,
   Download,
-  EventAvailable,
   MoreVert,
   People,
-  SupportAgent,
-  Verified,
   WarningAmber,
 } from '@mui/icons-material';
 import {
@@ -52,99 +46,180 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { collection, limit as fbLimit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, limit as fbLimit, onSnapshot, orderBy, query, where, Timestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
-import DashboardLayout from '@/components/DashboardLayout';
-import ProtectedRoute from '@/components/ProtectedRoute';
 import KPICard from '@/components/dashboard/KPICard';
 import { ParticleCard } from '@/components/react-bits/MagicBento';
 import ShinyText from '@/components/react-bits/ShinyText';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
-import { db } from '@/lib/firebase';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import DashboardLayout from '@/components/DashboardLayout';
+import ProtectedRoute from '@/components/ProtectedRoute';
 
-const DashboardPageContent: React.FC = () => {
+// --- Interfaces ---
+
+interface DashboardStats {
+  totalRevenue: number;
+  totalBookings: number;
+  activeProviders: number;
+  pendingBookings: number;
+  bookingsToday: number;
+  totalUsers: number;
+}
+
+interface ActivityItem {
+  id: string;
+  label: string;
+  time: string;
+  type: 'success' | 'warning' | 'info' | 'neutral';
+}
+
+interface TrendData {
+  name: string;
+  bookings: number;
+}
+
+interface PopularityData {
+  name: string;
+  value: number;
+  color: string;
+  [key: string]: any;
+}
+
+interface BookingDoc {
+  createdAt: any;
+}
+
+// --- Helper Functions ---
+
+const getActivityColor = (type: string, theme: Theme) => {
+  switch (type) {
+    case 'success':
+      return theme.palette.success.main;
+    case 'warning':
+      return theme.palette.warning.main;
+    case 'info':
+      return theme.palette.info.main;
+    default:
+      return theme.palette.text.disabled;
+  }
+};
+
+const buildTrends = (docs: BookingDoc[], days: number): TrendData[] => {
+  const now = new Date();
+  const data: Record<string, number> = {};
+
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    data[dateStr] = 0;
+  }
+
+  docs.forEach(doc => {
+    if (!doc.createdAt) return;
+    const date = doc.createdAt.toDate ? doc.createdAt.toDate() : new Date(doc.createdAt);
+    const diffTime = Math.abs(now.getTime() - date.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays <= days) {
+      const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      if (data[dateStr] !== undefined) {
+        data[dateStr]++;
+      }
+    }
+  });
+
+  return Object.entries(data).map(([name, bookings]) => ({ name, bookings }));
+};
+
+const SyncChip = ({ source }: { source: 'live' | 'cache' }) => (
+  <Chip
+    label={source === 'live' ? 'Live' : 'Cached'}
+    size="small"
+    color={source === 'live' ? 'success' : 'default'}
+    variant={source === 'live' ? 'filled' : 'outlined'}
+    icon={<Bolt fontSize="small" />}
+    sx={{ ml: 1, height: 24 }}
+  />
+);
+
+// --- Main Component Content ---
+
+const DashboardPageContent = () => {
   const theme = useTheme();
-  const [stats, setStats] = useState({
+
+  // -- State --
+  const [dateRange, setDateRange] = useState<'1d' | '7d' | '30d' | '90d'>('7d');
+  const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [syncSource, setSyncSource] = useState<'live' | 'cache'>('live');
+
+  const [stats, setStats] = useState<DashboardStats>({
+    totalRevenue: 0,
     totalBookings: 0,
     activeProviders: 0,
-    totalUsers: 0,
     pendingBookings: 0,
-    totalRevenue: 0,
     bookingsToday: 0,
+    totalUsers: 0,
   });
-  const [bookingTrendsData, setBookingTrendsData] = useState<{ name: string; bookings: number }[]>([]);
-  const [servicePopularityData, setServicePopularityData] = useState<{ name: string; value: number; color: string }[]>([]);
-  const [recentActivity, setRecentActivity] = useState<
-    Array<{ id: string; label: string; time: string; type: 'success' | 'warning' | 'info' | 'neutral' }>
-  >([]);
-  const [syncSource, setSyncSource] = useState<'live' | 'offline'>('live');
-  const [loading, setLoading] = useState(true);
-  const [mounted, setMounted] = useState(false);
-  const [bookingDocs, setBookingDocs] = useState<Array<{ createdAt?: { toDate?: () => Date } }>>([]);
-  const totalServiceCount = useMemo(
-    () => servicePopularityData.reduce((sum, entry) => sum + entry.value, 0),
-    [servicePopularityData],
-  );
-  const bookingsToday = useMemo(
-    () => (bookingTrendsData.length ? bookingTrendsData[bookingTrendsData.length - 1].bookings : 0),
-    [bookingTrendsData],
-  );
 
+  const [recentActivity, setRecentActivity] = useState<ActivityItem[]>([]);
+  const [servicePopularityData, setServicePopularityData] = useState<PopularityData[]>([]);
+  const [bookingTrendsData, setBookingTrendsData] = useState<TrendData[]>([]);
+  const [bookingDocs, setBookingDocs] = useState<BookingDoc[]>([]);
 
-  // Advanced Analytics State
-  const [dateRange, setDateRange] = useState<'1d' | '7d' | '30d' | '90d'>('7d');
-
+  // -- Derived State --
   const dateRangeDays = useMemo(() => {
     switch (dateRange) {
-      case '30d':
-        return 30;
-      case '90d':
-        return 90;
-      case '1d':
-        return 1;
-      default:
-        return 7;
+      case '1d': return 1;
+      case '7d': return 7;
+      case '30d': return 30;
+      case '90d': return 90;
+      default: return 7;
     }
   }, [dateRange]);
 
-  const buildTrends = useCallback(
-    (docs: Array<{ createdAt?: { toDate?: () => Date } }>, days: number) => {
-      const lastNDates = Array.from({ length: days }, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        return d.toISOString().split('T')[0];
-      }).reverse();
+  const rangeLabel = useMemo(() => {
+    switch (dateRange) {
+      case '1d': return 'Today';
+      case '7d': return 'Last 7 days';
+      case '30d': return 'Last 30 days';
+      case '90d': return 'Last 3 months';
+      default: return '';
+    }
+  }, [dateRange]);
 
-      return lastNDates.map((date) => {
-        const dayBookings = docs.filter((doc) => {
-          const bookingDate = doc.createdAt?.toDate?.()?.toISOString().split('T')[0];
-          return bookingDate === date;
-        }).length;
-        const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'short' });
-        return { name: dayName, bookings: dayBookings };
-      });
-    },
-    [],
-  );
+  const derivedMetrics = useMemo(() => {
+    const fulfillmentRate = stats.totalBookings === 0
+      ? 0
+      : Number((((stats.totalBookings - stats.pendingBookings) / stats.totalBookings) * 100).toFixed(1));
+    const avgTicket = stats.totalBookings === 0
+      ? 0
+      : Math.round(stats.totalRevenue / Math.max(stats.totalBookings, 1));
+    const providerCoverage = stats.totalUsers === 0
+      ? 0
+      : Number(((stats.activeProviders / Math.max(stats.totalUsers, 1)) * 100).toFixed(1));
 
-  const csvDataUri = useMemo(() => {
-    const headers = ['Date', 'Bookings'];
-    const rows = bookingTrendsData.map((d) => [d.name, d.bookings]);
-    const csv = [headers, ...rows].map((e) => e.join(',')).join('\n');
-    return `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
-  }, [bookingTrendsData]);
+    return { fulfillmentRate, avgTicket, providerCoverage };
+  }, [stats]);
 
-  const handleExport = () => {
-    if (!csvDataUri) return;
-    const encodedUri = csvDataUri;
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `homigoe_analytics_${dateRange}_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
+  const bookingsToday = stats.bookingsToday;
+  const totalServiceCount = servicePopularityData.reduce((acc, curr) => acc + curr.value, 0);
+
+  const syncDescription =
+    syncSource === 'live'
+      ? 'Realtime Firestore streams are powering the charts and stats.'
+      : 'You are viewing cached data. Reconnect to restore live charts.';
+
+  const fadeIn = (delay = 0): React.CSSProperties => ({
+    opacity: mounted ? 1 : 0,
+    transform: mounted ? 'translateY(0)' : 'translateY(14px)',
+    transition: `opacity 320ms ease ${delay}ms, transform 320ms ease ${delay}ms`,
+  });
+
+  // -- Effects --
 
   useEffect(() => {
     const timer = window.setTimeout(() => setMounted(true), 20);
@@ -165,62 +240,15 @@ const DashboardPageContent: React.FC = () => {
   }, [dateRange]);
 
   useEffect(() => {
-    const loadFallbackData = () => {
-      setStats({
-        totalBookings: 1280,
-        activeProviders: 320,
-        totalUsers: 5400,
-        pendingBookings: 24,
-        totalRevenue: 1825000,
-        bookingsToday: 63,
-      });
-      const fallbackDocs = Array.from({ length: dateRangeDays }, (_, i) => ({
-        createdAt: {
-          toDate: () => {
-            const d = new Date();
-            d.setDate(d.getDate() - (dateRangeDays - 1 - i));
-            return d;
-          },
-        },
-      } as { createdAt: { toDate: () => Date } }));
-
-      const basePattern = [42, 68, 71, 65, 78, 90, 63];
-      const fallbackBookings = fallbackDocs.map((doc, idx) => ({
-        createdAt: doc.createdAt,
-        bookings: basePattern[idx % basePattern.length],
-      }));
-
-      const syntheticDocs = fallbackBookings.flatMap((b) =>
-        Array.from({ length: b.bookings }, () => ({ createdAt: b.createdAt } as { createdAt: { toDate: () => Date } })),
-      );
-
-      setBookingDocs(syntheticDocs);
-      setBookingTrendsData(buildTrends(syntheticDocs, dateRangeDays));
-      setServicePopularityData([
-        { name: 'Cleaning', value: 120, color: '#3b82f6' },
-        { name: 'Plumbing', value: 85, color: '#8b5cf6' },
-        { name: 'Electrician', value: 74, color: '#10b981' },
-        { name: 'Painting', value: 51, color: '#f59e0b' },
-        { name: 'AC Service', value: 44, color: '#ef4444' },
-      ]);
-      setRecentActivity([
-        { id: 'a1', label: '5 bookings completed in the last hour', time: 'Just now', type: 'success' },
-        { id: 'a2', label: '2 providers awaiting KYC review', time: '12 min ago', type: 'warning' },
-        { id: 'a3', label: 'New support ticket from customer #4581', time: '35 min ago', type: 'info' },
-        { id: 'a4', label: 'Scheduled maintenance reminder for tomorrow', time: '1 hr ago', type: 'neutral' },
-      ]);
-      setSyncSource('offline');
-      setLoading(false);
-    };
-
     if (!db) {
-      loadFallbackData();
+      setLoading(false);
       return undefined;
     }
 
     setLoading(true);
     setSyncSource('live');
 
+    // Subscribe to Bookings
     const bookingsUnsub = onSnapshot(collection(db, 'bookings'), (snapshot) => {
       const totalBookings = snapshot.size;
       const pendingBookings = snapshot.docs.filter((doc) => doc.data().status === 'pending').length;
@@ -230,10 +258,13 @@ const DashboardPageContent: React.FC = () => {
 
       snapshot.docs.forEach((doc) => {
         const data = doc.data();
-        if (data.status === 'completed' && data.pricing?.total) {
+        if ((data.status === 'completed' || data.status === 'confirmed') && data.pricing?.total) {
           revenue += Number(data.pricing.total) || 0;
+        } else if (data.price) {
+          revenue += Number(data.price) || 0;
         }
-        const serviceName = data.serviceName || 'Other';
+
+        const serviceName = data.serviceName || data.service || 'Other';
         serviceCounts[serviceName] = (serviceCounts[serviceName] || 0) + 1;
       });
 
@@ -243,10 +274,13 @@ const DashboardPageContent: React.FC = () => {
         .sort((a, b) => b.value - a.value)
         .slice(0, 5);
 
-      const docs = snapshot.docs.map((doc) => ({ createdAt: doc.data().createdAt }));
+      const docs: BookingDoc[] = snapshot.docs.map((doc) => ({ createdAt: doc.data().createdAt }));
       setBookingDocs(docs);
+
       const trends = buildTrends(docs, dateRangeDays);
-      const todaysBookings = trends.length ? trends[trends.length - 1].bookings : 0;
+      const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const todaysTrends = trends.find(t => t.name === today);
+      const todaysBookings = todaysTrends ? todaysTrends.bookings : 0;
 
       setServicePopularityData(popularityData);
       setBookingTrendsData(trends);
@@ -255,23 +289,43 @@ const DashboardPageContent: React.FC = () => {
       setLoading(false);
     });
 
-    const activityRef = query(collection(db, 'adminActivity'), orderBy('createdAt', 'desc'), fbLimit(10));
+    // Use 'bookings' as the source of truth for Activity Feed since adminActivity is not yet populated
+    const activityRef = query(collection(db, 'bookings'), orderBy('createdAt', 'desc'), fbLimit(6));
     const activityUnsub = onSnapshot(activityRef, (snapshot) => {
       const items = snapshot.docs.map((doc) => {
         const data = doc.data();
         const createdAt = data.createdAt?.toDate?.() ?? new Date();
+        const status = data.status || 'pending';
+        let label = `New booking for ${data.serviceName || 'Service'}`;
+        let type: ActivityItem['type'] = 'info';
+
+        if (status === 'completed') {
+          label = `Booking completed: ${data.serviceName}`;
+          type = 'success';
+        } else if (status === 'cancelled') {
+          label = `Booking cancelled`;
+          type = 'warning';
+        } else if (status === 'confirmed') {
+          label = `Provider confirmed job`;
+          type = 'info';
+        }
+
         return {
           id: doc.id,
-          label: data.label ?? 'Activity',
-          time: data.timeLabel ?? createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          type: data.type ?? 'info',
-        } as { id: string; label: string; time: string; type: 'success' | 'warning' | 'info' | 'neutral' };
+          label,
+          time: createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          type,
+        } as ActivityItem;
       });
       setRecentActivity(items);
     });
 
-    const providersUnsub = onSnapshot(collection(db, 'providers'), (snapshot) => {
-      const activeProviders = snapshot.docs.filter((doc) => doc.data().status === 'approved').length;
+    const providersUnsub = onSnapshot(query(collection(db, 'users'), where('role', '==', 'provider')), (snapshot) => {
+      const activeProviders = snapshot.docs.filter((doc) => {
+        const data = doc.data();
+        const status = data.presenceStatus || data.status;
+        return ['online', 'busy'].includes(status);
+      }).length;
       setStats((prev) => ({ ...prev, activeProviders }));
     });
 
@@ -285,54 +339,41 @@ const DashboardPageContent: React.FC = () => {
       usersUnsub();
       activityUnsub();
     };
-  }, [buildTrends, dateRangeDays]);
+  }, [dateRangeDays]);
 
   useEffect(() => {
     if (!bookingDocs.length) return;
     const recomputed = buildTrends(bookingDocs, dateRangeDays);
     setBookingTrendsData(recomputed);
-    setStats((prev) => ({ ...prev, bookingsToday: recomputed.length ? recomputed[recomputed.length - 1].bookings : 0 }));
-  }, [bookingDocs, dateRangeDays, buildTrends]);
 
-  const derivedMetrics = useMemo(() => {
-    const fulfillmentRate = stats.totalBookings === 0
-      ? 0
-      : Number((((stats.totalBookings - stats.pendingBookings) / stats.totalBookings) * 100).toFixed(1));
-    const avgTicket = stats.totalBookings === 0
-      ? 0
-      : Math.round(stats.totalRevenue / Math.max(stats.totalBookings, 1));
-    const providerCoverage = stats.totalUsers === 0
-      ? 0
-      : Number(((stats.activeProviders / Math.max(stats.totalUsers, 1)) * 100).toFixed(1));
+    const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const todaysTrends = recomputed.find(t => t.name === today);
+    const bookingsToday = todaysTrends ? todaysTrends.bookings : 0;
 
-    return { fulfillmentRate, avgTicket, providerCoverage };
-  }, [stats]);
+    setStats((prev) => ({ ...prev, bookingsToday }));
+  }, [bookingDocs, dateRangeDays]);
 
-  const syncDescription =
-    syncSource === 'live'
-      ? 'Realtime Firestore streams are powering the charts and stats.'
-      : 'You are viewing cached data. Reconnect to restore live charts.';
-
-  const rangeLabel = useMemo(() => {
-    switch (dateRange) {
-      case '1d':
-        return 'Today';
-      case '7d':
-        return 'Last 7 days';
-      case '30d':
-        return 'Last 30 days';
-      case '90d':
-        return 'Last 3 months';
-      default:
-        return '';
+  const handleExport = useCallback(() => {
+    if (!bookingTrendsData.length) {
+      alert('No booking data available for the selected range to export.');
+      return;
     }
-  }, [dateRange]);
 
-  const fadeIn = (delay = 0): React.CSSProperties => ({
-    opacity: mounted ? 1 : 0,
-    transform: mounted ? 'translateY(0)' : 'translateY(14px)',
-    transition: `opacity 320ms ease ${delay}ms, transform 320ms ease ${delay}ms`,
-  });
+    const headers = ['Date', 'Bookings'];
+    const rows = bookingTrendsData.map((d) => [d.name, d.bookings]);
+    const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `homigoe_analytics_${dateRange}_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [bookingTrendsData, dateRange]);
 
   return (
     <Box sx={{ color: 'text.primary' }}>
@@ -349,17 +390,17 @@ const DashboardPageContent: React.FC = () => {
         </Box>
         <Box sx={{ display: { xs: 'none', sm: 'block' }, textAlign: 'right' }}>
           <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="flex-end" sx={{ mb: 1 }}>
-            {[
+            {([
               { label: 'Today', value: '1d' },
               { label: 'Week', value: '7d' },
               { label: 'Month', value: '30d' },
               { label: 'Quarter', value: '90d' },
-            ].map((chip) => (
+            ] as const).map((chip) => (
               <Tooltip key={chip.value} title={`Show ${chip.label.toLowerCase()} of bookings`} arrow>
                 <Button
                   size="small"
                   variant={dateRange === chip.value ? 'contained' : 'outlined'}
-                  onClick={() => setDateRange(chip.value as typeof dateRange)}
+                  onClick={() => setDateRange(chip.value)}
                   sx={{ textTransform: 'none' }}
                 >
                   {chip.label}
@@ -405,7 +446,7 @@ const DashboardPageContent: React.FC = () => {
 
       <Box sx={{ mb: 3 }} style={fadeIn(60)}>
         <ShadcnCallout
-          title="Realtime telemetry"
+          title="Live Data Feed"
           description={syncDescription}
           icon={<Bolt fontSize="small" />}
           badge={`${syncSource === 'live' ? 'Live' : 'Offline'} sync`}
@@ -594,7 +635,7 @@ const DashboardPageContent: React.FC = () => {
       </Grid>
 
       <Grid container spacing={3} sx={{ mt: 0 }}>
-        <Grid size={{ xs: 12, md: 6, xl: 4 }}>
+        <Grid size={{ xs: 12, md: 6, xl: 6 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -605,7 +646,6 @@ const DashboardPageContent: React.FC = () => {
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>Operational Pulse</Typography>
                 <InfoTooltip label="Health metrics from bookings, providers, and revenue streams." />
               </Stack>
-              <Chip label="Live" color="success" size="small" icon={<Bolt fontSize="small" />} />
             </Box>
             <Stack spacing={3}>
               <MetricProgress
@@ -631,42 +671,7 @@ const DashboardPageContent: React.FC = () => {
           </ParticleCard>
         </Grid>
 
-        <Grid size={{ xs: 12, md: 6, xl: 4 }}>
-          <ParticleCard
-            className="magic-bento-card magic-bento-card--border-glow"
-            enableTilt={false}
-            style={{ height: '100%', padding: 24, borderRadius: 16, ...fadeIn(200) }}
-          >
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>Quick Actions</Typography>
-              <InfoTooltip label="One-tap jumps to the most used admin flows." />
-            </Stack>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              Ship improvements without hunting through menus.
-            </Typography>
-            <Stack spacing={1.5}>
-              <Button fullWidth startIcon={<Add />} variant="contained" color="primary" href="/bookings">
-                Create booking
-              </Button>
-              <Button fullWidth startIcon={<Verified />} variant="outlined" href="/providers">
-                Review providers
-              </Button>
-              <Button fullWidth startIcon={<SupportAgent />} variant="outlined" color="secondary" href="/notifications">
-                Message customers
-              </Button>
-              <Button fullWidth startIcon={<EventAvailable />} variant="text" href="/services">
-                Update services & pricing
-              </Button>
-            </Stack>
-            <Divider sx={{ my: 3 }} />
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Chip size="small" icon={<CheckCircle fontSize="small" />} label="SLA stable" color="success" variant="outlined" />
-              <Chip size="small" icon={<WarningAmber fontSize="small" />} label={`${stats.pendingBookings} pending`} color="warning" variant="outlined" />
-            </Stack>
-          </ParticleCard>
-        </Grid>
-
-        <Grid size={{ xs: 12, xl: 4 }}>
+        <Grid size={{ xs: 12, xl: 6 }}>
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
@@ -674,7 +679,6 @@ const DashboardPageContent: React.FC = () => {
           >
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography variant="h6" sx={{ fontWeight: 700 }}>Activity Feed</Typography>
-              <Chip label="Auto" size="small" color="info" />
             </Box>
             <List disablePadding>
               {recentActivity.map((item, index) => (
@@ -739,21 +743,20 @@ const DashboardPageContent: React.FC = () => {
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>Engagement</Typography>
-                <Chip size="small" color="info" label="Realtime" icon={<Bolt fontSize="small" />} />
               </Stack>
-              <Typography variant="body2" color="text.secondary">Live cohorts</Typography>
+              <Typography variant="body2" color="text.secondary">Live Stats</Typography>
             </Stack>
             <Grid container spacing={2}>
-              <Grid size={6}>
+              <Grid size={{ xs: 6 }}>
                 <StatMini label="Sessions" value="1,284" delta="3.2%" positive mounted={mounted} delay={280} />
               </Grid>
-              <Grid size={6}>
+              <Grid size={{ xs: 6 }}>
                 <StatMini label="Avg. duration" value="6m 12s" delta="1.1%" positive mounted={mounted} delay={300} />
               </Grid>
-              <Grid size={6}>
+              <Grid size={{ xs: 6 }}>
                 <StatMini label="Retention" value="68%" delta="0.8%" positive mounted={mounted} delay={320} />
               </Grid>
-              <Grid size={6}>
+              <Grid size={{ xs: 6 }}>
                 <StatMini label="CSAT" value="4.6" delta="0.3" positive mounted={mounted} delay={340} />
               </Grid>
             </Grid>
@@ -771,12 +774,11 @@ const DashboardPageContent: React.FC = () => {
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>Live Velocity</Typography>
-                <Chip size="small" color="success" label="Realtime" icon={<Bolt fontSize="small" />} />
               </Stack>
-              <Typography variant="caption" color="text.secondary">Rolling stream</Typography>
+              <Typography variant="caption" color="text.secondary">Today's Activity</Typography>
             </Stack>
             <Stack spacing={2}>
-              <AnimatedStat label="Bookings today" value={bookingsToday} suffix="" color="success.main" />
+              <AnimatedStat label="Bookings today" value={stats.bookingsToday} suffix="" color="success.main" />
               <AnimatedStat label="Pending queue" value={stats.pendingBookings} suffix="" color="warning.main" />
               <Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
@@ -803,9 +805,8 @@ const DashboardPageContent: React.FC = () => {
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
               <Stack direction="row" spacing={1} alignItems="center">
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>Revenue Pulse</Typography>
-                <Chip size="small" color="info" label="Animated" icon={<AttachMoney fontSize="small" />} />
               </Stack>
-              <Typography variant="caption" color="text.secondary">Spark from live flow</Typography>
+              <Typography variant="caption" color="text.secondary">Real-time Revenue</Typography>
             </Stack>
             <Stack spacing={1} sx={{ mb: 2 }}>
               <AnimatedStat label="Gross revenue" value={stats.totalRevenue} prefix="INR " color="info.main" />
@@ -841,15 +842,7 @@ const DashboardPageContent: React.FC = () => {
   );
 };
 
-const DashboardPage: React.FC = () => (
-  <ProtectedRoute>
-    <DashboardLayout>
-      <DashboardPageContent />
-    </DashboardLayout>
-  </ProtectedRoute>
-);
-
-export default DashboardPage;
+// --- Sub-Components ---
 
 const AnimatedStat = ({
   label,
@@ -942,41 +935,29 @@ const MetricProgress = ({
 }) => (
   <Box>
     <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-      <Typography variant="body2" color="text.secondary">
-        {label}
-      </Typography>
-      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-        {value}%
-      </Typography>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>{label}</Typography>
+      <Typography variant="body2" color="text.secondary">{value}%</Typography>
     </Box>
     <LinearProgress
       variant="determinate"
       value={Math.min(100, Math.max(0, value))}
       color={color}
-      sx={{ borderRadius: 999 }}
+      sx={{ borderRadius: 999, height: 6, opacity: 0.8 }}
     />
-    <Typography variant="caption" color="text.secondary">
+    <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
       {helper}
     </Typography>
   </Box>
 );
 
-const getActivityColor = (type: string, theme: Theme): string => {
-  switch (type) {
-    case 'success':
-      return theme.palette.success.main;
-    case 'warning':
-      return theme.palette.warning.main;
-    case 'info':
-      return theme.palette.info.main;
-    default:
-      return theme.palette.grey[600];
-  }
-};
+// --- Main Page Wrapper ---
 
-const SyncChip = ({ source }: { source: 'live' | 'offline' }) => {
-  if (source === 'live') {
-    return <Chip size="small" icon={<CloudDone fontSize="small" />} color="success" label="Live data" variant="outlined" />;
-  }
-  return <Chip size="small" icon={<CloudOff fontSize="small" />} color="default" label="Offline cache" variant="outlined" />;
-};
+const DashboardPage: React.FC = () => (
+  <ProtectedRoute>
+    <DashboardLayout>
+      <DashboardPageContent />
+    </DashboardLayout>
+  </ProtectedRoute>
+);
+
+export default DashboardPage;

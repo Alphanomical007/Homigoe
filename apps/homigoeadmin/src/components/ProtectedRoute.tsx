@@ -16,7 +16,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   React.useEffect(() => {
     if (!loading && !user && !error) {
-
+      // Check for user in local storage to prevent flicker if possible,
+      // but strictly rely on AuthContext state
       router.push('/login');
     }
   }, [user, loading, error, router]);

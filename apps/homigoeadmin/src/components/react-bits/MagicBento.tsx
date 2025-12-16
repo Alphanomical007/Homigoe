@@ -56,11 +56,12 @@ export const GlobalSpotlight: React.FC<{
 
 export const ParticleCard: React.FC<{
     children: React.ReactNode;
-    className?: string;
+    className?: string; // class names like 'magic-bento-card' likely control style
     enableTilt?: boolean;
     style?: React.CSSProperties;
-}> = ({ children, className, style }) => {
-    return <div className={className} style={style}>{children}</div>;
+    onClick?: () => void;
+}> = ({ children, className, style, onClick }) => {
+    return <div className={className} style={style} onClick={onClick}>{children}</div>;
 };
 
 export default MagicBento;

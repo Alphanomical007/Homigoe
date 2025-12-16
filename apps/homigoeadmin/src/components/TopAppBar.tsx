@@ -72,9 +72,6 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick, open = true, drawerW
     try {
       if (auth) {
         await signOut(auth);
-      } else {
-        // Demo mode - just reload the page
-        window.location.href = '/login';
       }
     } catch (error) {
       console.error('Error signing out:', error);

@@ -285,8 +285,8 @@ export default function ProfilePage() {
       <Stack direction={{ xs: "column", md: "row" }} spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
         <SyncChip source={syncSource} />
         <Chip icon={<CheckCircleIcon fontSize="small" />} label={`${computeProfileCompletion(formData ?? profile)}% complete`} color="success" variant="outlined" />
-        <Chip icon={<ScheduleIcon fontSize="small" />} label={`Digest: ${formData?.preferences.digestSchedule ?? "daily"}`} variant="outlined" />
-        <Chip icon={<EmailIcon fontSize="small" />} label={`Channels: ${Object.values(formData?.preferences.notifications ?? {}).filter(Boolean).length}/4`} variant="outlined" />
+        <Chip icon={<ScheduleIcon fontSize="small" />} label={`Digest: ${formData?.preferences?.digestSchedule ?? "daily"}`} variant="outlined" />
+        <Chip icon={<EmailIcon fontSize="small" />} label={`Channels: ${Object.values(formData?.preferences?.notifications ?? {}).filter(Boolean).length}/4`} variant="outlined" />
       </Stack>
 
       {success && (
@@ -383,7 +383,7 @@ export default function ProfilePage() {
               />
               <CardContent>
                 <Stack spacing={1}>
-                  {formData && Object.entries(formData.preferences.notifications).map(([key, value]) => (
+                  {formData && formData.preferences?.notifications && Object.entries(formData.preferences.notifications).map(([key, value]) => (
                     <Stack direction="row" alignItems="center" justifyContent="space-between" key={key}>
                       <Typography variant="body2" sx={{ textTransform: "capitalize" }}>
                         {key}
@@ -453,7 +453,7 @@ export default function ProfilePage() {
                     <TextField label="Availability" value={formData?.availability ?? ""} onChange={(event) => handleBasicChange("availability", event.target.value)} helperText="Examples: online, in meetings, traveling" fullWidth />
                   </Grid>
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <TextField select label="Digest Schedule" value={formData?.preferences.digestSchedule ?? "daily"} onChange={(event) => handlePreferenceChange("digestSchedule", event.target.value)} fullWidth>
+                    <TextField select label="Digest Schedule" value={formData?.preferences?.digestSchedule ?? "daily"} onChange={(event) => handlePreferenceChange("digestSchedule", event.target.value)} fullWidth>
                       {digestOptions.map((option) => (
                         <MenuItem key={option.value} value={option.value}>
                           {option.label}
@@ -462,10 +462,10 @@ export default function ProfilePage() {
                     </TextField>
                   </Grid>
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <TextField label="Primary Language" value={formData?.preferences.language ?? ""} onChange={(event) => handlePreferenceChange("language", event.target.value)} fullWidth />
+                    <TextField label="Primary Language" value={formData?.preferences?.language ?? ""} onChange={(event) => handlePreferenceChange("language", event.target.value)} fullWidth />
                   </Grid>
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <TextField label="Timezone" value={formData?.preferences.timezone ?? ""} onChange={(event) => handlePreferenceChange("timezone", event.target.value)} fullWidth />
+                    <TextField label="Timezone" value={formData?.preferences?.timezone ?? ""} onChange={(event) => handlePreferenceChange("timezone", event.target.value)} fullWidth />
                   </Grid>
                 </Grid>
               </CardContent>
@@ -477,7 +477,7 @@ export default function ProfilePage() {
               <CardContent>
                 <Grid container spacing={3}>
                   <Grid size={{ xs: 12, md: 4 }}>
-                    <SnapshotStat label="Notifications" value={Object.values(formData?.preferences.notifications ?? {}).filter(Boolean).length} helper="channels enabled" />
+                    <SnapshotStat label="Notifications" value={Object.values(formData?.preferences?.notifications ?? {}).filter(Boolean).length} helper="channels enabled" />
                   </Grid>
                   <Grid size={{ xs: 12, md: 4 }}>
                     <SnapshotStat label="Links" value={Object.values(formData?.links ?? {}).filter(Boolean).length} helper="public profiles" />
@@ -497,11 +497,11 @@ export default function ProfilePage() {
 
 function SnapshotStat({ label, value, helper }: { label: string; value: React.ReactNode; helper: string }) {
   return (
-    <Box sx={{ p: 2, borderRadius: 2, bgcolor: "background.default", border: (theme) => `1px solid ${theme.palette.divider}` }}>
+    <Box sx={{ p: 2, borderRadius: 2, bgcolor: "action.hover", border: (theme) => `1px solid ${theme.palette.divider}` }}>
       <Typography variant="body2" color="text.secondary">
         {label}
       </Typography>
-      <Typography variant="h5" sx={{ fontWeight: 600 }}>
+      <Typography variant="h5" sx={{ fontWeight: 600, color: 'text.primary', my: 0.5 }}>
         {value}
       </Typography>
       <Typography variant="caption" color="text.secondary">

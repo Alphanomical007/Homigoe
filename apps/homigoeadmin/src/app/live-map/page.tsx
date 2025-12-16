@@ -90,17 +90,17 @@ const extractCoordinates = (source: unknown): Coordinates | null => {
     typeof source.latitude === 'number'
       ? source.latitude
       : typeof source.lat === 'number'
-      ? source.lat
-      : undefined;
+        ? source.lat
+        : undefined;
 
   const longitude =
     typeof source.longitude === 'number'
       ? source.longitude
       : typeof source.lng === 'number'
-      ? source.lng
-      : typeof source.lon === 'number'
-      ? source.lon
-      : undefined;
+        ? source.lng
+        : typeof source.lon === 'number'
+          ? source.lon
+          : undefined;
 
   if (typeof latitude !== 'number' || typeof longitude !== 'number') {
     return null;
@@ -110,12 +110,12 @@ const extractCoordinates = (source: unknown): Coordinates | null => {
     typeof source.formattedAddress === 'string'
       ? source.formattedAddress
       : typeof source.formatted_address === 'string'
-      ? source.formatted_address
-      : typeof source.address === 'string'
-      ? source.address
-      : typeof source.displayName === 'string'
-      ? source.displayName
-      : undefined;
+        ? source.formatted_address
+        : typeof source.address === 'string'
+          ? source.address
+          : typeof source.displayName === 'string'
+            ? source.displayName
+            : undefined;
 
   return {
     latitude,
@@ -132,8 +132,8 @@ const mapProviderDoc = (doc: QueryDocumentSnapshot<DocumentData>): Provider => {
     typeof data.rating === 'number'
       ? data.rating
       : typeof data.providerDetails?.averageRating === 'number'
-      ? data.providerDetails.averageRating
-      : undefined;
+        ? data.providerDetails.averageRating
+        : undefined;
 
   const serviceName =
     data.serviceName ||
@@ -176,8 +176,8 @@ const mapJobDoc = (doc: QueryDocumentSnapshot<DocumentData>): Job => {
     scheduledRaw instanceof Date
       ? scheduledRaw.toISOString()
       : typeof scheduledRaw === 'string'
-      ? scheduledRaw
-      : null;
+        ? scheduledRaw
+        : null;
 
   return {
     id: doc.id,
@@ -242,7 +242,7 @@ export default function LiveMapPage() {
 
     try {
       const providersQuery = query(collection(db, 'users'), where('role', '==', 'provider'));
-      const jobsQuery = query(collection(db, 'orders'), where('status', 'in', ACTIVE_JOB_STATUSES));
+      const jobsQuery = query(collection(db, 'bookings'), where('status', 'in', ACTIVE_JOB_STATUSES));
 
       const [providersSnapshot, jobsSnapshot] = await Promise.all([
         getDocs(providersQuery),
@@ -274,7 +274,8 @@ export default function LiveMapPage() {
     }
 
     const providersQuery = query(collection(db, 'users'), where('role', '==', 'provider'));
-    const jobsQuery = query(collection(db, 'orders'), where('status', 'in', ACTIVE_JOB_STATUSES));
+    // Use 'bookings' instead of 'orders'
+    const jobsQuery = query(collection(db, 'bookings'), where('status', 'in', ACTIVE_JOB_STATUSES));
 
     const providersUnsubscribe = onSnapshot(
       providersQuery,
@@ -326,7 +327,7 @@ export default function LiveMapPage() {
       <Box>
         <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Box>
-            <Typography variant="h4" fontWeight={700} gutterBottom>
+            <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, background: 'linear-gradient(45deg, #2196F3 30%, #21CBF3 90%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               Live Tracking Map
             </Typography>
             <Typography variant="body2" color="text.secondary">

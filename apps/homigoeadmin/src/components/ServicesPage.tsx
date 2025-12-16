@@ -346,8 +346,6 @@ export default function ServicesPage() {
             borderRadius: 2,
             textTransform: 'none',
             px: 3,
-            background: 'linear-gradient(45deg, #2196F3 30%, #21CBF3 90%)',
-            boxShadow: '0 3px 5px 2px rgba(33, 203, 243, .3)'
           }}
         >
           Add Service

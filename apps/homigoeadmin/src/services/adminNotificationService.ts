@@ -4,7 +4,7 @@ import {
   Firestore,
   serverTimestamp,
 } from 'firebase/firestore';
-import { checkDemoMode, db } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 
 export type AdminNotificationAudience = 'customers' | 'providers' | 'all';
 
@@ -67,14 +67,6 @@ export const AdminNotificationService = {
 
     if (targets.length === 0) {
       throw new Error('Please select at least one audience before sending a notification.');
-    }
-
-    if (checkDemoMode()) {
-      console.info('[AdminNotificationService] Demo mode active. Skipping Firestore write.', {
-        title: payload.title,
-        audiences: targets,
-      });
-      return { audience: targets, delivered: 0 };
     }
 
     const firestore = ensureDb();

@@ -255,7 +255,7 @@ const useServiceTree = (): ServiceTreeState => {
     setError(null);
     const unsubscribers: Unsubscribe[] = [];
 
-    const categoryQuery = query(collection(db, 'serviceCategories'), orderBy('order', 'asc'));
+    const categoryQuery = query(collection(db, 'serviceCategories'));
     unsubscribers.push(
       onSnapshot(
         categoryQuery,
@@ -282,7 +282,7 @@ const useServiceTree = (): ServiceTreeState => {
       ),
     );
 
-    const headingQuery = query(collectionGroup(db, 'headings'), orderBy('order', 'asc'));
+    const headingQuery = query(collectionGroup(db, 'headings'));
     unsubscribers.push(
       onSnapshot(
         headingQuery,
@@ -310,7 +310,7 @@ const useServiceTree = (): ServiceTreeState => {
       ),
     );
 
-    const serviceQuery = query(collection(db, 'services'), orderBy('order', 'asc'));
+    const serviceQuery = query(collection(db, 'services'));
     unsubscribers.push(
       onSnapshot(
         serviceQuery,

@@ -31,7 +31,7 @@ import {
 } from '@mui/icons-material';
 import dynamic from 'next/dynamic';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { db, checkDemoMode } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 
 const LiveLeafletMap = dynamic(() => import('@/components/maps/LiveLeafletMap'), {
   ssr: false,
@@ -57,41 +57,7 @@ interface OnlineProvider {
   photoURL?: string;
 }
 
-const demoProviders: OnlineProvider[] = [
-  {
-    id: 'demo-1',
-    name: 'CleanPro Services',
-    serviceCategory: 'Cleaning',
-    averageRating: 4.8,
-    status: 'online',
-    email: 'team@cleanpro.demo',
-    phone: '+1-555-1001',
-    description: 'Premium residential cleaning services',
-    location: { latitude: 40.7128, longitude: -74.006 },
-  },
-  {
-    id: 'demo-2',
-    name: 'FixIt Fast',
-    serviceCategory: 'Maintenance',
-    averageRating: 4.7,
-    status: 'online',
-    email: 'hello@fixitfast.demo',
-    phone: '+1-555-1002',
-    description: 'On-demand handyman professionals',
-    location: { latitude: 40.758, longitude: -73.9855 },
-  },
-  {
-    id: 'demo-3',
-    name: 'Plumbing Plus',
-    serviceCategory: 'Plumbing',
-    averageRating: 4.9,
-    status: 'busy',
-    email: 'support@plumbingplus.demo',
-    phone: '+1-555-1003',
-    description: 'Certified master plumbers',
-    location: { latitude: 40.7306, longitude: -73.9352 },
-  },
-];
+
 
 const mapCenterDefault = { lat: 40.7128, lng: -74.006 };
 
@@ -225,16 +191,14 @@ const ProviderInfoDrawer: React.FC<{
 const MapPage: React.FC = () => {
   const [providers, setProviders] = useState<OnlineProvider[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isDemoMode, setIsDemoMode] = useState(false);
+
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<OnlineProvider | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [center, setCenter] = useState(mapCenterDefault);
 
   useEffect(() => {
-    if (!db || checkDemoMode()) {
-      setIsDemoMode(true);
-      setProviders(demoProviders);
+    if (!db) {
       setLoading(false);
       return;
     }
@@ -290,8 +254,6 @@ const MapPage: React.FC = () => {
       },
       (error) => {
         console.error('Failed to subscribe to providers:', error);
-        setIsDemoMode(true);
-        setProviders(demoProviders);
         setCenter(mapCenterDefault);
         setLoading(false);
       },
@@ -319,10 +281,7 @@ const MapPage: React.FC = () => {
   );
 
   const handleRefresh = () => {
-    if (isDemoMode) {
-      setProviders((prev) => [...prev]);
-      return;
-    }
+
 
     setLoading(true);
     setTimeout(() => setLoading(false), 500);
@@ -343,31 +302,12 @@ const MapPage: React.FC = () => {
 
   return (
     <Box sx={{ height: isFullscreen ? '100vh' : 'calc(100vh - 100px)', position: 'relative' }}>
-      {isDemoMode && !isFullscreen && (
-        <Paper
-          elevation={2}
-          sx={{
-            p: 2,
-            mb: 2,
-            background: 'linear-gradient(135deg, #2196f3 0%, #1976d2 100%)',
-            color: 'white',
-            borderRadius: 2,
-            textAlign: 'center',
-          }}
-        >
-          <Typography variant="h6" fontWeight="bold" mb={1}>
-            🗺️ Provider Map (Demo Mode)
-          </Typography>
-          <Typography variant="body2" sx={{ opacity: 0.9 }}>
-            Showing {providers.length} simulated providers around New York City.
-          </Typography>
-        </Paper>
-      )}
+
 
       <Card
         elevation={3}
         sx={{
-          height: isDemoMode && !isFullscreen ? 'calc(100% - 120px)' : '100%',
+          height: '100%',
           position: 'relative',
           overflow: 'hidden',
         }}

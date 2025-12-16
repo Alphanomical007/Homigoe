@@ -186,25 +186,7 @@ const LoginPage: React.FC = () => {
 
             <CardContent sx={{ p: { xs: 4, sm: 5 } }}>
               <Box sx={{ textAlign: 'center', mb: 5 }}>
-                <Box
-                  sx={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: '24%',
-                    background: 'linear-gradient(135deg, #6930c3 0%, #56cfe1 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#fff',
-                    fontWeight: 800,
-                    fontSize: '1.8rem',
-                    mx: 'auto',
-                    mb: 3,
-                    boxShadow: '0 8px 32px rgba(105, 48, 195, 0.3)',
-                  }}
-                >
-                  H
-                </Box>
+
                 <Typography
                   variant="h5"
                   sx={{

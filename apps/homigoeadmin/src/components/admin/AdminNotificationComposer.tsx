@@ -26,7 +26,7 @@ import {
   AdminNotificationAudience,
   AdminNotificationService,
 } from "@/services/adminNotificationService";
-import { checkDemoMode } from "@/lib/firebase";
+
 import { CloudDone, CloudOff, Bolt } from "@mui/icons-material";
 import { collection, limit, onSnapshot, orderBy, query, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -77,8 +77,8 @@ const buildPayload = (
   };
 };
 
+
 export default function AdminNotificationComposer(): React.ReactElement {
-  const isDemo = checkDemoMode();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [audience, setAudience] =
@@ -220,33 +220,31 @@ export default function AdminNotificationComposer(): React.ReactElement {
 
   return (
     <Stack spacing={3} sx={{ maxWidth: 980, margin: "0 auto", pb: 6 }}>
-      <Card
-        elevation={6}
-        sx={{
-          background: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 60%, #8b5cf6 100%)",
-          color: "white",
-          border: "1px solid rgba(255,255,255,0.15)",
-        }}
-      >
+      <Box sx={{ mb: 2 }}>
+        <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, background: 'linear-gradient(45deg, #2196F3 30%, #21CBF3 90%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          Broadcast Notifications
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Compose alerts and announcements for all users or specific groups.
+        </Typography>
+      </Box>
+
+      <Card elevation={3}>
         <CardHeader
-          title="Broadcast Notification"
-          subheader="Compose once, stream everywhere in real time."
-          sx={{
-            '& .MuiCardHeader-subheader': { color: "rgba(255,255,255,0.8)" },
-            '& .MuiCardHeader-title': { fontWeight: 700 },
-          }}
+          title="Compose Message"
+          subheader="Send real-time updates to your users."
+          titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
         />
-        <Divider sx={{ borderColor: "rgba(255,255,255,0.12)" }} />
+        <Divider />
         <CardContent>
           <Stack spacing={3} component="form" noValidate>
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <Chip
                 size="small"
-                icon={isDemo ? <CloudOff fontSize="small" /> : <CloudDone fontSize="small" />}
-                label={isDemo ? "Demo mode" : "Live Firebase"}
-                color={isDemo ? "warning" : "success"}
+                icon={<CloudDone fontSize="small" />}
+                label="Live Firebase"
+                color="success"
                 variant="outlined"
-                sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)" }}
               />
               <Chip
                 size="small"
@@ -254,7 +252,6 @@ export default function AdminNotificationComposer(): React.ReactElement {
                 label={isSubmitting ? "Sending…" : "Ready to send"}
                 color={isSubmitting ? "info" : "default"}
                 variant="outlined"
-                sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)" }}
               />
               {result && (
                 <Chip
@@ -262,7 +259,6 @@ export default function AdminNotificationComposer(): React.ReactElement {
                   label={`Last queued: ${result.delivered} recipient${result.delivered === 1 ? "" : "s"}`}
                   color="secondary"
                   variant="outlined"
-                  sx={{ color: "white", borderColor: "rgba(255,255,255,0.6)" }}
                 />
               )}
             </Stack>
@@ -280,8 +276,6 @@ export default function AdminNotificationComposer(): React.ReactElement {
               required
               fullWidth
               placeholder="System maintenance tonight"
-              InputLabelProps={{ sx: { color: "rgba(255,255,255,0.8)" } }}
-              InputProps={{ sx: { color: "white" } }}
             />
 
             <TextField
@@ -293,19 +287,9 @@ export default function AdminNotificationComposer(): React.ReactElement {
               placeholder="We will be undergoing scheduled maintenance at 11:30 PM IST."
               multiline
               minRows={4}
-              InputLabelProps={{ sx: { color: "rgba(255,255,255,0.8)" } }}
-              InputProps={{ sx: { color: "white" } }}
             />
 
-            <FormControl
-              fullWidth
-              required
-              sx={{
-                '& .MuiInputBase-input': { color: 'white' },
-                '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.8)' },
-                '& .MuiSvgIcon-root': { color: 'white' },
-              }}
-            >
+            <FormControl fullWidth required>
               <InputLabel id="audience-label">Audience</InputLabel>
               <Select<AdminNotificationAudience[]>
                 labelId="audience-label"
@@ -323,7 +307,7 @@ export default function AdminNotificationComposer(): React.ReactElement {
                 <MenuItem value="providers">Providers</MenuItem>
                 <MenuItem value="customers">Customers</MenuItem>
               </Select>
-              <FormHelperText sx={{ color: "rgba(255,255,255,0.8)" }}>
+              <FormHelperText>
                 Select one or multiple audiences. Choosing &quot;All Users&quot; overrides other selections.
               </FormHelperText>
             </FormControl>
@@ -341,14 +325,11 @@ export default function AdminNotificationComposer(): React.ReactElement {
                 metadataError ??
                 "Optional JSON payload to include with the notification."
               }
-              FormHelperTextProps={{ sx: { color: metadataError ? undefined : "rgba(255,255,255,0.85)" } }}
-              InputLabelProps={{ sx: { color: "rgba(255,255,255,0.8)" } }}
-              InputProps={{ sx: { color: "white" } }}
             />
 
             <Button
               variant="contained"
-              color="secondary"
+              color="primary"
               size="large"
               disabled={!canSubmit || isSubmitting}
               onClick={handleSubmit}
@@ -364,6 +345,7 @@ export default function AdminNotificationComposer(): React.ReactElement {
         <CardHeader
           title="Preview"
           subheader="Recipients will see a message similar to this."
+          titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
         />
         <Divider />
         <CardContent>

@@ -53,6 +53,10 @@ interface Provider {
   serviceType?: string;
   experience?: string;
   bio?: string;
+  address?: string;
+  serviceArea?: string;
+  hourlyRate?: number;
+  businessHours?: string;
   rating?: number;
   status: 'Pending' | 'Active' | 'Rejected' | 'Suspended';
   documents?: {
@@ -187,8 +191,8 @@ export default function ProviderVerificationModal({
               provider.status === 'Active'
                 ? 'success'
                 : provider.status === 'Pending'
-                ? 'warning'
-                : 'error'
+                  ? 'warning'
+                  : 'error'
             }
             size="small"
           />
@@ -286,6 +290,38 @@ export default function ProviderVerificationModal({
                       {provider.experience || 'Not specified'}
                     </Typography>
                   </Box>
+                  <Box>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      Hourly Rate
+                    </Typography>
+                    <Typography variant="body1">
+                      {provider.hourlyRate ? `₹${provider.hourlyRate}/hr` : 'Not specified'}
+                    </Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      Service Area
+                    </Typography>
+                    <Typography variant="body1">
+                      {provider.serviceArea || 'Not specified'}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ gridColumn: 'span 2' }}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      Address
+                    </Typography>
+                    <Typography variant="body1">
+                      {provider.address || 'Not specified'}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ gridColumn: 'span 2' }}>
+                    <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                      Business Hours
+                    </Typography>
+                    <Typography variant="body1">
+                      {provider.businessHours || 'Not specified'}
+                    </Typography>
+                  </Box>
                   <Box sx={{ gridColumn: 'span 2' }}>
                     <Typography variant="subtitle2" color="text.secondary" gutterBottom>
                       Bio
@@ -364,7 +400,7 @@ export default function ProviderVerificationModal({
                 title="Document checks"
                 description="Click a card to preview in-app. Use zoom to open a new tab and download to keep an offline copy before deciding."
                 badge="Reminder"
-                tone="neutral"
+                tone="info"
               />
             </Box>
             {provider.documents && provider.documents.length > 0 ? (
@@ -484,8 +520,8 @@ export default function ProviderVerificationModal({
                             entry.action === 'approved'
                               ? 'success'
                               : entry.action === 'rejected'
-                              ? 'error'
-                              : 'warning'
+                                ? 'error'
+                                : 'warning'
                           }
                           size="small"
                         />

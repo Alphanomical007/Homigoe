@@ -4,10 +4,10 @@ import React, { useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { AuditLogService, AuditLog } from '@/services/db/auditLogService';
-import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
-import { Box, Typography, useTheme } from '@mui/material';
+import { Card, CardContent, Box, Typography, useTheme } from '@mui/material';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
+import { ParticleCard } from '@/components/react-bits/MagicBento';
 import { Security } from '@mui/icons-material';
 
 const AuditLogsPage = () => {
@@ -57,41 +57,50 @@ const AuditLogsPage = () => {
     return (
         <ProtectedRoute>
             <DashboardLayout>
-                <Box sx={{ position: 'relative', minHeight: '100%' }}>
-                    <GlobalSpotlight glowColor={theme.palette.mode === 'dark' ? '#3b82f6' : '#60a5fa'} />
+                <Box>
+                    <Box sx={{ mb: 4 }}>
+                        <Typography
+                            variant="h4"
+                            sx={{
+                                fontWeight: 800,
+                                background: 'linear-gradient(45deg, #3b82f6 30%, #ec4899 90%)',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                mb: 1,
+                            }}
+                        >
+                            Audit Logs
+                        </Typography>
+                        <Typography variant="body1" color="text.secondary">
+                            Track sensitive administrative actions and security events.
+                        </Typography>
+                    </Box>
 
-                    <Box sx={{ position: 'relative', zIndex: 1 }}>
-                        <ParticleCard style={{ padding: '16px', marginBottom: '24px' }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                <Box>
-                                    <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 0.5 }}>Audit Logs</Typography>
-                                    <Typography variant="body2" color="text.secondary">Track sensitive administrative actions</Typography>
-                                </Box>
-                            </Box>
-                        </ParticleCard>
+                    <Box sx={{ mb: 4 }}>
+                        <ShadcnCallout
+                            title="Security Audit Trail"
+                            description="Immutable record of critical system changes."
+                            badge="Security"
+                            tone="warn"
+                            icon={<Security fontSize="small" />}
+                        />
+                    </Box>
 
-                        <Box sx={{ mb: 2 }}>
-                            <ShadcnCallout
-                                title="Security Audit Trail"
-                                description="Immutable record of critical system changes."
-                                badge="Security"
-                                tone="warn"
-                                icon={<Security fontSize="small" />}
+                    <ParticleCard style={{ padding: 0 }}>
+                        <Box sx={{ width: '100%', overflowX: 'auto' }}>
+                            <DataGrid
+                                rows={logs}
+                                columns={columns}
+                                loading={loading}
+                                disableRowSelectionOnClick
+                                autoHeight
+                                sx={{
+                                    border: 'none',
+                                    '& .MuiDataGrid-cell:focus': { outline: 'none' },
+                                }}
                             />
                         </Box>
-
-                        <ParticleCard style={{ padding: 0 }}>
-                            <Box sx={{ height: 600, width: '100%' }}>
-                                <DataGrid
-                                    rows={logs}
-                                    columns={columns}
-                                    loading={loading}
-                                    disableRowSelectionOnClick
-                                    sx={{ border: 'none' }}
-                                />
-                            </Box>
-                        </ParticleCard>
-                    </Box>
+                    </ParticleCard>
                 </Box>
             </DashboardLayout>
         </ProtectedRoute>

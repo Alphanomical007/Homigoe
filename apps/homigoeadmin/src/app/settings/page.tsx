@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useThemeMode } from '@/contexts/ThemeContext';
-import { checkDemoMode, db } from '@/lib/firebase';
+import { db } from '@/lib/firebase';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import {
   Box,
@@ -49,6 +49,7 @@ import {
 import type { SystemSettings } from '@/services/userService';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import DashboardLayout from '@/components/layout/DashboardLayout';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -119,7 +120,7 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => {
-    if (!db || checkDemoMode()) {
+    if (!db) {
       return undefined;
     }
 
@@ -329,12 +330,12 @@ export default function SettingsPage() {
 
       await SettingsService.updateSettings(currentSettings);
 
-      if (db && !checkDemoMode()) {
+      if (db) {
         const ref = doc(db, 'settings', 'system');
         await setDoc(ref, currentSettings, { merge: true });
         setSyncSource('firestore');
       } else {
-        setSyncSource(checkDemoMode() ? 'demo' : 'remote');
+        setSyncSource('remote');
       }
 
       setSaveSuccess(true);
@@ -351,534 +352,537 @@ export default function SettingsPage() {
 
   const lastSavedLabel = lastSavedAt ? lastSavedAt.toLocaleString() : 'Not saved yet';
 
+
   return (
-    <Box sx={{ p: 3 }}>
-      <Box
-        sx={{
-          mb: 3,
-          display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          alignItems: { xs: 'flex-start', md: 'center' },
-          justifyContent: 'space-between',
-          gap: 2,
-        }}
-      >
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'flex-start', sm: 'center' }}>
-          <Button
-            variant="outlined"
-            startIcon={<ArrowBackIcon />}
-            onClick={handleBack}
-          >
-            Back
-          </Button>
-          <Box>
-            <Typography variant="h4" sx={{ fontWeight: 600 }}>
-              Settings
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Last synced: {lastSavedLabel}
-            </Typography>
-          </Box>
-          {isDirty && (
-            <Chip label="Unsaved changes" color="warning" variant="outlined" size="small" />
-          )}
-          <SyncChip source={syncSource} />
-        </Stack>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
-          <Button
-            variant="outlined"
-            startIcon={<RefreshIcon />}
-            onClick={handleRefresh}
-            disabled={loading}
-          >
-            Refresh
-          </Button>
-          <Button
-            variant="outlined"
-            color="inherit"
-            startIcon={<UndoIcon />}
-            onClick={handleReset}
-            disabled={!isDirty}
-          >
-            Reset
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<SaveIcon />}
-            onClick={handleSave}
-            size="large"
-            disabled={!isDirty || saving || hasBlockingIssues}
-          >
-            {saving ? 'Saving...' : 'Save Changes'}
-          </Button>
-        </Stack>
-      </Box>
-
-      <Box sx={{ mb: 2 }}>
-        <ShadcnCallout
-          title="Realtime, smoother admin"
-          description="Lenis-powered scrolling, shadcn-inspired callouts, and hover tooltips keep this panel fluid while Firestore/API stay in sync."
-          icon={<BoltIcon fontSize="small" />}
-          badge={syncSource === 'firestore' ? 'Live Firestore' : syncSource === 'cache' ? 'Cached' : 'API linked'}
-          tone={syncSource === 'cache' ? 'warn' : 'success'}
-        />
-      </Box>
-
-      {(loading || saving) && <LinearProgress sx={{ mb: 2 }} />}
-
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
-        <Chip icon={<SecurityIcon fontSize="small" />} label={twoFactorAuth ? '2FA enabled' : '2FA pending'} color={twoFactorAuth ? 'success' : 'warning'} variant="outlined" />
-        <Chip icon={<NotificationsIcon fontSize="small" />} label={`${enabledChannels}/4 channels active`} color={enabledChannels >= 3 ? 'success' : 'info'} variant="outlined" />
-        <Chip icon={<PaletteIcon fontSize="small" />} label={`Theme: ${mode}`} variant="outlined" />
-        <Chip icon={<LanguageIcon fontSize="small" />} label={`${language.toUpperCase()} · ${timeZone}`} variant="outlined" />
-      </Stack>
-
-      {saveSuccess && (
-        <Alert severity="success" sx={{ mb: 3 }}>
-          Settings saved successfully!
-        </Alert>
-      )}
-
-      {missingRealtimeDoc && !checkDemoMode() && (
-        <Alert severity="info" sx={{ mb: 3 }}>
-          Firestore realtime doc <code>settings/system</code> not found. Save once to create it and enable live sync.
-        </Alert>
-      )}
-
-      {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          {error}
-        </Alert>
-      )}
-
-      {hasBlockingIssues && (
-        <Alert severity="warning" sx={{ mb: 3 }}>
-          {platformIssues.join(' ')}
-        </Alert>
-      )}
-
-      <Grid container spacing={3} alignItems="stretch">
-        <Grid item xs={12} lg={8} xl={9}>
-          <Card sx={{ height: '100%' }}>
-            <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-              <Tabs value={tabValue} onChange={handleTabChange} aria-label="settings tabs">
-                <Tab icon={<LanguageIcon />} iconPosition="start" label="General" />
-                <Tab icon={<NotificationsIcon />} iconPosition="start" label="Notifications" />
-                <Tab icon={<SecurityIcon />} iconPosition="start" label="Security" />
-                <Tab icon={<PaletteIcon />} iconPosition="start" label="Appearance" />
-              </Tabs>
+    <DashboardLayout>
+      <Box sx={{ p: 3 }}>
+        <Box
+          sx={{
+            mb: 3,
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            alignItems: { xs: 'flex-start', md: 'center' },
+            justifyContent: 'space-between',
+            gap: 2,
+          }}
+        >
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'flex-start', sm: 'center' }}>
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackIcon />}
+              onClick={handleBack}
+            >
+              Back
+            </Button>
+            <Box>
+              <Typography variant="h4" sx={{ fontWeight: 600 }}>
+                Settings
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Last synced: {lastSavedLabel}
+              </Typography>
             </Box>
+            {isDirty && (
+              <Chip label="Unsaved changes" color="warning" variant="outlined" size="small" />
+            )}
+            <SyncChip source={syncSource} />
+          </Stack>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
+            <Button
+              variant="outlined"
+              startIcon={<RefreshIcon />}
+              onClick={handleRefresh}
+              disabled={loading}
+            >
+              Refresh
+            </Button>
+            <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<UndoIcon />}
+              onClick={handleReset}
+              disabled={!isDirty}
+            >
+              Reset
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<SaveIcon />}
+              onClick={handleSave}
+              size="large"
+              disabled={!isDirty || saving || hasBlockingIssues}
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </Stack>
+        </Box>
 
-            {/* General Settings Tab */}
-            <TabPanel value={tabValue} index={0}>
-              <CardContent>
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Company Information
-                </Typography>
-                <Stack spacing={3}>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+        <Box sx={{ mb: 2 }}>
+          <ShadcnCallout
+            title="Realtime, smoother admin"
+            description="Lenis-powered scrolling, shadcn-inspired callouts, and hover tooltips keep this panel fluid while Firestore/API stay in sync."
+            icon={<BoltIcon fontSize="small" />}
+            badge={syncSource === 'firestore' ? 'Live Firestore' : syncSource === 'cache' ? 'Cached' : 'API linked'}
+            tone={syncSource === 'cache' ? 'warn' : 'success'}
+          />
+        </Box>
+
+        {(loading || saving) && <LinearProgress sx={{ mb: 2 }} />}
+
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
+          <Chip icon={<SecurityIcon fontSize="small" />} label={twoFactorAuth ? '2FA enabled' : '2FA pending'} color={twoFactorAuth ? 'success' : 'warning'} variant="outlined" />
+          <Chip icon={<NotificationsIcon fontSize="small" />} label={`${enabledChannels}/4 channels active`} color={enabledChannels >= 3 ? 'success' : 'info'} variant="outlined" />
+          <Chip icon={<PaletteIcon fontSize="small" />} label={`Theme: ${mode}`} variant="outlined" />
+          <Chip icon={<LanguageIcon fontSize="small" />} label={`${language.toUpperCase()} · ${timeZone}`} variant="outlined" />
+        </Stack>
+
+        {saveSuccess && (
+          <Alert severity="success" sx={{ mb: 3 }}>
+            Settings saved successfully!
+          </Alert>
+        )}
+
+        {missingRealtimeDoc && (
+          <Alert severity="info" sx={{ mb: 3 }}>
+            Firestore realtime doc <code>settings/system</code> not found. Save once to create it and enable live sync.
+          </Alert>
+        )}
+
+        {error && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {error}
+          </Alert>
+        )}
+
+        {hasBlockingIssues && (
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            {platformIssues.join(' ')}
+          </Alert>
+        )}
+
+        <Grid container spacing={3} alignItems="stretch">
+          <Grid size={{ xs: 12, lg: 8, xl: 9 }}>
+            <Card sx={{ height: '100%' }}>
+              <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                <Tabs value={tabValue} onChange={handleTabChange} aria-label="settings tabs">
+                  <Tab icon={<LanguageIcon />} iconPosition="start" label="General" />
+                  <Tab icon={<NotificationsIcon />} iconPosition="start" label="Notifications" />
+                  <Tab icon={<SecurityIcon />} iconPosition="start" label="Security" />
+                  <Tab icon={<PaletteIcon />} iconPosition="start" label="Appearance" />
+                </Tabs>
+              </Box>
+
+              {/* General Settings Tab */}
+              <TabPanel value={tabValue} index={0}>
+                <CardContent>
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Company Information
+                  </Typography>
+                  <Stack spacing={3}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                      <TextField
+                        fullWidth
+                        label="Company Name"
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        variant="outlined"
+                      />
+                      <TextField
+                        fullWidth
+                        label="Email Address"
+                        type="email"
+                        value={companyEmail}
+                        onChange={(e) => setCompanyEmail(e.target.value)}
+                        variant="outlined"
+                        InputProps={{
+                          startAdornment: <EmailIcon sx={{ mr: 1, color: 'action.active' }} />,
+                        }}
+                      />
+                    </Stack>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                      <TextField
+                        fullWidth
+                        label="Phone Number"
+                        value={companyPhone}
+                        onChange={(e) => setCompanyPhone(e.target.value)}
+                        variant="outlined"
+                        InputProps={{
+                          startAdornment: <PhoneIcon sx={{ mr: 1, color: 'action.active' }} />,
+                        }}
+                      />
+                      <TextField
+                        fullWidth
+                        label="Business Hours"
+                        value={businessHours}
+                        onChange={(e) => setBusinessHours(e.target.value)}
+                        variant="outlined"
+                      />
+                    </Stack>
                     <TextField
                       fullWidth
-                      label="Company Name"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
+                      label="Address"
+                      value={companyAddress}
+                      onChange={(e) => setCompanyAddress(e.target.value)}
                       variant="outlined"
-                    />
-                    <TextField
-                      fullWidth
-                      label="Email Address"
-                      type="email"
-                      value={companyEmail}
-                      onChange={(e) => setCompanyEmail(e.target.value)}
-                      variant="outlined"
-                      InputProps={{
-                        startAdornment: <EmailIcon sx={{ mr: 1, color: 'action.active' }} />,
-                      }}
+                      multiline
+                      rows={2}
                     />
                   </Stack>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-                    <TextField
-                      fullWidth
-                      label="Phone Number"
-                      value={companyPhone}
-                      onChange={(e) => setCompanyPhone(e.target.value)}
-                      variant="outlined"
-                      InputProps={{
-                        startAdornment: <PhoneIcon sx={{ mr: 1, color: 'action.active' }} />,
-                      }}
+
+                  <Divider sx={{ my: 4 }} />
+
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Platform Settings
+                  </Typography>
+                  <Box sx={{ mb: 2 }}>
+                    <ShadcnCallout
+                      title="Policy guardrails"
+                      description={hasBlockingIssues ? 'Fix the highlighted inputs before saving to keep payouts safe.' : 'All platform rules look healthy. You can save safely.'}
+                      icon={<SecurityIcon fontSize="small" />}
+                      badge={hasBlockingIssues ? 'Fix required' : 'Ready'}
+                      tone={hasBlockingIssues ? 'warn' : 'success'}
                     />
-                    <TextField
-                      fullWidth
-                      label="Business Hours"
-                      value={businessHours}
-                      onChange={(e) => setBusinessHours(e.target.value)}
-                      variant="outlined"
-                    />
+                  </Box>
+                  <Stack spacing={3}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                      <TextField
+                        fullWidth
+                        label="Service Commission (%)"
+                        type="number"
+                        value={serviceCommission}
+                        onChange={(e) => setServiceCommission(e.target.value)}
+                        variant="outlined"
+                        inputProps={{ min: 0, max: 100 }}
+                        error={platformIssues.some((issue) => issue.includes('commission'))}
+                        helperText="0-100"
+                        InputProps={{
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <InfoTooltip label="Marketplace fee taken on every booking before payout." />
+                            </InputAdornment>
+                          ),
+                        }}
+                      />
+                      <TextField
+                        fullWidth
+                        label="Minimum Booking Amount (₹)"
+                        type="number"
+                        value={minBookingAmount}
+                        onChange={(e) => setMinBookingAmount(e.target.value)}
+                        variant="outlined"
+                        inputProps={{ min: 0 }}
+                      />
+                    </Stack>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                      <TextField
+                        fullWidth
+                        label="Cancellation Charge (%)"
+                        type="number"
+                        value={cancellationCharge}
+                        onChange={(e) => setCancellationCharge(e.target.value)}
+                        variant="outlined"
+                        inputProps={{ min: 0, max: 100 }}
+                        error={platformIssues.some((issue) => issue.includes('Cancellation'))}
+                        helperText="0-100"
+                        InputProps={{
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <InfoTooltip label="Penalty kept when a booking is cancelled late." />
+                            </InputAdornment>
+                          ),
+                        }}
+                      />
+                      <TextField
+                        fullWidth
+                        label="Maximum Service Radius (km)"
+                        type="number"
+                        value={maxServiceRadius}
+                        onChange={(e) => setMaxServiceRadius(e.target.value)}
+                        variant="outlined"
+                        inputProps={{ min: 1 }}
+                        error={platformIssues.some((issue) => issue.includes('radius'))}
+                        helperText="> 0"
+                        InputProps={{
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <InfoTooltip label="How far providers can travel for bookings." />
+                            </InputAdornment>
+                          ),
+                        }}
+                      />
+                    </Stack>
                   </Stack>
-                  <TextField
-                    fullWidth
-                    label="Address"
-                    value={companyAddress}
-                    onChange={(e) => setCompanyAddress(e.target.value)}
-                    variant="outlined"
-                    multiline
-                    rows={2}
-                  />
-                </Stack>
+                </CardContent>
+              </TabPanel>
 
-                <Divider sx={{ my: 4 }} />
+              {/* Notifications Tab */}
+              <TabPanel value={tabValue} index={1}>
+                <CardContent>
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Notification Preferences
+                  </Typography>
+                  <List>
+                    <ListItem>
+                      <ListItemText
+                        primary="Email Notifications"
+                        secondary="Receive notifications via email"
+                      />
+                      <ListItemSecondaryAction>
+                        <Switch
+                          edge="end"
+                          checked={emailNotifications}
+                          onChange={(e) => setEmailNotifications(e.target.checked)}
+                        />
+                      </ListItemSecondaryAction>
+                    </ListItem>
+                    <Divider />
+                    <ListItem>
+                      <ListItemText
+                        primary="SMS Notifications"
+                        secondary="Receive SMS alerts for important updates"
+                      />
+                      <ListItemSecondaryAction>
+                        <Switch
+                          edge="end"
+                          checked={smsNotifications}
+                          onChange={(e) => setSmsNotifications(e.target.checked)}
+                        />
+                      </ListItemSecondaryAction>
+                    </ListItem>
+                    <Divider />
+                    <ListItem>
+                      <ListItemText
+                        primary="Push Notifications"
+                        secondary="Browser push notifications for real-time updates"
+                      />
+                      <ListItemSecondaryAction>
+                        <Switch
+                          edge="end"
+                          checked={pushNotifications}
+                          onChange={(e) => setPushNotifications(e.target.checked)}
+                        />
+                      </ListItemSecondaryAction>
+                    </ListItem>
+                    <Divider />
+                    <ListItem>
+                      <ListItemText
+                        primary="New Booking Alerts"
+                        secondary="Get notified when new bookings are placed"
+                      />
+                      <ListItemSecondaryAction>
+                        <Switch
+                          edge="end"
+                          checked={bookingAlerts}
+                          onChange={(e) => setBookingAlerts(e.target.checked)}
+                        />
+                      </ListItemSecondaryAction>
+                    </ListItem>
+                  </List>
 
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Platform Settings
-                </Typography>
-                <Box sx={{ mb: 2 }}>
-                  <ShadcnCallout
-                    title="Policy guardrails"
-                    description={hasBlockingIssues ? 'Fix the highlighted inputs before saving to keep payouts safe.' : 'All platform rules look healthy. You can save safely.'}
-                    icon={<SecurityIcon fontSize="small" />}
-                    badge={hasBlockingIssues ? 'Fix required' : 'Ready'}
-                    tone={hasBlockingIssues ? 'warn' : 'success'}
-                  />
-                </Box>
-                <Stack spacing={3}>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                  <Divider sx={{ my: 4 }} />
+
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Alert Categories
+                  </Typography>
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                    <Chip label="New Bookings" color="primary" />
+                    <Chip label="Cancellations" color="warning" />
+                    <Chip label="Provider Verification" color="info" />
+                    <Chip label="Payment Issues" color="error" />
+                    <Chip label="Customer Support" color="success" />
+                  </Stack>
+                </CardContent>
+              </TabPanel>
+
+              {/* Security Tab */}
+              <TabPanel value={tabValue} index={2}>
+                <CardContent>
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Security Settings
+                  </Typography>
+                  <List>
+                    <ListItem>
+                      <ListItemText
+                        primary="Two-Factor Authentication"
+                        secondary="Add an extra layer of security to your account"
+                      />
+                      <ListItemSecondaryAction>
+                        <Switch
+                          edge="end"
+                          checked={twoFactorAuth}
+                          onChange={(e) => setTwoFactorAuth(e.target.checked)}
+                        />
+                      </ListItemSecondaryAction>
+                    </ListItem>
+                  </List>
+
+                  <Divider sx={{ my: 3 }} />
+
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Session Management
+                  </Typography>
+                  <Stack spacing={3} sx={{ maxWidth: { md: '50%' } }}>
                     <TextField
                       fullWidth
-                      label="Service Commission (%)"
+                      label="Session Timeout (minutes)"
                       type="number"
-                      value={serviceCommission}
-                      onChange={(e) => setServiceCommission(e.target.value)}
-                      variant="outlined"
-                      inputProps={{ min: 0, max: 100 }}
-                      error={platformIssues.some((issue) => issue.includes('commission'))}
-                      helperText="0-100"
-                      InputProps={{
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <InfoTooltip label="Marketplace fee taken on every booking before payout." />
-                          </InputAdornment>
-                        ),
-                      }}
-                    />
-                    <TextField
-                      fullWidth
-                      label="Minimum Booking Amount (₹)"
-                      type="number"
-                      value={minBookingAmount}
-                      onChange={(e) => setMinBookingAmount(e.target.value)}
-                      variant="outlined"
-                      inputProps={{ min: 0 }}
-                    />
-                  </Stack>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-                    <TextField
-                      fullWidth
-                      label="Cancellation Charge (%)"
-                      type="number"
-                      value={cancellationCharge}
-                      onChange={(e) => setCancellationCharge(e.target.value)}
-                      variant="outlined"
-                      inputProps={{ min: 0, max: 100 }}
-                      error={platformIssues.some((issue) => issue.includes('Cancellation'))}
-                      helperText="0-100"
-                      InputProps={{
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <InfoTooltip label="Penalty kept when a booking is cancelled late." />
-                          </InputAdornment>
-                        ),
-                      }}
-                    />
-                    <TextField
-                      fullWidth
-                      label="Maximum Service Radius (km)"
-                      type="number"
-                      value={maxServiceRadius}
-                      onChange={(e) => setMaxServiceRadius(e.target.value)}
-                      variant="outlined"
-                      inputProps={{ min: 1 }}
-                      error={platformIssues.some((issue) => issue.includes('radius'))}
-                      helperText="> 0"
-                      InputProps={{
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <InfoTooltip label="How far providers can travel for bookings." />
-                          </InputAdornment>
-                        ),
-                      }}
-                    />
-                  </Stack>
-                </Stack>
-              </CardContent>
-            </TabPanel>
-
-            {/* Notifications Tab */}
-            <TabPanel value={tabValue} index={1}>
-              <CardContent>
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Notification Preferences
-                </Typography>
-                <List>
-                  <ListItem>
-                    <ListItemText
-                      primary="Email Notifications"
-                      secondary="Receive notifications via email"
-                    />
-                    <ListItemSecondaryAction>
-                      <Switch
-                        edge="end"
-                        checked={emailNotifications}
-                        onChange={(e) => setEmailNotifications(e.target.checked)}
-                      />
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                  <Divider />
-                  <ListItem>
-                    <ListItemText
-                      primary="SMS Notifications"
-                      secondary="Receive SMS alerts for important updates"
-                    />
-                    <ListItemSecondaryAction>
-                      <Switch
-                        edge="end"
-                        checked={smsNotifications}
-                        onChange={(e) => setSmsNotifications(e.target.checked)}
-                      />
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                  <Divider />
-                  <ListItem>
-                    <ListItemText
-                      primary="Push Notifications"
-                      secondary="Browser push notifications for real-time updates"
-                    />
-                    <ListItemSecondaryAction>
-                      <Switch
-                        edge="end"
-                        checked={pushNotifications}
-                        onChange={(e) => setPushNotifications(e.target.checked)}
-                      />
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                  <Divider />
-                  <ListItem>
-                    <ListItemText
-                      primary="New Booking Alerts"
-                      secondary="Get notified when new bookings are placed"
-                    />
-                    <ListItemSecondaryAction>
-                      <Switch
-                        edge="end"
-                        checked={bookingAlerts}
-                        onChange={(e) => setBookingAlerts(e.target.checked)}
-                      />
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                </List>
-
-                <Divider sx={{ my: 4 }} />
-
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Alert Categories
-                </Typography>
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                  <Chip label="New Bookings" color="primary" />
-                  <Chip label="Cancellations" color="warning" />
-                  <Chip label="Provider Verification" color="info" />
-                  <Chip label="Payment Issues" color="error" />
-                  <Chip label="Customer Support" color="success" />
-                </Stack>
-              </CardContent>
-            </TabPanel>
-
-            {/* Security Tab */}
-            <TabPanel value={tabValue} index={2}>
-              <CardContent>
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Security Settings
-                </Typography>
-                <List>
-                  <ListItem>
-                    <ListItemText
-                      primary="Two-Factor Authentication"
-                      secondary="Add an extra layer of security to your account"
-                    />
-                    <ListItemSecondaryAction>
-                      <Switch
-                        edge="end"
-                        checked={twoFactorAuth}
-                        onChange={(e) => setTwoFactorAuth(e.target.checked)}
-                      />
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                </List>
-
-                <Divider sx={{ my: 3 }} />
-
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Session Management
-                </Typography>
-                <Stack spacing={3} sx={{ maxWidth: { md: '50%' } }}>
-                  <TextField
-                    fullWidth
-                    label="Session Timeout (minutes)"
-                    type="number"
-                    value={sessionTimeout}
-                    onChange={(e) => setSessionTimeout(e.target.value)}
-                    variant="outlined"
-                  />
-                </Stack>
-
-                <Divider sx={{ my: 4 }} />
-
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Change Password
-                </Typography>
-                <Stack spacing={3}>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-                    <TextField
-                      fullWidth
-                      label="Current Password"
-                      type="password"
-                      variant="outlined"
-                    />
-                    <TextField
-                      fullWidth
-                      label="New Password"
-                      type="password"
+                      value={sessionTimeout}
+                      onChange={(e) => setSessionTimeout(e.target.value)}
                       variant="outlined"
                     />
                   </Stack>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-                    <TextField
-                      fullWidth
-                      label="Confirm New Password"
-                      type="password"
-                      variant="outlined"
-                    />
-                    <Button variant="contained" color="primary" fullWidth sx={{ height: 56 }}>
-                      Update Password
-                    </Button>
-                  </Stack>
-                </Stack>
 
-                <Divider sx={{ my: 4 }} />
+                  <Divider sx={{ my: 4 }} />
 
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: 'error.main' }}>
-                  Danger Zone
-                </Typography>
-                <Alert severity="warning" sx={{ mb: 2 }}>
-                  These actions are irreversible. Please be certain before proceeding.
-                </Alert>
-                <Button variant="outlined" color="error">
-                  Clear All Session Data
-                </Button>
-              </CardContent>
-            </TabPanel>
-
-            {/* Appearance Tab */}
-            <TabPanel value={tabValue} index={3}>
-              <CardContent>
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Theme & Display
-                </Typography>
-                <List>
-                  <ListItem>
-                    <ListItemText
-                      primary="Dark Mode"
-                      secondary="Use dark theme for the admin panel"
-                    />
-                    <ListItemSecondaryAction>
-                      <Switch
-                        edge="end"
-                        checked={mode === 'dark'}
-                        onChange={(e) => handleDarkModeToggle(e.target.checked)}
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Change Password
+                  </Typography>
+                  <Stack spacing={3}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                      <TextField
+                        fullWidth
+                        label="Current Password"
+                        type="password"
+                        variant="outlined"
                       />
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                </List>
-
-                <Divider sx={{ my: 3 }} />
-
-                <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
-                  Language & Region
-                </Typography>
-                <Stack spacing={3}>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-                    <TextField
-                      fullWidth
-                      select
-                      label="Language"
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      variant="outlined"
-                      SelectProps={{
-                        native: true,
-                      }}
-                    >
-                      <option value="English">English</option>
-                      <option value="Hindi">Hindi</option>
-                      <option value="Kannada">Kannada</option>
-                      <option value="Tamil">Tamil</option>
-                      <option value="Telugu">Telugu</option>
-                    </TextField>
-                    <TextField
-                      fullWidth
-                      select
-                      label="Time Zone"
-                      value={timeZone}
-                      onChange={(e) => setTimeZone(e.target.value)}
-                      variant="outlined"
-                      SelectProps={{
-                        native: true,
-                      }}
-                    >
-                      <option value="IST">IST (GMT+5:30)</option>
-                      <option value="UTC">UTC</option>
-                      <option value="PST">PST (GMT-8)</option>
-                      <option value="EST">EST (GMT-5)</option>
-                    </TextField>
+                      <TextField
+                        fullWidth
+                        label="New Password"
+                        type="password"
+                        variant="outlined"
+                      />
+                    </Stack>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                      <TextField
+                        fullWidth
+                        label="Confirm New Password"
+                        type="password"
+                        variant="outlined"
+                      />
+                      <Button variant="contained" color="primary" fullWidth sx={{ height: 56 }}>
+                        Update Password
+                      </Button>
+                    </Stack>
                   </Stack>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-                    <TextField
-                      fullWidth
-                      select
-                      label="Currency"
-                      value={currency}
-                      onChange={(e) => setCurrency(e.target.value)}
-                      variant="outlined"
-                      SelectProps={{
-                        native: true,
-                      }}
-                    >
-                      <option value="INR">₹ INR (Rupee)</option>
-                    </TextField>
-                    <TextField
-                      fullWidth
-                      select
-                      label="Date Format"
-                      value={dateFormat}
-                      onChange={(e) => setDateFormat(e.target.value)}
-                      variant="outlined"
-                      SelectProps={{
-                        native: true,
-                      }}
-                    >
-                      <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                      <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                      <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                    </TextField>
+
+                  <Divider sx={{ my: 4 }} />
+
+                  <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: 'error.main' }}>
+                    Danger Zone
+                  </Typography>
+                  <Alert severity="warning" sx={{ mb: 2 }}>
+                    These actions are irreversible. Please be certain before proceeding.
+                  </Alert>
+                  <Button variant="outlined" color="error">
+                    Clear All Session Data
+                  </Button>
+                </CardContent>
+              </TabPanel>
+
+              {/* Appearance Tab */}
+              <TabPanel value={tabValue} index={3}>
+                <CardContent>
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Theme & Display
+                  </Typography>
+                  <List>
+                    <ListItem>
+                      <ListItemText
+                        primary="Dark Mode"
+                        secondary="Use dark theme for the admin panel"
+                      />
+                      <ListItemSecondaryAction>
+                        <Switch
+                          edge="end"
+                          checked={mode === 'dark'}
+                          onChange={(e) => handleDarkModeToggle(e.target.checked)}
+                        />
+                      </ListItemSecondaryAction>
+                    </ListItem>
+                  </List>
+
+                  <Divider sx={{ my: 3 }} />
+
+                  <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                    Language & Region
+                  </Typography>
+                  <Stack spacing={3}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                      <TextField
+                        fullWidth
+                        select
+                        label="Language"
+                        value={language}
+                        onChange={(e) => setLanguage(e.target.value)}
+                        variant="outlined"
+                        SelectProps={{
+                          native: true,
+                        }}
+                      >
+                        <option value="English">English</option>
+                        <option value="Hindi">Hindi</option>
+                        <option value="Kannada">Kannada</option>
+                        <option value="Tamil">Tamil</option>
+                        <option value="Telugu">Telugu</option>
+                      </TextField>
+                      <TextField
+                        fullWidth
+                        select
+                        label="Time Zone"
+                        value={timeZone}
+                        onChange={(e) => setTimeZone(e.target.value)}
+                        variant="outlined"
+                        SelectProps={{
+                          native: true,
+                        }}
+                      >
+                        <option value="IST">IST (GMT+5:30)</option>
+                        <option value="UTC">UTC</option>
+                        <option value="PST">PST (GMT-8)</option>
+                        <option value="EST">EST (GMT-5)</option>
+                      </TextField>
+                    </Stack>
+                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
+                      <TextField
+                        fullWidth
+                        select
+                        label="Currency"
+                        value={currency}
+                        onChange={(e) => setCurrency(e.target.value)}
+                        variant="outlined"
+                        SelectProps={{
+                          native: true,
+                        }}
+                      >
+                        <option value="INR">₹ INR (Rupee)</option>
+                      </TextField>
+                      <TextField
+                        fullWidth
+                        select
+                        label="Date Format"
+                        value={dateFormat}
+                        onChange={(e) => setDateFormat(e.target.value)}
+                        variant="outlined"
+                        SelectProps={{
+                          native: true,
+                        }}
+                      >
+                        <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                        <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                        <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                      </TextField>
+                    </Stack>
                   </Stack>
-                </Stack>
-              </CardContent>
-            </TabPanel>
-          </Card>
+                </CardContent>
+              </TabPanel>
+            </Card>
+          </Grid>
+          <Grid size={{ xs: 12, lg: 4, xl: 3 }}>
+            <SettingsInsightsPanel settings={currentSettings} loading={loading} syncSource={syncSource} />
+          </Grid>
         </Grid>
-        <Grid item xs={12} lg={4} xl={3}>
-          <SettingsInsightsPanel settings={currentSettings} loading={loading} syncSource={syncSource} />
-        </Grid>
-      </Grid>
-    </Box>
+      </Box>
+    </DashboardLayout>
   );
 }
 

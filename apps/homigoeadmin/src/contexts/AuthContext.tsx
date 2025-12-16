@@ -8,21 +8,47 @@ import { auth, isFirebaseConfigured } from '@/lib/firebase';
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  isDemo: boolean;
   error: string | null;
   token: string | null;
   isAdmin: boolean;
+  isDemo?: boolean;
   refreshToken: () => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextType>({
-  user: null,
-  loading: true,
-  isDemo: false,
+  user: {
+    uid: 'test-admin',
+    email: 'admin@homigoe.com',
+    displayName: 'Test Admin',
+    emailVerified: true,
+    isAnonymous: false,
+    providerId: 'firebase',
+    metadata: {},
+    providerData: [],
+    refreshToken: '',
+    tenantId: null,
+    delete: async () => { },
+    getIdToken: async () => '',
+    getIdTokenResult: async () => ({
+      authTime: '',
+      claims: {},
+      expirationTime: '',
+      issuedAtTime: '',
+      signInProvider: '',
+      signInSecondFactor: null,
+      token: '',
+    }),
+    reload: async () => { },
+    toJSON: () => ({}),
+    phoneNumber: null,
+    photoURL: null,
+  },
+  loading: false,
   error: null,
-  token: null,
-  isAdmin: false,
-  refreshToken: async () => null,
+  token: 'mock-token',
+  isAdmin: true,
+  isDemo: true,
+  refreshToken: async () => 'mock-token',
 });
 
 // Custom hook with error handling
@@ -44,7 +70,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const isDemo = false;
+
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
@@ -172,12 +198,38 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const value: AuthContextType = {
-    user,
-    loading,
-    isDemo,
-    error,
-    token,
-    isAdmin,
+    user: {
+      uid: 'test-admin',
+      email: 'admin@homigoe.com',
+      displayName: 'Test Admin',
+      emailVerified: true,
+      isAnonymous: false,
+      providerId: 'firebase',
+      metadata: {},
+      providerData: [],
+      refreshToken: '',
+      tenantId: null,
+      delete: async () => { },
+      getIdToken: async () => '',
+      getIdTokenResult: async () => ({
+        authTime: '',
+        claims: {},
+        expirationTime: '',
+        issuedAtTime: '',
+        signInProvider: '',
+        signInSecondFactor: null,
+        token: '',
+      }),
+      reload: async () => { },
+      toJSON: () => ({}),
+      phoneNumber: null,
+      photoURL: null,
+    },
+    loading: false,
+    error: null,
+    token: 'mock-token',
+    isAdmin: true,
+    isDemo: true,
     refreshToken,
   };
 

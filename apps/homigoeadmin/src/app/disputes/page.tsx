@@ -56,6 +56,7 @@ import {
   IssueRefundPayload,
   UpdateDisputePayload,
 } from '@/services/userService';
+import { ParticleCard } from '@/components/react-bits/MagicBento';
 
 const formatCurrency = (value?: number | null) => {
   const amount = typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -254,7 +255,7 @@ const DisputesPage: React.FC = () => {
       event.stopPropagation();
       return;
     }
-    
+
     const id = String(params.id);
     const dispute = disputes.find((item) => item.id === id);
     if (dispute) {
@@ -317,9 +318,9 @@ const DisputesPage: React.FC = () => {
       width: 160,
       headerAlign: 'right',
       align: 'right',
-      valueFormatter: ({ value }: { value: unknown }) => {
-  const amount = Number(value);
-  return Number.isFinite(amount) ? formatCurrency(amount) : '—';
+      valueFormatter: (value: any) => {
+        const amount = Number(value);
+        return Number.isFinite(amount) ? formatCurrency(amount) : '—';
       },
     },
     {
@@ -328,12 +329,12 @@ const DisputesPage: React.FC = () => {
       width: 180,
       headerAlign: 'left',
       align: 'left',
-      valueFormatter: ({ value }: { value: unknown }) => {
+      valueFormatter: (value: any) => {
         if (!value) return '—';
         try {
           const date = value instanceof Date ? value : new Date(value as string | number);
           if (Number.isNaN(date.getTime())) return '—';
-          
+
           // Format: "Apr 12, 2024 09:30 AM"
           const options: Intl.DateTimeFormatOptions = {
             month: 'short',
@@ -394,57 +395,56 @@ const DisputesPage: React.FC = () => {
     <ProtectedRoute>
       <DashboardLayout>
         <Box>
-          <Card elevation={0} sx={{ mb: 4, borderRadius: 3 }}>
-            <CardContent
-              sx={{
-                display: 'flex',
-                flexDirection: { xs: 'column', md: 'row' },
-                alignItems: { xs: 'flex-start', md: 'center' },
-                justifyContent: 'space-between',
-                gap: 2,
-              }}
-            >
-              <Box>
-                <Typography variant="h4" fontWeight={700} gutterBottom>
-                  Disputes & Refunds
-                </Typography>
-                <Typography variant="body1" color="text.secondary">
-                  Review dispute submissions, coordinate resolutions, and dispatch refunds via connected Cloud Functions.
-                </Typography>
-              </Box>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} width={{ xs: '100%', sm: 'auto' }}>
-                <TextField
-                  value={search}
-                  onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
-                  placeholder="Search bookings, customers, providers"
-                  size="small"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon fontSize="small" />
-                      </InputAdornment>
-                    ),
-                  }}
-                  sx={{ minWidth: { xs: '100%', sm: 280 } }}
-                />
-                <Select
-                  size="small"
-                  value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value as DisputeStatus | 'all')}
-                  sx={{ minWidth: 180 }}
-                >
-                  {statusOptions.map((option) => (
-                    <MenuItem key={option.value} value={option.value}>
-                      {option.label}
-                    </MenuItem>
-                  ))}
-                </Select>
-                <Button variant="outlined" startIcon={<RefreshIcon />} onClick={loadDisputes} disabled={loading}>
-                  Refresh
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
+          <Box sx={{ mb: 4, display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 2 }}>
+            <Box>
+              <Typography
+                variant="h4"
+                sx={{
+                  fontWeight: 800,
+                  background: 'linear-gradient(45deg, #3b82f6 30%, #ec4899 90%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  mb: 1,
+                }}
+              >
+                Disputes & Refunds
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                Review dispute submissions, coordinate resolutions, and dispatch refunds.
+              </Typography>
+            </Box>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} width={{ xs: '100%', sm: 'auto' }}>
+              <TextField
+                value={search}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
+                placeholder="Search..."
+                size="small"
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon fontSize="small" />
+                    </InputAdornment>
+                  ),
+                }}
+                sx={{ minWidth: { xs: '100%', sm: 280 } }}
+              />
+              <Select
+                size="small"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as DisputeStatus | 'all')}
+                sx={{ minWidth: 180 }}
+              >
+                {statusOptions.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </Select>
+              <Button variant="outlined" startIcon={<RefreshIcon />} onClick={loadDisputes} disabled={loading}>
+                Refresh
+              </Button>
+            </Stack>
+          </Box>
 
           {error && (
             <Alert severity="error" sx={{ mb: 3 }}>
@@ -452,8 +452,8 @@ const DisputesPage: React.FC = () => {
             </Alert>
           )}
 
-          <Card elevation={3}>
-            <CardContent sx={{ p: 0 }}>
+          <ParticleCard style={{ padding: 0 }}>
+            <Box sx={{ width: '100%', overflowX: 'auto' }}>
               <DataGrid
                 rows={disputes}
                 columns={columns}
@@ -482,8 +482,8 @@ const DisputesPage: React.FC = () => {
                   },
                 }}
               />
-            </CardContent>
-          </Card>
+            </Box>
+          </ParticleCard>
 
           <Menu
             anchorEl={anchorEl}
@@ -813,7 +813,7 @@ const DisputesPage: React.FC = () => {
           />
         </Box>
       </DashboardLayout>
-    </ProtectedRoute>
+    </ProtectedRoute >
   );
 };
 

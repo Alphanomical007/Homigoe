@@ -97,7 +97,7 @@ const ProvidersVerificationPage: React.FC = () => {
     (providerId: string) =>
       handleActionWrapper(
         providerId,
-        () => ProviderService.rejectProvider(providerId),
+        () => ProviderService.rejectProvider(providerId, 'Rejected by admin action'),
         'Provider rejected successfully',
       ),
     [handleActionWrapper],

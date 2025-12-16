@@ -18,6 +18,7 @@ import {
   Tab,
   Tabs,
   CircularProgress,
+  useTheme,
 } from '@mui/material';
 import {
   Timeline,
@@ -90,6 +91,15 @@ function TabPanel(props: TabPanelProps) {
   );
 }
 
+// Helper to safely render strings that might be objects
+const safeRender = (value: any, fallback: string = '') => {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  return fallback; // If object/array, return fallback to avoid React error
+};
+
 export default function UserDetailDrawer({
   open,
   onClose,
@@ -98,6 +108,7 @@ export default function UserDetailDrawer({
   onUpdateUser,
   onAddNote,
 }: UserDetailDrawerProps) {
+  const theme = useTheme();
   const [tabValue, setTabValue] = useState(0);
   const [editMode, setEditMode] = useState(false);
   const [editedUser, setEditedUser] = useState<Partial<User>>({});
@@ -172,13 +183,12 @@ export default function UserDetailDrawer({
     }
   }, [open, user]);
 
-  if (!user) return null;
-
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
   };
 
   const handleEditToggle = () => {
+    if (!user) return;
     if (editMode) {
       // Save changes
       setEditedUser({});
@@ -241,6 +251,30 @@ export default function UserDetailDrawer({
     }
   };
 
+  if (!user && open) {
+    return (
+      <Drawer
+        anchor="right"
+        open={open}
+        onClose={onClose}
+        sx={{
+          '& .MuiDrawer-paper': {
+            width: { xs: '100%', sm: 600 },
+            boxSizing: 'border-box',
+            bgcolor: 'background.paper',
+            backgroundImage: 'none',
+          },
+        }}
+      >
+        <Box sx={{ p: 3, display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+          <CircularProgress />
+        </Box>
+      </Drawer>
+    )
+  }
+
+  if (!user) return null;
+
   return (
     <>
       <Drawer
@@ -251,15 +285,18 @@ export default function UserDetailDrawer({
           '& .MuiDrawer-paper': {
             width: { xs: '100%', sm: 600 },
             boxSizing: 'border-box',
+            bgcolor: 'background.paper',
+            backgroundImage: 'none',
+            color: 'text.primary',
           },
         }}
       >
-        <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper' }}>
           {/* Header */}
           <Box sx={{ p: 3, borderBottom: 1, borderColor: 'divider' }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-              <Typography variant="h6">User Details</Typography>
-              <IconButton onClick={onClose}>
+              <Typography variant="h6" color="text.primary">User Details</Typography>
+              <IconButton onClick={onClose} sx={{ color: 'text.secondary' }}>
                 <CloseIcon />
               </IconButton>
             </Stack>
@@ -267,23 +304,23 @@ export default function UserDetailDrawer({
             <Stack direction="row" spacing={2} alignItems="center">
               <Avatar
                 src={user.photoURL}
-                alt={user.name}
+                alt={user.name || 'User'}
                 sx={{ width: 80, height: 80, fontSize: '2rem' }}
               >
-                {user.name.charAt(0)}
+                {safeRender(user.name, 'U').charAt(0).toUpperCase()}
               </Avatar>
               <Box>
-                <Typography variant="h5" fontWeight={600}>
-                  {user.name}
+                <Typography variant="h5" fontWeight={600} color="text.primary">
+                  {safeRender(user.name, 'Unnamed User')}
                 </Typography>
                 <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
                   <Chip
                     label={user.isActive ? 'Active' : 'Inactive'}
-                    color={getStatusColor(user.isActive ? 'Active' : 'Inactive') as 'success' | 'error' | 'default' | 'primary' | 'secondary' | 'info' | 'warning'}
+                    color={getStatusColor(user.isActive ? 'Active' : 'Inactive') as any}
                     size="small"
                   />
                   <Typography variant="body2" color="text.secondary">
-                    Member since {format(user.signupDate, 'MMM yyyy')}
+                    Member since {user.signupDate ? format(new Date(user.signupDate), 'MMM yyyy') : 'N/A'}
                   </Typography>
                 </Stack>
               </Box>
@@ -291,7 +328,7 @@ export default function UserDetailDrawer({
           </Box>
 
           {/* Actions */}
-          <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.default' }}>
+          <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', bgcolor: theme.palette.mode === 'dark' ? 'action.hover' : 'background.default' }}>
             <Stack direction="row" spacing={2}>
               <Button
                 variant="outlined"
@@ -314,10 +351,10 @@ export default function UserDetailDrawer({
           </Box>
 
           {/* Content */}
-          <Box sx={{ p: 3, flex: 1, overflow: 'auto' }}>
+          <Box sx={{ p: 3, flex: 1, overflow: 'auto', bgcolor: 'background.paper' }}>
             <Stack spacing={3}>
               {/* Contact Info */}
-              <Card variant="outlined">
+              <Card variant="outlined" sx={{ bgcolor: 'background.paper' }}>
                 <CardContent>
                   <Typography variant="subtitle2" color="text.secondary" gutterBottom>
                     Contact Information
@@ -333,7 +370,7 @@ export default function UserDetailDrawer({
                           fullWidth
                         />
                       ) : (
-                        <Typography variant="body2">{user.email}</Typography>
+                        <Typography variant="body2" color="text.primary">{safeRender(user.email)}</Typography>
                       )}
                     </Stack>
                     <Stack direction="row" spacing={2} alignItems="center">
@@ -347,7 +384,7 @@ export default function UserDetailDrawer({
                           placeholder="Add phone number"
                         />
                       ) : (
-                        <Typography variant="body2">{user.phone || 'No phone number'}</Typography>
+                        <Typography variant="body2" color="text.primary">{safeRender(user.phone, 'No phone number')}</Typography>
                       )}
                     </Stack>
                     <Stack direction="row" spacing={2} alignItems="center">
@@ -361,7 +398,7 @@ export default function UserDetailDrawer({
                           placeholder="Add address"
                         />
                       ) : (
-                        <Typography variant="body2">{user.address || 'No address'}</Typography>
+                        <Typography variant="body2" color="text.primary">{safeRender(user.address, 'No address')}</Typography>
                       )}
                     </Stack>
                   </Stack>
@@ -370,20 +407,20 @@ export default function UserDetailDrawer({
 
               {/* Stats */}
               <Stack direction="row" spacing={2}>
-                <Card variant="outlined" sx={{ flex: 1 }}>
+                <Card variant="outlined" sx={{ flex: 1, bgcolor: 'background.paper' }}>
                   <CardContent>
                     <Typography variant="caption" color="text.secondary">
                       Total Bookings
                     </Typography>
-                    <Typography variant="h4">{user.totalBookings || 0}</Typography>
+                    <Typography variant="h4" color="text.primary">{safeRender(user.totalBookings, '0')}</Typography>
                   </CardContent>
                 </Card>
-                <Card variant="outlined" sx={{ flex: 1 }}>
+                <Card variant="outlined" sx={{ flex: 1, bgcolor: 'background.paper' }}>
                   <CardContent>
                     <Typography variant="caption" color="text.secondary">
                       Total Spent
                     </Typography>
-                    <Typography variant="h4">₹{(user.totalSpent || 0).toLocaleString()}</Typography>
+                    <Typography variant="h4" color="text.primary">₹{user.totalSpent ? user.totalSpent.toLocaleString() : '0'}</Typography>
                   </CardContent>
                 </Card>
               </Stack>
@@ -391,8 +428,8 @@ export default function UserDetailDrawer({
           </Box>
 
           {/* Tabs */}
-          <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-            <Tabs value={tabValue} onChange={handleTabChange}>
+          <Box sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+            <Tabs value={tabValue} onChange={handleTabChange} textColor="primary" indicatorColor="primary">
               <Tab icon={<BookingIcon />} iconPosition="start" label="Bookings" />
               <Tab icon={<NoteIcon />} iconPosition="start" label="Notes" />
               <Tab icon={<PersonIcon />} iconPosition="start" label="Activity" />
@@ -400,16 +437,16 @@ export default function UserDetailDrawer({
           </Box>
 
           {/* Tab Content */}
-          <Box sx={{ flex: 1, overflow: 'auto', p: 3 }}>
+          <Box sx={{ flex: 1, overflow: 'auto', p: 3, bgcolor: 'background.paper' }}>
             {/* Bookings Tab */}
             <TabPanel value={tabValue} index={0}>
               <Stack spacing={2}>
                 {userBookings.map((booking) => (
-                  <Card key={booking.id} variant="outlined">
+                  <Card key={booking.id} variant="outlined" sx={{ bgcolor: 'background.paper' }}>
                     <CardContent>
                       <Stack direction="row" justifyContent="space-between" alignItems="start">
                         <Box>
-                          <Typography variant="subtitle1" fontWeight={600}>
+                          <Typography variant="subtitle1" fontWeight={600} color="text.primary">
                             {booking.service}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
@@ -419,7 +456,7 @@ export default function UserDetailDrawer({
                         <Stack alignItems="flex-end" spacing={0.5}>
                           <Chip
                             label={booking.status}
-                            color={getBookingStatusColor(booking.status) as 'success' | 'error' | 'default' | 'primary' | 'secondary' | 'info' | 'warning'}
+                            color={getBookingStatusColor(booking.status) as any}
                             size="small"
                           />
                           <Typography variant="h6" color="primary">
@@ -452,17 +489,17 @@ export default function UserDetailDrawer({
                 <Stack spacing={2}>
                   {notes.length > 0 ? (
                     notes.map((note) => (
-                      <Card key={note.id} variant="outlined">
+                      <Card key={note.id} variant="outlined" sx={{ bgcolor: 'background.paper' }}>
                         <CardContent>
                           <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
-                            <Typography variant="subtitle2" fontWeight={600}>
-                              {note.adminName}
+                            <Typography variant="subtitle2" fontWeight={600} color="text.primary">
+                              {safeRender(note.adminName, 'Admin')}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
                               {format(note.timestamp, 'MMM dd, yyyy HH:mm')}
                             </Typography>
                           </Stack>
-                          <Typography variant="body2">{note.note}</Typography>
+                          <Typography variant="body2" color="text.primary">{safeRender(note.note)}</Typography>
                         </CardContent>
                       </Card>
                     ))
@@ -493,11 +530,11 @@ export default function UserDetailDrawer({
                       {index < activityEvents.length - 1 && <TimelineConnector />}
                     </TimelineSeparator>
                     <TimelineContent>
-                      <Typography variant="body2" fontWeight={600}>
-                        {event.type.charAt(0).toUpperCase() + event.type.slice(1)}
+                      <Typography variant="body2" fontWeight={600} color="text.primary">
+                        {safeRender(event.type.charAt(0).toUpperCase() + event.type.slice(1))}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {event.description}
+                        {safeRender(event.description)}
                       </Typography>
                     </TimelineContent>
                   </TimelineItem>
@@ -514,8 +551,9 @@ export default function UserDetailDrawer({
         onClose={() => setNoteDialogOpen(false)}
         maxWidth="sm"
         fullWidth
+        PaperProps={{ sx: { bgcolor: 'background.paper' } }}
       >
-        <DialogTitle>Add Admin Note</DialogTitle>
+        <DialogTitle sx={{ color: 'text.primary' }}>Add Admin Note</DialogTitle>
         <DialogContent>
           <TextField
             autoFocus

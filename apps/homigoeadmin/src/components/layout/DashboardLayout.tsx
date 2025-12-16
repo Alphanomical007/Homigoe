@@ -4,6 +4,7 @@
 
 import React, { useState } from 'react';
 import {
+  AppBar,
   Box,
   CssBaseline,
   Drawer,
@@ -13,13 +14,17 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Toolbar,
   Typography,
+  Avatar,
   Divider,
   useTheme,
   useMediaQuery,
+  Badge,
   Tooltip,
 } from '@mui/material';
 import {
+  Menu as MenuIcon,
   Dashboard as DashboardIcon,
   People as PeopleIcon,
   Person as PersonIcon,
@@ -27,14 +32,15 @@ import {
   Map as MapIcon,
   Settings as SettingsIcon,
   Notifications as NotificationsIcon,
+  Logout as LogoutIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
-  Build as BuildIcon,
-  ReportProblem as ReportProblemIcon,
+  Gavel as GavelIcon,
   Security as SecurityIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
-import TopAppBar from '../TopAppBar';
+import NotificationsMenu from './NotificationsMenu';
+import ProfileMenu from './ProfileMenu';
 
 const drawerWidth = 280;
 const collapsedDrawerWidth = 73;
@@ -43,17 +49,23 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
+import {
+  Category as CategoryIcon,
+  Handyman as HandymanIcon,
+  Timeline as TimelineIcon,
+} from '@mui/icons-material';
+
 const menuItems = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
+  { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
   { text: 'Live Map', icon: <MapIcon />, path: '/live-map' },
-  { text: 'Users', icon: <PeopleIcon />, path: '/users' },
-  { text: 'Providers', icon: <PersonIcon />, path: '/providers' },
   { text: 'Bookings', icon: <AssignmentIcon />, path: '/bookings' },
-  { text: 'Services', icon: <BuildIcon />, path: '/services' },
+  { text: 'Services', icon: <CategoryIcon />, path: '/services' },
+  { text: 'Providers', icon: <HandymanIcon />, path: '/providers' },
+  { text: 'Users', icon: <PeopleIcon />, path: '/users' },
   { text: 'Notifications', icon: <NotificationsIcon />, path: '/admin/notifications' },
-  { text: 'Disputes', icon: <ReportProblemIcon />, path: '/disputes' },
-  { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
+  { text: 'Disputes & Refunds', icon: <GavelIcon />, path: '/disputes' },
   { text: 'Audit Logs', icon: <SecurityIcon />, path: '/audit-logs' },
+  { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
@@ -73,13 +85,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
   };
 
+  const handleLogout = () => {
+    // TODO: Implement Firebase logout
+    router.push('/login');
+  };
+
   const drawer = (
     <Box
       sx={{
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: 'transparent', // Glass handled by PaperProps
+        backgroundColor: 'background.paper',
       }}
     >
       {/* Logo Section */}
@@ -93,23 +110,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           minHeight: 80,
         }}
       >
+
         {(desktopOpen || isMobile) && (
-          <Typography
-            variant="h6"
-            fontWeight={700}
-            noWrap
-            sx={{
-              background: 'var(--radiant-gradient)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}
-          >
+          <Typography variant="h6" fontWeight={700} color="primary" noWrap>
             Homigoe Admin
           </Typography>
         )}
       </Box>
 
-      <Divider sx={{ borderColor: 'var(--homigoe-border)' }} />
+      <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.08)' }} />
 
       {/* Navigation Menu */}
       <List sx={{ px: 2, py: 2, flexGrow: 1 }}>
@@ -129,14 +138,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 mb: 0.5,
                 position: 'relative',
                 backgroundColor: isActive
-                  ? 'rgba(59, 130, 246, 0.15)'
+                  ? 'rgba(37, 99, 235, 0.08)'
                   : 'transparent',
                 color: isActive ? 'primary.main' : 'text.primary',
                 transition: 'all 0.2s ease-in-out',
                 '&:hover': {
                   backgroundColor: isActive
-                    ? 'rgba(59, 130, 246, 0.25)'
-                    : 'rgba(255, 255, 255, 0.05)',
+                    ? 'rgba(37, 99, 235, 0.12)'
+                    : 'rgba(0, 0, 0, 0.04)',
                   transform: 'translateX(4px)',
                 },
                 // Active indicator bar on the left
@@ -148,9 +157,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   transform: 'translateY(-50%)',
                   width: 4,
                   height: 24,
-                  backgroundColor: '#3b82f6', // Radiant Blue
+                  backgroundColor: 'primary.main',
                   borderRadius: '0 4px 4px 0',
-                  boxShadow: '0 0 10px rgba(59, 130, 246, 0.5)',
                 } : {},
               }}
             >
@@ -191,7 +199,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         })}
       </List>
 
-      <Divider sx={{ borderColor: 'var(--homigoe-border)' }} />
+      <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.08)' }} />
 
       {/* Collapse/Expand Button (Desktop Only) */}
       {!isMobile && (
@@ -202,9 +210,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               width: '100%',
               borderRadius: 2,
               py: 1.5,
-              backgroundColor: 'rgba(255, 255, 255, 0.03)',
+              backgroundColor: 'rgba(0, 0, 0, 0.02)',
               '&:hover': {
-                backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                backgroundColor: 'rgba(37, 99, 235, 0.08)',
                 color: 'primary.main',
               },
             }}
@@ -213,6 +221,57 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </IconButton>
         </Box>
       )}
+
+      <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.08)' }} />
+
+      {/* Logout Button */}
+      <List sx={{ px: 2, py: 2 }}>
+        <ListItem disablePadding>
+          <Tooltip
+            title={!desktopOpen && !isMobile ? 'Logout' : ''}
+            placement="right"
+            arrow
+          >
+            <ListItemButton
+              onClick={handleLogout}
+              sx={{
+                borderRadius: 2,
+                py: 1.5,
+                px: desktopOpen || isMobile ? 2 : 1.5,
+                color: 'text.secondary',
+                transition: 'all 0.2s ease-in-out',
+                '&:hover': {
+                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                  color: 'error.main',
+                  transform: 'translateX(4px)',
+                  '& .MuiListItemIcon-root': {
+                    color: 'error.main',
+                  },
+                },
+              }}
+            >
+              <ListItemIcon
+                sx={{
+                  minWidth: desktopOpen || isMobile ? 40 : 'auto',
+                  justifyContent: 'center',
+                  transition: 'color 0.2s ease-in-out',
+                }}
+              >
+                <LogoutIcon />
+              </ListItemIcon>
+              {(desktopOpen || isMobile) && (
+                <ListItemText
+                  primary="Logout"
+                  primaryTypographyProps={{
+                    fontWeight: 500,
+                    fontSize: '0.9375rem',
+                  }}
+                />
+              )}
+            </ListItemButton>
+          </Tooltip>
+        </ListItem>
+      </List>
     </Box>
   );
 
@@ -221,18 +280,60 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       sx={{
         display: 'flex',
         minHeight: '100vh',
-        background:
-          'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.12), transparent 32%), radial-gradient(circle at 80% 0%, rgba(59,130,246,0.16), transparent 36%), linear-gradient(180deg, #0b1224 0%, #0f172a 45%, #0b1224 100%)',
+        backgroundColor: 'background.default',
+        // Optional: Subtle gradient overlay for extra "slickness" if desired, but kept minimal
+        // background: (theme) => theme.palette.mode === 'dark' 
+        //   ? 'linear-gradient(180deg, #111827 0%, #000000 100%)' 
+        //   : 'background.default'
       }}
     >
       <CssBaseline />
 
-      {/* TopAppBar */}
-      <TopAppBar
-        onMenuClick={handleDrawerToggle}
-        open={desktopOpen}
-        drawerWidth={drawerWidth}
-      />
+      {/* AppBar */}
+      <AppBar
+        position="fixed"
+        elevation={0}
+        sx={{
+          width: {
+            md: desktopOpen ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedDrawerWidth}px)`,
+          },
+          ml: {
+            md: desktopOpen ? `${drawerWidth}px` : `${collapsedDrawerWidth}px`,
+          },
+          backgroundColor: 'rgba(15, 23, 42, 0.75)',
+          color: 'rgba(255,255,255,0.9)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          boxShadow: '0 20px 70px rgba(0,0,0,0.35)',
+          backdropFilter: 'blur(14px)',
+          transition: theme.transitions.create(['width', 'margin'], {
+            easing: theme.transitions.easing.sharp,
+            duration: theme.transitions.duration.leavingScreen,
+          }),
+        }}
+      >
+        <Toolbar>
+          <IconButton
+            color="inherit"
+            aria-label="toggle drawer"
+            edge="start"
+            onClick={handleDrawerToggle}
+            sx={{
+              mr: 2,
+              display: { md: 'none' },
+            }}
+          >
+            <MenuIcon />
+          </IconButton>
+
+          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1, fontWeight: 600 }}>
+            {menuItems.find((item) => item.path === pathname)?.text || 'Dashboard'}
+          </Typography>
+
+          <NotificationsMenu />
+
+          <ProfileMenu />
+        </Toolbar>
+      </AppBar>
 
       {/* Drawer - Mobile */}
       <Drawer
@@ -247,16 +348,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           '& .MuiDrawer-paper': {
             boxSizing: 'border-box',
             width: drawerWidth,
-            background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
-            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-            boxShadow: '12px 0 40px rgba(0,0,0,0.18)',
-            backdropFilter: 'blur(16px)',
-          },
-        }}
-        PaperProps={{
-          className: 'glass-panel',
-          sx: {
-            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+            backgroundColor: 'background.paper',
+            borderRight: '1px solid rgba(0, 0, 0, 0.12)',
           },
         }}
       >
@@ -282,18 +375,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             }),
             overflowX: 'hidden',
             backdropFilter: 'blur(18px)',
+            '&:hover': {
+              boxShadow: '14px 0 50px rgba(0,0,0,0.22)',
+            },
           },
         }}
         open={desktopOpen}
-        PaperProps={{
-          className: 'glass-panel',
-          sx: {
-            margin: 2,
-            height: 'calc(100% - 32px)',
-            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-            boxShadow: '14px 0 50px rgba(0,0,0,0.22)',
-          },
-        }}
       >
         {drawer}
       </Drawer>
@@ -308,8 +395,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             md: desktopOpen ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedDrawerWidth}px)`,
           },
           mt: 8,
-          background: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.12), transparent 32%), radial-gradient(circle at 80% 0%, rgba(59,130,246,0.16), transparent 36%), linear-gradient(180deg, #0b1224 0%, #0f172a 45%, #0b1224 100%)',
-          minHeight: '100vh',
+          backgroundColor: 'background.default',
+          minHeight: 'calc(100vh - 64px)',
         }}
       >
         {children}

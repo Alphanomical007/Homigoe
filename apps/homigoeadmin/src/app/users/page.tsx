@@ -6,6 +6,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import UserDetailDrawer from '@/components/users/UserDetailDrawer';
 import { UserService, User } from '@/services/userService';
 import { AuditLogService } from '@/services/db/auditLogService';
+// import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 import {
   Box,
@@ -43,7 +44,7 @@ const UsersPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
-  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
+  const [paginationModel, setPaginationModel] = useState({
     page: 0,
     pageSize: 10,
   });
@@ -64,6 +65,15 @@ const UsersPage = () => {
     severity: 'success',
   });
 
+
+
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
+  }, []);
+
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
@@ -72,12 +82,15 @@ const UsersPage = () => {
         pageSize: paginationModel.pageSize,
         search: searchQuery,
       });
-      setUsers(result.data);
+      if (isMounted.current) {
+        setUsers(result.data || []);
+      }
     } catch (err) {
       console.error(err);
-      // setError('Failed to fetch users');
     } finally {
-      setLoading(false);
+      if (isMounted.current) {
+        setLoading(false);
+      }
     }
   }, [paginationModel, searchQuery]);
 
@@ -107,11 +120,14 @@ const UsersPage = () => {
   const handleOpenDrawer = () => {
     setDrawerOpen(true);
     handleMenuClose();
+    // Refresh list in case drawer made changes
+    // fetchUsers(); 
   };
 
   const handleCloseDrawer = () => {
     setDrawerOpen(false);
     setSelectedUser(null);
+    fetchUsers(); // Refresh on close to capture updates
   };
 
   const showSnackbar = (message: string, severity: 'success' | 'error') => {
@@ -154,8 +170,6 @@ const UsersPage = () => {
     }
   };
 
-  const syncDescription = 'Live API-backed grid with inline actions; search and pagination hit the server.';
-
   const handleToggleStatus = async () => {
     if (selectedUser) {
       const newStatus = selectedUser.isActive ? 'Inactive' : 'Active';
@@ -196,7 +210,13 @@ const UsersPage = () => {
       width: 180,
       valueFormatter: (params) => {
         if (!params) return '';
-        return new Date(params).toLocaleDateString();
+        try {
+          // Handle both direct value (v6) and object (v5) cases if uncertain, sticking to simple value check primarily
+          const dateVal = params;
+          return new Date(dateVal).toLocaleDateString();
+        } catch (e) {
+          return '';
+        }
       },
     },
     {
@@ -215,154 +235,103 @@ const UsersPage = () => {
     },
   ];
 
-  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-  const [rowSelectionModel, setRowSelectionModel] = useState<any>([]);
-
-  const handleBulkAction = async (action: 'activate' | 'deactivate') => {
-    if (!rowSelectionModel.length) return;
-    try {
-      if (action === 'activate') {
-        await UserService.bulkActivateUsers(rowSelectionModel as string[]);
-        await AuditLogService.logAction('Bulk Activate Users', undefined, { count: rowSelectionModel.length, ids: rowSelectionModel });
-      } else {
-        await UserService.bulkDeactivateUsers(rowSelectionModel as string[]);
-        await AuditLogService.logAction('Bulk Deactivate Users', undefined, { count: rowSelectionModel.length, ids: rowSelectionModel });
-      }
-      await fetchUsers();
-      setRowSelectionModel([]);
-      showSnackbar(`Bulk ${action} successful`, 'success');
-    } catch (error) {
-      console.error(error);
-      showSnackbar(`Failed to ${action} users`, 'error');
-    }
-  };
-
   return (
     <ProtectedRoute>
       <DashboardLayout>
-        <div ref={containerRef} style={{ position: 'relative', minHeight: '100%' }}>
-          <GlobalSpotlight
-            gridRef={containerRef}
-            glowColor={theme.palette.mode === 'dark' ? '#3b82f6' : '#60a5fa'}
-          />
+        <div ref={containerRef} style={{ position: 'relative', minHeight: '100%' }} className="bento-section">
+          <GlobalSpotlight gridRef={containerRef} />
 
-          <Box sx={{ position: 'relative', zIndex: 1 }}>
-            {/* Header Section */}
-            <ParticleCard
-              style={{ padding: '16px', marginBottom: '24px' }}
-            >
-              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
-                <Box>
-                  <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 0.5, color: 'text.primary' }}>
-                    User Management
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="body2" color="text.secondary">
-                      Manage customer accounts and permissions
-                    </Typography>
-                    <InfoTooltip label="DataGrid reads from API; actions update and refetch rows." />
-                  </Box>
-                </Box>
-                <TextField
-                  placeholder="Search users..."
-                  size="small"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      e.preventDefault();
-                      clearSearch();
-                    }
-                  }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon fontSize="small" />
-                      </InputAdornment>
-                    ),
-                    endAdornment: searchInput ? (
-                      <InputAdornment position="end">
-                        <Button
-                          onClick={clearSearch}
-                          size="small"
-                          color="inherit"
-                          sx={{ minWidth: 0, p: 0.5, color: 'text.secondary' }}
-                          aria-label="Clear search"
-                        >
-                          <ClearIcon fontSize="small" />
-                        </Button>
-                      </InputAdornment>
-                    ) : undefined,
-                  }}
-                  sx={{ width: { xs: '100%', md: 300 } }}
-                />
+          <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Box>
+              <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, background: 'linear-gradient(45deg, #2196F3 30%, #21CBF3 90%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                User Management
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body1" color="text.secondary">
+                  Manage customer accounts and permissions
+                </Typography>
+                <InfoTooltip label="List is live from API." />
               </Box>
-            </ParticleCard>
-
-            <Box sx={{ mb: 2 }}>
-              {rowSelectionModel.length > 0 ? (
-                <ShadcnCallout
-                  title={`${rowSelectionModel.length} users selected`}
-                  description="Choose an action to apply to all selected users."
-                  badge="Bulk Mode"
-                  tone="info"
-                  icon={<CheckCircleIcon fontSize="small" />}
-                >
-                  <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-                    <Button variant="contained" color="success" size="small" onClick={() => handleBulkAction('activate')}>
-                      Activate Selected
-                    </Button>
-                    <Button variant="contained" color="error" size="small" onClick={() => handleBulkAction('deactivate')}>
-                      Deactivate Selected
-                    </Button>
-                  </Box>
-                </ShadcnCallout>
-              ) : (
-                <ShadcnCallout
-                  title="Live user telemetry"
-                  description={syncDescription}
-                  badge="API sync"
-                  tone="info"
-                />
-              )}
             </Box>
-
-            {/* Data Grid Section */}
-            <ParticleCard style={{ padding: 0 }}>
-              <Box sx={{ height: 600, width: '100%', overflowX: 'auto' }}>
-                <Box sx={{ minWidth: 1000 }}>
-                  <DataGrid
-                    rows={users}
-                    columns={columns}
-                    getRowId={(row) => row.id}
-                    paginationModel={paginationModel}
-                    onPaginationModelChange={setPaginationModel}
-                    pageSizeOptions={[10, 25, 50]}
-                    loading={loading}
-                    checkboxSelection
-                    rowSelectionModel={rowSelectionModel}
-                    onRowSelectionModelChange={(newSelection) => setRowSelectionModel(newSelection)}
-                    disableRowSelectionOnClick
-                    slots={{ noRowsOverlay: NoRowsOverlay }}
-                    sx={{
-                      border: 'none',
-                      '& .MuiDataGrid-columnHeaders': {
-                        backgroundColor: 'background.default',
-                        color: 'text.primary',
-                        fontWeight: 600,
-                      },
-                      '& .MuiDataGrid-cell': {
-                        color: 'text.primary',
-                      },
-                      '& .MuiDataGrid-row.Mui-selected': {
-                        backgroundColor: (t) => t.palette.action.selected,
-                      },
-                    }}
-                  />
-                </Box>
-              </Box>
-            </ParticleCard>
+            <TextField
+              placeholder="Search users..."
+              size="small"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  clearSearch();
+                }
+              }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: searchInput ? (
+                  <InputAdornment position="end">
+                    <Button
+                      onClick={clearSearch}
+                      size="small"
+                      color="inherit"
+                      sx={{ minWidth: 0, p: 0.5, color: 'text.secondary' }}
+                      aria-label="Clear search"
+                    >
+                      <ClearIcon fontSize="small" />
+                    </Button>
+                  </InputAdornment>
+                ) : undefined,
+              }}
+              sx={{ width: { xs: '100%', md: 300 } }}
+            />
           </Box>
+
+          <Box sx={{ mb: 3 }}>
+            <ShadcnCallout
+              title="Live user telemetry"
+              description="Live API-backed grid with inline actions; search and pagination hit the server."
+              badge="API sync"
+              tone="info"
+            />
+          </Box>
+
+          <ParticleCard
+            className="magic-bento-card magic-bento-card--border-glow"
+            enableTilt={false}
+            style={{ borderRadius: 12, overflow: 'hidden' }}
+          >
+            <Box sx={{ height: 600, width: '100%', p: 0 }}>
+              <DataGrid
+                rows={users}
+                columns={columns}
+                getRowId={(row) => row.id}
+                paginationModel={paginationModel}
+                onPaginationModelChange={setPaginationModel}
+                pageSizeOptions={[10, 25, 50]}
+                loading={loading}
+                disableRowSelectionOnClick
+                sx={{
+                  border: 'none',
+                  '& .MuiDataGrid-columnHeaders': {
+                    backgroundColor: 'background.default',
+                    color: 'text.primary',
+                    fontWeight: 600,
+                  },
+                  '& .MuiDataGrid-cell': {
+                    color: 'text.primary',
+                  },
+                  '& .MuiDataGrid-cell:focus': {
+                    outline: 'none',
+                  },
+                  '& .MuiDataGrid-row.Mui-selected': {
+                    backgroundColor: (t) => t.palette.action.selected,
+                  },
+                }}
+              />
+            </Box>
+          </ParticleCard>
 
           {/* User Detail Drawer */}
           <UserDetailDrawer
@@ -379,6 +348,8 @@ const UsersPage = () => {
             anchorEl={anchorEl}
             open={Boolean(anchorEl)}
             onClose={handleMenuClose}
+            transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
           >
             <MenuItem onClick={handleOpenDrawer}>
               <InfoIcon fontSize="small" sx={{ mr: 1 }} />
@@ -420,21 +391,3 @@ const UsersPage = () => {
 };
 
 export default UsersPage;
-
-const NoRowsOverlay = () => (
-  <Box
-    sx={{
-      height: '100%',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexDirection: 'column',
-      color: 'text.secondary',
-      gap: 1,
-      p: 2,
-    }}
-  >
-    <Typography variant="body2" sx={{ fontWeight: 600 }}>No users found</Typography>
-    <Typography variant="caption" color="text.secondary">Adjust search or try a different filter.</Typography>
-  </Box>
-);

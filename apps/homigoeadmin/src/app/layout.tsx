@@ -13,14 +13,14 @@ interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Homigoe Admin Dashboard</title>
         <meta name="description" content="Admin dashboard for Homigoe platform" />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <ErrorBoundary>
           <ThemeModeProvider>
             <AuthProvider>
