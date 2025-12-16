@@ -43,63 +43,11 @@ import {
 } from '@mui/icons-material';
 import { format } from 'date-fns';
 import dynamic from 'next/dynamic';
-import { BookingService } from '@/services/userService';
+import { BookingService, Booking, UserService, ProviderService, User, Provider } from '@/services/userService';
 
 const SingleLocationMap = dynamic(() => import('@/components/maps/SingleLocationMap'), {
   ssr: false,
 });
-
-interface Booking {
-  id: string;
-  serviceType: string;
-  status: 'Pending' | 'Confirmed' | 'In Progress' | 'Completed' | 'Cancelled';
-  scheduledDate: Date;
-  scheduledTime: string;
-  totalAmount: number;
-  customer: {
-    id: string;
-    name: string;
-    email: string;
-    phone: string;
-    photoURL?: string;
-    address?: string;
-  };
-  provider?: {
-    id: string;
-    name: string;
-    email: string;
-    phone: string;
-    photoURL?: string;
-    rating?: number;
-    serviceType?: string;
-  };
-  location: {
-    address: string;
-    latitude: number;
-    longitude: number;
-  };
-  timeline?: {
-    id: string;
-    status: string;
-    description: string;
-    timestamp: Date;
-    actor?: string;
-  }[];
-  adminNotes?: {
-    id: string;
-    adminName: string;
-    note: string;
-    timestamp: Date;
-  }[];
-  dispute?: {
-    id: string;
-    reason: string;
-    description: string;
-    status: 'Open' | 'Under Review' | 'Resolved';
-    filedBy: 'customer' | 'provider';
-    filedAt: Date;
-  };
-}
 
 interface BookingDetailDrawerProps {
   open: boolean;
@@ -110,7 +58,7 @@ interface BookingDetailDrawerProps {
   onResolveDispute: (bookingId: string, resolution: string) => Promise<void>;
 }
 
-const statusOptions = ['Pending', 'Confirmed', 'In Progress', 'Completed', 'Cancelled'];
+const statusOptions = ['Pending', 'Confirmed', 'In Progress', 'Completed', 'Canceled'];
 
 export default function BookingDetailDrawer({
   open,
@@ -126,9 +74,13 @@ export default function BookingDetailDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [notes, setNotes] = useState<Booking['adminNotes']>([]);
-  const [timeline, setTimeline] = useState<Booking['timeline']>([]);
-  const [loadingData, setLoadingData] = useState(false);
+  const [notes, setNotes] = useState<any[]>([]);
+  const [timeline, setTimeline] = useState<any[]>([]);
+
+  // Detailed State
+  const [customer, setCustomer] = useState<User | null>(null);
+  const [provider, setProvider] = useState<Provider | null>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
 
   useEffect(() => {
     if (booking) {
@@ -136,22 +88,26 @@ export default function BookingDetailDrawer({
       setNewNote('');
       setDisputeResolution('');
       setError(null);
-      setNotes(booking.adminNotes || []);
-      setTimeline(booking.timeline || []);
+      setCustomer(null);
+      setProvider(null);
 
       const fetchData = async () => {
-        setLoadingData(true);
+        setLoadingDetails(true);
         try {
-          const [fetchedNotes, fetchedTimeline] = await Promise.all([
+          const [fetchedNotes, fetchedTimeline, fetchedCustomer, fetchedProvider] = await Promise.all([
             BookingService.getBookingNotes(booking.id),
             BookingService.getBookingTimeline(booking.id),
+            booking.customerId ? UserService.getUser(booking.customerId) : Promise.resolve(null),
+            booking.providerId ? ProviderService.getProvider(booking.providerId) : Promise.resolve(null)
           ]);
           setNotes(fetchedNotes);
           setTimeline(fetchedTimeline);
+          setCustomer(fetchedCustomer);
+          setProvider(fetchedProvider);
         } catch (err) {
           console.error('Error fetching booking details:', err);
         } finally {
-          setLoadingData(false);
+          setLoadingDetails(false);
         }
       };
       fetchData();
@@ -173,6 +129,9 @@ export default function BookingDetailDrawer({
       setError(null);
       await onAddNote(booking.id, newNote);
       setNewNote('');
+      // Refresh notes
+      const updatedNotes = await BookingService.getBookingNotes(booking.id);
+      setNotes(updatedNotes);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add note');
     } finally {
@@ -209,16 +168,18 @@ export default function BookingDetailDrawer({
     }
   };
 
-  const getStatusColor = (status: Booking['status']): ChipProps['color'] => {
+  const getStatusColor = (status: string): ChipProps['color'] => {
     switch (status) {
       case 'Completed':
         return 'success';
       case 'Confirmed':
+      case 'Active':
       case 'In Progress':
         return 'primary';
       case 'Pending':
         return 'warning';
       case 'Cancelled':
+      case 'Canceled':
         return 'error';
       default:
         return 'default';
@@ -281,7 +242,7 @@ export default function BookingDetailDrawer({
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
               <WorkIcon color="primary" />
-              <Typography variant="h6">{booking.serviceType}</Typography>
+              <Typography variant="h6">{booking.service || 'Service'}</Typography>
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <Box>
@@ -289,20 +250,22 @@ export default function BookingDetailDrawer({
                   Scheduled Date
                 </Typography>
                 <Typography variant="body1">
-                  {format(booking.scheduledDate, 'MMM dd, yyyy')}
+                  {booking.scheduledDate ? format(new Date(booking.scheduledDate), 'MMM dd, yyyy') : 'N/A'}
                 </Typography>
               </Box>
               <Box>
                 <Typography variant="body2" color="text.secondary">
                   Time
                 </Typography>
-                <Typography variant="body1">{booking.scheduledTime}</Typography>
+                <Typography variant="body1">
+                  {booking.scheduledDate ? format(new Date(booking.scheduledDate), 'hh:mm a') : 'N/A'}
+                </Typography>
               </Box>
               <Box sx={{ gridColumn: 'span 2' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <MoneyIcon color="success" />
                   <Typography variant="h6" color="success.main">
-                    {formatCurrency(booking.totalAmount)}
+                    {formatCurrency(booking.price || 0)}
                   </Typography>
                 </Box>
               </Box>
@@ -316,86 +279,112 @@ export default function BookingDetailDrawer({
             <Typography variant="subtitle1" fontWeight={600} gutterBottom>
               Customer Information
             </Typography>
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2 }}>
-              <Avatar src={booking.customer.photoURL} sx={{ width: 56, height: 56 }}>
-                {booking.customer.name.charAt(0)}
-              </Avatar>
-              <Box>
-                <Typography variant="h6">{booking.customer.name}</Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <EmailIcon fontSize="small" color="action" />
-                    <Typography variant="body2" color="text.secondary">
-                      {booking.customer.email}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <PhoneIcon fontSize="small" color="action" />
-                    <Typography variant="body2" color="text.secondary">
-                      {booking.customer.phone}
-                    </Typography>
+            {loadingDetails ? (
+              <Box display="flex" alignItems="center" gap={1}>
+                <CircularProgress size={20} /> <Typography variant="body2">Loading details...</Typography>
+              </Box>
+            ) : customer ? (
+              <>
+                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2 }}>
+                  <Avatar src={customer.photoURL} sx={{ width: 56, height: 56 }}>
+                    {customer.name?.charAt(0) || 'C'}
+                  </Avatar>
+                  <Box>
+                    <Typography variant="h6">{customer.name}</Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <EmailIcon fontSize="small" color="action" />
+                        <Typography variant="body2" color="text.secondary">
+                          {customer.email}
+                        </Typography>
+                      </Box>
+                      {customer.phone && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <PhoneIcon fontSize="small" color="action" />
+                          <Typography variant="body2" color="text.secondary">
+                            {customer.phone}
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
                   </Box>
                 </Box>
-              </Box>
-            </Box>
-            {booking.customer.address && (
-              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
-                <LocationIcon fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  {booking.customer.address}
-                </Typography>
-              </Box>
+                {customer.address && (
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                    <LocationIcon fontSize="small" color="action" />
+                    <Typography variant="body2" color="text.secondary">
+                      {customer.address}
+                    </Typography>
+                  </Box>
+                )}
+              </>
+            ) : (
+              <Typography variant="body2">
+                Name: {booking.customerName} (Details not found)
+              </Typography>
             )}
           </CardContent>
         </Card>
 
         {/* Provider Info */}
-        {booking.provider && (
+        {(booking.providerId || provider) && (
           <Card sx={{ mb: 2 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight={600} gutterBottom>
                 Provider Information
               </Typography>
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2 }}>
-                <Avatar src={booking.provider.photoURL} sx={{ width: 56, height: 56 }}>
-                  {booking.provider.name.charAt(0)}
-                </Avatar>
-                <Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="h6">{booking.provider.name}</Typography>
-                    {booking.provider.rating && (
-                      <Chip
-                        icon={<StarIcon />}
-                        label={booking.provider.rating.toFixed(1)}
-                        size="small"
-                        color="warning"
-                      />
-                    )}
-                  </Box>
-                  <Typography variant="body2" color="text.secondary">
-                    {booking.provider.serviceType}
-                  </Typography>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 0.5 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <EmailIcon fontSize="small" color="action" />
-                      <Typography variant="body2" color="text.secondary">
-                        {booking.provider.email}
-                      </Typography>
+              {loadingDetails ? (
+                <Box display="flex" alignItems="center" gap={1}>
+                  <CircularProgress size={20} /> <Typography variant="body2">Loading details...</Typography>
+                </Box>
+              ) : provider ? (
+                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mb: 2 }}>
+                  <Avatar src={undefined} sx={{ width: 56, height: 56 }}>
+                    {provider.name?.charAt(0) || 'P'}
+                  </Avatar>
+                  <Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Typography variant="h6">{provider.name}</Typography>
+                      {provider.averageRating && (
+                        <Chip
+                          icon={<StarIcon />}
+                          label={provider.averageRating.toFixed(1)}
+                          size="small"
+                          color="warning"
+                        />
+                      )}
                     </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <PhoneIcon fontSize="small" color="action" />
-                      <Typography variant="body2" color="text.secondary">
-                        {booking.provider.phone}
-                      </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {provider.serviceCategory}
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 0.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <EmailIcon fontSize="small" color="action" />
+                        <Typography variant="body2" color="text.secondary">
+                          {provider.email}
+                        </Typography>
+                      </Box>
+                      {provider.phone && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <PhoneIcon fontSize="small" color="action" />
+                          <Typography variant="body2" color="text.secondary">
+                            {provider.phone}
+                          </Typography>
+                        </Box>
+                      )}
                     </Box>
                   </Box>
                 </Box>
-              </Box>
+              ) : (
+                <Typography variant="body2">
+                  Name: {booking.providerName || 'Pending Assignment'}
+                </Typography>
+              )}
             </CardContent>
           </Card>
         )}
 
-        {/* Job Location Map */}
+        {/* Job Location Map - Using address from Booking since no lat/lng in flat object unless we geocode */}
         <Card sx={{ mb: 2 }}>
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
@@ -405,16 +394,14 @@ export default function BookingDetailDrawer({
               </Typography>
             </Box>
             <Typography variant="body2" color="text.secondary" gutterBottom>
-              {booking.location.address}
+              {booking.address}
             </Typography>
-            <Box sx={{ width: '100%', height: 250 }}>
-              <SingleLocationMap
-                center={{
-                  lat: booking.location.latitude,
-                  lng: booking.location.longitude,
-                }}
-                height={250}
-              />
+            {/* 
+              TODO: Map requires lat/lng. The flat booking object might not have it unless 'address' is richer. 
+              Disabling map for now if no coordinates. 
+            */}
+            <Box sx={{ width: '100%', height: 250, bgcolor: '#f0f0f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Typography variant="caption" color="text.secondary">Map view requires coordinates</Typography>
             </Box>
           </CardContent>
         </Card>
@@ -431,11 +418,11 @@ export default function BookingDetailDrawer({
               </Box>
               <Stepper orientation="vertical">
                 {timeline.map((event, index) => (
-                  <Step key={event.id} active completed={index < timeline.length - 1}>
+                  <Step key={event.id || index} active completed={index < timeline.length - 1}>
                     <StepLabel
                       optional={
                         <Typography variant="caption">
-                          {format(event.timestamp, 'MMM dd, yyyy hh:mm a')}
+                          {event.timestamp ? format(new Date(event.timestamp), 'MMM dd, yyyy hh:mm a') : ''}
                           {event.actor && ` • By: ${event.actor}`}
                         </Typography>
                       }
@@ -465,7 +452,7 @@ export default function BookingDetailDrawer({
             </Box>
 
             {/* Existing Notes */}
-            {loadingData ? (
+            {loadingDetails ? (
               <Box display="flex" justifyContent="center" p={2}>
                 <CircularProgress size={24} />
               </Box>
@@ -475,7 +462,7 @@ export default function BookingDetailDrawer({
                   <React.Fragment key={note.id}>
                     <ListItem alignItems="flex-start" sx={{ px: 0 }}>
                       <ListItemAvatar>
-                        <Avatar>{note.adminName.charAt(0)}</Avatar>
+                        <Avatar>{note.adminName?.charAt(0) || 'A'}</Avatar>
                       </ListItemAvatar>
                       <ListItemText
                         primary={note.adminName}
@@ -485,7 +472,7 @@ export default function BookingDetailDrawer({
                               {note.note}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                              {format(note.timestamp, 'MMM dd, yyyy hh:mm a')}
+                              {note.timestamp ? format(new Date(note.timestamp), 'MMM dd, yyyy hh:mm a') : ''}
                             </Typography>
                           </>
                         }
@@ -524,97 +511,9 @@ export default function BookingDetailDrawer({
           </CardContent>
         </Card>
 
-        {/* Dispute Resolution */}
-        {booking.dispute && (
-          <Card sx={{ mb: 2, borderColor: 'error.main', borderWidth: 2, borderStyle: 'solid' }}>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                <DisputeIcon color="error" />
-                <Typography variant="subtitle1" fontWeight={600} color="error">
-                  Dispute Open
-                </Typography>
-                <Chip
-                  label={booking.dispute.status}
-                  size="small"
-                  color={booking.dispute.status === 'Resolved' ? 'success' : 'error'}
-                />
-              </Box>
-
-              <Paper elevation={0} sx={{ p: 2, bgcolor: 'action.hover', mb: 2 }}>
-                <Typography variant="body2" fontWeight={600} gutterBottom>
-                  Reason: {booking.dispute.reason}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" gutterBottom>
-                  {booking.dispute.description}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Filed by {booking.dispute.filedBy} on{' '}
-                  {format(booking.dispute.filedAt, 'MMM dd, yyyy hh:mm a')}
-                </Typography>
-              </Paper>
-
-              {booking.dispute.status !== 'Resolved' && (
-                <Box>
-                  <TextField
-                    fullWidth
-                    multiline
-                    rows={3}
-                    placeholder="Enter resolution details..."
-                    value={disputeResolution}
-                    onChange={(e) => setDisputeResolution(e.target.value)}
-                    sx={{ mb: 1 }}
-                    size="small"
-                  />
-                  <Button
-                    fullWidth
-                    variant="contained"
-                    color="success"
-                    onClick={handleResolveDispute}
-                    disabled={loading || !disputeResolution.trim()}
-                    startIcon={loading ? <CircularProgress size={16} /> : undefined}
-                  >
-                    {loading ? 'Resolving...' : 'Mark as Resolved'}
-                  </Button>
-                </Box>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Status Update */}
-        <Card>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-              <UpdateIcon color="primary" />
-              <Typography variant="subtitle1" fontWeight={600}>
-                Update Status
-              </Typography>
-            </Box>
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <TextField
-                select
-                fullWidth
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                size="small"
-              >
-                {statusOptions.map((status) => (
-                  <MenuItem key={status} value={status}>
-                    {status}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <Button
-                variant="contained"
-                onClick={handleUpdateStatus}
-                disabled={loading || selectedStatus === booking.status}
-                startIcon={loading ? <CircularProgress size={16} /> : undefined}
-              >
-                Update
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
+        {/* Dispute Resolution - Needs correct check based on flat object (TODO) */}
+        {/* Flat booking object doesn't have nested 'dispute' field currently visible in interface. */}
+        {/* Assuming 'status' might indicate dispute or we fetch it? Disabling for now unless explicitly in object */}
       </Box>
     </Drawer>
   );

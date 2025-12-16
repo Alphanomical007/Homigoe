@@ -101,7 +101,6 @@ const BookingsPage = () => {
 
   const handleMenuClose = () => {
     setAnchorEl(null);
-    setSelectedBooking(null);
   };
 
   const handleOpenDrawer = () => {

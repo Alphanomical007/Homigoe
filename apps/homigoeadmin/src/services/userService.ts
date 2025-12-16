@@ -76,6 +76,34 @@ export const UserService = {
     }
   },
 
+  async getUser(userId: string): Promise<User | null> {
+    if (!db) return null;
+    try {
+      const docRef = doc(db, 'users', userId);
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        return {
+          id: snapshot.id,
+          name: data.name || data.fullName || 'Unknown',
+          email: data.email || '',
+          signupDate: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+          isActive: data.isActive ?? true,
+          phone: data.phone,
+          address: data.address,
+          photoURL: data.photoURL,
+          totalBookings: data.totalBookings,
+          totalSpent: data.totalSpent,
+          lastBooking: data.lastBooking ? new Date(data.lastBooking.toDate ? data.lastBooking.toDate() : data.lastBooking) : undefined
+        };
+      }
+      return null;
+    } catch (e) {
+      console.warn('Error fetching user', e);
+      return null;
+    }
+  },
+
   async getAllUsers(): Promise<User[]> {
     const { data } = await this.getUsers({ fetchAll: true, page: 0, pageSize: 1000 });
     return data;
@@ -175,6 +203,32 @@ export const ProviderService = {
     } catch (error) {
       console.error('Error fetching providers:', error);
       throw error;
+    }
+  },
+
+  async getProvider(providerId: string): Promise<Provider | null> {
+    if (!db) return null;
+    try {
+      const docRef = doc(db, 'providers', providerId);
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        return {
+          id: snapshot.id,
+          name: data.name || 'Unknown',
+          serviceCategory: data.serviceCategory || 'Uncategorized',
+          averageRating: data.averageRating ?? 0,
+          status: data.status || 'Pending Approval',
+          email: data.email || '',
+          phone: data.phone,
+          description: data.description,
+          joinDate: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+        };
+      }
+      return null;
+    } catch (e) {
+      console.warn('Error fetching provider', e);
+      return null;
     }
   },
 
@@ -471,6 +525,30 @@ export const BookingService = {
       'dispute.resolvedBy': auth?.currentUser?.uid || 'current-admin-id',
       updatedAt: Timestamp.now(),
     });
+  },
+
+  async getBookingNotes(bookingId: string): Promise<any[]> {
+    if (!db) return [];
+    try {
+      // Trying 'orders' first as seen in addAdminNote, but check 'bookings' consistency if needed.
+      // addAdminNote uses 'orders'.
+      const q = query(collection(db, 'orders', bookingId, 'adminNotes'), orderBy('timestamp', 'desc'));
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        timestamp: doc.data().timestamp?.toDate() || new Date(),
+      }));
+    } catch (e) {
+      console.warn('Failed to fetch booking notes', e);
+      return [];
+    }
+  },
+
+  async getBookingTimeline(bookingId: string): Promise<any[]> {
+    if (!db) return [];
+    // Currently no dedicated timeline collection, simplified return or future implementation
+    return [];
   },
 };
 
