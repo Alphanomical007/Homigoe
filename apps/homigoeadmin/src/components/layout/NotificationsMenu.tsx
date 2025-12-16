@@ -10,6 +10,7 @@ import {
     Box,
     Divider,
     Button,
+    Tooltip,
 } from '@mui/material';
 import {
     Notifications as NotificationsIcon,
@@ -99,15 +100,17 @@ const NotificationsMenu: React.FC = () => {
 
     return (
         <>
-            <IconButton
-                color="inherit"
-                onClick={handleClick}
-                sx={{ mr: 2 }}
-            >
-                <Badge badgeContent={notifications.length} color="error">
-                    <NotificationsIcon />
-                </Badge>
-            </IconButton>
+            <Tooltip title="Notifications">
+                <IconButton
+                    color="inherit"
+                    onClick={handleClick}
+                    sx={{ mr: 2, color: 'inherit' }}
+                >
+                    <Badge badgeContent={notifications.length} color="error" invisible={notifications.length === 0}>
+                        <NotificationsIcon />
+                    </Badge>
+                </IconButton>
+            </Tooltip>
             <Menu
                 anchorEl={anchorEl}
                 open={open}

@@ -123,13 +123,19 @@ const ProfileMenu: React.FC = () => {
                     )}
                 </Box>
                 <Divider />
-                <MenuItem onClick={() => router.push('/profile')}>
+                <MenuItem onClick={() => {
+                    router.push('/profile');
+                    handleClose();
+                }}>
                     <ListItemIcon>
                         <PersonIcon fontSize="small" />
                     </ListItemIcon>
                     <ListItemText primary="Profile" />
                 </MenuItem>
-                <MenuItem onClick={() => router.push('/settings')}>
+                <MenuItem onClick={() => {
+                    router.push('/settings');
+                    handleClose();
+                }}>
                     <ListItemIcon>
                         <SettingsIcon fontSize="small" />
                     </ListItemIcon>

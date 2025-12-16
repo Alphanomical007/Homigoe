@@ -54,7 +54,7 @@ import { ParticleCard } from '@/components/react-bits/MagicBento';
 import ShinyText from '@/components/react-bits/ShinyText';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
-import DashboardLayout from '@/components/DashboardLayout';
+import DashboardLayout from '@/components/layout/DashboardLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
 
 // --- Interfaces ---
