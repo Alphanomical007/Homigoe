@@ -70,12 +70,12 @@ const ProviderActionDialog: React.FC<ProviderActionDialogProps> = ({
                 <Typography variant="body1" gutterBottom>
                     {getDescription()}
                 </Typography>
-                {isReasonRequired && (
+                {(isReasonRequired || actionType === 'approve' || actionType === 'activate') && (
                     <TextField
                         autoFocus
                         margin="dense"
                         id="reason"
-                        label="Reason"
+                        label={isReasonRequired ? "Reason" : "Notes (Optional)"}
                         type="text"
                         fullWidth
                         multiline
@@ -83,7 +83,7 @@ const ProviderActionDialog: React.FC<ProviderActionDialogProps> = ({
                         variant="outlined"
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
-                        required
+                        required={isReasonRequired}
                         sx={{ mt: 2 }}
                     />
                 )}

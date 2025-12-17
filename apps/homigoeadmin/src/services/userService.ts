@@ -156,6 +156,25 @@ export const UserService = {
   async bulkDeactivateUsers(userIds: string[]): Promise<void> {
     await Promise.all(userIds.map(id => this.deactivateUser(id)));
   },
+
+  async getUserWallet(userId: string): Promise<{ balance: number; currency: string } | null> {
+    if (!db) return null;
+    try {
+      const docRef = doc(db, 'wallets', userId);
+      const snapshot = await getDoc(docRef);
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        return {
+          balance: data.balance || 0,
+          currency: data.currency || 'INR',
+        };
+      }
+      return null;
+    } catch (e) {
+      console.warn('Error fetching user wallet', e);
+      return null;
+    }
+  },
 };
 
 export interface AdminNote {
@@ -168,13 +187,44 @@ export interface AdminNote {
 export interface Provider {
   id: string;
   name: string;
+  businessName?: string;
   serviceCategory: string;
+  categories?: string[];
   averageRating: number;
+  reviewCount?: number;
   status: 'Pending Approval' | 'Active' | 'Rejected' | 'Suspended';
   email: string;
   phone?: string;
   description?: string;
+  bio?: string;
   joinDate: Date;
+  photoURL?: string;
+  experienceYears?: number;
+  city?: string;
+  isVerified?: boolean;
+  documents?: {
+    idProof?: string;
+    businessLicense?: string;
+    insurance?: string;
+    other?: string[];
+  };
+  bankDetails?: {
+    accountNumber: string;
+    ifscCode: string;
+    accountHolderName: string;
+    bankName?: string;
+  };
+  address?: {
+    street: string;
+    city: string;
+    state: string;
+    zip: string;
+    country: string;
+  };
+  identity?: {
+    panNumber?: string;
+    aadhaarNumber?: string;
+  };
 }
 
 export const ProviderService = {
@@ -189,14 +239,23 @@ export const ProviderService = {
         const data = doc.data();
         return {
           id: doc.id,
-          name: data.name || 'Unknown',
-          serviceCategory: data.serviceCategory || 'Uncategorized',
-          averageRating: data.averageRating ?? 0,
-          status: data.status || 'Pending Approval',
+          name: data.displayName || data.name || 'Unknown',
+          businessName: data.businessName,
+          serviceCategory: Array.isArray(data.categories) ? data.categories[0] : (data.serviceCategory || 'Uncategorized'),
+          categories: data.categories || [],
+          averageRating: data.rating || 0,
+          reviewCount: data.reviewCount || 0,
+          status: (data.status as Provider['status']) || 'Pending Approval',
           email: data.email || '',
-          phone: data.phone,
+          phone: data.phoneNumber || data.phone,
           description: data.description,
+          bio: data.bio,
           joinDate: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+          photoURL: data.photoURL,
+          experienceYears: data.experienceYears,
+          city: data.city,
+          isVerified: data.isVerified,
+          documents: data.documents
         };
       });
       return { data: providers, total: providers.length };
@@ -215,14 +274,23 @@ export const ProviderService = {
         const data = snapshot.data();
         return {
           id: snapshot.id,
-          name: data.name || 'Unknown',
-          serviceCategory: data.serviceCategory || 'Uncategorized',
-          averageRating: data.averageRating ?? 0,
-          status: data.status || 'Pending Approval',
+          name: data.displayName || data.name || 'Unknown',
+          businessName: data.businessName,
+          serviceCategory: Array.isArray(data.categories) ? data.categories[0] : (data.serviceCategory || 'Uncategorized'),
+          categories: data.categories || [],
+          averageRating: data.rating || 0,
+          reviewCount: data.reviewCount || 0,
+          status: (data.status as Provider['status']) || 'Pending Approval',
           email: data.email || '',
-          phone: data.phone,
+          phone: data.phoneNumber || data.phone,
           description: data.description,
+          bio: data.bio,
           joinDate: data.createdAt ? new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt) : new Date(),
+          photoURL: data.photoURL,
+          experienceYears: data.experienceYears,
+          city: data.city,
+          isVerified: data.isVerified,
+          documents: data.documents
         };
       }
       return null;
@@ -462,6 +530,22 @@ export const BookingService = {
     } catch (error) {
       console.error('Error fetching bookings:', error);
       throw error;
+    }
+  },
+
+  async getUserBookings(userId: string): Promise<Booking[]> {
+    if (!db) return [];
+    try {
+      const q = query(
+        collection(db, 'bookings'),
+        where('customerId', '==', userId),
+        orderBy('createdAt', 'desc')
+      );
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map(doc => mapBookingRecord({ ...doc.data(), id: doc.id }));
+    } catch (error) {
+      console.error('Error fetching user bookings:', error);
+      return [];
     }
   },
 

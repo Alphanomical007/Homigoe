@@ -4,8 +4,8 @@ import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'reac
 import { useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import ProviderVerificationModal from '@/components/providers/ProviderVerificationModal';
 import ProviderActionDialog from '@/components/providers/ProviderActionDialog';
+import ProviderDetailDrawer from '@/components/providers/ProviderDetailDrawer';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import {
@@ -43,6 +43,7 @@ import {
   CheckCircle as CheckCircleIcon,
   MoreVert as MoreVertIcon,
   Search as SearchIcon,
+  Visibility as VisibilityIcon,
 } from '@mui/icons-material';
 import { Provider, ProviderService } from '@/services/userService';
 import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
@@ -70,7 +71,8 @@ const ProvidersPageContent: React.FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
-  const [verificationModalOpen, setVerificationModalOpen] = useState(false);
+  const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
+
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
     open: false,
     title: '',
@@ -79,7 +81,7 @@ const ProvidersPageContent: React.FC = () => {
   });
   const [actionDialog, setActionDialog] = useState<{
     open: boolean;
-    type: 'approve' | 'reject';
+    type: 'approve' | 'reject' | 'suspend' | 'activate';
     provider: Provider | null;
   }>({
     open: false,
@@ -167,53 +169,21 @@ const ProvidersPageContent: React.FC = () => {
     setSelectedProviderId(null);
   };
 
-  const handleOpenVerificationModal = () => {
-    if (selectedProviderId) {
-      const provider = providers.find(p => p.id === selectedProviderId);
-      if (provider) {
-        setSelectedProvider(provider);
-        setVerificationModalOpen(true);
-        handleMenuClose();
-      }
+
+
+  const handleOpenDetailDrawer = () => {
+    if (selectedProvider) {
+      setDetailDrawerOpen(true);
+      handleMenuClose();
     }
   };
 
-  const handleCloseVerificationModal = () => {
-    setVerificationModalOpen(false);
+  const handleCloseDetailDrawer = () => {
+    setDetailDrawerOpen(false);
     setSelectedProvider(null);
   };
 
-  const handleApproveProviderWithNotes = async (notes: string) => {
-    if (!selectedProvider) return;
 
-    try {
-      await ProviderService.approveProvider(selectedProvider.id, notes);
-      await loadProviders();
-      setSnackbarMessage('Provider approved successfully');
-      setSnackbarOpen(true);
-      handleCloseVerificationModal();
-    } catch (err) {
-      console.error('Error approving provider:', err);
-      setSnackbarMessage('Failed to approve provider');
-      setSnackbarOpen(true);
-    }
-  };
-
-  const handleRejectProviderWithReason = async (reason: string, details: string) => {
-    if (!selectedProvider) return;
-
-    try {
-      await ProviderService.rejectProvider(selectedProvider.id, reason, details);
-      await loadProviders();
-      setSnackbarMessage('Provider rejected successfully');
-      setSnackbarOpen(true);
-      handleCloseVerificationModal();
-    } catch (err) {
-      console.error('Error rejecting provider:', err);
-      setSnackbarMessage('Failed to reject provider');
-      setSnackbarOpen(true);
-    }
-  };
 
   const showConfirmDialog = (title: string, message: string, action: () => Promise<void>) => {
     setConfirmDialog({
@@ -240,7 +210,7 @@ const ProvidersPageContent: React.FC = () => {
     handleConfirmClose();
   };
 
-  const handleOpenActionDialog = (type: 'approve' | 'reject') => {
+  const handleOpenActionDialog = (type: 'approve' | 'reject' | 'suspend' | 'activate') => {
     if (selectedProvider) {
       setActionDialog({
         open: true,
@@ -259,9 +229,15 @@ const ProvidersPageContent: React.FC = () => {
       if (type === 'approve') {
         await ProviderService.approveProvider(provider.id, data.notes);
         setSnackbarMessage('Provider approved successfully');
-      } else {
+      } else if (type === 'reject') {
         await ProviderService.rejectProvider(provider.id, data.reason || 'Other', data.details);
         setSnackbarMessage('Provider rejected successfully');
+      } else if (type === 'suspend') {
+        await ProviderService.suspendProvider(provider.id);
+        setSnackbarMessage('Provider suspended successfully');
+      } else if (type === 'activate') {
+        await ProviderService.approveProvider(provider.id); // Re-activate uses approve
+        setSnackbarMessage('Provider activated successfully');
       }
       await loadProviders();
       setSnackbarOpen(true);
@@ -555,35 +531,16 @@ const ProvidersPageContent: React.FC = () => {
             anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
             transformOrigin={{ vertical: 'top', horizontal: 'right' }}
           >
-            {selectedProvider?.status === 'Pending Approval' && [
-              <MenuItem key="review" onClick={handleOpenVerificationModal}>
-                <CheckCircleIcon sx={{ mr: 1, color: 'primary.main' }} />
-                Review & Verify
-              </MenuItem>,
-              <MenuItem
-                key="approve"
-                onClick={() => handleOpenActionDialog('approve')}
-              >
-                <CheckCircleIcon sx={{ mr: 1, color: 'success.main' }} />
-                Approve
-              </MenuItem>,
-              <MenuItem
-                key="reject"
-                onClick={() => handleOpenActionDialog('reject')}
-              >
-                <CancelIcon sx={{ mr: 1, color: 'error.main' }} />
-                Reject
-              </MenuItem>
-            ]}
+            <MenuItem onClick={handleOpenDetailDrawer}>
+              <VisibilityIcon sx={{ mr: 1, color: 'text.secondary' }} />
+              View Details
+            </MenuItem>
+
             {selectedProvider?.status === 'Active' && (
               <MenuItem
                 onClick={() => {
                   handleMenuClose();
-                  showConfirmDialog(
-                    'Suspend Provider',
-                    `Are you sure you want to suspend "${selectedProvider.name}"? They will no longer be able to offer services until reactivated.`,
-                    handleSuspendProvider,
-                  );
+                  handleOpenActionDialog('suspend');
                 }}
               >
                 <BlockIcon sx={{ mr: 1, color: 'warning.main' }} />
@@ -623,24 +580,6 @@ const ProvidersPageContent: React.FC = () => {
             message={snackbarMessage}
           />
 
-          {/* Provider Verification Modal */}
-          {selectedProvider && (
-            <ProviderVerificationModal
-              open={verificationModalOpen}
-              provider={{
-                ...selectedProvider,
-                phone: selectedProvider.phone || '',
-                status: selectedProvider.status as 'Pending' | 'Active' | 'Rejected' | 'Suspended',
-                createdAt: selectedProvider.joinDate || new Date(),
-                documents: [],
-                verificationHistory: [],
-              }}
-              onClose={handleCloseVerificationModal}
-              onApprove={handleApproveProviderWithNotes}
-              onReject={handleRejectProviderWithReason}
-            />
-          )}
-
           {/* Provider Action Dialog */}
           {actionDialog.open && actionDialog.provider && (
             <ProviderActionDialog
@@ -651,6 +590,14 @@ const ProvidersPageContent: React.FC = () => {
               onConfirm={(action, reason) => handleActionSubmit({ reason, details: reason })}
             />
           )}
+
+          {/* Provider Detail Drawer */}
+          <ProviderDetailDrawer
+            open={detailDrawerOpen}
+            onClose={handleCloseDetailDrawer}
+            provider={selectedProvider}
+            onAction={handleOpenActionDialog}
+          />
         </Box>
       </DashboardLayout>
     </ProtectedRoute>

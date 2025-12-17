@@ -41,18 +41,13 @@ import {
   Person as PersonIcon,
   Assignment as BookingIcon,
   Description as NoteIcon,
+  Block as BlockIcon,
 } from '@mui/icons-material';
 import { format } from 'date-fns';
 
-import { User, UserService, AdminNote } from '@/services/userService';
+import { User, UserService, AdminNote, BookingService, Booking } from '@/services/userService';
 
-interface Booking {
-  id: string;
-  service: string;
-  date: Date;
-  status: string;
-  amount: number;
-}
+
 
 interface ActivityEvent {
   id: string;
@@ -117,51 +112,53 @@ export default function UserDetailDrawer({
   const [notes, setNotes] = useState<AdminNote[]>([]);
   const [loadingNotes, setLoadingNotes] = useState(false);
 
-  // Mock data - replace with real data from backend
-  const userBookings: Booking[] = [
-    {
-      id: '1',
-      service: 'House Cleaning',
-      date: new Date('2024-10-05'),
-      status: 'Completed',
-      amount: 1500,
-    },
-    {
-      id: '2',
-      service: 'AC Repair',
-      date: new Date('2024-09-20'),
-      status: 'Completed',
-      amount: 2500,
-    },
-    {
-      id: '3',
-      service: 'Plumbing',
-      date: new Date('2024-09-10'),
-      status: 'Completed',
-      amount: 1800,
-    },
-  ];
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [wallet, setWallet] = useState<{ balance: number; currency: string } | null>(null);
+  const [loadingData, setLoadingData] = useState(false);
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (user) {
+        setLoadingData(true);
+        try {
+          const [fetchedNotes, fetchedBookings, fetchedWallet] = await Promise.all([
+            UserService.getUserNotes(user.id),
+            BookingService.getUserBookings(user.id),
+            UserService.getUserWallet(user.id)
+          ]);
+          setNotes(fetchedNotes);
+          setBookings(fetchedBookings);
+          setWallet(fetchedWallet);
+        } catch (error) {
+          console.error('Failed to fetch user data:', error);
+        } finally {
+          setLoadingData(false);
+          setLoadingNotes(false);
+        }
+      }
+    };
+
+    if (open && user) {
+      fetchUserData();
+    }
+  }, [open, user]);
 
   const activityEvents: ActivityEvent[] = [
-    {
-      id: '1',
+    // Synthesize activity from bookings and wallet
+    ...bookings.map(b => ({
+      id: `booking-${b.id}`,
       type: 'booking',
-      description: 'Booked House Cleaning service',
-      timestamp: new Date('2024-10-05'),
-    },
-    {
-      id: '2',
-      type: 'payment',
-      description: 'Payment completed for AC Repair',
-      timestamp: new Date('2024-09-20'),
-    },
-    {
-      id: '3',
-      type: 'registration',
-      description: 'Account created',
-      timestamp: new Date('2024-08-15'),
-    },
-  ];
+      description: `Booked ${b.service} - ${b.status}`,
+      timestamp: b.createdAt
+    })),
+    // Add wallet if exists
+    ...(wallet ? [{
+      id: 'wallet-status',
+      type: 'wallet',
+      description: `Wallet Balance: ${wallet.currency} ${wallet.balance}`,
+      timestamp: new Date() // Placeholder timestamp
+    }] : [])
+  ].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 
   useEffect(() => {
     const fetchNotes = async () => {
@@ -293,34 +290,50 @@ export default function UserDetailDrawer({
       >
         <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: 'background.paper' }}>
           {/* Header */}
-          <Box sx={{ p: 3, borderBottom: 1, borderColor: 'divider' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-              <Typography variant="h6" color="text.primary">User Details</Typography>
-              <IconButton onClick={onClose} sx={{ color: 'text.secondary' }}>
+          <Box sx={{
+            p: 4,
+            background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+            color: 'primary.contrastText'
+          }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+              <Typography variant="h6" fontWeight="bold" sx={{ color: 'inherit' }}>User Details</Typography>
+              <IconButton onClick={onClose} sx={{ color: 'inherit', bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } }}>
                 <CloseIcon />
               </IconButton>
             </Stack>
 
-            <Stack direction="row" spacing={2} alignItems="center">
+            <Stack direction="row" spacing={3} alignItems="center">
               <Avatar
                 src={user.photoURL}
                 alt={user.name || 'User'}
-                sx={{ width: 80, height: 80, fontSize: '2rem' }}
+                sx={{
+                  width: 100,
+                  height: 100,
+                  fontSize: '2.5rem',
+                  border: '4px solid rgba(255,255,255,0.2)',
+                  boxShadow: theme.shadows[3]
+                }}
               >
                 {safeRender(user.name, 'U').charAt(0).toUpperCase()}
               </Avatar>
               <Box>
-                <Typography variant="h5" fontWeight={600} color="text.primary">
+                <Typography variant="h4" fontWeight={700} sx={{ color: 'inherit', mb: 0.5 }}>
                   {safeRender(user.name, 'Unnamed User')}
                 </Typography>
-                <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
+                <Stack direction="row" spacing={1} alignItems="center">
                   <Chip
                     label={user.isActive ? 'Active' : 'Inactive'}
-                    color={getStatusColor(user.isActive ? 'Active' : 'Inactive') as any}
+                    color={user.isActive ? 'success' : 'default'}
                     size="small"
+                    sx={{
+                      bgcolor: user.isActive ? 'rgba(46, 125, 50, 0.9)' : 'rgba(0,0,0,0.4)',
+                      color: '#fff',
+                      fontWeight: 600,
+                      border: 'none'
+                    }}
                   />
-                  <Typography variant="body2" color="text.secondary">
-                    Member since {user.signupDate ? format(new Date(user.signupDate), 'MMM yyyy') : 'N/A'}
+                  <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                    Joined {user.signupDate ? format(new Date(user.signupDate), 'MMMM yyyy') : 'N/A'}
                   </Typography>
                 </Stack>
               </Box>
@@ -328,30 +341,33 @@ export default function UserDetailDrawer({
           </Box>
 
           {/* Actions */}
-          <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', bgcolor: theme.palette.mode === 'dark' ? 'action.hover' : 'background.default' }}>
+          <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', bgcolor: theme.palette.mode === 'dark' ? 'action.hover' : 'grey.50' }}>
             <Stack direction="row" spacing={2}>
               <Button
                 variant="outlined"
+                color="primary"
                 startIcon={editMode ? <SaveIcon /> : <EditIcon />}
                 onClick={editMode ? handleSaveChanges : handleEditToggle}
                 fullWidth
+                sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
               >
                 {editMode ? 'Save Changes' : 'Edit Profile'}
               </Button>
               <Button
-                variant="outlined"
+                variant={user.isActive ? "outlined" : "contained"}
                 color={user.isActive ? 'error' : 'success'}
-                startIcon={user.isActive ? <CancelIcon /> : <CheckCircleIcon />}
+                startIcon={user.isActive ? <BlockIcon /> : <CheckCircleIcon />}
                 onClick={handleStatusToggle}
                 fullWidth
+                sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 600 }}
               >
-                {user.isActive ? 'Deactivate' : 'Activate'}
+                {user.isActive ? 'Deactivate User' : 'Activate User'}
               </Button>
             </Stack>
           </Box>
 
           {/* Content */}
-          <Box sx={{ p: 3, flex: 1, overflow: 'auto', bgcolor: 'background.paper' }}>
+          <Box sx={{ p: 3, flex: 1, overflow: 'auto', bgcolor: 'background.default' }}>
             <Stack spacing={3}>
               {/* Contact Info */}
               <Card variant="outlined" sx={{ bgcolor: 'background.paper' }}>
@@ -418,9 +434,11 @@ export default function UserDetailDrawer({
                 <Card variant="outlined" sx={{ flex: 1, bgcolor: 'background.paper' }}>
                   <CardContent>
                     <Typography variant="caption" color="text.secondary">
-                      Total Spent
+                      Wallet Balance
                     </Typography>
-                    <Typography variant="h4" color="text.primary">₹{user.totalSpent ? user.totalSpent.toLocaleString() : '0'}</Typography>
+                    <Typography variant="h4" color="text.primary">
+                      {wallet ? `${wallet.currency} ${wallet.balance.toLocaleString()}` : (user.totalSpent ? `₹${user.totalSpent.toLocaleString()}` : '₹0')}
+                    </Typography>
                   </CardContent>
                 </Card>
               </Stack>
@@ -428,11 +446,19 @@ export default function UserDetailDrawer({
           </Box>
 
           {/* Tabs */}
-          <Box sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-            <Tabs value={tabValue} onChange={handleTabChange} textColor="primary" indicatorColor="primary">
-              <Tab icon={<BookingIcon />} iconPosition="start" label="Bookings" />
-              <Tab icon={<NoteIcon />} iconPosition="start" label="Notes" />
-              <Tab icon={<PersonIcon />} iconPosition="start" label="Activity" />
+          <Box sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 2 }}>
+            <Tabs
+              value={tabValue}
+              onChange={handleTabChange}
+              textColor="primary"
+              indicatorColor="primary"
+              sx={{
+                '& .MuiTab-root': { textTransform: 'none', fontWeight: 600, minHeight: 48 },
+              }}
+            >
+              <Tab icon={<BookingIcon sx={{ fontSize: 20 }} />} iconPosition="start" label="Bookings" />
+              <Tab icon={<NoteIcon sx={{ fontSize: 20 }} />} iconPosition="start" label="Admin Notes" />
+              <Tab icon={<PersonIcon sx={{ fontSize: 20 }} />} iconPosition="start" label="Activity Log" />
             </Tabs>
           </Box>
 
@@ -441,7 +467,7 @@ export default function UserDetailDrawer({
             {/* Bookings Tab */}
             <TabPanel value={tabValue} index={0}>
               <Stack spacing={2}>
-                {userBookings.map((booking) => (
+                {bookings.map((booking) => (
                   <Card key={booking.id} variant="outlined" sx={{ bgcolor: 'background.paper' }}>
                     <CardContent>
                       <Stack direction="row" justifyContent="space-between" alignItems="start">
@@ -450,7 +476,7 @@ export default function UserDetailDrawer({
                             {booking.service}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            {format(booking.date, 'MMM dd, yyyy')}
+                            {format(booking.scheduledDate || booking.createdAt, 'MMM dd, yyyy')}
                           </Typography>
                         </Box>
                         <Stack alignItems="flex-end" spacing={0.5}>
@@ -460,7 +486,7 @@ export default function UserDetailDrawer({
                             size="small"
                           />
                           <Typography variant="h6" color="primary">
-                            ₹{booking.amount.toLocaleString()}
+                            ₹{(booking.pricing?.total || 0).toLocaleString()}
                           </Typography>
                         </Stack>
                       </Stack>
