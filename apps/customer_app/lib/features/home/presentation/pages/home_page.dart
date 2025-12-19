@@ -5,7 +5,6 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../../../shared/widgets/floating_search_button.dart';
 
-import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
@@ -15,17 +14,15 @@ import '../../../categories/presentation/pages/service_overview_page.dart';
 import '../../../categories/presentation/pages/services_listing_page.dart';
 import '../../../categories/presentation/pages/sub_categories_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
-import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../referral/presentation/pages/referral_screen.dart';
+import '../../../cart/presentation/pages/cart_page.dart';
 import 'provider_map_page.dart';
 import 'popular_services_page.dart';
 import '../widgets/location_header.dart';
-import '../widgets/main_category_card.dart';
-import '../widgets/promotional_banner_card.dart';
-import '../widgets/popular_service_preview_card.dart';
 import '../../domain/models/promotional_banner.dart';
 import '../../../notifications/services/job_alert_service.dart';
+import '../widgets/home_sections.dart';
 
 /// Overhauled home page - Rich service discovery hub
 class HomePage extends ConsumerStatefulWidget {
@@ -37,13 +34,10 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   final ScrollController _scrollController = ScrollController();
-  final PageController _bannerController = PageController();
-  int _currentBannerIndex = 0;
 
   @override
   void dispose() {
     _scrollController.dispose();
-    _bannerController.dispose();
     super.dispose();
   }
 
@@ -51,31 +45,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-
-    final categoriesAsync = ref.watch(mainCategoriesProvider);
-    final categories = categoriesAsync.maybeWhen(
-      data: (value) => value,
-      orElse: () => const <MainCategory>[],
-    );
-    final List<MainCategory> orderedCategories = List<MainCategory>.from(
-      categories,
-    )..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
-    final popularServicesAsync = ref.watch(popularServicesProvider);
-    final popularServices = popularServicesAsync.maybeWhen(
-      data: (value) => value,
-      orElse: () => const <Service>[],
-    );
-    final promotionalBanners =
-      PromotionalBannerData.fallbackBanners
-        .where((banner) => banner.isCurrentlyActive)
-        .toList()
-        ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
-
-    final jobAlertsAsync = ref.watch(activeJobAlertsProvider);
-    final jobAlerts = jobAlertsAsync.maybeWhen(
-      data: (value) => value,
-      orElse: () => const <JobAlert>[],
-    );
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -103,15 +72,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                 Padding(
                   padding: EdgeInsets.only(right: AppSpacing.md),
                   child: IconButton(
-                    onPressed: () => _openProfile(context),
-                    tooltip: 'Profile',
+                    onPressed: () => _openCart(context),
+                    tooltip: 'Cart',
                     icon: CircleAvatar(
                       radius: AppDimensions.avatarRadiusSm,
                       backgroundColor: colorScheme.primary.withValues(
                         alpha: 0.12,
                       ),
                       child: Icon(
-                        Icons.person_outline,
+                        Icons.shopping_cart_outlined,
                         color: colorScheme.primary,
                       ),
                     ),
@@ -180,274 +149,31 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
 
-
-
             // JOB ALERTS
-            if (jobAlerts.isNotEmpty)
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  0,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final alert = jobAlerts[index];
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                        child: Material(
-                          color: _getAlertColor(alert.type).withValues(alpha: 0.1),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(
-                              color: _getAlertColor(alert.type).withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: InkWell(
-                            onTap: () => _openJobAlert(alert),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    _getAlertIcon(alert.type),
-                                    color: _getAlertColor(alert.type),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          alert.title,
-                                          style: theme.textTheme.titleSmall?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: _getAlertColor(alert.type),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          alert.message,
-                                          style: theme.textTheme.bodySmall,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    size: 16,
-                                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                    childCount: jobAlerts.length,
-                  ),
-                ),
-              ),
+            HomeJobAlertsSection(
+              onAlertTap: _openJobAlert,
+            ),
 
             // PROMOTIONAL BANNER CAROUSEL
-            if (promotionalBanners.isNotEmpty) ...[
-              SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 200,
-                  child: PageView.builder(
-                    controller: _bannerController,
-                    onPageChanged: (index) {
-                      setState(() {
-                        _currentBannerIndex = index;
-                      });
-                    },
-                    itemCount: promotionalBanners.length,
-                    itemBuilder: (context, index) {
-                      final banner = promotionalBanners[index];
-                      return Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                        ),
-                        child: PromotionalBannerCard(
-                          banner: banner,
-                          onTap: () =>
-                              _handleBannerTap(banner, orderedCategories),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              // Banner indicators
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.only(top: AppSpacing.md),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(
-                      promotionalBanners.length,
-                      (index) => Container(
-                        margin: EdgeInsets.symmetric(
-                          horizontal: AppSpacing.xs / 2,
-                        ),
-                        width: _currentBannerIndex == index ? 24 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: _currentBannerIndex == index
-                              ? colorScheme.primary
-                              : colorScheme.outline.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-
-            // SECTION HEADER
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.xl,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Services Near You',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'Kolkata',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ],
-                    ),
-                    TextButton.icon(
-                      onPressed: () => _openMap(context),
-                      icon: const Icon(Icons.map_outlined, size: 18),
-                      label: const Text('Map View'),
-                    ),
-                  ],
-                ),
-              ),
+            HomeBannerSection(
+              onBannerTap: (banner) => _handleBannerTap(banner),
             ),
 
             // SERVICE GRID
-            if (orderedCategories.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: categoriesAsync.when(
-                  data: (_) => EmptyStateCard(
-                    icon: Icons.category_outlined,
-                    title: 'No Services Yet',
-                    message:
-                        "We're working hard to bring you amazing services. Check back soon!",
-                    actionLabel: 'Refresh',
-                    onAction: () => ref.invalidate(mainCategoriesProvider),
-                  ),
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator.adaptive()),
-                  error: (error, _) => EmptyStateCard(
-                    icon: Icons.wifi_tethering_error_rounded,
-                    title: 'Unable to load services',
-                    message: error.toString(),
-                    actionLabel: 'Retry',
-                    onAction: () => ref.invalidate(mainCategoriesProvider),
-                  ),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 16,
-                    childAspectRatio: 0.85,
-                  ),
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final category = orderedCategories[index];
-                    return MainCategoryCard(
-                      category: category,
-                      onTap: () => _openCategory(category),
-                    );
-                  }, childCount: orderedCategories.length),
-                ),
-              ),
+            HomeServicesSection(
+              onCategoryTap: _openCategory,
+              onRefresh: () {
+                ref.invalidate(mainCategoriesProvider);
+                ref.invalidate(popularServicesProvider);
+              },
+              onMapTap: () => _openMap(context),
+            ),
 
-            if (popularServices.isNotEmpty && orderedCategories.isNotEmpty) ...[
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Popular right now',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => _openPopularServices(context),
-                        child: const Text('View all'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 280,
-                  child: ListView.separated(
-                    padding: EdgeInsets.only(
-                      left: AppSpacing.md,
-                      right: AppSpacing.md,
-                      bottom: AppSpacing.md,
-                    ),
-                    scrollDirection: Axis.horizontal,
-                    itemBuilder: (context, index) {
-                      final service = popularServices[index];
-                      final parent = _findService(categories, service.id);
-                      if (parent == null) return const SizedBox();
-                      final (mainCategory, subCategory, _) = parent;
-                      return PopularServicePreviewCard(
-                        service: service,
-                        onTap: () =>
-                            _openService(mainCategory, subCategory, service),
-                      );
-                    },
-                    separatorBuilder: (_, __) => SizedBox(width: AppSpacing.md),
-                    itemCount: popularServices.length,
-                  ),
-                ),
-              ),
-            ],
+            // POPULAR SERVICES
+            HomePopularSection(
+              onServiceTap: _handlePopularServiceTap,
+              onViewAllTap: () => _openPopularServices(context),
+            ),
 
             // BOTTOM PADDING
             SliverPadding(
@@ -487,10 +213,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  void _openProfile(BuildContext context) {
+  void _openCart(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (BuildContext context) => const ProfilePage(),
+        builder: (BuildContext context) => const CartPage(),
       ),
     );
   }
@@ -515,6 +241,24 @@ class _HomePageState extends ConsumerState<HomePage> {
     navigator.push(
       MaterialPageRoute(builder: (_) => const PopularServicesPage()),
     );
+  }
+
+  Future<void> _handlePopularServiceTap(Service service) async {
+    await HomigoeHaptics.selectionChanged();
+    if (!mounted) return;
+
+    final categoriesAsync = ref.read(mainCategoriesProvider);
+    final categories = categoriesAsync.valueOrNull ?? [];
+    
+    final parent = _findService(categories, service.id);
+    if (parent != null) {
+      final (mainCategory, subCategory, _) = parent;
+      await _openService(mainCategory, subCategory, service);
+    } else {
+       ScaffoldMessenger.of(context).showSnackBar(
+         const SnackBar(content: Text('Service details unavailable')),
+       );
+    }
   }
 
   Future<void> _openJobAlert(JobAlert alert) async {
@@ -542,17 +286,17 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
   }
 
-  Future<void> _handleBannerTap(
-    PromotionalBanner banner,
-    List<MainCategory> categories,
-  ) async {
+  Future<void> _handleBannerTap(PromotionalBanner banner) async {
     final messenger = ScaffoldMessenger.of(context);
     await HomigoeHaptics.selectionChanged();
     if (!mounted) return;
 
+    final categoriesAsync = ref.read(mainCategoriesProvider);
+    final categories = categoriesAsync.valueOrNull ?? [];
+
     if (categories.isEmpty) {
       messenger.showSnackBar(
-        SnackBar(content: Text('No categories available right now.')),
+        SnackBar(content: Text('Cartegories loading... please wait.')),
       );
       return;
     }
@@ -661,31 +405,5 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
     );
-  }
-
-  Color _getAlertColor(JobAlertType type) {
-    switch (type) {
-      case JobAlertType.info:
-        return Colors.blue;
-      case JobAlertType.success:
-        return Colors.green;
-      case JobAlertType.warning:
-        return Colors.orange;
-      case JobAlertType.error:
-        return Colors.red;
-    }
-  }
-
-  IconData _getAlertIcon(JobAlertType type) {
-    switch (type) {
-      case JobAlertType.info:
-        return Icons.info_outline;
-      case JobAlertType.success:
-        return Icons.check_circle_outline;
-      case JobAlertType.warning:
-        return Icons.warning_amber_rounded;
-      case JobAlertType.error:
-        return Icons.error_outline;
-    }
   }
 }

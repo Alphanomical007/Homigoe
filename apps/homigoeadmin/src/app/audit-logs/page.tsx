@@ -9,6 +9,8 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { ParticleCard } from '@/components/react-bits/MagicBento';
 import { Security } from '@mui/icons-material';
+import { CustomNoRowsOverlay } from '@/components/ui/CustomNoRowsOverlay';
+import { CustomLoadingOverlay } from '@/components/ui/CustomLoadingOverlay';
 
 const AuditLogsPage = () => {
     const theme = useTheme();
@@ -92,6 +94,10 @@ const AuditLogsPage = () => {
                                 rows={logs}
                                 columns={columns}
                                 loading={loading}
+                                slots={{
+                                    noRowsOverlay: CustomNoRowsOverlay,
+                                    loadingOverlay: CustomLoadingOverlay,
+                                }}
                                 disableRowSelectionOnClick
                                 autoHeight
                                 sx={{

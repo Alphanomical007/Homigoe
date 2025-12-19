@@ -12,7 +12,6 @@ interface AuthContextType {
   error: string | null;
   token: string | null;
   isAdmin: boolean;
-  isDemo?: boolean;
   refreshToken: () => Promise<string | null>;
 }
 
@@ -22,7 +21,6 @@ const AuthContext = createContext<AuthContextType>({
   error: null,
   token: null,
   isAdmin: false,
-  isDemo: false,
   refreshToken: async () => null,
 });
 
@@ -178,7 +176,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     error,
     token,
     isAdmin,
-    isDemo: false,
     refreshToken,
   };
 

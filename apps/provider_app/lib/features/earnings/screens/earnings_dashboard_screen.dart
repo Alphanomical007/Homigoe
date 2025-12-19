@@ -10,6 +10,8 @@ import '../widgets/top_services_card.dart';
 import '../widgets/quick_actions_card.dart';
 import '../widgets/recent_withdrawals_card.dart';
 import '../../../shared/theme/design_tokens.dart';
+import '../../../../shared/widgets/states/loading_card.dart';
+import '../../../../shared/widgets/states/error_card.dart';
 
 /// Provider Earnings Dashboard Screen
 /// 
@@ -83,9 +85,10 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
               // Earnings Overview Card
               earningsAsync.when(
                 data: (earnings) => EarningsOverviewCard(earnings: earnings),
-                loading: () => const _LoadingCard(),
-                error: (error, stack) => _ErrorCard(
-                  message: 'Failed to load earnings: $error',
+                loading: () => const LoadingCard(),
+                error: (error, stack) => ErrorCard(
+                  title: 'Error',
+                  description: 'Failed to load earnings: $error',
                   onRetry: () => ref.invalidate(earningsStreamProvider(providerId)),
                 ),
               ),
@@ -96,18 +99,20 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
               if (_showChart) ...[
                 earningsAsync.when(
                   data: (earnings) => EarningsChart(earnings: earnings),
-                  loading: () => const _LoadingCard(),
-                  error: (error, stack) => _ErrorCard(
-                    message: 'Failed to load chart data: $error',
+                  loading: () => const LoadingCard(),
+                  error: (error, stack) => ErrorCard(
+                    title: 'Error',
+                    description: 'Failed to load chart data: $error',
                     onRetry: () => ref.invalidate(earningsStreamProvider(providerId)),
                   ),
                 ),
               ] else ...[
                 performanceAsync.when(
                   data: (performance) => PerformanceMetricsCard(metrics: performance),
-                  loading: () => const _LoadingCard(),
-                  error: (error, stack) => _ErrorCard(
-                    message: 'Failed to load performance data: $error',
+                  loading: () => const LoadingCard(),
+                  error: (error, stack) => ErrorCard(
+                    title: 'Error',
+                    description: 'Failed to load performance data: $error',
                     onRetry: () => ref.invalidate(performanceMetricsProvider(providerId)),
                   ),
                 ),
@@ -121,7 +126,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
                   earnings: earnings,
                   providerId: providerId,
                 ),
-                loading: () => const _LoadingCard(),
+                loading: () => const LoadingCard(),
                 error: (error, stack) => const SizedBox.shrink(),
               ),
 
@@ -130,7 +135,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
               // Top Services Card
               earningsAsync.when(
                 data: (earnings) => TopServicesCard(earnings: earnings),
-                loading: () => const _LoadingCard(),
+                loading: () => const LoadingCard(),
                 error: (error, stack) => const SizedBox.shrink(),
               ),
 
@@ -141,7 +146,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
                 data: (summary) => RecentWithdrawalsCard(
                   withdrawals: summary['recentWithdrawals'] ?? [],
                 ),
-                loading: () => const _LoadingCard(),
+                loading: () => const LoadingCard(),
                 error: (error, stack) => const SizedBox.shrink(),
               ),
 
@@ -269,87 +274,7 @@ class _EarningsDashboardScreenState extends ConsumerState<EarningsDashboardScree
   }
 }
 
-/// Loading card widget for consistent loading states
-class _LoadingCard extends StatelessWidget {
-  const _LoadingCard();
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 120,
-      decoration: BoxDecoration(
-        color: DesignTokens.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: DesignTokens.border),
-      ),
-      child: const Center(
-        child: CircularProgressIndicator(
-          color: DesignTokens.primary,
-        ),
-      ),
-    );
-  }
-}
-
-/// Error card widget for consistent error states
-class _ErrorCard extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-
-  const _ErrorCard({
-    required this.message,
-    required this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: DesignTokens.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: DesignTokens.error.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.error_outline,
-            color: DesignTokens.error,
-            size: 32,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Oops! Something went wrong',
-            style: DesignTokens.bodyMedium.copyWith(
-              fontWeight: FontWeight.w600,
-              color: DesignTokens.textHigh,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            message,
-            style: DesignTokens.bodySmall.copyWith(
-              color: DesignTokens.textMuted,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('Retry'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: DesignTokens.error,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              textStyle: DesignTokens.bodySmall,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class _AuthRequiredView extends StatelessWidget {
   const _AuthRequiredView();

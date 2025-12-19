@@ -217,7 +217,7 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.homigo.customer_app',
+                userAgentPackageName: 'com.homigoe.customer_app',
                 // Important: Always follow OSM's usage policy using a user agent
               ),
               // Show a marker always at the center of the screen/map

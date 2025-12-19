@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../../../../shared/utils/format_utils.dart';
+import '../../../../shared/utils/service_utils.dart';
 
 /// Job status enumeration
 enum JobStatus {
@@ -34,7 +36,9 @@ class ProviderJob {
   final String? providerMatchStrategy;
   final String? providerMatchedServiceKey;
   final List<String>? providerServices;
+
   final List<String>? providerServiceKeys;
+  final Map<String, dynamic>? reviewStatus;
 
   const ProviderJob({
     required this.id,
@@ -60,6 +64,7 @@ class ProviderJob {
     this.providerMatchedServiceKey,
     this.providerServices,
     this.providerServiceKeys,
+    this.reviewStatus,
   });
 
   /// Check if job is scheduled for today
@@ -78,23 +83,13 @@ class ProviderJob {
 
   /// Get formatted date string
   String get formattedDate {
-    final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    
-    final day = scheduledDate.day;
-    final month = months[scheduledDate.month - 1];
-    final year = scheduledDate.year;
-    
-    return '$day $month $year';
+    return FormatUtils.formatDate(scheduledDate);
   }
 
   /// Get formatted price
   String get formattedPrice {
     final isWhole = price.truncateToDouble() == price;
-    final value = isWhole ? price.toStringAsFixed(0) : price.toStringAsFixed(2);
-    return '₹$value';
+    return FormatUtils.formatCurrency(price, decimalDigits: isWhole ? 0 : 2);
   }
 
   /// Get status display text
@@ -131,20 +126,7 @@ class ProviderJob {
 
   /// Get service icon
   IconData get serviceIconData {
-    switch (serviceIcon) {
-      case 'ac':
-        return Icons.ac_unit;
-      case 'cleaning':
-        return Icons.cleaning_services;
-      case 'plumbing':
-        return Icons.plumbing;
-      case 'electrical':
-        return Icons.electrical_services;
-      case 'painting':
-        return Icons.format_paint;
-      default:
-        return Icons.home_repair_service;
-    }
+    return ServiceUtils.getIconData(serviceIcon);
   }
 
   /// Create copy with updated fields
@@ -172,6 +154,7 @@ class ProviderJob {
     String? providerMatchedServiceKey,
     List<String>? providerServices,
     List<String>? providerServiceKeys,
+    Map<String, dynamic>? reviewStatus,
   }) {
     return ProviderJob(
       id: id ?? this.id,
@@ -197,6 +180,7 @@ class ProviderJob {
       providerMatchedServiceKey: providerMatchedServiceKey ?? this.providerMatchedServiceKey,
       providerServices: providerServices ?? this.providerServices,
       providerServiceKeys: providerServiceKeys ?? this.providerServiceKeys,
+      reviewStatus: reviewStatus ?? this.reviewStatus,
     );
   }
 
@@ -226,6 +210,7 @@ class ProviderJob {
       'providerMatchedServiceKey': providerMatchedServiceKey,
       'providerServices': providerServices,
       'providerServiceKeys': providerServiceKeys,
+      'reviewStatus': reviewStatus,
     };
   }
 
@@ -374,7 +359,7 @@ class ProviderJob {
       serviceIcon: json['serviceIcon'] ??
           json['icon'] ??
           json['serviceIconName'] ??
-          _iconForCategory(json['serviceCategory']),
+          ServiceUtils.getIconNameFromCategory(json['serviceCategory']),
       serviceCategory: json['serviceCategory'] as String?,
       serviceCategoryKey: json['serviceCategoryKey'] as String?,
       scheduledDate: parseDate(
@@ -406,6 +391,7 @@ class ProviderJob {
           json['assignedServiceKey'] as String?,
       providerServices: _readStringList(json['providerServices']),
       providerServiceKeys: _readStringList(json['providerServiceKeys']),
+      reviewStatus: json['reviewStatus'] as Map<String, dynamic>?,
     );
   }
 
@@ -446,32 +432,8 @@ class ProviderJob {
     }
     return null;
   }
-
-  static String _iconForCategory(dynamic category) {
-    if (category == null) {
-      return 'home_repair_service';
-    }
-    final normalized = category.toString().toLowerCase();
-    if (normalized.contains('clean')) {
-      return 'cleaning_services';
-    }
-    if (normalized.contains('plumb')) {
-      return 'plumbing';
-    }
-    if (normalized.contains('electric')) {
-      return 'electrical_services';
-    }
-    if (normalized.contains('paint')) {
-      return 'format_paint';
-    }
-    if (normalized.contains('smart')) {
-      return 'home';
-    }
-    if (normalized.contains('ac')) {
-      return 'ac_unit';
-    }
-    return 'home_repair_service';
-  }
 }
+
+
 
 

@@ -1,14 +1,14 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
-import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
 import '../../../jobs/presentation/pages/my_jobs_screen.dart';
-import '../../../jobs/presentation/pages/job_requests_page.dart';
+import '../../../earnings/presentation/pages/earnings_page.dart';
+import '../../../jobs/presentation/pages/provider_history_page.dart';
 import '../../../profile/presentation/pages/provider_profile_tab.dart';
 import '../controllers/provider_shell_controller.dart';
 
-/// Provider bottom navigation shell to surface all core areas with a Cupertino tab scaffold.
+/// Provider bottom navigation shell to surface all core areas with a Material 3 NavigationBar.
 class ProviderAppShell extends StatefulWidget {
   const ProviderAppShell({super.key});
 
@@ -17,104 +17,111 @@ class ProviderAppShell extends StatefulWidget {
 }
 
 class _ProviderAppShellState extends State<ProviderAppShell> {
-  late final CupertinoTabController _controller;
-  late final List<WidgetBuilder> _tabs;
+  late final List<Widget> _pages;
+  int _currentIndex = 0;
 
   @override
   void initState() {
     super.initState();
-    _controller = CupertinoTabController(initialIndex: ProviderShellController.tabIndex.value);
-    _controller.addListener(_handleInternalTabChange);
-
-    _tabs = [
-      (_) => const ProviderDashboardPage(),
-      (_) => const MyJobsScreen(),
-      (_) => const JobRequestsPage(),
-      (_) => const ProviderProfileTab(),
-    ];
-
+    // Initialize current index from controller if available, otherwise 0.
+    _currentIndex = ProviderShellController.tabIndex.value;
+    
+    // Listen to external controller changes
     ProviderShellController.tabIndex.addListener(_handleExternalTabChange);
-  }
 
-  void _handleInternalTabChange() {
-    final int index = _controller.index;
-    if (ProviderShellController.tabIndex.value != index) {
-      ProviderShellController.tabIndex.value = index;
-    }
+    _pages = const [
+      MyJobsScreen(),
+      EarningsPage(),
+      ProviderHistoryPage(),
+      ProviderProfileTab(),
+    ];
   }
 
   void _handleExternalTabChange() {
     final int index = ProviderShellController.tabIndex.value;
-    if (index != _controller.index && index >= 0 && index < _tabs.length) {
-      _controller.index = index;
+    if (index != _currentIndex && index >= 0 && index < _pages.length) {
+      setState(() {
+        _currentIndex = index;
+      });
     }
   }
 
   @override
   void dispose() {
     ProviderShellController.tabIndex.removeListener(_handleExternalTabChange);
-    _controller.removeListener(_handleInternalTabChange);
-    _controller.dispose();
     super.dispose();
+  }
+  
+  void _onDestinationSelected(int index) async {
+    if (_currentIndex == index) return;
+    
+    await HomigoeHaptics.selectionChanged();
+    
+    setState(() {
+      _currentIndex = index;
+    });
+    
+    // Sync back to controller
+     ProviderShellController.tabIndex.value = index;
   }
 
   @override
   Widget build(BuildContext context) {
-    final CupertinoThemeData theme = CupertinoTheme.of(context);
-
-    return CupertinoPageScaffold(
-      child: Column(
-        children: [
-
-          Expanded(
-            child: CupertinoTabScaffold(
-              controller: _controller,
-              tabBar: CupertinoTabBar(
-                backgroundColor: theme.barBackgroundColor.withValues(alpha: 0.92),
-                activeColor: theme.primaryColor,
-                inactiveColor: CupertinoColors.systemGrey,
-                onTap: (int index) async {
-                  if (_controller.index != index) {
-                    await HomigoeHaptics.selectionChanged();
-                  }
-                  ProviderShellController.tabIndex.value = index;
-                  _controller.index = index;
-                },
-                items: const <BottomNavigationBarItem>[
-                  BottomNavigationBarItem(
-                    icon: Icon(CupertinoIcons.square_grid_2x2),
-                    activeIcon: Icon(CupertinoIcons.square_grid_2x2_fill),
-                    label: 'Dashboard',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(CupertinoIcons.briefcase),
-                    activeIcon: Icon(CupertinoIcons.briefcase_fill),
-                    label: 'Jobs',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(CupertinoIcons.tray_arrow_down),
-                    activeIcon: Icon(CupertinoIcons.tray_arrow_down_fill),
-                    label: 'Requests',
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(CupertinoIcons.person_crop_circle),
-                    activeIcon: Icon(CupertinoIcons.person_crop_circle_fill),
-                    label: 'Profile',
-                  ),
-                ],
-              ),
-              tabBuilder: (BuildContext context, int index) {
-                return SafeArea(
-                  top: false,
-                  bottom: false,
-                  child: CupertinoTabView(
-                    builder: _tabs[index],
-                  ),
-                );
-              },
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    
+    return Scaffold(
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _pages,
+      ),
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return const TextStyle(
+                fontSize: 12, 
+                fontWeight: FontWeight.w600,
+              );
+            }
+            return const TextStyle(
+              fontSize: 12, 
+              fontWeight: FontWeight.w500,
+            );
+          }),
+        ),
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: _onDestinationSelected,
+          backgroundColor: colorScheme.surface,
+          indicatorColor: colorScheme.primaryContainer,
+          elevation: 2,
+          shadowColor: Colors.black.withValues(alpha: 0.2),
+          surfaceTintColor: Colors.transparent, 
+          // height: 65, // Optional: adjust if needed, M3 default is usually fine (80)
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.work_outline_rounded),
+              selectedIcon: Icon(Icons.work_rounded),
+              label: 'Jobs',
             ),
-          ),
-        ],
+            NavigationDestination(
+              icon: Icon(Icons.currency_rupee_outlined),
+              selectedIcon: Icon(Icons.currency_rupee_rounded),
+              label: 'Earnings',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.history_rounded),
+              selectedIcon: Icon(Icons.history_toggle_off_rounded),
+              label: 'History',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'Profile',
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:customer_app/features/checkout/domain/models/checkout_models.dart';
 import 'package:customer_app/features/bookings/data/booking_repository.dart';
-import 'package:customer_app/features/profile/presentation/providers/profile_controller.dart';
+import 'package:customer_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:customer_app/features/profile/domain/models/saved_address.dart';
 import 'package:customer_app/shared/theme/design_tokens.dart';
 import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
-import '../../cart/application/cart_provider.dart';
+import 'package:customer_app/features/cart/application/cart_provider.dart';
 import '../widgets/schedule_selection_step.dart';
 
 /// Checkout step enum
@@ -148,7 +148,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           orElse: () => addresses.first, // Fallback, might crash if empty, should validate before
         );
 
-        final DateTime baseDate = _selectedDate;
+
         final DateTime scheduledDate = _getFinalScheduledDate();
         final String timeSlotLabel = _selectedTimeSlot?.label ?? 'Anytime';
 

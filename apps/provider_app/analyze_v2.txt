@@ -1,0 +1,11 @@
+﻿Analyzing provider_app...                                       
+
+warning - Unused import: '../../../jobs/domain/repositories/job_repository.dart' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:10:8 - unused_import
+  error - Target of URI doesn't exist: 'package:provider_app/features/home/presentation/pages/active_job_details_screen.dart' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:15:8 - uri_does_not_exist
+warning - The value of the local variable 'cardWidth' isn't used - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:267:34 - unused_local_variable
+  error - The method 'ActiveJobDetailsScreen' isn't defined for the type '_ProviderDashboardPageState' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:490:35 - undefined_method
+warning - The value of the local variable 'coords' isn't used - lib\features\profile\domain\models\provider_profile.dart:528:16 - unused_local_variable
+  error - Undefined name 'address' - lib\features\profile\presentation\pages\provider_profile_page.dart:1016:13 - undefined_identifier
+  error - Undefined name 'address' - lib\features\profile\presentation\pages\provider_profile_page.dart:1017:19 - undefined_identifier
+  error - Undefined name 'address' - lib\features\profile\presentation\pages\provider_profile_page.dart:1022:48 - undefined_identifier
+

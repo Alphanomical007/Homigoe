@@ -3,9 +3,14 @@
 import React from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import DashboardPage from '@/components/DashboardPage';
+import ProtectedRoute from '@/components/ProtectedRoute';
 
 export default function Dashboard() {
   return (
-    <DashboardPage />
+    <ProtectedRoute>
+      <DashboardLayout>
+        <DashboardPage />
+      </DashboardLayout>
+    </ProtectedRoute>
   );
 }

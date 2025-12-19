@@ -8,6 +8,8 @@ import ProviderActionDialog from '@/components/providers/ProviderActionDialog';
 import ProviderDetailDrawer from '@/components/providers/ProviderDetailDrawer';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { CustomNoRowsOverlay } from '@/components/ui/CustomNoRowsOverlay';
+import { CustomLoadingOverlay } from '@/components/ui/CustomLoadingOverlay';
 import {
   Alert,
   Box,
@@ -380,17 +382,7 @@ const ProvidersPageContent: React.FC = () => {
     },
   ];
 
-  if (loading && providers.length === 0 && !error) {
-    return (
-      <ProtectedRoute>
-        <DashboardLayout>
-          <Box display="flex" justifyContent="center" alignItems="center" height="400px">
-            <CircularProgress size={60} />
-          </Box>
-        </DashboardLayout>
-      </ProtectedRoute>
-    );
-  }
+
 
   return (
     <ProtectedRoute>
@@ -506,6 +498,10 @@ const ProvidersPageContent: React.FC = () => {
                         setSortModel(model.length ? model : [{ field: 'joinDate', sort: 'desc' }])
                       }
                       loading={loading}
+                      slots={{
+                        noRowsOverlay: CustomNoRowsOverlay,
+                        loadingOverlay: CustomLoadingOverlay,
+                      }}
                       disableRowSelectionOnClick
                       sx={{
                         border: 0,

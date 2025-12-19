@@ -77,6 +77,7 @@ class DashboardRepository {
     double monthlyTotal = 0;
     double allTimeTotal = 0;
     double todayTotal = 0;
+    int todayJobs = 0;
     int weeklyJobs = 0;
     int previousWeeklyJobs = 0;
     int completedJobs = 0;
@@ -101,6 +102,7 @@ class DashboardRepository {
 
       if (_withinRange(completedAt, startOfToday, endOfToday)) {
         todayTotal += total;
+        todayJobs++;
       }
 
       if (!_isBefore(completedAt, startOfWeek)) {
@@ -145,6 +147,8 @@ class DashboardRepository {
           ratingCount > 0 ? ratingAccumulator / ratingCount : 0.0,
       earningsTrend: weeklyGrowth,
       jobsTrend: jobGrowth,
+      jobsCompletedToday: todayJobs,
+      responseRate: 0.95, // Mocked for now
     );
   }
 

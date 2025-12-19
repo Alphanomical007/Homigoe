@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import '../../../../shared/utils/format_utils.dart';
 
 import '../../models/booking.dart';
 
@@ -84,6 +84,7 @@ class BookingStatusHeader extends StatelessWidget {
         return 'This booking has been cancelled';
       default:
         return booking.statusText;
+
     }
   }
 }
@@ -399,7 +400,7 @@ class _BookingTimelineTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final dateLabel = DateFormat('MMM d • h:mm a').format(entry.timestamp);
+    final dateLabel = FormatUtils.formatTimelineDate(entry.timestamp);
 
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 12),

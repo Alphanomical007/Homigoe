@@ -57,6 +57,8 @@ import {
   UpdateDisputePayload,
 } from '@/services/userService';
 import { ParticleCard } from '@/components/react-bits/MagicBento';
+import { CustomNoRowsOverlay } from '@/components/ui/CustomNoRowsOverlay';
+import { CustomLoadingOverlay } from '@/components/ui/CustomLoadingOverlay';
 
 const formatCurrency = (value?: number | null) => {
   const amount = typeof value === 'number' && Number.isFinite(value) ? value : 0;
@@ -376,17 +378,7 @@ const DisputesPage: React.FC = () => {
     },
   ];
 
-  if (loading && disputes.length === 0 && !error) {
-    return (
-      <ProtectedRoute>
-        <DashboardLayout>
-          <Box display="flex" justifyContent="center" alignItems="center" height="400px">
-            <CircularProgress size={60} />
-          </Box>
-        </DashboardLayout>
-      </ProtectedRoute>
-    );
-  }
+
 
   const activeDispute = drawerDisputeId ? disputes.find((item) => item.id === drawerDisputeId) ?? null : null;
   const menuDispute = menuDisputeId ? disputes.find((item) => item.id === menuDisputeId) ?? null : null;
@@ -468,6 +460,10 @@ const DisputesPage: React.FC = () => {
                   setSortModel(model.length ? model : [{ field: 'requestedAt', sort: 'desc' }])
                 }
                 loading={loading}
+                slots={{
+                  noRowsOverlay: CustomNoRowsOverlay,
+                  loadingOverlay: CustomLoadingOverlay,
+                }}
                 disableRowSelectionOnClick
                 onRowClick={handleRowClick}
                 sx={{

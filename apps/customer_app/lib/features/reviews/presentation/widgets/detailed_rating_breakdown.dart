@@ -61,7 +61,7 @@ class DetailedRatingBreakdown extends StatelessWidget {
         if (review.valueForMoneyRating != null)
           _buildRatingCategory(
             context,
-            icon: Icons.attach_money,
+            icon: Icons.currency_rupee_rounded,
             label: 'Value for Money',
             rating: review.valueForMoneyRating!,
           ),

@@ -24,6 +24,8 @@ export interface PaginationOptions {
   sortOrder?: 'asc' | 'desc';
   fetchAll?: boolean;
   status?: string;
+  startDate?: Date;
+  endDate?: Date;
 }
 
 export interface PaginatedResult<T> {
@@ -512,14 +514,27 @@ const mapBookingRecord = (record: any): Booking => ({
 
 export const BookingService = {
   async getBookings(options: PaginationOptions = {}): Promise<PaginatedResult<Booking>> {
-    const { status } = options;
+    const { status, startDate, endDate } = options;
     if (!db) return { data: [], total: 0 };
     try {
       let q = query(collection(db, 'bookings'), orderBy('createdAt', 'desc'));
+
       if (status && status !== 'All') {
         const apiStatus = bookingStatusToApiStatus[status as BookingStatus];
         if (apiStatus) q = query(q, where('status', '==', apiStatus));
       }
+
+      if (startDate) {
+        q = query(q, where('createdAt', '>=', Timestamp.fromDate(startDate)));
+      }
+
+      if (endDate) {
+        // Set end date to end of day if it's the same as start date or just generic date
+        const endOfDay = new Date(endDate);
+        endOfDay.setHours(23, 59, 59, 999);
+        q = query(q, where('createdAt', '<=', Timestamp.fromDate(endOfDay)));
+      }
+
       q = query(q, limit(50));
       const snapshot = await getDocs(q);
       const bookings: Booking[] = snapshot.docs.map(doc => {

@@ -50,7 +50,7 @@ class DecryptSplash extends StatefulWidget {
 
 class _DecryptSplashState extends State<DecryptSplash>
     with TickerProviderStateMixin {
-  static const _glyphPool = 'HOMIGOE';
+  static const _glyphPool = 'HOMIGOEXYZABCUVW'; // Expanded pool for better scramble effect
   static const Duration _settleDuration = Duration(milliseconds: 250);
   static const Duration _fallbackTimeout = Duration(seconds: 6);
   static const Duration _scrambleLeadIn = Duration(milliseconds: 260);
@@ -79,6 +79,9 @@ class _DecryptSplashState extends State<DecryptSplash>
   late final List<bool> _revealed;
   late final List<int> _glyphChurn;
   late final List<int> _revealOrder;
+
+  late final List<AnimationController> _letterBounceControllers;
+  late final List<Animation<double>> _letterBounceAnimations;
 
   Timer? _fallbackTimer;
   Ticker? _scrambleTicker;
@@ -113,6 +116,30 @@ class _DecryptSplashState extends State<DecryptSplash>
       vsync: this,
       duration: const Duration(milliseconds: 180),
     );
+
+    // Individual letter bounce controllers
+    _letterBounceControllers = List.generate(
+      widget.text.length,
+      (index) => AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 400),
+      ),
+    );
+
+    _letterBounceAnimations = _letterBounceControllers.map((controller) {
+      return TweenSequence<double>([
+        TweenSequenceItem(
+          tween: Tween<double>(begin: 0, end: -15)
+              .chain(CurveTween(curve: Curves.easeOutQuad)),
+          weight: 40,
+        ),
+        TweenSequenceItem(
+          tween: Tween<double>(begin: -15, end: 0)
+              .chain(CurveTween(curve: Curves.bounceOut)),
+          weight: 60,
+        ),
+      ]).animate(controller);
+    }).toList();
 
     _dropCurve = CurvedAnimation(
       parent: _dropController,
@@ -166,6 +193,10 @@ class _DecryptSplashState extends State<DecryptSplash>
     _bounceController.addListener(_scheduleRebuild);
     _morphController.addListener(_scheduleRebuild);
     _exitController.addListener(_scheduleRebuild);
+    
+    for (var controller in _letterBounceControllers) {
+      controller.addListener(_scheduleRebuild);
+    }
 
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -184,18 +215,13 @@ class _DecryptSplashState extends State<DecryptSplash>
   void dispose() {
     _fallbackTimer?.cancel();
     _scrambleTicker?.dispose();
-    _dropController
-      ..removeListener(_scheduleRebuild)
-      ..dispose();
-    _bounceController
-      ..removeListener(_scheduleRebuild)
-      ..dispose();
-    _morphController
-      ..removeListener(_scheduleRebuild)
-      ..dispose();
-    _exitController
-      ..removeListener(_scheduleRebuild)
-      ..dispose();
+    _dropController.dispose();
+    _bounceController.dispose();
+    _morphController.dispose();
+    _exitController.dispose();
+    for (var controller in _letterBounceControllers) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -252,6 +278,9 @@ class _DecryptSplashState extends State<DecryptSplash>
         _currentGlyphs[targetIndex] = _resolvedGlyphs[targetIndex];
         needsRebuild = true;
         _maybeHapticLight();
+        
+        // Trigger bounce for this letter as it reveals
+        _letterBounceControllers[targetIndex].forward(from: 0);
       }
       _nextRevealIndex++;
     }
@@ -293,6 +322,7 @@ class _DecryptSplashState extends State<DecryptSplash>
         if (!_revealed[i]) {
           _revealed[i] = true;
           _currentGlyphs[i] = _resolvedGlyphs[i];
+          _letterBounceControllers[i].forward(from: 0);
         }
       }
       setState(() {});
@@ -390,14 +420,14 @@ class _DecryptSplashState extends State<DecryptSplash>
     final shadowOpacity = dropValue < 1
         ? ui.lerpDouble(0.05, 0.25, dropValue) ?? 0.25
         : ui.lerpDouble(0.25, 0.18, bounceValue) ?? 0.18;
-  final normalizedShadow = (shadowScale - 0.8).clamp(0.0, 1.0);
-  final shadowBlur =
-    ui.lerpDouble(_shadowBaseBlur, _shadowMaxBlur, normalizedShadow) ??
-      _shadowBaseBlur;
+    final normalizedShadow = (shadowScale - 0.8).clamp(0.0, 1.0);
+    final shadowBlur =
+        ui.lerpDouble(_shadowBaseBlur, _shadowMaxBlur, normalizedShadow) ??
+            _shadowBaseBlur;
     final glowOpacity = (1 - bounceValue).clamp(0.0, 1.0) * 0.32;
 
     final pillOpacityBase =
-      1 - Curves.easeOut.transform(morphProgress.clamp(0, 1));
+        1 - Curves.easeOut.transform(morphProgress.clamp(0, 1));
     final pillOpacity = pillOpacityBase * (0.9 + 0.1 * bounceValue);
     final textOpacity = Curves.easeIn.transform(morphProgress.clamp(0, 1));
     final settled = _revealed.every((element) => element);
@@ -444,6 +474,7 @@ class _DecryptSplashState extends State<DecryptSplash>
                                 resolvedStyle: textStyle,
                                 scrambleStyle: scrambleStyle,
                                 settled: settled,
+                                letterAnimations: _letterBounceAnimations,
                               ),
                             ),
                           ],
@@ -563,6 +594,7 @@ class _ScrambledGlyphs extends StatelessWidget {
     required this.resolvedStyle,
     required this.scrambleStyle,
     required this.settled,
+    required this.letterAnimations,
   });
 
   final List<String> glyphs;
@@ -571,6 +603,7 @@ class _ScrambledGlyphs extends StatelessWidget {
   final TextStyle resolvedStyle;
   final TextStyle scrambleStyle;
   final bool settled;
+  final List<Animation<double>> letterAnimations;
 
   @override
   Widget build(BuildContext context) {
@@ -582,17 +615,21 @@ class _ScrambledGlyphs extends StatelessWidget {
         excluding: !settled,
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             for (var i = 0; i < glyphs.length; i++)
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 160),
-                style: (revealed[i] || settled)
-                    ? resolvedStyle
-                    : scrambleStyle,
-                curve: Curves.easeOut,
-                child: Text((revealed[i] || settled)
-                    ? resolvedGlyphs[i]
-                    : glyphs[i]),
+              Transform.translate(
+                offset: Offset(0, letterAnimations[i].value),
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 160),
+                  style: (revealed[i] || settled)
+                      ? resolvedStyle
+                      : scrambleStyle,
+                  curve: Curves.easeOut,
+                  child: Text((revealed[i] || settled)
+                      ? resolvedGlyphs[i]
+                      : glyphs[i]),
+                ),
               ),
           ],
         ),

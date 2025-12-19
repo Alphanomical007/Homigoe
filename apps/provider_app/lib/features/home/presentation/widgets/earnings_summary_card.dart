@@ -65,7 +65,7 @@ class EarningsSummaryCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    '\$${earningsSummary.todayEarnings.toStringAsFixed(2)}',
+                    '₹${earningsSummary.todayEarnings.toStringAsFixed(2)}',
                     style: DesignTokens.headlineLarge.copyWith(
                       fontWeight: FontWeight.bold,
                       color: DesignTokens.success,
@@ -101,7 +101,7 @@ class EarningsSummaryCard extends StatelessWidget {
                   Expanded(
                     child: _buildStatItem(
                       label: 'This Week',
-                      value: '\$${earningsSummary.weekEarnings.toStringAsFixed(0)}',
+                      value: '₹${earningsSummary.weekEarnings.toStringAsFixed(0)}',
                       icon: Icons.calendar_view_week,
                       color: Colors.blue,
                     ),
@@ -115,7 +115,7 @@ class EarningsSummaryCard extends StatelessWidget {
                   Expanded(
                     child: _buildStatItem(
                       label: 'This Month',
-                      value: '\$${earningsSummary.monthEarnings.toStringAsFixed(0)}',
+                      value: '₹${earningsSummary.monthEarnings.toStringAsFixed(0)}',
                       icon: Icons.calendar_month,
                       color: Colors.orange,
                     ),
@@ -178,7 +178,7 @@ class EarningsSummaryCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '+\$${earning.amount.toStringAsFixed(2)}',
+                                '₹${earning.amount.toStringAsFixed(2)}',
                                 style: DesignTokens.bodySmall.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: DesignTokens.success,
@@ -275,7 +275,7 @@ class CompactEarningsCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '\$${earningsSummary.todayEarnings.toStringAsFixed(2)}',
+                      '₹${earningsSummary.todayEarnings.toStringAsFixed(2)}',
                       style: DesignTokens.headlineMedium.copyWith(
                         fontWeight: FontWeight.bold,
                         color: DesignTokens.success,

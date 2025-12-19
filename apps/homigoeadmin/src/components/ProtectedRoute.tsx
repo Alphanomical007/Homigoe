@@ -3,7 +3,8 @@
 import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { Box, Typography, Alert } from '@mui/material';
+import { Box, Typography, Alert, Button } from '@mui/material';
+import { auth } from '@/lib/firebase';
 import Loading from './Loading';
 
 interface ProtectedRouteProps {
@@ -11,7 +12,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { user, loading, error, isAdmin, isDemo } = useAuth();
+  const { user, loading, error, isAdmin } = useAuth();
   const router = useRouter();
 
   React.useEffect(() => {
@@ -41,6 +42,18 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
           <Typography variant="body2">
             Authentication Error: {error}
           </Typography>
+          <Button
+            variant="outlined"
+            color="error"
+            size="small"
+            onClick={async () => {
+              await auth.signOut();
+              window.location.href = '/login';
+            }}
+            sx={{ mt: 2 }}
+          >
+            Back to Login
+          </Button>
         </Alert>
       </Box>
     );
@@ -51,7 +64,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return null;
   }
 
-  if (!isDemo && !isAdmin) {
+  if (!isAdmin) {
     return (
       <Box
         display="flex"

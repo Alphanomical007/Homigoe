@@ -52,7 +52,7 @@ class RazorpayService {
     required String orderId, // Razorpay Order ID from backend
     String currency = 'INR',
     String? description,
-    String? name = 'Homigoe',
+    String? name = 'HOMIGOE',
   }) async {
     // Razorpay expects amount in smallest currency unit (paise)
     final amountInPaise = (amount * 100).toInt();

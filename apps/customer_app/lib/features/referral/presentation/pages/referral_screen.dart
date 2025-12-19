@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../profile/presentation/controllers/profile_controller.dart';
-import '../presentation/controllers/referral_controller.dart';
-import '../domain/models/referral.dart';
+import 'package:customer_app/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:customer_app/features/referral/presentation/controllers/referral_controller.dart';
+
 
 /// Referral screen for sharing referral codes and tracking referrals
 class ReferralScreen extends ConsumerWidget {
@@ -434,7 +434,7 @@ class ReferralScreen extends ConsumerWidget {
   void _shareCode(String code) {
     // Copy to clipboard and show share message
     Clipboard.setData(ClipboardData(
-      text: 'Hey! Use my referral code $code on Homigoe and get ₹50 off on your first booking. Download now: https://homigoe.app',
+      text: 'Hey! Use my referral code $code on HOMIGOE and get ₹50 off on your first booking. Download now: https://homigoe.app',
     ));
     
     // In production, use share_plus package or native share

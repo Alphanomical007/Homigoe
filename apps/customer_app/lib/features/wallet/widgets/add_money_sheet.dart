@@ -66,9 +66,9 @@ class _AddMoneySheetState extends ConsumerState<AddMoneySheet> {
       await _razorpayService.openCheckout(
         amount: amount,
         contact: '9876543210', 
-        email: 'test@homigoe.com',
+        email: 'test@HOMIGOE.com',
         orderId: orderId,
-        description: 'Add Money to Homigoe Wallet',
+        description: 'Add Money to HOMIGOE Wallet',
       );
       
       // Process continues in _handlePaymentSuccess

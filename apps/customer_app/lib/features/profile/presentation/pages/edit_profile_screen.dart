@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -9,7 +9,7 @@ import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
 import '../../domain/models/customer_profile.dart';
 import '../controllers/profile_controller.dart';
-import '../../../core/services/image_upload_service.dart';
+import 'package:customer_app/core/services/image_upload_service.dart';
 
 /// Edit Profile Screen
 /// 

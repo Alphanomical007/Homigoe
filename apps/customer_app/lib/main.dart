@@ -122,7 +122,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   Widget build(BuildContext context) {
     if (_initFailed) {
       return MaterialApp(
-        title: 'Homigoe Customer',
+        title: 'HOMIGOE Customer',
         theme: HomigoeTheme.customer(),
         home: Scaffold(
           body: SafeArea(
@@ -136,7 +136,7 @@ class _MyAppState extends ConsumerState<MyApp> {
                     const Icon(Icons.cloud_off, size: 48),
                     const SizedBox(height: 12),
                     const Text(
-                      'Unable to start Homigoe',
+                      'Unable to start HOMIGOE',
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
@@ -161,7 +161,7 @@ class _MyAppState extends ConsumerState<MyApp> {
     }
 
     return MaterialApp(
-      title: 'Homigoe Customer',
+      title: 'HOMIGOE Customer',
       theme: HomigoeTheme.customer(),
       scrollBehavior: const HomigoeScrollBehavior(),
       home: Consumer(
@@ -189,7 +189,7 @@ class _MyAppState extends ConsumerState<MyApp> {
             final bool needsLocation =
                 address.isEmpty || address == 'Location not available';
 
-            if (needsLocation) {
+if (needsLocation) {
               navigator.pushReplacement(
                 MaterialPageRoute<void>(
                   builder: (_) => const LocationLoadingScreen(),

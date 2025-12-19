@@ -5,6 +5,9 @@ import '../../../../data/providers/earnings_provider.dart';
 import '../../../../data/providers/analytics_provider.dart';
 import '../../../reports/application/earnings_report_generator.dart';
 import '../../../reports/domain/models/earnings_report_data.dart';
+import '../../../../shared/widgets/cards/metric_card.dart';
+import '../../../../shared/widgets/states/error_card.dart';
+import '../../../../shared/widgets/states/loading_card.dart';
 
 /// Withdrawal request model for demo
 class WithdrawalRequest {
@@ -129,8 +132,8 @@ class EarningsPage extends ConsumerWidget {
               // Earnings Overview Section
               earningsAsync.when(
                 data: (earnings) => _EarningsOverviewCard(earnings: earnings),
-                loading: () => const _LoadingCard(),
-                error: (err, stack) => _ErrorCard(error: err.toString()),
+                loading: () => const LoadingCard(),
+                error: (err, stack) => ErrorCard(title: 'Error', description: err.toString()),
               ),
               const SizedBox(height: 24),
 
@@ -232,9 +235,9 @@ class _EarningsOverviewCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _MetricColumn(label: 'Total Earned', value: '\$${earnings.totalEarnings.toStringAsFixed(2)}'),
-                _MetricColumn(label: 'Today', value: '\$${earnings.todayEarnings.toStringAsFixed(2)}'),
-                _MetricColumn(label: 'This Week', value: '\$${earnings.weeklyEarnings.toStringAsFixed(2)}'),
+                _MetricColumn(label: 'Total Earned', value: '₹${earnings.totalEarnings.toStringAsFixed(0)}'),
+                _MetricColumn(label: 'Today', value: '₹${earnings.todayEarnings.toStringAsFixed(0)}'),
+                _MetricColumn(label: 'This Week', value: '₹${earnings.weeklyEarnings.toStringAsFixed(0)}'),
               ],
             ),
             const SizedBox(height: 16),
@@ -270,7 +273,7 @@ class _AnalyticsMetricsRow extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: _MetricCard(
+              child: MetricCard(
                 icon: Icons.star,
                 label: 'Rating',
                 value: '${analytics.rating.toStringAsFixed(1)}/5.0',
@@ -279,7 +282,7 @@ class _AnalyticsMetricsRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _MetricCard(
+              child: MetricCard(
                 icon: Icons.trending_up,
                 label: 'Completion Rate',
                 value: '${analytics.completionRate.toStringAsFixed(1)}%',
@@ -288,7 +291,7 @@ class _AnalyticsMetricsRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _MetricCard(
+              child: MetricCard(
                 icon: Icons.star_rate,
                 label: 'Reviews',
                 value: analytics.reviewCount.toString(),
@@ -408,15 +411,15 @@ class _WithdrawalRequestSectionState extends State<_WithdrawalRequestSection> {
             Text('Request Withdrawal', style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 16),
             Text(
-              'Minimum withdrawal: \$100',
+              'Minimum withdrawal: ₹100',
               style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: amountController,
               decoration: InputDecoration(
-                labelText: 'Withdrawal Amount (\$)',
-                prefixIcon: const Icon(Icons.attach_money),
+                labelText: 'Withdrawal Amount (₹)',
+                prefixIcon: const Icon(Icons.currency_rupee_rounded),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -508,7 +511,7 @@ class _WithdrawalHistorySection extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '\$${withdrawal.amount.toStringAsFixed(2)}',
+                        '₹${withdrawal.amount.toStringAsFixed(2)}',
                         style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w600),
                       ),
                       Container(
@@ -577,85 +580,4 @@ class _MetricColumn extends StatelessWidget {
   }
 }
 
-/// Metric card widget
-class _MetricCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
 
-  const _MetricCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 8),
-          Text(value, style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w700, color: color)),
-          const SizedBox(height: 4),
-          Text(label, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Loading card
-class _LoadingCard extends StatelessWidget {
-  const _LoadingCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 150,
-      decoration: BoxDecoration(
-        color: DesignTokens.surface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Center(
-        child: CircularProgressIndicator(color: DesignTokens.primary),
-      ),
-    );
-  }
-}
-
-/// Error card
-class _ErrorCard extends StatelessWidget {
-  final String error;
-
-  const _ErrorCard({required this.error});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: DesignTokens.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: DesignTokens.error.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.error_outline, color: DesignTokens.error, size: 32),
-          const SizedBox(height: 8),
-          Text('Error loading data', style: DesignTokens.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text(error, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
-        ],
-      ),
-    );
-  }
-}

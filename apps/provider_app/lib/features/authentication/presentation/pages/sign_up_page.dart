@@ -133,7 +133,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('Join Homigoe Providers', style: HomigoeTypography.title2),
+        Text('Join HOMIGOE Providers', style: HomigoeTypography.title2),
         const SizedBox(height: 8),
         Text(
           'Set up your account to receive job assignments and manage your team.',
@@ -169,7 +169,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'I agree to the Homigoe Provider Terms of Service and Privacy Policy.',
+                'I agree to the HOMIGOE Provider Terms of Service and Privacy Policy.',
                 style: HomigoeTypography.callout.copyWith(color: context.homigoeSecondaryText),
               ),
             ),

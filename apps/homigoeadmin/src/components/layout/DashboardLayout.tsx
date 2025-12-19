@@ -352,12 +352,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         sx={{
           flexGrow: 1,
           p: 3,
-          width: {
-            md: desktopOpen ? `calc(100% - ${drawerWidth}px)` : `calc(100% - ${collapsedDrawerWidth}px)`,
-          },
+          width: { sm: '100%', md: 'auto' },
           mt: 8,
           backgroundColor: 'background.default',
           minHeight: 'calc(100vh - 64px)',
+          overflowX: 'hidden',
         }}
       >
         {children}

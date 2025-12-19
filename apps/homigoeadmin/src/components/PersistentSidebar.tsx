@@ -32,74 +32,67 @@ import { useRouter, usePathname } from 'next/navigation';
 const drawerWidth = 280;
 
 const navigationItems = [
-  { 
-    text: 'Dashboard', 
-    icon: DashboardIcon, 
+  {
+    text: 'Dashboard',
+    icon: DashboardIcon,
     path: '/',
     color: '#667eea',
     description: 'Overview & Analytics'
   },
-  { 
-    text: 'Live Track', 
-    icon: LiveTrackIcon, 
+  {
+    text: 'Live Orders',
+    icon: LiveTrackIcon,
     path: '/live-track',
     color: '#2563eb',
     description: 'Active routes & ETAs'
   },
-  { 
-    text: 'Map View', 
-    icon: MapIcon, 
-    path: '/map',
-    color: '#4caf50',
-    description: 'Real-time tracking'
-  },
-  { 
-    text: 'Bookings', 
-    icon: BookingsIcon, 
-    path: '/bookings',
-    color: '#2196f3',
-    description: 'Manage appointments',
-    badge: 5 // Active bookings count
-  },
-  { 
-    text: 'Users', 
-    icon: UsersIcon, 
-    path: '/users',
-    color: '#9c27b0',
-    description: 'Customer management'
-  },
-  { 
-    text: 'Providers', 
-    icon: ProvidersIcon, 
+  {
+    text: 'Providers',
+    icon: ProvidersIcon,
     path: '/providers',
     color: '#ff9800',
     description: 'Service providers',
     badge: 3 // Pending approvals
   },
-  { 
-    text: 'Provider Verification', 
-    icon: VerifiedIcon, 
-    path: '/providers/verification',
-    color: '#22c55e',
-    description: 'Review onboarding submissions'
+  {
+    text: 'Customers',
+    icon: UsersIcon,
+    path: '/users',
+    color: '#9c27b0',
+    description: 'Customer management'
   },
-  { 
-    text: 'Services', 
-    icon: ServicesIcon, 
-    path: '/services',
-    color: '#f44336',
-    description: 'Service catalog'
+  {
+    text: 'Bookings',
+    icon: BookingsIcon,
+    path: '/bookings',
+    color: '#2196f3',
+    description: 'Manage appointments',
+    badge: 5 // Active bookings count
   },
-  { 
-    text: 'Notifications', 
-    icon: NotificationsIcon, 
+  {
+    text: 'Notifications',
+    icon: NotificationsIcon,
     path: '/admin/notifications',
     color: '#3b82f6',
     description: 'Broadcast composer & audit'
   },
-  { 
-    text: 'Disputes & Refunds', 
-    icon: GavelIcon, 
+  {
+    text: 'Provider Verification',
+    icon: VerifiedIcon,
+    path: '/providers/verification',
+    color: '#22c55e',
+    description: 'Review onboarding submissions'
+  },
+  {
+    text: 'Services',
+    icon: ServicesIcon,
+    path: '/services',
+    color: '#f44336',
+    description: 'Service catalog'
+  },
+  {
+    text: 'Disputes & Refunds',
+    icon: GavelIcon,
     path: '/disputes',
     color: '#fb923c',
     description: 'Resolve disputes & refunds'
@@ -132,7 +125,7 @@ const PersistentSidebar: React.FC = () => {
     >
       <Box sx={{ height: '100%', position: 'relative' }}>
         <Toolbar />
-        
+
         {/* Sidebar Header */}
         <Box sx={{ px: 3, py: 2 }}>
           <Typography
@@ -160,7 +153,7 @@ const PersistentSidebar: React.FC = () => {
           {navigationItems.map((item, index) => {
             const Icon = item.icon;
             const isActive = pathname === item.path;
-            
+
             return (
               <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
                 <ListItemButton
@@ -231,7 +224,7 @@ const PersistentSidebar: React.FC = () => {
                       <Icon />
                     </Badge>
                   </ListItemIcon>
-                  <ListItemText 
+                  <ListItemText
                     primary={
                       <Typography
                         variant="body1"

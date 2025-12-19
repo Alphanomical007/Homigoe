@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../activity/presentation/pages/activity_page.dart';
-import '../../../bookings/presentation/pages/my_bookings_page.dart';
-import '../../../cart/presentation/pages/cart_page.dart';
+import 'package:customer_app/features/bookings/models/booking.dart';
+import 'package:customer_app/features/bookings/data/booking_repository.dart';
+
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
-import '../../../search/presentation/pages/search_screen.dart';
+import '../../../tracking/presentation/pages/active_orders_page.dart';
+import '../../../tracking/presentation/pages/live_tracking_page.dart';
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
-import '../../../help/presentation/pages/help_center_screen.dart';
 
 import '../../../location/services/location_service.dart';
 import '../../../../shared/providers/location_provider.dart';
@@ -16,6 +16,7 @@ import '../../../auth/presentation/pages/login_page.dart';
 import '../../../auth/presentation/auth_controller.dart';
 import '../../../auth/domain/app_user.dart';
 import '../widgets/customer_navigation_bar.dart';
+import '../../../reviews/presentation/widgets/review_prompt_manager.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -44,24 +45,14 @@ class _AppShellState extends ConsumerState<AppShell> {
       selectedIcon: Icons.home_rounded,
     ),
     _Destination(
-      label: 'Discover',
-      icon: Icons.search_outlined,
-      selectedIcon: Icons.search_rounded,
+      label: 'Orders',
+      icon: Icons.electric_bolt_outlined, // Dynamic/Live feel
+      selectedIcon: Icons.electric_bolt_rounded,
     ),
     _Destination(
-      label: 'Bookings',
-      icon: Icons.event_note_outlined,
-      selectedIcon: Icons.event_note,
-    ),
-    _Destination(
-      label: 'Activity',
-      icon: Icons.upcoming_outlined,
-      selectedIcon: Icons.upcoming_rounded,
-    ),
-    _Destination(
-      label: 'Cart',
-      icon: Icons.shopping_cart_outlined,
-      selectedIcon: Icons.shopping_cart,
+      label: 'Profile',
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person_rounded,
     ),
   ];
 
@@ -72,10 +63,8 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   List<Widget> get _pages => const <Widget>[
         HomePage(key: PageStorageKey<String>('home')),
-        SearchScreen(key: PageStorageKey<String>('search')),
-        MyBookingsPage(key: PageStorageKey<String>('bookings')),
-        ActivityPage(key: PageStorageKey<String>('activity')),
-        CartPage(key: PageStorageKey<String>('cart')),
+        ActiveOrdersPage(key: PageStorageKey<String>('orders')),
+        ProfilePage(key: PageStorageKey<String>('profile')),
       ];
 
   @override
@@ -125,34 +114,74 @@ class _AppShellState extends ConsumerState<AppShell> {
     final ColorScheme colorScheme = theme.colorScheme;
     final bool useRail = MediaQuery.of(context).size.width >= 960;
 
-    return Scaffold(
-      extendBody: true,
-      drawer: useRail ? null : _buildDrawer(context),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
+    // Listen to bookings to show global sticky banner for active orders
+    final bookingsState = ref.watch(userBookingsProvider);
+    Booking? activeBooking;
+    
+    bookingsState.whenData((bookings) {
+      final active = bookings.where((b) {
+          final booking = b;
+          return booking.status == BookingStatus.pending || 
+          booking.status == BookingStatus.confirmed || 
+          booking.status == BookingStatus.inProgress;
+      }).toList();
+      if (active.isNotEmpty) {
+        activeBooking = active.first; // Show the first one for now
+      }
+    });
 
-            Expanded(
-              child: Row(
-                children: <Widget>[
-                  if (useRail) _buildRail(colorScheme),
-                  Expanded(
-                    child: PageStorage(
-                      bucket: _pageStorageBucket,
-                      child: IndexedStack(
-                        index: _currentIndex,
-                        children: _pages,
+    return ReviewPromptManager(
+      child: PopScope(
+        canPop: _currentIndex == 0,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          if (_currentIndex != 0) {
+            _handleNavigationChange(0);
+          }
+        },
+        child: Scaffold(
+        extendBody: true,
+        backgroundColor: Colors.grey[50], // Light background for contrast
+        // Drawer removed in favor of Profile tab
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+  
+              Expanded(
+                child: Row(
+                  children: <Widget>[
+                    if (useRail) _buildRail(colorScheme),
+                    Expanded(
+                      child: PageStorage(
+                        bucket: _pageStorageBucket,
+                        child: IndexedStack(
+                          index: _currentIndex,
+                          children: _pages,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              
+              // Global Active Order Sticky Banner (Zomato Style)
+              // Only show if we are NOT on the 'Orders' tab (index 1) to avoid duplication
+              if (activeBooking != null && _currentIndex != 1)
+                _ActiveOrderStickyBanner(
+                  booking: activeBooking!,
+                  onTap: () {
+                     Navigator.of(context).push(
+                       MaterialPageRoute(builder: (_) => LiveTrackingPage(booking: activeBooking!)),
+                     );
+                  },
+                ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: useRail ? null : _buildBottomBar(colorScheme),
         ),
       ),
-      bottomNavigationBar: useRail ? null : _buildBottomBar(colorScheme),
     );
   }
 
@@ -205,138 +234,76 @@ class _AppShellState extends ConsumerState<AppShell> {
     HomigoeHaptics.selectionChanged();
     setState(() => _currentIndex = index);
   }
-
-  Drawer _buildDrawer(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final TextTheme textTheme = theme.textTheme;
-
-    return Drawer(
-      child: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: <Widget>[
-            UserAccountsDrawerHeader(
-              accountName: Text(
-                'Amelia Harper',
-                style: textTheme.titleMedium?.copyWith(color: Colors.white),
-              ),
-              accountEmail: const Text('amelia.harper@homigoe.app'),
-              currentAccountPicture: CircleAvatar(
-                backgroundColor: theme.colorScheme.primary,
-                child: Text(
-                  'A',
-                  style: textTheme.headlineSmall?.copyWith(color: Colors.white),
-                ),
-              ),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: <Color>[
-                    theme.colorScheme.primary,
-                    theme.colorScheme.primaryContainer,
-                  ],
-                ),
-              ),
-            ),
-            _DrawerTile(
-              icon: Icons.home_outlined,
-              label: 'Home',
-              onTap: () => _navigateFromDrawer(context, 0),
-            ),
-            _DrawerTile(
-              icon: Icons.search_outlined,
-              label: 'Discover services',
-              onTap: () => _navigateFromDrawer(context, 1),
-            ),
-            _DrawerTile(
-              icon: Icons.event_note_outlined,
-              label: 'My bookings',
-              onTap: () => _navigateFromDrawer(context, 2),
-            ),
-            _DrawerTile(
-              icon: Icons.schedule_outlined,
-              label: 'Your activity',
-              onTap: () => _navigateFromDrawer(context, 3),
-            ),
-            _DrawerTile(
-              icon: Icons.person_outline,
-              label: 'Profile & settings',
-              onTap: () => _openProfileFromDrawer(context),
-            ),
-            const Divider(),
-            _DrawerTile(
-              icon: Icons.support_agent_outlined,
-              label: 'Help centre',
-              onTap: () => _openHelpCenter(context),
-            ),
-            _DrawerTile(
-              icon: Icons.policy_outlined,
-              label: 'Policies & privacy',
-              onTap: () => _showInfo(context, 'Policies & privacy details are available in-app during booking.'),
-            ),
-            _DrawerTile(
-              icon: Icons.feedback_outlined,
-              label: 'Send feedback',
-              onTap: () => _showInfo(context, 'Feedback is handled via support@homigoe.com.'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _navigateFromDrawer(BuildContext context, int index) {
-    Navigator.of(context).pop();
-    if (!context.mounted) return;
-    _handleNavigationChange(index);
-  }
-
-  Future<void> _openProfileFromDrawer(BuildContext context) async {
-    Navigator.of(context).pop();
-    if (!context.mounted) return;
-    await HomigoeHaptics.selectionChanged();
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) => const ProfilePage(),
-      ),
-    );
-  }
-
-  Future<void> _openHelpCenter(BuildContext context) async {
-    await Navigator.of(context).maybePop();
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const HelpCenterScreen()),
-    );
-  }
-
-  Future<void> _showInfo(BuildContext context, String message) async {
-    await Navigator.of(context).maybePop();
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
 }
 
-class _DrawerTile extends StatelessWidget {
-  const _DrawerTile({
-    required this.icon,
-    required this.label,
+
+
+
+
+
+class _ActiveOrderStickyBanner extends StatelessWidget {
+  final Booking booking;
+  final VoidCallback onTap;
+
+  const _ActiveOrderStickyBanner({
+    required this.booking,
     required this.onTap,
   });
 
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
+    return GestureDetector(
       onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, 0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+          border: Border.all(color: Color(0x4D4CAF50)),
+        ),
+        child: Row(
+          children: [
+             Container(
+               padding: const EdgeInsets.all(8),
+               decoration: BoxDecoration(
+                 color: Colors.green[50],
+                 borderRadius: BorderRadius.circular(8),
+               ),
+               child: Icon(booking.serviceIconData, color: Colors.green[700]),
+             ),
+             const SizedBox(width: 12),
+             Expanded(
+               child: Column(
+                 crossAxisAlignment: CrossAxisAlignment.start,
+                 children: [
+                   Text(
+                     booking.serviceName,
+                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                   ),
+                   const SizedBox(height: 2),
+                   Text(
+                     booking.statusText.toUpperCase(),
+                     style: TextStyle(color: Colors.green[700], fontSize: 10, fontWeight: FontWeight.bold),
+                   ),
+                 ],
+               ),
+             ),
+             const SizedBox(width: 8),
+             TextButton(
+               onPressed: onTap,
+               child: const Text('VIEW', style: TextStyle(fontWeight: FontWeight.bold)),
+             ),
+          ],
+        ),
+      ),
     );
   }
 }

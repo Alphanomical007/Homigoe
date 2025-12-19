@@ -17,6 +17,8 @@ class DashboardStats with _$DashboardStats {
     required double currentRating,
     required double earningsTrend,
     required double jobsTrend,
+    required int jobsCompletedToday,
+    required double responseRate,
   }) = _DashboardStats;
 
   factory DashboardStats.fromJson(Map<String, dynamic> json) =>
@@ -34,5 +36,7 @@ class DashboardStats with _$DashboardStats {
         currentRating: 0,
         earningsTrend: 0,
         jobsTrend: 0,
+        jobsCompletedToday: 0,
+        responseRate: 0,
       );
 }

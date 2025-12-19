@@ -75,6 +75,19 @@ export const sendBookingNotification = functions
         if (status !== oldStatus) {
           await handleStatusChange(bookingId, status, oldStatus, customerId, providerId, serviceName);
         }
+
+        // Check if provider was assigned
+        const oldProviderId = change.before.data()?.providerId;
+        if (providerId && providerId !== oldProviderId) {
+          await createNotification({
+            userId: customerId,
+            title: 'Provider Assigned',
+            body: `A provider has been assigned to your ${serviceName} service`,
+            type: 'booking',
+            data: { bookingId, action: 'provider_assigned' },
+            targetCollection: 'users',
+          });
+        }
       }
     } catch (error) {
       functions.logger.error('Error sending booking notification:', error);

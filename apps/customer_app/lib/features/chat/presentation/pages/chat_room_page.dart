@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/route_constants.dart';
 import '../../../../shared/theme/design_tokens.dart';
+import 'package:action_helpers/action_helpers.dart';
 import '../../../auth/presentation/auth_providers.dart';
 import '../../application/job_chat_providers.dart';
 import '../../data/job_chat_repository.dart';
@@ -306,18 +306,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
         IconButton(
           icon: const Icon(Icons.call, color: Colors.white),
           onPressed: () async {
-            final phone = widget.args.otherUserPhone;
-            if (phone == null || phone.isEmpty) {
-              _showErrorSnackBar('Phone number not available for this provider');
-              return;
-            }
-
-            final uri = Uri(scheme: 'tel', path: phone);
-            if (await canLaunchUrl(uri)) {
-              await launchUrl(uri);
-            } else {
-              _showErrorSnackBar('Unable to start a call right now.');
-            }
+            await ActionHelpers.makePhoneCall(context, widget.args.otherUserPhone, errorMessage: 'Unable to start a call right now.');
           },
         ),
       ],
@@ -405,7 +394,7 @@ class _ChatRoomPageState extends ConsumerState<ChatRoomPage> {
 
   Widget _buildMessagesList(List<ChatMessage> messages, String currentUserId) {
     final orderedMessages = List<ChatMessage>.from(messages)
-      ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+      ..sort((a, b) => b.sentAt.compareTo(a.sentAt));
 
     return ListView.builder(
       controller: _scrollController,

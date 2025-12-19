@@ -1,0 +1,12 @@
+name: action_helpers
+description: Shared action helpers for Homigo apps.
+version: 1.0.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  url_launcher: ^6.3.0

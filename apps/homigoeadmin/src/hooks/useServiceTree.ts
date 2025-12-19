@@ -255,7 +255,7 @@ const useServiceTree = (): ServiceTreeState => {
     setError(null);
     const unsubscribers: Unsubscribe[] = [];
 
-    const categoryQuery = query(collection(db, 'serviceCategories'));
+    const categoryQuery = query(collection(db, 'categories'));
     unsubscribers.push(
       onSnapshot(
         categoryQuery,
@@ -282,7 +282,7 @@ const useServiceTree = (): ServiceTreeState => {
       ),
     );
 
-    const headingQuery = query(collectionGroup(db, 'headings'));
+    const headingQuery = query(collectionGroup(db, 'subcategories'));
     unsubscribers.push(
       onSnapshot(
         headingQuery,
@@ -310,7 +310,7 @@ const useServiceTree = (): ServiceTreeState => {
       ),
     );
 
-    const serviceQuery = query(collection(db, 'services'));
+    const serviceQuery = query(collectionGroup(db, 'services'));
     unsubscribers.push(
       onSnapshot(
         serviceQuery,
@@ -318,6 +318,18 @@ const useServiceTree = (): ServiceTreeState => {
           setServices(
             snapshot.docs.map((doc, index) => {
               const data = doc.data() ?? {};
+
+              // Extract hierarchy from path: categories/{catId}/subcategories/{subId}/services/{serviceId}
+              // Path segments: [categories, catId, subcategories, subId, services, serviceId]
+              const pathSegments = doc.ref.path.split('/');
+              let derivedCategoryId: string | undefined = undefined;
+              let derivedHeadingId: string | undefined = undefined;
+
+              if (pathSegments.length === 6 && pathSegments[0] === 'categories' && pathSegments[2] === 'subcategories') {
+                derivedCategoryId = pathSegments[1];
+                derivedHeadingId = pathSegments[3];
+              }
+
               return {
                 id: doc.id,
                 name: typeof data.name === 'string' && data.name.trim() ? data.name : doc.id,
@@ -330,9 +342,9 @@ const useServiceTree = (): ServiceTreeState => {
                 isActive: typeof data.isActive === 'boolean' ? data.isActive : undefined,
                 imageUrl: typeof data.imageUrl === 'string' ? data.imageUrl : undefined,
                 icon: typeof data.icon === 'string' ? data.icon : undefined,
-                categoryId: typeof data.categoryId === 'string' ? data.categoryId : undefined,
+                categoryId: typeof data.categoryId === 'string' ? data.categoryId : derivedCategoryId,
                 category: typeof data.category === 'string' ? data.category : undefined,
-                headingId: typeof data.headingId === 'string' ? data.headingId : undefined,
+                headingId: typeof data.headingId === 'string' ? data.headingId : derivedHeadingId,
                 headingName: typeof data.headingName === 'string' ? data.headingName : undefined,
                 order: typeof data.order === 'number' ? data.order : index,
               };
@@ -343,6 +355,7 @@ const useServiceTree = (): ServiceTreeState => {
           setLoading(false);
         },
         (err) => {
+          console.error("Service fetch error", err);
           setError(err.message);
           setLive(false);
           setLoading(false);

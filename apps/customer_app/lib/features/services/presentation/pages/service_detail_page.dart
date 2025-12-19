@@ -9,6 +9,7 @@ import '../../../../shared/widgets/cards/modern_card.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/service_variant.dart';
 import '../../data/services_repository.dart';
+import '../../../../data/models/service_model.dart';
 
 
 /// Enhanced service detail page with rich information display and booking flow
@@ -90,17 +91,11 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                           child: const Icon(Icons.image_not_supported),
                         ),
                       ),
-                      Container(
-                        color: colorScheme.surfaceContainerHighest,
-                        child: const Center(child: Text('Image 2')),
-                      ),
-                      Container(
-                        color: colorScheme.surfaceContainerHighest,
-                        child: const Center(child: Text('Image 3')),
-                      ),
+                      // TODO: Add support for multiple images in Service model
                     ],
                   ),
                   // Image indicators
+                  if (widget.service.variants.length > 1) // Only show if we actually had multiple images, currently we only have 1 active
                   Positioned(
                     bottom: 12,
                     left: 0,
@@ -108,7 +103,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(
-                        3,
+                        1, // Currently only 1 image
                         (index) => Container(
                           margin: EdgeInsets.symmetric(
                             horizontal: AppSpacing.xs / 2,
@@ -461,7 +456,25 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
             Expanded(
               child: PrimaryButton(
                 text: 'Add to Cart',
-                onPressed: widget.onAddToCart ?? () {},
+                onPressed: () {
+                   if (widget.onAddToCart != null) {
+                      widget.onAddToCart!();
+                   }
+                   if (context.mounted) {
+                     ScaffoldMessenger.of(context).showSnackBar(
+                       SnackBar(
+                         content: Text('${widget.service.name} added to cart'),
+                         behavior: SnackBarBehavior.floating,
+                         action: SnackBarAction(
+                           label: 'View Cart',
+                           onPressed: () {
+                             // TODO: Navigate to cart
+                           },
+                         ),
+                       ),
+                     );
+                   }
+                },
               ),
             ),
           ],
@@ -526,14 +539,14 @@ class ServiceDetailScreenWrapper extends ConsumerWidget {
     final serviceAsync = ref.watch(serviceByIdProvider(serviceId));
 
     return serviceAsync.when(
-      data: (service) {
-        if (service == null) {
+      data: (serviceModel) {
+        if (serviceModel == null) {
           return Scaffold(
             appBar: AppBar(),
             body: const Center(child: Text('Service not found')),
           );
         }
-        return ServiceDetailPage(service: service);
+        return ServiceDetailPage(service: serviceModel.toDomain());
       },
       loading: () => const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -542,6 +555,31 @@ class ServiceDetailScreenWrapper extends ConsumerWidget {
         appBar: AppBar(),
         body: Center(child: Text('Error: $error')),
       ),
+    );
+  }
+}
+
+extension ServiceModelMapper on ServiceModel {
+  Service toDomain() {
+    return Service(
+      id: id,
+      subCategoryId: category,
+      name: serviceName,
+      description: description,
+      // Use icon if it looks like a URL, otherwise fallback
+      imageUrl: icon.startsWith('http') 
+          ? icon 
+          : 'https://images.unsplash.com/photo-1581578731117-104f2a963b21?auto=format&fit=crop&w=800&q=80',
+      basePrice: basePriceInDollars,
+      durationMinutes: estimatedDurationMinutes,
+      rating: averageRating,
+      reviewCount: totalBookings,
+      isPopular: averageRating > 4.5,
+      isNew: false,
+      includes: const [], 
+      badges: const [],
+      variants: const [],
+      sortOrder: 0,
     );
   }
 }

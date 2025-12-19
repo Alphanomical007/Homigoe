@@ -9,6 +9,7 @@ class BookingCard extends StatelessWidget {
   final VoidCallback? onCall;
   final VoidCallback? onChat;
   final VoidCallback? onReschedule;
+  final VoidCallback? onReorder;
   final VoidCallback? onNeedHelp;
   final VoidCallback? onRate;
 
@@ -19,6 +20,7 @@ class BookingCard extends StatelessWidget {
     this.onCall,
     this.onChat,
     this.onReschedule,
+    this.onReorder,
     this.onNeedHelp,
     this.onRate,
   });
@@ -54,6 +56,7 @@ class BookingCard extends StatelessWidget {
                 if (_hasActionChips) ...[
                   SizedBox(height: DesignTokens.spacing16),
                   _QuickActions(
+                    onReorder: onReorder,
                     onReschedule: onReschedule,
                     onNeedHelp: onNeedHelp,
                     onRate: onRate,
@@ -68,7 +71,7 @@ class BookingCard extends StatelessWidget {
   }
 
   bool get _hasActionChips =>
-      onReschedule != null || onNeedHelp != null || onRate != null;
+      onReschedule != null || onReorder != null || onNeedHelp != null || onRate != null;
 }
 
 class _BookingCardHeader extends StatelessWidget {
@@ -87,26 +90,47 @@ class _BookingCardHeader extends StatelessWidget {
         vertical: DesignTokens.spacing12,
       ),
       decoration: BoxDecoration(
-        color: statusColor.withValues(alpha: 0.1),
+        gradient: LinearGradient(
+          colors: [
+            statusColor.withValues(alpha: 0.15),
+            statusColor.withValues(alpha: 0.05),
+          ],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(DesignTokens.radiusLg),
+        ),
+        border: Border(
+          bottom: BorderSide(
+            color: statusColor.withValues(alpha: 0.1),
+            width: 1,
+          ),
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            Icons.calendar_today,
-            size: 16,
-            color: statusColor,
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.5),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.calendar_today,
+              size: 14,
+              color: statusColor,
+            ),
           ),
-          SizedBox(width: DesignTokens.spacing8),
+          SizedBox(width: DesignTokens.spacing12),
           Expanded(
             child: Text(
               '${booking.formattedDate} · ${booking.timeSlot}',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: statusColor,
+                    color: statusColor.withValues(alpha: 0.9),
+                    letterSpacing: -0.2,
                   ),
             ),
           ),
@@ -363,11 +387,13 @@ class _ProviderActionIcon extends StatelessWidget {
 }
 
 class _QuickActions extends StatelessWidget {
+  final VoidCallback? onReorder;
   final VoidCallback? onReschedule;
   final VoidCallback? onNeedHelp;
   final VoidCallback? onRate;
 
   const _QuickActions({
+    this.onReorder,
     this.onReschedule,
     this.onNeedHelp,
     this.onRate,
@@ -379,6 +405,13 @@ class _QuickActions extends StatelessWidget {
       spacing: DesignTokens.spacing8,
       runSpacing: DesignTokens.spacing8,
       children: [
+        if (onReorder != null)
+          _ActionButton(
+            icon: Icons.refresh,
+            label: 'Book Again',
+            onTap: onReorder!,
+            isPrimary: true,
+          ),
         if (onReschedule != null)
           _ActionButton(
             icon: Icons.event_repeat,
@@ -406,15 +439,32 @@ class _ActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool isPrimary;
 
   const _ActionButton({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.isPrimary = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (isPrimary) {
+      return FilledButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon, size: 18),
+        label: Text(label),
+        style: FilledButton.styleFrom(
+          backgroundColor: DesignTokens.primary,
+          foregroundColor: Colors.white,
+          padding: EdgeInsets.symmetric(
+            horizontal: DesignTokens.spacing16,
+            vertical: DesignTokens.spacing8,
+          ),
+        ),
+      );
+    }
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: Icon(icon, size: 18),
@@ -431,6 +481,7 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
+
 class _StatusPill extends StatelessWidget {
   final String label;
   final Color color;
@@ -442,17 +493,33 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: DesignTokens.spacing12,
-        vertical: DesignTokens.spacing8,
+        vertical: DesignTokens.spacing4,
       ),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(DesignTokens.radiusFull),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.25),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+        gradient: LinearGradient(
+          colors: [
+            color,
+            color.withValues(alpha: 0.8),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
       ),
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: Colors.white,
               fontWeight: FontWeight.bold,
+              letterSpacing: 0.5,
             ),
       ),
     );

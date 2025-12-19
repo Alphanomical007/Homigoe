@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:customer_app/core/constants/app_colors.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
 import 'package:customer_app/shared/theme/app_text_styles.dart';
+import 'package:customer_app/shared/theme/theme.dart';
 
 /// Primary button widget with consistent styling
 class PrimaryButton extends StatelessWidget {
@@ -32,7 +33,12 @@ class PrimaryButton extends StatelessWidget {
       width: width,
       height: height,
       child: ElevatedButton(
-        onPressed: isEnabled && !isLoading ? onPressed : null,
+        onPressed: isEnabled && !isLoading
+            ? () {
+                HomigoeHaptics.lightImpact();
+                onPressed?.call();
+              }
+            : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
@@ -93,7 +99,12 @@ class GhostButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextButton(
-      onPressed: isEnabled ? onPressed : null,
+      onPressed: isEnabled
+          ? () {
+              HomigoeHaptics.lightImpact();
+              onPressed?.call();
+            }
+          : null,
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primary,
         padding: const EdgeInsets.symmetric(

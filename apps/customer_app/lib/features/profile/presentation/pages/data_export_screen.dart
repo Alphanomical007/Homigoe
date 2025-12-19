@@ -109,7 +109,7 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'As part of our commitment to your privacy (GDPR compliance), you can download all your personal data stored in Homigoe.',
+                    'As part of our commitment to your privacy (GDPR compliance), you can download all your personal data stored in HOMIGOE.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 12),

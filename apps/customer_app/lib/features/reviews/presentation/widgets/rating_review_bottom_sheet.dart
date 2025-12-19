@@ -9,11 +9,13 @@ import '../widgets/star_rating.dart';
 class RatingReviewBottomSheet extends StatefulWidget {
   final Booking booking;
   final Function(Review) onSubmitReview;
+  final VoidCallback? onDismiss;
 
   const RatingReviewBottomSheet({
     super.key,
     required this.booking,
     required this.onSubmitReview,
+    this.onDismiss,
   });
 
   /// Show the rating modal
@@ -21,6 +23,7 @@ class RatingReviewBottomSheet extends StatefulWidget {
     required BuildContext context,
     required Booking booking,
     required Function(Review) onSubmitReview,
+    VoidCallback? onDismiss,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -29,6 +32,7 @@ class RatingReviewBottomSheet extends StatefulWidget {
       builder: (context) => RatingReviewBottomSheet(
         booking: booking,
         onSubmitReview: onSubmitReview,
+        onDismiss: onDismiss,
       ),
     );
   }
@@ -562,7 +566,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
                 ),
                 const SizedBox(height: 16),
                 _buildDetailedRatingRow(
-                  icon: Icons.attach_money,
+                  icon: Icons.currency_rupee_rounded,
                   label: 'Value for Money',
                   rating: _valueForMoneyRating,
                   onRatingChanged: (rating) {
@@ -742,6 +746,7 @@ class _RatingReviewBottomSheetState extends State<RatingReviewBottomSheet>
   }
 
   void _skipReview() {
+    widget.onDismiss?.call();
     Navigator.of(context).pop();
   }
 

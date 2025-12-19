@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../shared/widgets/chips/custom_filter_chip.dart';
 
 /// Advanced search filters model
 class SearchFilters {
@@ -186,39 +187,39 @@ class _AdvancedSearchFiltersState extends State<AdvancedSearchFilters> {
                       child: Wrap(
                         spacing: AppSpacing.sm,
                         children: [
-                          _FilterChip(
-                            label: 'Same Day',
-                            isSelected: _filters.dateFilter == 'same-day',
-                            onTap: () {
-                              setState(() {
-                                _filters = _filters.copyWith(
-                                  dateFilter: 'same-day',
-                                );
-                              });
-                            },
-                          ),
-                          _FilterChip(
-                            label: 'Next Day',
-                            isSelected: _filters.dateFilter == 'next-day',
-                            onTap: () {
-                              setState(() {
-                                _filters = _filters.copyWith(
-                                  dateFilter: 'next-day',
-                                );
-                              });
-                            },
-                          ),
-                          _FilterChip(
-                            label: 'Custom',
-                            isSelected: _filters.dateFilter == 'custom',
-                            onTap: () {
-                              setState(() {
-                                _filters = _filters.copyWith(
-                                  dateFilter: 'custom',
-                                );
-                              });
-                            },
-                          ),
+                            CustomFilterChip(
+                              label: 'Same Day',
+                              isSelected: _filters.dateFilter == 'same-day',
+                              onTap: () {
+                                setState(() {
+                                  _filters = _filters.copyWith(
+                                    dateFilter: 'same-day',
+                                  );
+                                });
+                              },
+                            ),
+                            CustomFilterChip(
+                              label: 'Next Day',
+                              isSelected: _filters.dateFilter == 'next-day',
+                              onTap: () {
+                                setState(() {
+                                  _filters = _filters.copyWith(
+                                    dateFilter: 'next-day',
+                                  );
+                                });
+                              },
+                            ),
+                            CustomFilterChip(
+                              label: 'Custom',
+                              isSelected: _filters.dateFilter == 'custom',
+                              onTap: () {
+                                setState(() {
+                                  _filters = _filters.copyWith(
+                                    dateFilter: 'custom',
+                                  );
+                                });
+                              },
+                            ),
                         ],
                       ),
                     ),
@@ -229,7 +230,7 @@ class _AdvancedSearchFiltersState extends State<AdvancedSearchFilters> {
                       child: Wrap(
                         spacing: AppSpacing.sm,
                         children: ['5★', '4★', '3★', '2★'].map((rating) {
-                          return _FilterChip(
+                          return CustomFilterChip(
                             label: rating,
                             isSelected: _filters.selectedRatings.contains(rating),
                             onTap: () {
@@ -343,32 +344,4 @@ class _FilterSection extends StatelessWidget {
   }
 }
 
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
 
-  const _FilterChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return FilterChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (_) => onTap(),
-      backgroundColor: colorScheme.surfaceContainerHighest,
-      selectedColor: colorScheme.primary,
-      labelStyle: theme.textTheme.labelMedium?.copyWith(
-        color: isSelected ? colorScheme.onPrimary : colorScheme.onSurface,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-  }
-}

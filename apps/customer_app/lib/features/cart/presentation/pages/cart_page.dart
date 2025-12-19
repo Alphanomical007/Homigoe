@@ -6,6 +6,7 @@ import '../../domain/models/cart.dart';
 import '../widgets/quantity_controls.dart';
 import '../../../checkout/presentation/pages/checkout_page.dart';
 import '../../../checkout/domain/models/checkout_models.dart';
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 /// Full-page cart view accessible from bottom navigation
 class CartPage extends ConsumerWidget {
@@ -76,13 +77,15 @@ class CartPage extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          // Quantity controls
+                            // Quantity controls
                           QuantityControls(
                             quantity: item.quantity,
                             onIncrement: () {
+                              HomigoeHaptics.lightImpact();
                               cartNotifier.incrementQuantity(item.service.id);
                             },
                             onDecrement: () {
+                              HomigoeHaptics.lightImpact();
                               cartNotifier.decrementQuantity(item.service.id);
                             },
                           ),
@@ -105,7 +108,19 @@ class CartPage extends ConsumerWidget {
                         const SizedBox(height: 8),
                         TextButton.icon(
                           onPressed: () {
+                            HomigoeHaptics.mediumImpact();
                             cartNotifier.removeItem(item.service.id);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: const Text('Item removed from cart'),
+                                action: SnackBarAction(
+                                  label: 'Undo',
+                                  onPressed: () {
+                                     // Optionally implement undo here if supported by notifier
+                                  },
+                                ),
+                              ),
+                            );
                           },
                           icon: const Icon(Icons.delete_outline, size: 18),
                           label: const Text('Remove'),
@@ -158,6 +173,7 @@ class CartPage extends ConsumerWidget {
                   onPressed: cart.isEmpty
                       ? null
                       : () async {
+                          HomigoeHaptics.heavyImpact();
                           final checkoutItems = cart.items.map((item) => CheckoutItem(
                             id: item.service.id,
                             name: item.service.name,

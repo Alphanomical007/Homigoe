@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../../../shared/widgets/cards/modern_card.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
+import '../../../../shared/utils/format_utils.dart';
 import '../../domain/models/provider_job.dart';
 
 /// Detailed earnings record screen showing all completed jobs and earnings breakdown.
@@ -61,17 +61,7 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
     return _filteredJobs.fold(0, (sum, job) => sum + job.price);
   }
 
-  String _formatCurrency(double amount) {
-    if (amount >= 100000) {
-      final double inLakhs = amount / 100000;
-      return '₹${inLakhs.toStringAsFixed(inLakhs >= 10 ? 0 : 1)}L';
-    }
-    if (amount >= 1000) {
-      final double inThousands = amount / 1000;
-      return '₹${inThousands.toStringAsFixed(inThousands >= 10 ? 0 : 1)}K';
-    }
-    return '₹${amount.toStringAsFixed(amount == amount.roundToDouble() ? 0 : 2)}';
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +91,7 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _formatCurrency(widget.totalRevenue),
+                      FormatUtils.formatCompactCurrency(widget.totalRevenue),
                       style: theme.textTheme.displaySmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -119,7 +109,7 @@ class _EarningsDetailScreenState extends State<EarningsDetailScreen> {
                         Expanded(
                           child: _SummaryMetric(
                             label: 'This Period',
-                            value: _formatCurrency(_filteredTotal),
+                            value: FormatUtils.formatCompactCurrency(_filteredTotal),
                           ),
                         ),
                       ],
@@ -347,7 +337,7 @@ class _EarningsRecordTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
                   Text(
-                    '₹${job.price.toStringAsFixed(0)}',
+                    FormatUtils.formatCurrency(job.price, decimalDigits: 0),
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: colorScheme.primary,
@@ -374,7 +364,7 @@ class _EarningsRecordTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  _formatDate(date),
+                  FormatUtils.formatDate(date),
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
@@ -388,7 +378,7 @@ class _EarningsRecordTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  _formatTime(date),
+                  FormatUtils.formatTime(date),
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
@@ -446,11 +436,5 @@ class _EarningsRecordTile extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) {
-    return DateFormat('MMM d, yyyy').format(date);
-  }
 
-  String _formatTime(DateTime date) {
-    return DateFormat('h:mm a').format(date);
-  }
 }

@@ -84,15 +84,18 @@ class SubCategoryCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(
-            subCategory.imageUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: colorScheme.surfaceContainerHighest,
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.image_not_supported_outlined,
-                color: colorScheme.onSurface.withValues(alpha: 0.4),
+          Hero(
+            tag: 'subcategory-image-${subCategory.id}',
+            child: Image.network(
+              subCategory.imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: colorScheme.surfaceContainerHighest,
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.image_not_supported_outlined,
+                  color: colorScheme.onSurface.withValues(alpha: 0.4),
+                ),
               ),
             ),
           ),

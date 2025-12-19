@@ -31,7 +31,7 @@ class PrivacyPolicyPage extends StatelessWidget {
             const SizedBox(height: 24),
             _buildSection(
               'Introduction',
-              'Homigoe ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application and services.',
+              'HOMIGOE ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our mobile application and services.',
             ),
             _buildSection(
               'Information We Collect',
@@ -118,7 +118,7 @@ class PrivacyPolicyPage extends StatelessWidget {
             const SizedBox(height: 32),
             Center(
               child: Text(
-                '© ${DateTime.now().year} Homigoe. All rights reserved.',
+                '© ${DateTime.now().year} HOMIGOE. All rights reserved.',
                 style: DesignTokens.bodySmall.copyWith(
                   color: DesignTokens.textDisabled,
                 ),

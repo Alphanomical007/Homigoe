@@ -1,8 +1,43 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null; // Temporary fix: Allow any authenticated user to act as admin for testing until custom claims are verified
+    }
+
     match /{document=**} {
       allow read, write: if true;
+    }
+
+    // Services Management (New Hierarchy)
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+      
+      match /subcategories/{subId} {
+        allow read: if true;
+        allow write: if isAdmin();
+        
+        match /services/{serviceId} {
+          allow read: if true;
+          allow write: if isAdmin();
+        }
+      }
+    }
+    
+    // Legacy mapping support (optional, if we still use the old collections for some reason)
+    match /serviceCategories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /headings/{headingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /services/{serviceId} {
+      // Allow top-level services if any
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }

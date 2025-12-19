@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../domain/models/service.dart';
 
 class ServiceCard extends StatefulWidget {
@@ -56,16 +57,24 @@ class _ServiceCardState extends State<ServiceCard>
           begin: const Offset(0, 0.1),
           end: Offset.zero,
         ).animate(_fadeAnimation),
-        child: Card(
-          elevation: 1,
-          shape: RoundedRectangleBorder(
+        child: Container(
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
+            boxShadow: DesignTokens.cardShadow,
+            border: Border.all(
+              color: DesignTokens.borderSubtle,
+              width: 1,
+            ),
           ),
-          child: InkWell(
-            onTap: widget.onTap,
+          child: Material(
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: EdgeInsets.all(AppSpacing.md),
+            child: InkWell(
+              onTap: widget.onTap,
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -206,6 +215,7 @@ class _ServiceCardState extends State<ServiceCard>
                     ],
                   ),
                 ],
+              ),
               ),
             ),
           ),

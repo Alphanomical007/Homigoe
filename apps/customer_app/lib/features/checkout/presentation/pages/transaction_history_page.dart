@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:customer_app/core/providers/firebase_providers.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'package:path_provider/path_provider.dart';
+import '../../../../shared/utils/format_utils.dart';
 import 'package:customer_app/features/checkout/presentation/providers/payment_providers.dart';
 import 'package:customer_app/core/constants/app_spacing.dart';
 import '../../domain/models/transaction.dart';
@@ -115,7 +117,6 @@ class TransactionHistoryPage extends ConsumerWidget {
     ColorScheme colorScheme,
     TextTheme textTheme,
   ) {
-    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
     final statusColor = _getStatusColor(transaction.status, colorScheme);
     final statusIcon = _getStatusIcon(transaction.status);
 
@@ -162,7 +163,7 @@ class TransactionHistoryPage extends ConsumerWidget {
                       ),
                       SizedBox(height: AppSpacing.xs),
                       Text(
-                        dateFormat.format(transaction.createdAt),
+                        FormatUtils.formatDetailedDateTime(transaction.createdAt),
                         style: textTheme.labelSmall?.copyWith(
                           color: Colors.grey[600],
                         ),
@@ -233,7 +234,6 @@ class TransactionHistoryPage extends ConsumerWidget {
     ColorScheme colorScheme,
     TextTheme textTheme,
   ) {
-    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
 
     showModalBottomSheet(
       context: context,
@@ -266,9 +266,9 @@ class TransactionHistoryPage extends ConsumerWidget {
             _detailRow('Amount', '₹${transaction.amount.toStringAsFixed(2)} ${transaction.currency}', textTheme),
             _detailRow('Status', transaction.status.displayName, textTheme),
             _detailRow('Payment Method', transaction.paymentMethod.displayName, textTheme),
-            _detailRow('Created', dateFormat.format(transaction.createdAt), textTheme),
+            _detailRow('Created', FormatUtils.formatDetailedDateTime(transaction.createdAt), textTheme),
             if (transaction.completedAt != null)
-              _detailRow('Completed', dateFormat.format(transaction.completedAt!), textTheme),
+              _detailRow('Completed', FormatUtils.formatDetailedDateTime(transaction.completedAt!), textTheme),
             if (transaction.metadata?['serviceName'] != null)
               _detailRow('Service', transaction.metadata!['serviceName'].toString(), textTheme),
             SizedBox(height: AppSpacing.lg),

@@ -19,16 +19,16 @@ class ErrorCard extends StatelessWidget {
   
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Container(
       margin: EdgeInsets.all(DesignTokens.spacing16),
-      elevation: 2,
-      shadowColor: DesignTokens.error.withValues(alpha: 0.1),
-      shape: RoundedRectangleBorder(
+      decoration: BoxDecoration(
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        side: BorderSide(
+        border: Border.all(
           color: DesignTokens.error.withValues(alpha: 0.2),
           width: 1,
         ),
+        boxShadow: DesignTokens.cardShadow,
       ),
       child: Padding(
         padding: EdgeInsets.all(DesignTokens.spacing20),
@@ -106,16 +106,16 @@ class SuccessCard extends StatelessWidget {
   
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Container(
       margin: EdgeInsets.all(DesignTokens.spacing16),
-      elevation: 2,
-      shadowColor: DesignTokens.success.withValues(alpha: 0.1),
-      shape: RoundedRectangleBorder(
+      decoration: BoxDecoration(
+        color: DesignTokens.surface,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-        side: BorderSide(
+        border: Border.all(
           color: DesignTokens.success.withValues(alpha: 0.2),
           width: 1,
         ),
+        boxShadow: DesignTokens.cardShadow,
       ),
       child: Padding(
         padding: EdgeInsets.all(DesignTokens.spacing20),

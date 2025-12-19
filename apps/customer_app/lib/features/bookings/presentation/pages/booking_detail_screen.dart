@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../../shared/utils/format_utils.dart';
 import '../../models/booking.dart';
+import 'package:action_helpers/action_helpers.dart';
 import '../../data/booking_repository.dart';
 import '../../../../core/constants/route_constants.dart';
 import '../../../chat/presentation/pages/chat_room_page.dart';
 import '../../../chat/models/chat_message.dart';
 import '../../../help/presentation/pages/help_center_screen.dart';
 import '../widgets/booking_widgets.dart';
+import '../../../reviews/presentation/widgets/rating_review_bottom_sheet.dart';
+import '../../../reviews/services/review_service.dart';
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 /// Comprehensive booking detail screen with all information
 class BookingDetailScreen extends ConsumerWidget {
@@ -26,6 +28,38 @@ class BookingDetailScreen extends ConsumerWidget {
     // Watch for real-time updates
     final bookingAsync = ref.watch(bookingStreamProvider(booking.id));
     final currentBooking = bookingAsync.value ?? booking;
+
+    ref.listen(bookingStreamProvider(booking.id), (previous, next) {
+      final prevBooking = previous?.value;
+      final nextBooking = next.value;
+
+      if (prevBooking != null && nextBooking != null) {
+        if (prevBooking.status != BookingStatus.completed &&
+            nextBooking.status == BookingStatus.completed) {
+          
+          final status = nextBooking.reviewStatus;
+          final isSubmitted = status?['submitted'] == true;
+          final isDismissed = status?['dismissed'] == true;
+
+          if (!isSubmitted && !isDismissed) {
+             WidgetsBinding.instance.addPostFrameCallback((_) {
+               if (!context.mounted) return;
+               
+               RatingReviewBottomSheet.show(
+                 context: context,
+                 booking: nextBooking,
+                 onSubmitReview: (review) {
+                   ReviewService().submitReview(review);
+                 },
+                 onDismiss: () {
+                   ReviewService().dismissReview(booking.id);
+                 },
+               );
+             });
+          }
+        }
+      }
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -102,34 +136,13 @@ class BookingDetailScreen extends ConsumerWidget {
 
 
   Future<void> _callProvider(BuildContext context, Booking booking) async {
-    final phone = booking.providerPhone?.trim();
-    if (phone == null || phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No phone number available for this provider'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    final uri = Uri(scheme: 'tel', path: phone);
-    final messenger = ScaffoldMessenger.of(context);
-
-    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
-    if (launched != true) {
-      Clipboard.setData(ClipboardData(text: phone));
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Could not start a call. Number copied: $phone'),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
-        ),
-      );
-    }
+    await HomigoeHaptics.lightImpact();
+    if (!context.mounted) return;
+    await ActionHelpers.makePhoneCall(context, booking.providerPhone, errorMessage: 'No phone number available for this provider');
   }
 
   void _openChat(BuildContext context, Booking booking) {
+    HomigoeHaptics.lightImpact();
     if (booking.providerId == null) return;
 
     final args = ChatRoomPageArgs(
@@ -149,31 +162,8 @@ class BookingDetailScreen extends ConsumerWidget {
   }
 
   void _openInMaps(BuildContext context, Booking booking) {
-    final messenger = ScaffoldMessenger.of(context);
-    final address = booking.address.trim();
-
-    if (address.isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No address available for this booking.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    final encodedQuery = Uri.encodeComponent(address);
-    final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$encodedQuery');
-
-    launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Unable to open maps for "$address" right now.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return false;
-    });
+    HomigoeHaptics.lightImpact();
+    ActionHelpers.openMap(context, booking.address, errorMessage: 'Unable to open maps for "${booking.address}" right now.');
   }
 
   Future<void> _handleReschedule(
@@ -181,6 +171,8 @@ class BookingDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     Booking booking,
   ) async {
+    await HomigoeHaptics.lightImpact();
+    if (!context.mounted) return;
     final DateTime initialDate = booking.scheduledDate;
     final DateTime? pickedDate = await showDatePicker(
       context: context,
@@ -214,7 +206,7 @@ class BookingDetailScreen extends ConsumerWidget {
       pickedTime.minute,
     );
 
-    final String formattedSlot = DateFormat('hh:mm a').format(newSchedule);
+    final String formattedSlot = FormatUtils.formatTime(newSchedule);
     
     // Check context again before showing snackbar
     if (!context.mounted) return;
@@ -230,7 +222,7 @@ class BookingDetailScreen extends ConsumerWidget {
 
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Booking rescheduled to ${DateFormat('EEE, d MMM hh:mm a').format(newSchedule)}'),
+          content: Text('Booking rescheduled to ${FormatUtils.formatDateTime(newSchedule)}'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -245,6 +237,7 @@ class BookingDetailScreen extends ConsumerWidget {
   }
 
   void _handleCancel(BuildContext context, WidgetRef ref, Booking booking) {
+    HomigoeHaptics.lightImpact(); // Prompt shown
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -295,6 +288,7 @@ class BookingDetailScreen extends ConsumerWidget {
   }
 
   void _handleNeedHelp(BuildContext context, Booking booking) {
+    HomigoeHaptics.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => const HelpCenterScreen(),

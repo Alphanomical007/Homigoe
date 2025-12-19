@@ -1,33 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
-import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
-import 'package:firebase_auth/firebase_auth.dart';
+
 import 'package:customer_app/features/checkout/domain/models/transaction.dart';
 import 'package:customer_app/features/checkout/domain/models/payment_request.dart';
 import 'package:customer_app/features/checkout/domain/repositories/payment_repository.dart';
 import 'package:customer_app/features/checkout/data/datasources/razorpay_adapter.dart';
 import 'package:customer_app/features/checkout/data/repositories/payment_repository_impl.dart';
 import 'package:customer_app/config/payment_config.dart';
+import 'package:customer_app/core/providers/firebase_providers.dart';
 
 // ============================================================================
 // INFRASTRUCTURE PROVIDERS
 // ============================================================================
-
-/// Provides Firebase Firestore instance
-final firestoreProvider = Provider<FirebaseFirestore>((ref) {
-  return FirebaseFirestore.instance;
-});
-
-/// Provides Firebase Auth instance
-final firebaseAuthProvider = Provider<FirebaseAuth>((ref) {
-  return FirebaseAuth.instance;
-});
-
-/// Provides current user ID from auth
-final currentUserIdProvider = Provider<String?>((ref) {
-  final auth = ref.watch(firebaseAuthProvider);
-  return auth.currentUser?.uid;
-});
 
 /// Provides Razorpay adapter
 final razorpayAdapterProvider = Provider<RazorpayPaymentAdapter>((ref) {

@@ -19,6 +19,9 @@ class ProviderProfile {
   final int totalJobs;
   final bool isOnline;
   final String? address;
+  final double? latitude;
+  final double? longitude;
+  final String? geohash;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -56,6 +59,11 @@ class ProviderProfile {
   final double averageResponseTime; // in minutes
   final int customerRetentionRate; // percentage
   final DateTime? lastJobDate;
+  
+  // Computed/Aliased getters for UI compatibility
+  double get responseRate => 0.95; // Placeholder/mock
+  String get responseTime => '${averageResponseTime.toInt()} min';
+  double get completionRate => completedJobs / (completedJobs + cancelledJobs + 1); // Avoid division by zero
 
   // Verification & Status
   final bool isVerified;
@@ -84,6 +92,9 @@ class ProviderProfile {
     this.totalJobs = 0,
     this.isOnline = false,
     this.address,
+    this.latitude,
+    this.longitude,
+    this.geohash,
     required this.createdAt,
     required this.updatedAt,
     // New fields with defaults
@@ -140,6 +151,9 @@ class ProviderProfile {
     int? totalJobs,
     bool? isOnline,
     String? address,
+    double? latitude,
+    double? longitude,
+    String? geohash,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? dateOfBirth,
@@ -193,6 +207,9 @@ class ProviderProfile {
       totalJobs: totalJobs ?? this.totalJobs,
       isOnline: isOnline ?? this.isOnline,
       address: address ?? this.address,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      geohash: geohash ?? this.geohash,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
@@ -254,6 +271,9 @@ class ProviderProfile {
       'totalJobs': totalJobs,
       'isOnline': isOnline,
       'address': address,
+      'latitude': latitude,
+      'longitude': longitude,
+      'geohash': geohash,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'dateOfBirth': dateOfBirth?.toIso8601String(),
@@ -322,6 +342,10 @@ class ProviderProfile {
       'totalJobs': totalJobs,
       'isOnline': isOnline,
       'address': address,
+      'location': (latitude != null && longitude != null) 
+          ? GeoPoint(latitude!, longitude!) 
+          : null,
+      'geohash': geohash,
       if (includeTimestamps)
         'createdAt': Timestamp.fromDate(createdAt),
       if (includeTimestamps)
@@ -388,6 +412,9 @@ class ProviderProfile {
       totalJobs: json['totalJobs'] ?? 0,
       isOnline: json['isOnline'] ?? false,
       address: json['address'],
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
+      geohash: json['geohash'] as String?,
       createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
       updatedAt: _parseDate(json['updatedAt']) ?? DateTime.now(),
       // New fields
@@ -480,6 +507,36 @@ class ProviderProfile {
         final zipCode = addr['zipCode'] ?? '';
         addressText = '$street, $city, $state $zipCode'.trim();
       }
+    }
+
+    // Extract lat/lng
+    double? latitude;
+    double? longitude;
+
+    if (data['location'] != null) {
+      if (data['location'] is GeoPoint) {
+        final gp = data['location'] as GeoPoint;
+        latitude = gp.latitude;
+        longitude = gp.longitude;
+      } else if (data['location'] is Map) {
+        final loc = data['location'] as Map;
+        latitude = (loc['latitude'] as num?)?.toDouble();
+        longitude = (loc['longitude'] as num?)?.toDouble();
+      }
+    } else if (data['coordinates'] != null) {
+       if (data['coordinates'] is List && (data['coordinates'] as List).length >= 2) {
+         // coords removed as unused
+         // usually [long, lat] for GeoJSON, but check context. Assuming [lat, long] or [long, lat]. 
+         // Most usage in this codebase implies simple separate fields or GeoPoint.
+         // Let's stick to explicit fields if present.
+       }
+    }
+    // Fallback to separate fields if present
+    if (latitude == null && data['latitude'] != null) {
+      latitude = (data['latitude'] as num).toDouble();
+    }
+    if (longitude == null && data['longitude'] != null) {
+      longitude = (data['longitude'] as num).toDouble();
     }
 
     // Extract services - could be in different locations
@@ -586,6 +643,9 @@ class ProviderProfile {
       totalJobs: totalJobs,
       isOnline: isOnline,
       address: addressText,
+      latitude: latitude,
+      longitude: longitude,
+      geohash: data['geohash'] as String?,
       createdAt: _parseDate(data['createdAt']) ?? DateTime.now(),
       updatedAt: _parseDate(data['updatedAt']) ?? DateTime.now(),
       // New fields with safe parsing

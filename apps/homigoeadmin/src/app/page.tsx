@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -8,7 +8,10 @@ export default function Home() {
   const router = useRouter();
   const { user, loading } = useAuth();
 
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
+    setMounted(true);
     // Safety timeout: If loading takes more than 3 seconds, force redirect based on current user state
     const timeout = setTimeout(() => {
       if (loading) {
@@ -28,6 +31,9 @@ export default function Home() {
 
     return () => clearTimeout(timeout);
   }, [user, loading, router]);
+
+  // Prevent hydration mismatch by only rendering after mount
+  if (!mounted) return null;
 
   return (
     <div style={{

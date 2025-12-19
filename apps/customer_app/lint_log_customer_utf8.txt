@@ -1,0 +1,33 @@
+﻿Analyzing customer_app...                                       
+
+warning - This default clause is covered by the previous cases - lib\features\bookings\models\booking.dart:36:7 - unreachable_switch_default
+warning - This default clause is covered by the previous cases - lib\features\bookings\models\booking.dart:59:7 - unreachable_switch_default
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\pages\booking_detail_screen.dart:140:39 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\pages\booking_detail_screen.dart:176:7 - use_build_context_synchronously
+warning - This default clause is covered by the previous cases - lib\features\bookings\presentation\pages\booking_tracking_page.dart:194:7 - unreachable_switch_default
+warning - This default clause is covered by the previous cases - lib\features\bookings\presentation\pages\booking_tracking_page.dart:501:7 - unreachable_switch_default
+warning - The value of the field '_reviewPromptedBookings' isn't used - lib\features\bookings\presentation\pages\my_bookings_page.dart:33:21 - unused_field
+  error - The named parameter 'onReorder' isn't defined - lib\features\bookings\presentation\pages\my_bookings_page.dart:190:15 - undefined_named_parameter
+  error - All final variables must be initialized, but 'onReorder' isn't - lib\features\bookings\presentation\widgets\booking_card.dart:16:9 - final_not_initialized_constructor
+  error - The getter 'spacing6' isn't defined for the type 'DesignTokens' - lib\features\bookings\presentation\widgets\booking_card.dart:495:32 - undefined_getter
+  error - Target of URI doesn't exist: 'package:customer_app/features/profile/presentation/providers/profile_controller.dart' - lib\features\checkout\presentation\pages\checkout_page.dart:5:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../../cart/application/cart_provider.dart' - lib\features\checkout\presentation\pages\checkout_page.dart:10:8 - uri_does_not_exist
+  error - Undefined name 'cartProvider' - lib\features\checkout\presentation\pages\checkout_page.dart:68:27 - undefined_identifier
+  error - Undefined name 'profileControllerProvider' - lib\features\checkout\presentation\pages\checkout_page.dart:143:38 - undefined_identifier
+warning - The value of the local variable 'baseDate' isn't used - lib\features\checkout\presentation\pages\checkout_page.dart:151:24 - unused_local_variable
+  error - Undefined name 'profileControllerProvider' - lib\features\checkout\presentation\pages\checkout_page.dart:320:35 - undefined_identifier
+  error - Target of URI doesn't exist: '../../../../shared/theme/app_theme.dart' - lib\features\home\presentation\pages\provider_map_page.dart:8:8 - uri_does_not_exist
+  error - Undefined class 'SubCategory' - lib\features\home\presentation\widgets\home_sections.dart:458:18 - undefined_class
+  error - Target of URI doesn't exist: '../../../core/services/image_upload_service.dart' - lib\features\profile\presentation\pages\edit_profile_screen.dart:12:8 - uri_does_not_exist
+  error - Undefined name 'imageUploadServiceProvider' - lib\features\profile\presentation\pages\edit_profile_screen.dart:393:38 - undefined_identifier
+  error - The named parameter 'userId' isn't defined - lib\features\profile\presentation\pages\profile_page.dart:1065:64 - undefined_named_parameter
+  error - Target of URI doesn't exist: '../../../../core/providers/firebase_providers.dart' - lib\features\referral\data\referral_repository.dart:4:8 - uri_does_not_exist
+  error - Undefined name 'firestoreProvider' - lib\features\referral\data\referral_repository.dart:8:38 - undefined_identifier
+  error - Target of URI doesn't exist: '../../profile/presentation/controllers/profile_controller.dart' - lib\features\referral\presentation\pages\referral_screen.dart:5:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../presentation/controllers/referral_controller.dart' - lib\features\referral\presentation\pages\referral_screen.dart:6:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../domain/models/referral.dart' - lib\features\referral\presentation\pages\referral_screen.dart:7:8 - uri_does_not_exist
+  error - Undefined name 'profileControllerProvider' - lib\features\referral\presentation\pages\referral_screen.dart:18:36 - undefined_identifier
+  error - Undefined name 'referralControllerProvider' - lib\features\referral\presentation\pages\referral_screen.dart:358:38 - undefined_identifier
+   info - The parameter name 'sum' matches a visible type name - lib\features\reviews\services\review_service.dart:112:49 - avoid_types_as_parameter_names
+   info - The parameter name 'count' matches a visible type name - lib\features\reviews\services\review_service.dart:161:41 - avoid_types_as_parameter_names
+

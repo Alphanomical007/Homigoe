@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../../shared/theme/app_theme.dart';
+
 
 class ProviderMapPage extends ConsumerStatefulWidget {
   const ProviderMapPage({super.key});
@@ -19,6 +19,8 @@ class _ProviderMapPageState extends ConsumerState<ProviderMapPage> {
   LatLng _initialCenter = const LatLng(22.5726, 88.3639); // Kolkata Default
   bool _loadingLocation = true;
 
+  bool _permissionDenied = false;
+
   @override
   void initState() {
     super.initState();
@@ -31,7 +33,12 @@ class _ProviderMapPageState extends ConsumerState<ProviderMapPage> {
 
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      if (mounted) setState(() => _loadingLocation = false);
+      if (mounted) {
+        setState(() {
+          _loadingLocation = false;
+          _permissionDenied = true;
+        });
+      }
       return;
     }
 
@@ -39,13 +46,23 @@ class _ProviderMapPageState extends ConsumerState<ProviderMapPage> {
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
-        if (mounted) setState(() => _loadingLocation = false);
+        if (mounted) {
+          setState(() {
+            _loadingLocation = false;
+            _permissionDenied = true;
+          });
+        }
         return;
       }
     }
 
     if (permission == LocationPermission.deniedForever) {
-      if (mounted) setState(() => _loadingLocation = false);
+      if (mounted) {
+        setState(() {
+          _loadingLocation = false;
+          _permissionDenied = true;
+        });
+      }
       return;
     }
 
@@ -54,6 +71,7 @@ class _ProviderMapPageState extends ConsumerState<ProviderMapPage> {
       setState(() {
         _initialCenter = LatLng(position.latitude, position.longitude);
         _loadingLocation = false;
+        _permissionDenied = false;
       });
       _mapController.move(_initialCenter, 13.0);
     }
@@ -76,7 +94,7 @@ class _ProviderMapPageState extends ConsumerState<ProviderMapPage> {
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.alphanomical.homigo.customer',
+                userAgentPackageName: 'com.alphanomical.homigoe.customer',
               ),
               // Stream of Providers
               StreamBuilder<QuerySnapshot>(
@@ -159,6 +177,34 @@ class _ProviderMapPageState extends ConsumerState<ProviderMapPage> {
           if (_loadingLocation)
             const Center(
               child: CircularProgressIndicator(),
+            ),
+          if (_permissionDenied)
+             Container(
+              color: Colors.white,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.location_disabled, size: 64, color: Colors.grey),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Location Permission Needed',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Please enable location services to see nearby providers.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: _determinePosition,
+                      child: const Text('Retry Permission'),
+                    ),
+                  ],
+                ),
+              ),
             ),
         ],
       ),

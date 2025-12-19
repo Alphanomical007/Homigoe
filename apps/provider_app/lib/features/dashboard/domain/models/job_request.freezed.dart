@@ -12,8 +12,7 @@ part of 'job_request.dart';
 T _$identity<T>(T value) => value;
 
 final _privateConstructorUsedError = UnsupportedError(
-  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
-);
+    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
 
 JobRequest _$JobRequestFromJson(Map<String, dynamic> json) {
   return _JobRequest.fromJson(json);
@@ -50,25 +49,23 @@ mixin _$JobRequest {
 /// @nodoc
 abstract class $JobRequestCopyWith<$Res> {
   factory $JobRequestCopyWith(
-    JobRequest value,
-    $Res Function(JobRequest) then,
-  ) = _$JobRequestCopyWithImpl<$Res, JobRequest>;
+          JobRequest value, $Res Function(JobRequest) then) =
+      _$JobRequestCopyWithImpl<$Res, JobRequest>;
   @useResult
-  $Res call({
-    String id,
-    String serviceName,
-    String customerName,
-    String address,
-    DateTime scheduledAt,
-    double amount,
-    JobStatus status,
-    String? customerPhone,
-    String? serviceDescription,
-    String? instructions,
-    String currency,
-    List<Map<String, dynamic>>? adminLog,
-    List<Map<String, dynamic>>? statusHistory,
-  });
+  $Res call(
+      {String id,
+      String serviceName,
+      String customerName,
+      String address,
+      DateTime scheduledAt,
+      double amount,
+      JobStatus status,
+      String? customerPhone,
+      String? serviceDescription,
+      String? instructions,
+      String currency,
+      List<Map<String, dynamic>>? adminLog,
+      List<Map<String, dynamic>>? statusHistory});
 }
 
 /// @nodoc
@@ -100,63 +97,60 @@ class _$JobRequestCopyWithImpl<$Res, $Val extends JobRequest>
     Object? adminLog = freezed,
     Object? statusHistory = freezed,
   }) {
-    return _then(
-      _value.copyWith(
-            id: null == id
-                ? _value.id
-                : id // ignore: cast_nullable_to_non_nullable
-                      as String,
-            serviceName: null == serviceName
-                ? _value.serviceName
-                : serviceName // ignore: cast_nullable_to_non_nullable
-                      as String,
-            customerName: null == customerName
-                ? _value.customerName
-                : customerName // ignore: cast_nullable_to_non_nullable
-                      as String,
-            address: null == address
-                ? _value.address
-                : address // ignore: cast_nullable_to_non_nullable
-                      as String,
-            scheduledAt: null == scheduledAt
-                ? _value.scheduledAt
-                : scheduledAt // ignore: cast_nullable_to_non_nullable
-                      as DateTime,
-            amount: null == amount
-                ? _value.amount
-                : amount // ignore: cast_nullable_to_non_nullable
-                      as double,
-            status: null == status
-                ? _value.status
-                : status // ignore: cast_nullable_to_non_nullable
-                      as JobStatus,
-            customerPhone: freezed == customerPhone
-                ? _value.customerPhone
-                : customerPhone // ignore: cast_nullable_to_non_nullable
-                      as String?,
-            serviceDescription: freezed == serviceDescription
-                ? _value.serviceDescription
-                : serviceDescription // ignore: cast_nullable_to_non_nullable
-                      as String?,
-            instructions: freezed == instructions
-                ? _value.instructions
-                : instructions // ignore: cast_nullable_to_non_nullable
-                      as String?,
-            currency: null == currency
-                ? _value.currency
-                : currency // ignore: cast_nullable_to_non_nullable
-                      as String,
-            adminLog: freezed == adminLog
-                ? _value.adminLog
-                : adminLog // ignore: cast_nullable_to_non_nullable
-                      as List<Map<String, dynamic>>?,
-            statusHistory: freezed == statusHistory
-                ? _value.statusHistory
-                : statusHistory // ignore: cast_nullable_to_non_nullable
-                      as List<Map<String, dynamic>>?,
-          )
-          as $Val,
-    );
+    return _then(_value.copyWith(
+      id: null == id
+          ? _value.id
+          : id // ignore: cast_nullable_to_non_nullable
+              as String,
+      serviceName: null == serviceName
+          ? _value.serviceName
+          : serviceName // ignore: cast_nullable_to_non_nullable
+              as String,
+      customerName: null == customerName
+          ? _value.customerName
+          : customerName // ignore: cast_nullable_to_non_nullable
+              as String,
+      address: null == address
+          ? _value.address
+          : address // ignore: cast_nullable_to_non_nullable
+              as String,
+      scheduledAt: null == scheduledAt
+          ? _value.scheduledAt
+          : scheduledAt // ignore: cast_nullable_to_non_nullable
+              as DateTime,
+      amount: null == amount
+          ? _value.amount
+          : amount // ignore: cast_nullable_to_non_nullable
+              as double,
+      status: null == status
+          ? _value.status
+          : status // ignore: cast_nullable_to_non_nullable
+              as JobStatus,
+      customerPhone: freezed == customerPhone
+          ? _value.customerPhone
+          : customerPhone // ignore: cast_nullable_to_non_nullable
+              as String?,
+      serviceDescription: freezed == serviceDescription
+          ? _value.serviceDescription
+          : serviceDescription // ignore: cast_nullable_to_non_nullable
+              as String?,
+      instructions: freezed == instructions
+          ? _value.instructions
+          : instructions // ignore: cast_nullable_to_non_nullable
+              as String?,
+      currency: null == currency
+          ? _value.currency
+          : currency // ignore: cast_nullable_to_non_nullable
+              as String,
+      adminLog: freezed == adminLog
+          ? _value.adminLog
+          : adminLog // ignore: cast_nullable_to_non_nullable
+              as List<Map<String, dynamic>>?,
+      statusHistory: freezed == statusHistory
+          ? _value.statusHistory
+          : statusHistory // ignore: cast_nullable_to_non_nullable
+              as List<Map<String, dynamic>>?,
+    ) as $Val);
   }
 }
 
@@ -164,26 +158,24 @@ class _$JobRequestCopyWithImpl<$Res, $Val extends JobRequest>
 abstract class _$$JobRequestImplCopyWith<$Res>
     implements $JobRequestCopyWith<$Res> {
   factory _$$JobRequestImplCopyWith(
-    _$JobRequestImpl value,
-    $Res Function(_$JobRequestImpl) then,
-  ) = __$$JobRequestImplCopyWithImpl<$Res>;
+          _$JobRequestImpl value, $Res Function(_$JobRequestImpl) then) =
+      __$$JobRequestImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({
-    String id,
-    String serviceName,
-    String customerName,
-    String address,
-    DateTime scheduledAt,
-    double amount,
-    JobStatus status,
-    String? customerPhone,
-    String? serviceDescription,
-    String? instructions,
-    String currency,
-    List<Map<String, dynamic>>? adminLog,
-    List<Map<String, dynamic>>? statusHistory,
-  });
+  $Res call(
+      {String id,
+      String serviceName,
+      String customerName,
+      String address,
+      DateTime scheduledAt,
+      double amount,
+      JobStatus status,
+      String? customerPhone,
+      String? serviceDescription,
+      String? instructions,
+      String currency,
+      List<Map<String, dynamic>>? adminLog,
+      List<Map<String, dynamic>>? statusHistory});
 }
 
 /// @nodoc
@@ -191,9 +183,8 @@ class __$$JobRequestImplCopyWithImpl<$Res>
     extends _$JobRequestCopyWithImpl<$Res, _$JobRequestImpl>
     implements _$$JobRequestImplCopyWith<$Res> {
   __$$JobRequestImplCopyWithImpl(
-    _$JobRequestImpl _value,
-    $Res Function(_$JobRequestImpl) _then,
-  ) : super(_value, _then);
+      _$JobRequestImpl _value, $Res Function(_$JobRequestImpl) _then)
+      : super(_value, _then);
 
   /// Create a copy of JobRequest
   /// with the given fields replaced by the non-null parameter values.
@@ -214,84 +205,82 @@ class __$$JobRequestImplCopyWithImpl<$Res>
     Object? adminLog = freezed,
     Object? statusHistory = freezed,
   }) {
-    return _then(
-      _$JobRequestImpl(
-        id: null == id
-            ? _value.id
-            : id // ignore: cast_nullable_to_non_nullable
-                  as String,
-        serviceName: null == serviceName
-            ? _value.serviceName
-            : serviceName // ignore: cast_nullable_to_non_nullable
-                  as String,
-        customerName: null == customerName
-            ? _value.customerName
-            : customerName // ignore: cast_nullable_to_non_nullable
-                  as String,
-        address: null == address
-            ? _value.address
-            : address // ignore: cast_nullable_to_non_nullable
-                  as String,
-        scheduledAt: null == scheduledAt
-            ? _value.scheduledAt
-            : scheduledAt // ignore: cast_nullable_to_non_nullable
-                  as DateTime,
-        amount: null == amount
-            ? _value.amount
-            : amount // ignore: cast_nullable_to_non_nullable
-                  as double,
-        status: null == status
-            ? _value.status
-            : status // ignore: cast_nullable_to_non_nullable
-                  as JobStatus,
-        customerPhone: freezed == customerPhone
-            ? _value.customerPhone
-            : customerPhone // ignore: cast_nullable_to_non_nullable
-                  as String?,
-        serviceDescription: freezed == serviceDescription
-            ? _value.serviceDescription
-            : serviceDescription // ignore: cast_nullable_to_non_nullable
-                  as String?,
-        instructions: freezed == instructions
-            ? _value.instructions
-            : instructions // ignore: cast_nullable_to_non_nullable
-                  as String?,
-        currency: null == currency
-            ? _value.currency
-            : currency // ignore: cast_nullable_to_non_nullable
-                  as String,
-        adminLog: freezed == adminLog
-            ? _value._adminLog
-            : adminLog // ignore: cast_nullable_to_non_nullable
-                  as List<Map<String, dynamic>>?,
-        statusHistory: freezed == statusHistory
-            ? _value._statusHistory
-            : statusHistory // ignore: cast_nullable_to_non_nullable
-                  as List<Map<String, dynamic>>?,
-      ),
-    );
+    return _then(_$JobRequestImpl(
+      id: null == id
+          ? _value.id
+          : id // ignore: cast_nullable_to_non_nullable
+              as String,
+      serviceName: null == serviceName
+          ? _value.serviceName
+          : serviceName // ignore: cast_nullable_to_non_nullable
+              as String,
+      customerName: null == customerName
+          ? _value.customerName
+          : customerName // ignore: cast_nullable_to_non_nullable
+              as String,
+      address: null == address
+          ? _value.address
+          : address // ignore: cast_nullable_to_non_nullable
+              as String,
+      scheduledAt: null == scheduledAt
+          ? _value.scheduledAt
+          : scheduledAt // ignore: cast_nullable_to_non_nullable
+              as DateTime,
+      amount: null == amount
+          ? _value.amount
+          : amount // ignore: cast_nullable_to_non_nullable
+              as double,
+      status: null == status
+          ? _value.status
+          : status // ignore: cast_nullable_to_non_nullable
+              as JobStatus,
+      customerPhone: freezed == customerPhone
+          ? _value.customerPhone
+          : customerPhone // ignore: cast_nullable_to_non_nullable
+              as String?,
+      serviceDescription: freezed == serviceDescription
+          ? _value.serviceDescription
+          : serviceDescription // ignore: cast_nullable_to_non_nullable
+              as String?,
+      instructions: freezed == instructions
+          ? _value.instructions
+          : instructions // ignore: cast_nullable_to_non_nullable
+              as String?,
+      currency: null == currency
+          ? _value.currency
+          : currency // ignore: cast_nullable_to_non_nullable
+              as String,
+      adminLog: freezed == adminLog
+          ? _value._adminLog
+          : adminLog // ignore: cast_nullable_to_non_nullable
+              as List<Map<String, dynamic>>?,
+      statusHistory: freezed == statusHistory
+          ? _value._statusHistory
+          : statusHistory // ignore: cast_nullable_to_non_nullable
+              as List<Map<String, dynamic>>?,
+    ));
   }
 }
 
 /// @nodoc
 @JsonSerializable()
 class _$JobRequestImpl implements _JobRequest {
-  const _$JobRequestImpl({
-    required this.id,
-    required this.serviceName,
-    required this.customerName,
-    required this.address,
-    required this.scheduledAt,
-    required this.amount,
-    required this.status,
-    this.customerPhone,
-    this.serviceDescription,
-    this.instructions,
-    this.currency = 'INR',
-    final List<Map<String, dynamic>>? adminLog,
-    final List<Map<String, dynamic>>? statusHistory,
-  }) : _adminLog = adminLog,
-       _statusHistory = statusHistory;
+  const _$JobRequestImpl(
+      {required this.id,
+      required this.serviceName,
+      required this.customerName,
+      required this.address,
+      required this.scheduledAt,
+      required this.amount,
+      required this.status,
+      this.customerPhone,
+      this.serviceDescription,
+      this.instructions,
+      this.currency = 'INR',
+      final List<Map<String, dynamic>>? adminLog,
+      final List<Map<String, dynamic>>? statusHistory})
+      : _adminLog = adminLog,
+        _statusHistory = statusHistory;
 
   factory _$JobRequestImpl.fromJson(Map<String, dynamic> json) =>
       _$$JobRequestImplFromJson(json);
@@ -368,30 +357,27 @@ class _$JobRequestImpl implements _JobRequest {
             (identical(other.currency, currency) ||
                 other.currency == currency) &&
             const DeepCollectionEquality().equals(other._adminLog, _adminLog) &&
-            const DeepCollectionEquality().equals(
-              other._statusHistory,
-              _statusHistory,
-            ));
+            const DeepCollectionEquality()
+                .equals(other._statusHistory, _statusHistory));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hash(
-    runtimeType,
-    id,
-    serviceName,
-    customerName,
-    address,
-    scheduledAt,
-    amount,
-    status,
-    customerPhone,
-    serviceDescription,
-    instructions,
-    currency,
-    const DeepCollectionEquality().hash(_adminLog),
-    const DeepCollectionEquality().hash(_statusHistory),
-  );
+      runtimeType,
+      id,
+      serviceName,
+      customerName,
+      address,
+      scheduledAt,
+      amount,
+      status,
+      customerPhone,
+      serviceDescription,
+      instructions,
+      currency,
+      const DeepCollectionEquality().hash(_adminLog),
+      const DeepCollectionEquality().hash(_statusHistory));
 
   /// Create a copy of JobRequest
   /// with the given fields replaced by the non-null parameter values.
@@ -403,26 +389,27 @@ class _$JobRequestImpl implements _JobRequest {
 
   @override
   Map<String, dynamic> toJson() {
-    return _$$JobRequestImplToJson(this);
+    return _$$JobRequestImplToJson(
+      this,
+    );
   }
 }
 
 abstract class _JobRequest implements JobRequest {
-  const factory _JobRequest({
-    required final String id,
-    required final String serviceName,
-    required final String customerName,
-    required final String address,
-    required final DateTime scheduledAt,
-    required final double amount,
-    required final JobStatus status,
-    final String? customerPhone,
-    final String? serviceDescription,
-    final String? instructions,
-    final String currency,
-    final List<Map<String, dynamic>>? adminLog,
-    final List<Map<String, dynamic>>? statusHistory,
-  }) = _$JobRequestImpl;
+  const factory _JobRequest(
+      {required final String id,
+      required final String serviceName,
+      required final String customerName,
+      required final String address,
+      required final DateTime scheduledAt,
+      required final double amount,
+      required final JobStatus status,
+      final String? customerPhone,
+      final String? serviceDescription,
+      final String? instructions,
+      final String currency,
+      final List<Map<String, dynamic>>? adminLog,
+      final List<Map<String, dynamic>>? statusHistory}) = _$JobRequestImpl;
 
   factory _JobRequest.fromJson(Map<String, dynamic> json) =
       _$JobRequestImpl.fromJson;

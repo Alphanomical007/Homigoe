@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:customer_app/core/providers/firebase_providers.dart';
+import '../../../../shared/widgets/chips/custom_filter_chip.dart';
+import '../../../../shared/widgets/states/empty_state_view.dart';
+import '../../../../shared/widgets/display/detail_row.dart';
+import '../../../../shared/widgets/buttons/icon_action_button.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../providers/wallet_provider.dart';
 import '../widgets/transaction_list_item.dart';
 import '../widgets/add_money_sheet.dart';
-import '../../checkout/presentation/providers/payment_providers.dart';
+
 
 /// Enhanced wallet screen with transaction filters and better UX
 class WalletScreen extends ConsumerStatefulWidget {
@@ -127,7 +133,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                         Row(
                           children: [
                             Expanded(
-                              child: _ActionButton(
+                              child: IconActionButton(
                                 icon: Icons.add_circle,
                                 label: 'Add Money',
                                 onTap: () => _showAddMoneySheet(context),
@@ -135,7 +141,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                             ),
                             const SizedBox(width: 12),
                             Expanded(
-                              child: _ActionButton(
+                              child: IconActionButton(
                                 icon: Icons.send,
                                 label: 'Send Money',
                                 onTap: () => _showComingSoon(context, 'Send Money'),
@@ -192,13 +198,13 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
-                    _FilterChip(
+                    CustomFilterChip(
                       label: 'All',
                       isSelected: _selectedFilter == 'All',
                       onTap: () => setState(() => _selectedFilter = 'All'),
                     ),
                     const SizedBox(width: 8),
-                    _FilterChip(
+                    CustomFilterChip(
                       label: 'Credits',
                       isSelected: _selectedFilter == 'Credits',
                       onTap: () => setState(() => _selectedFilter = 'Credits'),
@@ -206,7 +212,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                       color: Colors.green,
                     ),
                     const SizedBox(width: 8),
-                    _FilterChip(
+                    CustomFilterChip(
                       label: 'Debits',
                       isSelected: _selectedFilter == 'Debits',
                       onTap: () => setState(() => _selectedFilter = 'Debits'),
@@ -214,7 +220,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                       color: Colors.red,
                     ),
                     const SizedBox(width: 8),
-                    _FilterChip(
+                    CustomFilterChip(
                       label: 'Pending',
                       isSelected: _selectedFilter == 'Pending',
                       onTap: () => setState(() => _selectedFilter = 'Pending'),
@@ -253,9 +259,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
             transactionsAsync.when(
               data: (transactions) {
                 if (transactions.isEmpty) {
-                  return SliverFillRemaining(
-                    child: _EmptyTransactions(
-                      onAddMoney: () => _showAddMoneySheet(context),
+                  return const SliverToBoxAdapter(
+                    child: EmptyStateView(
+                      title: 'No transactions yet',
+                      subtitle: 'Your transaction history will appear here once you make payments.',
+                      icon: Icons.receipt_long_outlined,
                     ),
                   );
                 }
@@ -469,13 +477,13 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
                 ),
               ),
               const SizedBox(height: 24),
-              _DetailRow(label: 'Amount', value: transaction.formattedAmount),
-              _DetailRow(label: 'Type', value: transaction.type.toUpperCase()),
-              _DetailRow(label: 'Status', value: transaction.status),
-              _DetailRow(label: 'Date', value: transaction.formattedDate),
-              _DetailRow(label: 'Description', value: transaction.description),
+              DetailRow(label: 'Amount', value: transaction.formattedAmount),
+              DetailRow(label: 'Type', value: transaction.type.toUpperCase()),
+              DetailRow(label: 'Status', value: transaction.status),
+              DetailRow(label: 'Date', value: transaction.formattedDate),
+              DetailRow(label: 'Description', value: transaction.description),
               if (transaction.referenceId != null)
-                _DetailRow(label: 'Reference ID', value: transaction.referenceId!),
+                DetailRow(label: 'Reference ID', value: transaction.referenceId!),
               const SizedBox(height: 24),
               OutlinedButton(
                 onPressed: () => Navigator.pop(context),
@@ -493,194 +501,6 @@ class _WalletScreenState extends ConsumerState<WalletScreen>
       SnackBar(
         content: Text('$feature is not available in this build.'),
         behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.2),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: Colors.white, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    this.icon,
-    this.color,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final chipColor = color ?? theme.colorScheme.primary;
-
-    return Material(
-      color: isSelected
-          ? chipColor
-          : chipColor.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 16,
-                  color: isSelected ? Colors.white : chipColor,
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : chipColor,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyTransactions extends StatelessWidget {
-  const _EmptyTransactions({required this.onAddMoney});
-
-  final VoidCallback onAddMoney;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.account_balance_wallet_outlined,
-              size: 80,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'No Transactions Yet',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Your transaction history will appear here',
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            FilledButton.icon(
-              onPressed: onAddMoney,
-              icon: const Icon(Icons.add),
-              label: const Text('Add Money'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.label,
-    required this.value,
-  });
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

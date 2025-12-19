@@ -63,13 +63,16 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.network(
-                        widget.service.imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          decoration: BoxDecoration(gradient: widget.mainCategory.gradient),
-                          alignment: Alignment.center,
-                          child: Icon(widget.mainCategory.icon, size: 72, color: Colors.white.withValues(alpha: 0.85)),
+                      Hero(
+                        tag: 'service-image-${widget.service.id}',
+                        child: Image.network(
+                          widget.service.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Container(
+                            decoration: BoxDecoration(gradient: widget.mainCategory.gradient),
+                            alignment: Alignment.center,
+                            child: Icon(widget.mainCategory.icon, size: 72, color: Colors.white.withValues(alpha: 0.85)),
+                          ),
                         ),
                       ),
                       Container(

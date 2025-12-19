@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/earnings_model.dart';
+import '../../../../shared/widgets/cards/metric_card.dart';
 
 /// Earnings overview card showing key financial metrics
 /// 
@@ -110,7 +111,7 @@ class EarningsOverviewCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _MetricCard(
+                child: MetricCard(
                   label: 'Pending',
                   value: earnings.formattedPendingAmount,
                   icon: Icons.hourglass_empty,
@@ -120,7 +121,7 @@ class EarningsOverviewCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _MetricCard(
+                child: MetricCard(
                   label: 'This Month',
                   value: earnings.formattedMonthlyEarnings,
                   icon: Icons.trending_up,
@@ -137,7 +138,7 @@ class EarningsOverviewCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _MetricCard(
+                child: MetricCard(
                   label: 'Jobs Completed',
                   value: '${earnings.completedJobs}',
                   icon: Icons.check_circle,
@@ -147,7 +148,7 @@ class EarningsOverviewCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: _MetricCard(
+                child: MetricCard(
                   label: 'Rating',
                   value: earnings.averageRating > 0 
                       ? '${earnings.averageRating.toStringAsFixed(1)} ⭐'
@@ -176,69 +177,4 @@ class EarningsOverviewCard extends StatelessWidget {
   }
 }
 
-/// Internal metric card widget
-class _MetricCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-  final Color textColor;
 
-  const _MetricCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    required this.textColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.2), // Use semi-transparent background for contrast on gradient
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                icon,
-                color: Colors.white,
-                size: 16,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 11,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-}

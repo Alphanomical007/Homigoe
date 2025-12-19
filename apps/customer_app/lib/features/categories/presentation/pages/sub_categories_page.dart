@@ -45,15 +45,18 @@ class SubCategoriesPage extends StatelessWidget {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    mainCategory.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => DecoratedBox(
-                      decoration: BoxDecoration(gradient: mainCategory.gradient),
-                      child: Icon(
-                        mainCategory.icon,
-                        size: 72,
-                        color: Colors.white.withValues(alpha: 0.85),
+                  Hero(
+                    tag: 'category-image-${mainCategory.id}',
+                    child: Image.network(
+                      mainCategory.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => DecoratedBox(
+                        decoration: BoxDecoration(gradient: mainCategory.gradient),
+                        child: Icon(
+                          mainCategory.icon,
+                          size: 72,
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
                       ),
                     ),
                   ),

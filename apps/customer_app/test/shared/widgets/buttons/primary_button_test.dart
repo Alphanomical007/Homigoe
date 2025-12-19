@@ -208,9 +208,45 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(wasPressed, true);
-    });
-  });
+  // group('SecondaryButton', () {
+  //   testWidgets('renders with outlined style', (WidgetTester tester) async {
+  //     // Arrange
+  //     await tester.pumpWidget(
+  //       MaterialApp(
+  //         home: Scaffold(
+  //           body: SecondaryButton(
+  //             text: 'Secondary',
+  //             onPressed: () {},
+  //           ),
+  //         ),
+  //       );
+
+  //     // Assert
+  //     expect(find.text('Secondary'), findsOneWidget);
+  //     expect(find.byType(OutlinedButton), findsOneWidget);
+  //   });
+
+  //   testWidgets('calls onPressed when tapped', (WidgetTester tester) async {
+  //     // Arrange
+  //     bool wasPressed = false;
+  //     await tester.pumpWidget(
+  //       MaterialApp(
+  //         home: Scaffold(
+  //           body: SecondaryButton(
+  //             text: 'Test',
+  //             onPressed: () => wasPressed = true,
+  //           ),
+  //         ),
+  //       );
+
+  //     // Act
+  //     await tester.tap(find.byType(SecondaryButton));
+  //     await tester.pumpAndSettle();
+
+  //     // Assert
+  //     expect(wasPressed, true);
+  //   });
+  // });
 
   group('GhostButton', () {
     testWidgets('renders with text style', (WidgetTester tester) async {

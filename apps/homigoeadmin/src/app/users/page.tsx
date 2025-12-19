@@ -38,6 +38,8 @@ import {
 } from '@mui/icons-material';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { CustomNoRowsOverlay } from '@/components/ui/CustomNoRowsOverlay';
+import { CustomLoadingOverlay } from '@/components/ui/CustomLoadingOverlay';
 
 const UsersPage = () => {
   const theme = useTheme();
@@ -311,6 +313,10 @@ const UsersPage = () => {
                 onPaginationModelChange={setPaginationModel}
                 pageSizeOptions={[10, 25, 50]}
                 loading={loading}
+                slots={{
+                  noRowsOverlay: CustomNoRowsOverlay,
+                  loadingOverlay: CustomLoadingOverlay,
+                }}
                 disableRowSelectionOnClick
                 sx={{
                   border: 'none',

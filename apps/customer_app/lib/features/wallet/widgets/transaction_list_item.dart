@@ -121,7 +121,7 @@ class TransactionListItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '$amountPrefix\$${transaction.amountInDollars.toStringAsFixed(2)}',
+                  '$amountPrefix₹${transaction.amountInDollars.toStringAsFixed(2)}',
                   style: DesignTokens.labelLarge.copyWith(
                     color: transactionColor,
                     fontWeight: FontWeight.w700,
@@ -129,7 +129,7 @@ class TransactionListItem extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Balance: \$${(transaction.balanceAfter / 100).toStringAsFixed(2)}',
+                  'Balance: ₹${(transaction.balanceAfter / 100).toStringAsFixed(2)}',
                   style: DesignTokens.bodySmall.copyWith(
                     color: DesignTokens.textMuted,
                   ),
@@ -285,7 +285,7 @@ class CompactTransactionListItem extends StatelessWidget {
             
             // Amount
             Text(
-              '$amountPrefix\$${transaction.amountInDollars.toStringAsFixed(2)}',
+              '$amountPrefix₹${transaction.amountInDollars.toStringAsFixed(2)}',
               style: DesignTokens.bodySmall.copyWith(
                 color: transactionColor,
                 fontWeight: FontWeight.w600,

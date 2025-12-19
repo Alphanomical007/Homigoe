@@ -5,7 +5,7 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.9.2
+  sdk: ^3.5.0
 
 dependencies:
   flutter:
@@ -23,6 +23,8 @@ dependencies:
   fl_chart: ^1.1.1
   image_picker: ^1.2.0
   url_launcher: ^6.3.0
+  action_helpers:
+    path: ../../packages/action_helpers
   
   # State Management
   flutter_riverpod: ^2.6.1
@@ -58,6 +60,7 @@ dependencies:
   flutter_map: ^8.2.2
   latlong2: ^0.9.1
   flutter_image_compress: ^2.4.0
+  universal_io: ^2.3.1
 
 dev_dependencies:
   flutter_test:

@@ -330,7 +330,7 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
               ),
               const SizedBox(height: 8),
               Text(
-                'Download all your personal data stored in Homigo (GDPR compliance)',
+                'Download all your personal data stored in Homigoe (GDPR compliance)',
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 12),

@@ -1,25 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../../../../shared/theme/design_tokens.dart';
-import '../../../../shared/widgets/cards/modern_card.dart' as modern;
 import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../widgets/status_header.dart';
 import '../widgets/earnings_chart.dart';
 import '../widgets/job_queue_card.dart';
 import '../../domain/models/job_request.dart';
-import '../../domain/models/dashboard_stats.dart';
 import '../providers/dashboard_providers.dart';
-
-import '../../../jobs/presentation/pages/active_job_details_screen.dart';
 import '../../../home/domain/models/provider_job.dart' show ProviderJob;
-import '../../../home/presentation/pages/earnings_detail_screen.dart';
+import 'package:provider_app/features/dashboard/domain/models/dashboard_stats.dart';
+import 'package:provider_app/features/home/presentation/pages/earnings_detail_screen.dart';
+import 'package:provider_app/features/jobs/presentation/pages/active_job_details_screen.dart';
+import 'package:intl/intl.dart';
+import 'package:provider_app/shared/widgets/cards/modern_card.dart' as modern;
+import 'package:provider_app/shared/widgets/states/job_card_skeleton.dart';
 import '../../../notifications/domain/models/provider_notification.dart';
 import '../../../notifications/presentation/pages/provider_notifications_page.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../notifications/presentation/widgets/provider_notification_alert.dart';
-import '../../../location/services/location_service.dart';
+import 'package:provider_app/features/location/services/location_service.dart';
 
 enum _EarningsRange { today, week, month, allTime }
 
@@ -43,7 +43,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
   void initState() {
     super.initState();
     // Listen for incoming job requests
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(jobAlertListenerProvider);
     });
 
@@ -59,9 +59,23 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
 
         if (!_hasHydratedNotifications) {
           _hasHydratedNotifications = true;
-          _handledNotificationIds.addAll(
-            notifications.map((ProviderNotification item) => item.id),
+          for (final notification in notifications) {
+            if (notification.isUnread) {
+              _handledNotificationIds.add(notification.id);
+            }
+          }
+          final mostRecent = notifications.firstWhere(
+            (n) => n.isUnread,
+            orElse: () => notifications.first,
           );
+          if (!_handledNotificationIds.contains(mostRecent.id)) {
+            _handledNotificationIds.add(mostRecent.id);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                _showBreakingNotificationAlert(mostRecent);
+              }
+            });
+          }
           return;
         }
 
@@ -74,7 +88,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
             continue;
           }
           _handledNotificationIds.add(notification.id);
-          WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               _showBreakingNotificationAlert(notification);
             }
@@ -110,7 +124,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Location tracking failed: $e'),
+                content: Text(
+                  'Failed to start location tracking. Please enable GPS.',
+                ),
                 backgroundColor: Theme.of(context).colorScheme.error,
               ),
             );
@@ -133,319 +149,248 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
       backgroundColor: DesignTokens.background,
       body: CustomScrollView(
         slivers: [
-            // Status Header
-            SliverToBoxAdapter(
-              child: StatusHeader(
-                isOnline: providerStatus.isOnline,
-                onStatusChanged: (value) {
-                  ref.read(providerStatusProvider.notifier).toggleStatus(value);
-                },
-                unreadCount: unreadNotifications,
-                onNotificationsTap: () => _openNotifications(context),
-              ),
+          // Status Header
+          SliverToBoxAdapter(
+            child: StatusHeader(
+              isOnline: providerStatus.isOnline,
+              onStatusChanged: (value) {
+                ref.read(providerStatusProvider.notifier).toggleStatus(value);
+              },
+              unreadCount: unreadNotifications,
+              onNotificationsTap: () => _openNotifications(context),
             ),
+          ),
 
-            // Earnings Chart Section
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: modern.ModernCard(
-                  padding: const EdgeInsets.all(24),
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Weekly Earnings',
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                  fontWeight: FontWeight.w500,
-                                ),
+          // Earnings Chart Section
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: modern.ModernCard(
+                padding: const EdgeInsets.all(24),
+                margin: EdgeInsets.zero,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Weekly Earnings',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
                               ),
-                              const SizedBox(height: 8),
-                              dashboardStats.when(
-                                data: (stats) => Text(
-                                  '₹${stats.weeklyEarnings.toStringAsFixed(0)}',
-                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: Theme.of(context).colorScheme.primary,
-                                  ),
-                                ),
-                                loading: () =>
-                                    const CircularProgressIndicator(),
-                                error: (Object error, StackTrace stackTrace) {
-                                  debugPrint(
-                                    'Weekly earnings load failed: $error',
-                                  );
-                                  return const Text('--');
-                                },
-                              ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
                             ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.secondary.withValues(
-                                alpha: 0.1,
-                              ),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: dashboardStats.when(
+                            const SizedBox(height: 8),
+                            dashboardStats.when(
                               data: (stats) => Text(
-                                '+${stats.weeklyGrowth.toStringAsFixed(1)}%',
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.secondary,
+                                '₹${stats.weeklyEarnings.toStringAsFixed(0)}',
+                                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                               ),
-                              loading: () => const SizedBox(width: 40),
+                              loading: () =>
+                                  const CircularProgressIndicator(),
                               error: (Object error, StackTrace stackTrace) {
-                                debugPrint('Weekly growth load failed: $error');
+                                debugPrint(
+                                  'Weekly earnings load failed: $error',
+                                );
                                 return const Text('--');
                               },
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      dashboardStats.when(
-                        data: (stats) => EarningsChart(
-                          earningsData: stats.dailyEarnings,
-                          onTap: () => _showEarningsBreakdown(context, stats),
+                          ],
                         ),
-                        loading: () => const SizedBox(
-                          height: 200,
-                          child: Center(child: CircularProgressIndicator()),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.secondary.withValues(
+                              alpha: 0.1,
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: dashboardStats.when(
+                            data: (stats) => Text(
+                              '+${stats.weeklyGrowth.toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.secondary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            loading: () => const SizedBox(width: 40),
+                            error: (Object error, StackTrace stackTrace) {
+                              debugPrint('Weekly growth load failed: $error');
+                              return const Text('--');
+                            },
+                          ),
                         ),
-                        error: (Object error, StackTrace stackTrace) {
-                          debugPrint('Earnings chart load failed: $error');
-                          return const SizedBox(
-                            height: 200,
-                            child: Center(child: Text('Failed to load chart')),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // Today's Stats Grid
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: dashboardStats.when(
-                data: (stats) => SliverToBoxAdapter(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final double maxWidth = constraints.maxWidth;
-                      const double targetTileWidth = 260;
-                      const double gap = 12;
-
-                      int columns = (maxWidth / (targetTileWidth + gap))
-                          .floor();
-                      if (columns < 1) columns = 1;
-                      if (columns > 3) columns = 3;
-
-                      final double computedWidth =
-                          (maxWidth - gap * (columns - 1)) / columns;
-
-                      Widget buildStatCard({
-                        required String label,
-                        required String value,
-                        required IconData icon,
-                        Color? color,
-                        String? trend,
-                        bool isPositiveTrend = true,
-                        _EarningsRange? defaultRange,
-                        VoidCallback? onTap,
-                      }) {
-                        final effectiveOnTap =
-                            onTap ??
-                            (defaultRange == null
-                                ? null
-                                : () => _showEarningsBreakdown(
-                                    context,
-                                    stats,
-                                    initialRange: defaultRange,
-                                  ));
-
-                        return SizedBox(
-                          width: computedWidth,
-                          child: modern.StatCard(
-                            label: label,
-                            value: value,
-                            icon: icon,
-                            color: color,
-                            trend: trend,
-                            isPositiveTrend: isPositiveTrend,
-                            onTap: effectiveOnTap,
-                          ),
-                        );
-                      }
-
-                      final jobList = jobQueue.maybeWhen<List<JobRequest>>(
-                        data: (jobs) => jobs,
-                        orElse: () => const <JobRequest>[],
-                      );
-
-                      return Wrap(
-                        spacing: gap,
-                        runSpacing: gap,
-                        children: [
-                          buildStatCard(
-                            label: 'Earnings Today',
-                            value: '₹${stats.earningsToday.toStringAsFixed(0)}',
-                            icon: Icons.account_balance_wallet,
-                            color: Theme.of(context).colorScheme.primary,
-                            trend: stats.earningsTrend > 0
-                                ? '+${stats.earningsTrend.toStringAsFixed(1)}%'
-                                : null,
-                            isPositiveTrend: stats.earningsTrend >= 0,
-                            defaultRange: _EarningsRange.today,
-                          ),
-                          buildStatCard(
-                            label: 'Jobs Done',
-                            value: '${stats.jobsCompleted}',
-                            icon: Icons.check_circle,
-                            color: Theme.of(context).colorScheme.secondary,
-                            trend: stats.jobsTrend > 0
-                                ? '+${stats.jobsTrend.toStringAsFixed(1)}%'
-                                : null,
-                            isPositiveTrend: stats.jobsTrend >= 0,
-                            onTap: () => _showJobsSummary(context, jobList),
-                          ),
-                          buildStatCard(
-                            label: 'Rating',
-                            value: stats.currentRating.toStringAsFixed(1),
-                            icon: Icons.star,
-                            color: Theme.of(context).colorScheme.tertiary,
-                            onTap: () => _showRatingInfo(context, stats),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                loading: () =>
-                    const SliverToBoxAdapter(child: SizedBox(height: 150)),
-                error: (Object error, StackTrace stackTrace) {
-                  debugPrint('Stats grid load failed: $error');
-                  return const SliverToBoxAdapter(child: SizedBox(height: 150));
-                },
-              ),
-            ),
-
-            // Job Queue Section
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Job Queue',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                      ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
+                    const SizedBox(height: 24),
+                    dashboardStats.when(
+                      data: (stats) => EarningsChart(
+                        earningsData: stats.dailyEarnings,
+                        onTap: () => _showEarningsBreakdown(context, stats),
                       ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
+                      loading: () => const SizedBox(
+                        height: 200,
+                        child: Center(child: CircularProgressIndicator()),
                       ),
-                      child: jobQueue.when(
-                        data: (jobs) => Text(
-                          '${jobs.length} pending',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                        loading: () => const SizedBox(width: 50),
-                        error: (Object error, StackTrace stackTrace) {
-                          debugPrint('Job queue load failed: $error');
-                          return const Text('--');
-                        },
-                      ),
+                      error: (Object error, StackTrace stackTrace) {
+                        debugPrint('Earnings chart load failed: $error');
+                        return const SizedBox(
+                          height: 200,
+                          child: Center(child: Text('Failed to load chart')),
+                        );
+                      },
                     ),
                   ],
                 ),
               ),
             ),
+          ),
 
-            // Job Queue List
-            jobQueue.when(
-              data: (jobs) {
-                if (jobs.isEmpty) {
-                  return SliverFillRemaining(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: EmptyStateCard(
-                          icon: Icons.inbox_outlined,
-                          title: 'No Jobs in Queue',
-                          message:
-                              'When customers request your services, they will appear here. Make sure you are online to receive job requests!',
+          // Today's Stats Grid
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: dashboardStats.when(
+              data: (stats) => SliverToBoxAdapter(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Ensure the card width is constrained
+
+                      
+                    return Wrap(
+                      spacing: 20,
+                      runSpacing: 20,
+                      children: [
+                        buildStatCard(
+                          label: 'Today',
+                          value: '₹${stats.earningsToday.toStringAsFixed(0)}',
+                          icon: Icons.today,
+                          color: Theme.of(context).colorScheme.tertiary,
                         ),
+                        buildStatCard(
+                          label: 'Jobs Done',
+                          value: stats.jobsCompletedToday.toString(),
+                          icon: Icons.check_circle_outline,
+                          color: Theme.of(context).colorScheme.secondary,
+                        ),
+                        buildStatCard(
+                          label: 'Rating',
+                          value: stats.currentRating.toStringAsFixed(1),
+                          icon: Icons.star_outline,
+                          color: DesignTokens.warning,
+                          onTap: () => _showRatingInfo(context, stats),
+                        ),
+                        buildStatCard(
+                          label: 'Response',
+                          value: '${(stats.responseRate * 100).toStringAsFixed(0)}%',
+                          icon: Icons.timer_outlined,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              loading: () => const SliverToBoxAdapter(
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (error, _) => SliverToBoxAdapter(
+                child: Center(child: Text('Failed to load stats: $error')),
+              ),
+            ),
+          ),
+
+          // Job Queue Section
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Job Queue',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  jobQueue.when(
+                    data: (jobs) => TextButton(
+                      onPressed: () => _showJobsSummary(context, jobs),
+                      child: Text('${jobs.length} total'),
+                    ),
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          jobQueue.when(
+            data: (jobs) {
+              if (jobs.isEmpty) {
+                return SliverPadding(
+                  padding: const EdgeInsets.all(20),
+                  sliver: SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: EmptyStateCard(
+                        icon: Icons.inbox_outlined,
+                        title: 'No Jobs in Queue',
+                        message:
+                            'When customers request your services, they will appear here. Make sure you are online to receive job requests!',
                       ),
                     ),
-                  );
-                }
-
-                return SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final job = jobs[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: JobQueueCard(
-                          job: job,
-                          onTap: () => _handleJobTap(context, job),
-                        ),
-                      );
-                    }, childCount: jobs.length),
                   ),
                 );
-              },
-              loading: () => SliverPadding(
-                padding: const EdgeInsets.all(20),
+              }
+
+              return SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                 sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final job = jobs[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: JobQueueCard(
+                        job: job,
+                        onTap: () => _handleJobTap(context, job),
+                      ),
+                    );
+                  }, childCount: jobs.length),
+                ),
+              );
+            },
+            loading: () => SliverPadding(
+              padding: const EdgeInsets.all(20),
+              sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) => const Padding(
                       padding: EdgeInsets.only(bottom: 12),
-                      child: _JobCardSkeleton(),
+                      child: JobCardSkeleton(),
                     ),
                     childCount: 3,
                   ),
                 ),
               ),
-              error: (error, _) => SliverFillRemaining(
-                child: Center(child: Text('Error loading jobs: $error')),
-              ),
+            error: (error, _) => SliverFillRemaining(
+              child: Center(child: Text('Error loading jobs: $error')),
             ),
-          ],
-        ),
-
+          ),
+        ],
+      ),
     );
   }
-
 
 
   Future<void> _showBreakingNotificationAlert(
@@ -1015,25 +960,31 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
       ),
     );
   }
+  
+  Widget buildStatCard({
+    required String label,
+    required String value,
+    required IconData icon,
+    Color? color,
+    String? trend,
+    bool isPositiveTrend = true,
+    VoidCallback? onTap,
+  }) {
+    return SizedBox(
+       width: (MediaQuery.of(context).size.width - 60) / 2, // Approximate
+       child: modern.StatCard(
+        label: label,
+        value: value,
+        icon: icon,
+        color: color,
+        trend: trend,
+        isPositiveTrend: isPositiveTrend,
+        onTap: onTap,
+       ),
+    );
+  }
+
   String _formatCurrency(double value) {
     return NumberFormat.simpleCurrency(name: 'INR', decimalDigits: 0).format(value);
-  }
-}
-
-class _JobCardSkeleton extends StatelessWidget {
-  const _JobCardSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 120,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Center(
-        child: CircularProgressIndicator(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-    );
   }
 }

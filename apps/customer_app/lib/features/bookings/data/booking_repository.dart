@@ -27,6 +27,8 @@ class BookingSubmission {
     this.preferredProviderId,
     this.serviceCategory,
     this.recurrence,
+    this.latitude,
+    this.longitude,
   });
 
   final String serviceName;

@@ -63,7 +63,7 @@ class _HomePageState extends State<HomePage> {
                 button: true,
                 enabled: true,
                 label: 'Earnings - Check your income',
-                child: const Icon(Icons.attach_money),
+                child: const Icon(Icons.currency_rupee_rounded),
               ),
               label: 'Earnings',
             ),

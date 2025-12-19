@@ -20,19 +20,23 @@ _$DashboardStatsImpl _$$DashboardStatsImplFromJson(Map<String, dynamic> json) =>
       currentRating: (json['currentRating'] as num).toDouble(),
       earningsTrend: (json['earningsTrend'] as num).toDouble(),
       jobsTrend: (json['jobsTrend'] as num).toDouble(),
+      jobsCompletedToday: (json['jobsCompletedToday'] as num).toInt(),
+      responseRate: (json['responseRate'] as num).toDouble(),
     );
 
 Map<String, dynamic> _$$DashboardStatsImplToJson(
-  _$DashboardStatsImpl instance,
-) => <String, dynamic>{
-  'weeklyEarnings': instance.weeklyEarnings,
-  'weeklyGrowth': instance.weeklyGrowth,
-  'dailyEarnings': instance.dailyEarnings,
-  'earningsToday': instance.earningsToday,
-  'monthlyEarnings': instance.monthlyEarnings,
-  'allTimeEarnings': instance.allTimeEarnings,
-  'jobsCompleted': instance.jobsCompleted,
-  'currentRating': instance.currentRating,
-  'earningsTrend': instance.earningsTrend,
-  'jobsTrend': instance.jobsTrend,
-};
+        _$DashboardStatsImpl instance) =>
+    <String, dynamic>{
+      'weeklyEarnings': instance.weeklyEarnings,
+      'weeklyGrowth': instance.weeklyGrowth,
+      'dailyEarnings': instance.dailyEarnings,
+      'earningsToday': instance.earningsToday,
+      'monthlyEarnings': instance.monthlyEarnings,
+      'allTimeEarnings': instance.allTimeEarnings,
+      'jobsCompleted': instance.jobsCompleted,
+      'currentRating': instance.currentRating,
+      'earningsTrend': instance.earningsTrend,
+      'jobsTrend': instance.jobsTrend,
+      'jobsCompletedToday': instance.jobsCompletedToday,
+      'responseRate': instance.responseRate,
+    };

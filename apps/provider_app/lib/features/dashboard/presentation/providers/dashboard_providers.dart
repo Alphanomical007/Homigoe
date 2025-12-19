@@ -6,7 +6,7 @@ import '../../domain/models/dashboard_stats.dart';
 import '../../domain/models/job_request.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart'
   show providerIdProvider, jobFirestoreServiceProvider;
-import '../../../location/services/location_service.dart';
+import 'package:provider_app/features/location/services/location_service.dart';
 
 /// Provider status model
 class ProviderStatus {

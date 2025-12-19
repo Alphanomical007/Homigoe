@@ -40,7 +40,23 @@ class DesignTokens {
   static const Color accentPurple = Color(0xFF8B5CF6); // Added
   
   /// Border colors
-  static const Color borderSubtle = Color(0xFFE5E7EB); // Added
+  static const Color borderSubtle = Color(0xFFE5E7EB);
+  
+  // ============================================
+  // GRADIENTS
+  // ============================================
+  
+  static const LinearGradient primaryGradient = LinearGradient(
+    colors: [Color(0xFF0B84FF), Color(0xFF0066FF)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  
+  static LinearGradient surfaceGradient = LinearGradient(
+    colors: [Colors.white, Colors.grey.shade50],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
   
   // ============================================
   // SPACING
@@ -90,6 +106,29 @@ class DesignTokens {
     BoxShadow(
       color: Colors.black.withValues(alpha: 0.12),
       blurRadius: 20,
+      offset: const Offset(0, 8),
+    ),
+  ];
+
+  static List<BoxShadow> get softShadow => [
+    BoxShadow(
+      color: const Color(0xFF0B84FF).withValues(alpha: 0.15),
+      blurRadius: 12,
+      offset: const Offset(0, 4),
+    ),
+  ];
+
+  static List<BoxShadow> get cardShadow => [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.05),
+      blurRadius: 10,
+      spreadRadius: 0,
+      offset: const Offset(0, 2),
+    ),
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.02),
+      blurRadius: 20,
+      spreadRadius: 5,
       offset: const Offset(0, 8),
     ),
   ];

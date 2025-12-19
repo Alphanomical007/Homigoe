@@ -97,23 +97,26 @@ class _ServicesListingPageState extends ConsumerState<ServicesListingPage> {
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(16),
-                                child: Image.network(
-                                  widget.subCategory.imageUrl,
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => Container(
+                                child: Hero(
+                                  tag: 'subcategory-image-${widget.subCategory.id}',
+                                  child: Image.network(
+                                    widget.subCategory.imageUrl,
                                     width: 80,
                                     height: 80,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      gradient: widget.mainCategory.gradient,
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Icon(
-                                      widget.mainCategory.icon,
-                                      color: Colors.white,
-                                      size: 36,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => Container(
+                                      width: 80,
+                                      height: 80,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        gradient: widget.mainCategory.gradient,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Icon(
+                                        widget.mainCategory.icon,
+                                        color: Colors.white,
+                                        size: 36,
+                                      ),
                                     ),
                                   ),
                                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../../../../shared/utils/format_utils.dart';
+import '../../../../shared/utils/service_utils.dart';
 
 /// Booking status enumeration
 enum BookingStatus {
@@ -32,6 +33,7 @@ extension BookingStatusMapper on BookingStatus {
         return 'CANCELLED';
       case BookingStatus.rescheduled:
         return 'RESCHEDULED';
+
     }
   }
 
@@ -53,6 +55,7 @@ extension BookingStatusMapper on BookingStatus {
         return const Color(0xFFB71C1C); // Dark red
       case BookingStatus.rescheduled:
         return const Color(0xFFFF9800); // Orange
+
     }
   }
 
@@ -116,6 +119,8 @@ class Booking {
   final String currency;
   final double price;
   final BookingStatus status;
+  final double? latitude;
+  final double? longitude;
   final String? providerId;
   final String? providerName;
   final String? providerPhoto;
@@ -131,6 +136,7 @@ class Booking {
   final String? otp;
   final List<Map<String, dynamic>>? adminLog;
   final List<Map<String, dynamic>>? statusHistory;
+  final Map<String, dynamic>? reviewStatus;
 
   Booking({
     required this.id,
@@ -143,6 +149,8 @@ class Booking {
     required this.scheduledDate,
     required this.timeSlot,
     required this.address,
+    this.latitude,
+    this.longitude,
     required this.currency,
     required this.price,
     required this.status,
@@ -161,6 +169,7 @@ class Booking {
     this.otp,
     this.adminLog,
     this.statusHistory,
+    this.reviewStatus,
   });
 
   bool get isUpcoming {
@@ -181,42 +190,27 @@ class Booking {
   String get statusText => status.label;
   
   String get formattedAmount {
-    final format = NumberFormat.currency(
-      locale: 'en_IN',
-      symbol: currency == 'usd' ? '\$' : '₹',
+    return FormatUtils.formatCurrency(
+      price,
+      symbol: '₹',
       decimalDigits: 0,
     );
-    return format.format(price);
   }
 
   String get formattedDate {
-    return DateFormat('EEE, d MMM').format(scheduledDate);
+    return FormatUtils.formatDate(scheduledDate);
   }
 
   IconData get serviceIconData {
-    // Basic mapping; replace with richer icon mapping when available
-    switch (serviceIcon) {
-      case 'cleaning':
-        return Icons.cleaning_services;
-      case 'plumbing':
-        return Icons.plumbing;
-      case 'electrical':
-        return Icons.electrical_services;
-      case 'painting':
-        return Icons.format_paint;
-      case 'moving':
-        return Icons.local_shipping;
-      default:
-        return Icons.home_repair_service;
-    }
+    return ServiceUtils.getIconData(serviceIcon);
   }
 
   String get providerMatchLabel {
     final String strategy = switch (providerMatchStrategy) {
       'preferred' => 'Preferred provider',
       'auto' => 'Auto-matched provider',
-      String value => value[0].toUpperCase() + value.substring(1),
-      null => 'Service Provider',
+      String value when value.isNotEmpty => value[0].toUpperCase() + value.substring(1),
+      _ => 'Service Provider',
     };
 
     if (providerMatchedServiceKey == null ||
@@ -234,6 +228,19 @@ class Booking {
   }
 
   factory Booking.fromFirestore(Map<String, dynamic> data, String id) {
+    // Extract lat/lng from address map if available, or top-level if migrated
+    double? lat;
+    double? lng;
+
+    if (data['address'] is Map) {
+      final addr = data['address'] as Map<String, dynamic>;
+      lat = (addr['latitude'] as num?)?.toDouble();
+      lng = (addr['longitude'] as num?)?.toDouble();
+    } else {
+       lat = (data['latitude'] as num?)?.toDouble();
+       lng = (data['longitude'] as num?)?.toDouble();
+    }
+
     return Booking(
       id: id,
       userId: data['userId'] ?? '',
@@ -247,6 +254,8 @@ class Booking {
       address: data['address'] is Map 
           ? (data['address']['line1'] ?? 'Address unavailable')
           : (data['address'] ?? 'Address unavailable'),
+      latitude: lat,
+      longitude: lng,
       currency: data['currency'] ?? 'inr',
       price: (data['price'] as num?)?.toDouble() ?? 0.0,
       status: BookingStatusMapper.fromString(data['status'] ?? 'pending'),
@@ -265,6 +274,7 @@ class Booking {
       otp: data['otp'],
       adminLog: (data['adminLog'] as List<dynamic>?)?.map((e) => e as Map<String, dynamic>).toList(),
       statusHistory: (data['statusHistory'] as List<dynamic>?)?.map((e) => e as Map<String, dynamic>).toList(),
+      reviewStatus: data['reviewStatus'] as Map<String, dynamic>?,
     );
   }
 
@@ -279,6 +289,8 @@ class Booking {
       'scheduledDate': scheduledDate,
       'timeSlot': timeSlot,
       'address': address,
+      'latitude': latitude,
+      'longitude': longitude,
       'currency': currency,
       'price': price,
       'status': status.firestoreValue,
@@ -297,6 +309,7 @@ class Booking {
       'otp': otp,
       'adminLog': adminLog,
       'statusHistory': statusHistory,
+      'reviewStatus': reviewStatus,
     };
   }
 }

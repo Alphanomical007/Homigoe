@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../data/models/service_model.dart';
+import '../../../../shared/widgets/states/empty_state_view.dart';
 import '../../../services/presentation/providers/services_provider.dart';
 import '../../../services/presentation/pages/service_detail_page.dart';
 import '../../../categories/domain/models/service.dart' as domain_service;
+import '../../../categories/presentation/widgets/service_card.dart';
 
 /// A dynamic, visually appealing grid of services fetched from Firestore.
 /// 
@@ -37,7 +38,11 @@ class ServiceGrid extends ConsumerWidget {
       // Success state - show actual services or empty state
       data: (services) {
         if (services.isEmpty) {
-          return const _EmptyState();
+          return const EmptyStateView(
+            title: 'No services available',
+            subtitle: 'No services are available at the moment.\nPlease check back later.',
+            icon: Icons.inbox_outlined,
+          );
         }
 
         return GridView.count(
@@ -48,165 +53,47 @@ class ServiceGrid extends ConsumerWidget {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16.0),
-          children: services.map((service) {
-            return ServiceCard(service: service);
+          children: services.map((serviceModel) {
+            // Map ServiceModel (data) to Service (domain) for the shared widget
+            final service = domain_service.Service(
+              id: serviceModel.id,
+              subCategoryId: serviceModel.category,
+              name: serviceModel.serviceName,
+              description: serviceModel.description,
+              imageUrl: serviceModel.icon,
+              basePrice: serviceModel.basePrice / 100.0,
+              durationMinutes: serviceModel.estimatedDurationMinutes,
+              includes: const [],
+              badges: const [],
+              variants: const [],
+            );
+            
+            return ServiceCard(
+              service: service,
+              onTap: () {
+                 Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ServiceDetailPage(service: service),
+                  ),
+                );
+              },
+              onAddToCart: () {
+                // For now, navigate to detail page as a shortcut
+                // In future this should add to cart directly
+                 Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ServiceDetailPage(service: service),
+                  ),
+                );
+              },
+            );
           }).toList(),
         );
       },
     );
   }
-}
-
-/// Individual service card widget with professional design and interactions.
-/// 
-/// Features:
-/// - Material Design 3 Card styling
-/// - InkWell ripple effect on tap
-/// - Large, clear icon display
-/// - Centered text with proper typography
-/// - Smooth navigation to service details
-class ServiceCard extends StatelessWidget {
-  final ServiceModel service;
-
-  const ServiceCard({
-    super.key,
-    required this.service,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      elevation: 2,
-      child: InkWell(
-        onTap: () {
-          // Navigate to service detail page with required parameters
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ServiceDetailPage(
-                service: domain_service.Service(
-                  id: service.id,
-                  subCategoryId: service.category,
-                  name: service.serviceName,
-                  description: service.description,
-                  imageUrl: service.icon,
-                  basePrice: service.basePrice / 100.0,
-                  durationMinutes: service.estimatedDurationMinutes,
-                  includes: const [],
-                  badges: const [],
-                  variants: const [],
-                ),
-              ),
-            ),
-          );
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Service Icon
-              _buildServiceIcon(theme),
-              
-              const SizedBox(height: 12),
-              
-              // Service Name
-              Text(
-                service.serviceName,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              
-              const SizedBox(height: 4),
-              
-              // Service price
-              Text(
-                '\$${(service.basePrice / 100).toStringAsFixed(0)}+',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Builds the service icon with proper styling
-  Widget _buildServiceIcon(ThemeData theme) {
-    // If icon is a URL, use NetworkImage
-    if (service.icon.startsWith('http')) {
-      return CircleAvatar(
-        radius: 28,
-        backgroundColor: theme.colorScheme.primaryContainer,
-        child: ClipOval(
-          child: Image.network(
-            service.icon,
-            width: 48,
-            height: 48,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return Icon(
-                Icons.home_repair_service_rounded,
-                size: 32,
-                color: theme.colorScheme.primary,
-              );
-            },
-          ),
-        ),
-      );
-    }
-
-    // If icon is an asset path
-    if (service.icon.startsWith('assets/')) {
-      return CircleAvatar(
-        radius: 28,
-        backgroundColor: theme.colorScheme.primaryContainer,
-        child: ClipOval(
-          child: Image.asset(
-            service.icon,
-            width: 48,
-            height: 48,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return Icon(
-                Icons.home_repair_service_rounded,
-                size: 32,
-                color: theme.colorScheme.primary,
-              );
-            },
-          ),
-        ),
-      );
-    }
-
-    // If icon is an icon name/emoji, display as text
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: Text(
-          service.icon,
-          style: const TextStyle(fontSize: 32),
-        ),
-      ),
-    );
-  }
-
-
 }
 
 /// Skeleton loader for the service grid while data is being fetched.
@@ -397,48 +284,4 @@ class _ErrorState extends StatelessWidget {
 /// 
 /// Displays a friendly message to inform users that
 /// no services are currently available.
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.inbox_outlined,
-              size: 80,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-            ),
-            
-            const SizedBox(height: 16),
-            
-            Text(
-              'No services available',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            
-            const SizedBox(height: 8),
-            
-            Text(
-              'No services are available at the moment.\nPlease check back later.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

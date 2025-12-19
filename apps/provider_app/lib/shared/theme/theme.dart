@@ -1,26 +1,18 @@
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart'
-    show
-        ColorScheme,
-        CupertinoPageTransitionsBuilder,
-        PageTransitionsTheme,
-        TargetPlatform,
-        TextTheme,
-        ThemeData,
-        Typography,
-        VisualDensity,
-        CardThemeData;
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:haptic_feedback/haptic_feedback.dart' as hf;
 
 import '../../core/constants/app_spacing.dart';
 import 'design_tokens.dart';
+export 'design_tokens.dart';
 
-/// Cupertino-first design system for the Homigoe provider app.
+/// Modern Material 3 (with legacy Cupertino support) design system for the Homigoe provider app.
 class HomigoeTheme {
   HomigoeTheme._();
+
 
   static final CupertinoThemeData light = CupertinoThemeData(
     brightness: Brightness.light,
@@ -29,6 +21,7 @@ class HomigoeTheme {
     scaffoldBackgroundColor: HomigoeColors.background,
     barBackgroundColor: HomigoeColors.frostedSurface,
     textTheme: HomigoeTypography.textTheme,
+    applyThemeToAll: true, // Ensure theme is applied globally
   );
 
   static CupertinoPageRoute<T> pageRoute<T>({
@@ -138,7 +131,7 @@ class HomigoeColors {
 
   static const CupertinoDynamicColor primaryText = CupertinoDynamicColor.withBrightness(
     color: DesignTokens.textHigh,
-    darkColor: CupertinoColors.label,
+    darkColor: Colors.black87, // Better for Material
   );
 
   static const CupertinoDynamicColor secondaryText = CupertinoDynamicColor.withBrightness(

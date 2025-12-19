@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../categories/domain/models/service.dart';
 
 class PopularServicePreviewCard extends StatelessWidget {
@@ -22,13 +24,18 @@ class PopularServicePreviewCard extends StatelessWidget {
     return SizedBox(
       width: 240,
       height: 300,
-      child: Card(
-        elevation: 4,
-        shadowColor: Colors.black.withValues(alpha: 0.2),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: InkWell(
-          onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(DesignTokens.radiusXl),
+          boxShadow: DesignTokens.cardShadow,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(DesignTokens.radiusXl),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -37,15 +44,21 @@ class PopularServicePreviewCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.network(
-                      service.imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        color: colorScheme.surfaceContainerHighest,
-                        alignment: Alignment.center,
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          color: colorScheme.onSurfaceVariant,
+                    Hero(
+                      tag: 'service-image-${service.id}',
+                      child: CachedNetworkImage(
+                        imageUrl: service.imageUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (context, url, error) => Container(
+                          color: colorScheme.surfaceContainerHighest,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.image_not_supported_outlined,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        placeholder: (context, url) => Container(
+                          color: colorScheme.surfaceContainerHighest,
                         ),
                       ),
                     ),
@@ -249,6 +262,7 @@ class PopularServicePreviewCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }

@@ -192,6 +192,7 @@ class _StatusCard extends StatelessWidget {
       case BookingStatusType.cancelled:
         return Icons.cancel;
     }
+
   }
 
   String _formatTimestamp(DateTime timestamp) {
@@ -497,5 +498,6 @@ class _NotificationTile extends StatelessWidget {
       case BookingNotificationType.cancelled:
         return Icons.block;
     }
+
   }
 }

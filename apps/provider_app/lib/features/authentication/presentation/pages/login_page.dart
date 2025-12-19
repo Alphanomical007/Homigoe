@@ -143,7 +143,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           child: Icon(CupertinoIcons.briefcase_fill, size: 42, color: accent),
         ),
         const SizedBox(height: 16),
-        Text('Homigoe Provider', style: HomigoeTypography.title2),
+        Text('HOMIGOE Provider', style: HomigoeTypography.title2),
         const SizedBox(height: 4),
         Text(
           'Sign in to manage jobs and schedules',

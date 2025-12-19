@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../../../shared/theme/design_tokens.dart';
 import '../../../categories/domain/models/main_category.dart';
 
 
@@ -69,13 +70,7 @@ class _MainCategoryCardState extends State<MainCategoryCard>
           decoration: BoxDecoration(
             color: colorScheme.surface,
             borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            boxShadow: DesignTokens.cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,11 +82,14 @@ class _MainCategoryCardState extends State<MainCategoryCard>
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      CachedNetworkImage(
-                        imageUrl: widget.category.imageUrl,
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) => _GradientPlaceholder(category: widget.category),
-                        errorWidget: (context, url, error) => _GradientPlaceholder(category: widget.category),
+                      Hero(
+                        tag: 'category-image-${widget.category.id}',
+                        child: CachedNetworkImage(
+                          imageUrl: widget.category.imageUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => _GradientPlaceholder(category: widget.category),
+                          errorWidget: (context, url, error) => _GradientPlaceholder(category: widget.category),
+                        ),
                       ),
                       Container(
                         decoration: BoxDecoration(

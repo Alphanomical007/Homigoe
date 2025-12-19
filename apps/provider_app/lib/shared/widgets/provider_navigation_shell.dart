@@ -51,7 +51,7 @@ class ProviderNavigationShell extends ConsumerWidget {
     ),
     NavItem(
       label: 'Earnings',
-      icon: Icons.attach_money_rounded,
+      icon: Icons.currency_rupee_rounded,
       semanticsLabel: 'View earnings',
       index: 3,
     ),

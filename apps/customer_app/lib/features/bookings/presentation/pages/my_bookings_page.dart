@@ -15,10 +15,13 @@ import '../widgets/filter_tabs.dart';
 import '../../models/booking.dart';
 import '../../data/booking_repository.dart';
 import 'booking_detail_screen.dart';
+import '../../../../shared/widgets/states/booking_skeleton.dart';
 
 /// My Bookings screen with filter tabs and rich booking cards
 class MyBookingsPage extends ConsumerStatefulWidget {
-  const MyBookingsPage({super.key});
+  final int initialIndex;
+  
+  const MyBookingsPage({super.key, this.initialIndex = 0});
 
   @override
   ConsumerState<MyBookingsPage> createState() => _MyBookingsPageState();
@@ -27,7 +30,7 @@ class MyBookingsPage extends ConsumerStatefulWidget {
 class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final Set<String> _reviewPromptedBookings = <String>{};
+
   String _searchQuery = '';
   BookingStatus? _statusFilter;
 
@@ -37,7 +40,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialIndex);
     _tabController.addListener(() => setState(() {}));
   }
 
@@ -81,7 +84,8 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    bookingsState.whenData(_checkForUnratedBookings);
+    // Eager check removed - reviews are now triggered on completion or manual action
+
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -104,7 +108,13 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
               onTabChanged: (index) => setState(() {}),
             ),
             if (_hasActiveFilters) _buildActiveFiltersBar(),
-            const Expanded(child: Center(child: CircularProgressIndicator())),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: 4,
+                itemBuilder: (_, __) => const BookingSkeleton(),
+              ),
+            ),
           ],
         ),
         error: (error, stackTrace) => _buildErrorState(error),
@@ -176,6 +186,10 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
               onNeedHelp: () => _handleNeedHelp(booking),
               onRate: booking.status == BookingStatus.completed
                   ? () => _handleRate(booking)
+                  : null,
+              onReorder: (booking.status == BookingStatus.completed || 
+                          booking.status == BookingStatus.cancelled)
+                  ? () => _handleReorder(booking)
                   : null,
             ),
           );
@@ -446,6 +460,23 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     );
   }
 
+  /// Handle reorder action
+  void _handleReorder(Booking booking) {
+    final serviceId = booking.serviceCategoryKey; // Assuming this maps to service ID
+    
+    if (serviceId == null || serviceId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Service details not available for reordering')),
+      );
+      return;
+    }
+
+    Navigator.of(context).pushNamed(
+      RouteConstants.serviceDetails,
+      arguments: serviceId,
+    );
+  }
+
   /// Handle review submission
   void _onReviewSubmitted(Review review) async {
     try {
@@ -470,28 +501,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     }
   }
 
-  /// Check and show rating modal for unrated completed bookings
-  void _checkForUnratedBookings(List<Booking> bookings) {
-    final completedBookings = bookings.where(
-      (booking) => booking.status == BookingStatus.completed,
-    );
 
-    for (final booking in completedBookings) {
-      if (_reviewPromptedBookings.contains(booking.id)) continue;
-      if (_reviewService.hasBookingBeenReviewed(booking.id)) continue;
-
-      _reviewPromptedBookings.add(booking.id);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        RatingReviewBottomSheet.show(
-          context: context,
-          booking: booking,
-          onSubmitReview: (review) => _onReviewSubmitted(review),
-        );
-      });
-      break;
-    }
-  }
 
   Future<void> _refreshBookings() async {
     ref.invalidate(userBookingsProvider);

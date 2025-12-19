@@ -19,6 +19,7 @@ import {
   ToggleButtonGroup,
   useTheme,
   alpha,
+  TextField,
 } from '@mui/material';
 import {
   DataGrid,
@@ -37,13 +38,16 @@ import {
 import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
+import { CustomNoRowsOverlay } from '@/components/ui/CustomNoRowsOverlay';
+import { CustomLoadingOverlay } from '@/components/ui/CustomLoadingOverlay';
 
 const BookingsPage = () => {
   const theme = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [dateRange, setDateRange] = useState<{ start: string; end: string }>({ start: '', end: '' });
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
     page: 0,
     pageSize: 10,
@@ -69,20 +73,19 @@ const BookingsPage = () => {
   const fetchBookings = useCallback(async () => {
     setLoading(true);
     try {
-      let status: string | undefined;
-      // Map filter to API status if needed, assuming API takes exact strings
-      if (statusFilter !== 'All') {
-        status = statusFilter;
-      }
-
-      const result = await BookingService.getBookings({ status });
+      const status = statusFilter !== 'All' ? statusFilter : undefined;
+      const result = await BookingService.getBookings({ // eslint-disable-line @typescript-eslint/no-explicit-any
+        status,
+        startDate: dateRange.start ? new Date(dateRange.start) : undefined,
+        endDate: dateRange.end ? new Date(dateRange.end) : undefined,
+      });
       setBookings(result.data);
     } catch {
       console.error('Failed to fetch bookings');
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, dateRange]);
 
   useEffect(() => {
     fetchBookings();
@@ -263,6 +266,37 @@ const BookingsPage = () => {
                     </ToggleButton>
                   ))}
                 </ToggleButtonGroup>
+
+                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mt: 2 }}>
+                  <TextField
+                    label="Start Date"
+                    type="date"
+                    size="small"
+                    InputLabelProps={{ shrink: true }}
+                    value={dateRange.start}
+                    onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
+                    sx={{ width: 150 }}
+                  />
+                  <TextField
+                    label="End Date"
+                    type="date"
+                    size="small"
+                    InputLabelProps={{ shrink: true }}
+                    value={dateRange.end}
+                    onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
+                    sx={{ width: 150 }}
+                  />
+                  {(dateRange.start || dateRange.end) && (
+                    <ToggleButton
+                      value="clear"
+                      size="small"
+                      onClick={() => setDateRange({ start: '', end: '' })}
+                      sx={{ border: 'none' }}
+                    >
+                      Clear Dates
+                    </ToggleButton>
+                  )}
+                </Box>
               </Box>
 
               <Box sx={{ height: 600, width: '100%' }}>
@@ -270,6 +304,10 @@ const BookingsPage = () => {
                   rows={bookings}
                   columns={columns}
                   loading={loading}
+                  slots={{
+                    noRowsOverlay: CustomNoRowsOverlay,
+                    loadingOverlay: CustomLoadingOverlay,
+                  }}
                   paginationModel={paginationModel}
                   onPaginationModelChange={setPaginationModel}
                   pageSizeOptions={[10, 25, 50]}
@@ -336,7 +374,7 @@ const BookingsPage = () => {
               <BookingDetailDrawer
                 open={drawerOpen}
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                booking={selectedBooking as any}
+                booking={selectedBooking}
                 onClose={handleCloseDrawer}
                 onUpdateStatus={(id, status) => handleUpdateStatus(status)}
                 onAddNote={async (id, note) => {

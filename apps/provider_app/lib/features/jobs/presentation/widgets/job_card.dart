@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
-import '../../../../shared/widgets/cards/modern_card.dart' as modern;
 
 /// Job card widget for displaying job information in the My Jobs screen
 class JobCard extends StatelessWidget {
@@ -33,10 +33,12 @@ class JobCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = _StatusPalette.from(job.statusColor);
 
-    return modern.ModernCard(
-      margin: EdgeInsets.zero,
-      padding: EdgeInsets.zero,
-      color: DesignTokens.surface,
+    return Container(
+      decoration: BoxDecoration(
+        color: DesignTokens.surface,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        boxShadow: DesignTokens.cardShadow,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -54,16 +56,12 @@ class JobCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(DesignTokens.spacing16),
       decoration: BoxDecoration(
-        color: palette.headerBackground,
+        color: palette.headerBackground.withValues(alpha: 0.6), // Glass-like feel
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(DesignTokens.radiusLg),
           topRight: Radius.circular(DesignTokens.radiusLg),
         ),
-        border: Border(
-          bottom: BorderSide(
-            color: palette.headerBorder,
-          ),
-        ),
+        // Removed bottom border for cleaner look
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,7 +248,7 @@ class JobCard extends StatelessWidget {
                 radius: 20,
                 backgroundColor: DesignTokens.primary.withValues(alpha: 0.08),
                 backgroundImage: job.customerPhoto != null
-                    ? NetworkImage(job.customerPhoto!)
+                    ? CachedNetworkImageProvider(job.customerPhoto!)
                     : null,
                 child: job.customerPhoto == null
                     ? Icon(

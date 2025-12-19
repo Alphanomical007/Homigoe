@@ -1087,12 +1087,4 @@ const MetricProgress = ({
 
 // --- Main Page Wrapper ---
 
-const DashboardPage: React.FC = () => (
-  <ProtectedRoute>
-    <DashboardLayout>
-      <DashboardPageContent />
-    </DashboardLayout>
-  </ProtectedRoute>
-);
-
-export default DashboardPage;
+export default DashboardPageContent;

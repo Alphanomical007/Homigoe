@@ -63,7 +63,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Homigoe Provider',
+      title: 'HOMIGOE Provider',
       theme: HomigoeTheme.provider,
       scrollBehavior: const HomigoeScrollBehavior(),
       navigatorKey: AppNavigator.navigatorKey,
