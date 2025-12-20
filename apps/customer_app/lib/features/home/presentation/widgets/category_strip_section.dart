@@ -19,7 +19,24 @@ class CategoryStripSection extends ConsumerWidget {
 
     return categoriesAsync.when(
       data: (categories) {
-        if (categories.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
+        if (categories.isEmpty) {
+          return const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpacing.md),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.cleaning_services_outlined, size: 48, color: Colors.grey),
+                    SizedBox(height: 8),
+                    Text("No active services found"),
+                    Text("(Check location permissions)", style: TextStyle(fontSize: 10, color: Colors.grey)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
 
         final orderedCategories = List<MainCategory>.from(categories)
           ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
@@ -53,7 +70,7 @@ class CategoryStripSection extends ConsumerWidget {
         );
       },
       loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()), // Skeleton later
-      error: (_, __) => const SliverToBoxAdapter(child: SizedBox.shrink()),
+      error: (e, s) => SliverToBoxAdapter(child: Center(child: Text('Error loading services: $e', style: const TextStyle(color: Colors.red)))),
     );
   }
 }

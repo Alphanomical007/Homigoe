@@ -227,13 +227,25 @@ const PROMOTIONS = [
 
 // --- REAL USERS ---
 const CUSTOMERS = [
-    { name: "Aniket Saha", email: "aniket@homigoe.com", city: "Bangalore", area: "Indiranagar", phone: "+919876543210", bio: "Tech enthusiast and home automation lover. Testing all features." },
-    { name: "Aniket Sharma", email: "aniket@homigeo.com", city: "Bangalore", area: "Indiranagar", phone: "+919900011111", bio: "Techie living in a smart home." },
-    { name: "Priya Menon", email: "priya@homigeo.com", city: "Mumbai", area: "Bandra", phone: "+919900011112", bio: "Fashion designer." },
-    { name: "Rahul Verma", email: "rahul@homigeo.com", city: "Delhi", area: "Saket", phone: "+919900011113", bio: "Runs a startup." },
-    { name: "Sneha Roy", email: "sneha@homigeo.com", city: "Kolkata", area: "Salt Lake", phone: "+919900011114", bio: "Professor." },
-    { name: "Amit Patel", email: "amit@homigeo.com", city: "Ahmedabad", area: "Vastrapur", phone: "+919900011115", bio: "Business owner." }
+    { name: "Aniket Saha", email: "aniket@homigoe.com", city: "Kolkata", area: "Salt Lake, Sector V", phone: "+919876543210", bio: "Tech enthusiast and home automation lover. Testing all features." },
+    { name: "Aniket Sharma", email: "aniket.sharma@homigoe.com", city: "Kolkata", area: "New Town", phone: "+919900011111", bio: "Techie living in a smart home." },
+    { name: "Priya Menon", email: "priya@homigoe.com", city: "Kolkata", area: "Ballygunge", phone: "+919900011112", bio: "Fashion designer." },
+    { name: "Rahul Verma", email: "rahul@homigoe.com", city: "Kolkata", area: "Park Street", phone: "+919900011113", bio: "Runs a startup." },
+    { name: "Sneha Roy", email: "sneha@homigoe.com", city: "Kolkata", area: "Jadavpur", phone: "+919900011114", bio: "Professor." },
+    { name: "Amit Patel", email: "amit@homigoe.com", city: "Kolkata", area: "Lake Gardens", phone: "+919900011115", bio: "Business owner." }
 ];
+
+// --- GENERATE EXTRA KOLKATA CUSTOMERS ---
+for (let i = 1; i <= 10; i++) {
+    CUSTOMERS.push({
+        name: `Kolkata User ${i}`,
+        email: `user.kol.${i}@homigoe.com`,
+        city: "Kolkata",
+        area: `Sector ${i}`,
+        phone: `+9190000000${i.toString().padStart(2, '0')}`,
+        bio: "Kolkata resident testing services."
+    });
+}
 
 const CITY_COORDS: Record<string, { lat: number, lng: number }> = {
     "Bangalore": { lat: 12.9716, lng: 77.5946 },
@@ -259,9 +271,9 @@ const BOOKING_NOTES = [
 // Updated PROVIDERS with multiple categories support
 const PROVIDERS = [
     {
-        name: "Protush Provider", host: "Protush", email: "protush@homigoe.com",
+        name: "ProClean Services", host: "Protush Provider", email: "protush@homigoe.com",
         categories: ["cleaning", "pest_control"],
-        city: "Bangalore", exp: 7, rating: 4.8,
+        city: "Kolkata", exp: 7, rating: 4.8,
         description: "Expert in home deep cleaning and pest control services with 7 years of experience utilizing eco-friendly chemicals.",
         documents: { "Business Proof": "https://via.placeholder.com/150", "ID Card": "https://via.placeholder.com/150" },
         bio: "Dedicated to providing a spotless and pest-free environment for my clients."
@@ -269,7 +281,7 @@ const PROVIDERS = [
     {
         name: "Rajesh Electricals", host: "Rajesh Kumar", email: "rajesh@homigoe.com",
         categories: ["electrician", "smart_home"],
-        city: "Bangalore", exp: 12, rating: 4.8,
+        city: "Kolkata", exp: 12, rating: 4.8,
         description: "Certified electrician specializing in smart home installations and complex wiring repairs.",
         documents: { "License": "https://via.placeholder.com/150" },
         bio: "Lighting up homes safely and efficiently for over a decade."
@@ -277,7 +289,7 @@ const PROVIDERS = [
     {
         name: "Sunita Cleaning Pro", host: "Sunita Devi", email: "sunita@homigoe.com",
         categories: ["cleaning"],
-        city: "Mumbai", exp: 5, rating: 4.9,
+        city: "Kolkata", exp: 5, rating: 4.9,
         description: "Top-rated cleaning professional known for attention to detail and reliable service.",
         documents: { "ID Proof": "https://via.placeholder.com/150" },
         bio: "I take pride in my work and leave every home sparkling clean."
@@ -285,7 +297,7 @@ const PROVIDERS = [
     {
         name: "Vikram Plumbers", host: "Vikram Singh", email: "vikram@homigoe.com",
         categories: ["plumber"],
-        city: "Delhi", exp: 15, rating: 4.6,
+        city: "Kolkata", exp: 15, rating: 4.6,
         description: "Master plumber for all your leakage and fitting needs.",
         documents: { "Trade Certificate": "https://via.placeholder.com/150" },
         bio: "Solving plumbing nuances with years of practical experience."
@@ -301,7 +313,7 @@ const PROVIDERS = [
     {
         name: "CoolBreeze AC", host: "Mohd. Salman", email: "salman@homigoe.com",
         categories: ["appliance", "ac_appliance"],
-        city: "Bangalore", exp: 6, rating: 4.5,
+        city: "Kolkata", exp: 6, rating: 4.5,
         description: "Specialist in AC and refrigerator repairs.",
         documents: { "Course Cert": "https://via.placeholder.com/150" },
         bio: "Keeping you cool and your food fresh."
@@ -309,15 +321,15 @@ const PROVIDERS = [
     {
         name: "TechFix IoT", host: "Karthik R", email: "karthik@homigoe.com",
         categories: ["smart_home", "electrician"],
-        city: "Bangalore", exp: 3, rating: 5.0,
+        city: "Kolkata", exp: 3, rating: 5.0,
         description: "Modern IoT solutions for smart living.",
         documents: { "Degree": "https://via.placeholder.com/150" },
         bio: "Tech-savvy electrician for the modern home."
     },
     {
-        name: "Amit Pending", host: "Amit Kumar", email: "amit.pending@homigoe.com",
+        name: "Colors & Hues", host: "Amit Kumar", email: "amit.pending@homigoe.com",
         categories: ["painting"],
-        city: "Bangalore", exp: 2, rating: 0, status: 'Pending Approval',
+        city: "Kolkata", exp: 2, rating: 0, status: 'Pending Approval',
         bio: "New painter in town looking for work.",
         description: "Aspiring painter with a keen eye for color.",
         documents: {
@@ -327,16 +339,141 @@ const PROVIDERS = [
     }
 ];
 
+// --- REAL DATA LISTS ---
+const INDIAN_NAMES = [
+    "Rahul Roy", "Suresh Gupta", "Amit Banerjee", "Priya Das", "Vikram Singh", "Anjali Mehta",
+    "Rohan Sharma", "Sneha Kapoor", "Vivek Patil", "Kavita Reddy", "Arjun Nair", "Meera Joshi",
+    "Rajesh Kumar", "Sunita Devi", "Karthik R", "Mohd. Salman", "Amit Das", "Vikram Plumbers", // Existing ones
+    "Sanjay Dutt", "Manoj Bajpayee", "Nawazuddin Siddiqui", "Irrfan Khan", "Tabu Hashmi",
+    "Deepika Padukone", "Ranveer Singh", "Alia Bhatt", "Ranbir Kapoor", "Shah Rukh Khan",
+    "Aamir Khan", "Salman Khan", "Akshay Kumar", "Ajay Devgn", "Hrithik Roshan",
+    "Kareena Kapoor", "Katrina Kaif", "Anushka Sharma", "Priyanka Chopra", "Varun Dhawan",
+    "Siddharth Malhotra", "Shraddha Kapoor", "Tiger Shroff", "Disha Patani", "Kriti Sanon",
+    "Ayushmann Khurrana", "Rajkummar Rao", "Vicky Kaushal", "Kartik Aaryan", "Sara Ali Khan"
+];
+
+const BUSINESS_SUFFIXES = [
+    "Services", "Solutions", "Enterprises", "Works", "Repairs", "Home Care", "Pro", "Experts", "Agency", "Hub"
+];
+
+function getRandomRealName() {
+    return INDIAN_NAMES[Math.floor(Math.random() * INDIAN_NAMES.length)];
+}
+
+function generateBusinessName(name: string, category: string) {
+    const suffix = BUSINESS_SUFFIXES[Math.floor(Math.random() * BUSINESS_SUFFIXES.length)];
+    const lastName = name.split(' ').pop() || name;
+    return `${lastName} ${category.charAt(0).toUpperCase() + category.slice(1)} ${suffix}`;
+}
+
+// --- GENERATE ROBUST KOLKATA PROVIDERS ---
+const KOLKATA_CATALOG_IDS = SERVICE_CATALOG.map(c => c.id);
+let nameIndex = 0;
+
+KOLKATA_CATALOG_IDS.forEach((catId, idx) => {
+    // Create 3 providers for EACH category in Kolkata
+    for (let i = 1; i <= 3; i++) {
+        const realName = INDIAN_NAMES[nameIndex++ % INDIAN_NAMES.length];
+        const businessName = generateBusinessName(realName, catId);
+
+        PROVIDERS.push({
+            name: businessName,
+            host: realName,
+            email: `prov.${catId}.${i}@homigoe.com`, // Simplified email
+            categories: [catId],
+            city: "Kolkata",
+            exp: 5 + i,
+            rating: 4.5 + (0.1 * i),
+            status: 'Active',
+            description: `Professional ${catId} services provided by ${realName}. Verified expert in Kolkata.`,
+            bio: `I am ${realName}, a dedicated ${catId} professional with over ${5 + i} years of experience serving households in Kolkata.`,
+            documents: { "License": "https://via.placeholder.com/150" }
+        } as any);
+    }
+});
+
+async function clearAuthUsers() {
+    console.log("🧹 Clearing ALL Auth Users...");
+    try {
+        let listUsersResult;
+        let count = 0;
+        do {
+            listUsersResult = await admin.auth().listUsers(1000, listUsersResult ? listUsersResult.pageToken : undefined);
+            const uids = listUsersResult.users.map(u => u.uid);
+            if (uids.length > 0) {
+                await admin.auth().deleteUsers(uids);
+                count += uids.length;
+                console.log(`   - Deleted batch of ${uids.length} users...`);
+            }
+        } while (listUsersResult.pageToken);
+        console.log(`   ✅ Total deleted users from Auth: ${count}`);
+    } catch (err) {
+        console.warn("   ⚠️ Could not clear auth users (permissions?):", err);
+    }
+}
+
 async function safeCreateUser(email: string, pass: string) {
-    try { const u = await createUserWithEmailAndPassword(clientAuth, email, pass); return u.user.uid; }
-    catch { try { const l = await signInWithEmailAndPassword(clientAuth, email, pass); return l.user.uid; } catch { return null; } }
+    try {
+        const u = await admin.auth().getUserByEmail(email);
+        console.log(`      ⚠️ User existed: ${email} -> ${u.uid}`);
+        return u.uid;
+    } catch (e: any) {
+        if (e.code === 'auth/user-not-found') {
+            try {
+                const u = await admin.auth().createUser({
+                    email: email,
+                    password: pass,
+                    emailVerified: true
+                });
+                console.log(`      ✅ Created user: ${email} -> ${u.uid}`);
+                return u.uid;
+            } catch (createErr: any) {
+                console.error(`      ❌ Failed to create user ${email}:`, createErr);
+                return null;
+            }
+        }
+        console.error(`      ❌ Failed to get user ${email}:`, e);
+        return null;
+    }
 }
 
 async function clearData() {
+    await clearAuthUsers();
+    console.log("⏳ Cooling down after Auth Clear...");
+    await sleep(5000); // Cool down
     console.log("🧹 Clearing old data...");
     const collections = ['services', 'categories', 'serviceCategories', 'bookings', 'wallets', 'providers', 'users', 'promotions', 'config'];
 
     for (const col of collections) {
+        // Special handling for bookings to catch phantom documents
+        if (col === 'bookings') {
+            console.log("   - Deep cleaning bookings (including phantom docs)...");
+            const docRefs = await db.collection('bookings').listDocuments();
+
+            // Limit concurrency to avoid timeouts
+            const chunkedRefs = [];
+            for (let i = 0; i < docRefs.length; i += 50) {
+                chunkedRefs.push(docRefs.slice(i, i + 50));
+            }
+
+            for (const chunk of chunkedRefs) {
+                const chunkBatch = db.batch();
+                for (const docRef of chunk) {
+                    // 1. Delete subcollections (timeline)
+                    const timeline = await docRef.collection('timeline').get();
+                    if (timeline.size > 0) {
+                        const tBatch = db.batch();
+                        timeline.docs.forEach(t => tBatch.delete(t.ref));
+                        await tBatch.commit();
+                    }
+                    // 2. Delete the doc itself
+                    chunkBatch.delete(docRef);
+                }
+                await chunkBatch.commit();
+            }
+            continue;
+        }
+
         const snapshot = await db.collection(col).get();
         if (snapshot.size === 0) continue;
 
@@ -345,7 +482,7 @@ async function clearData() {
         await batch.commit();
         console.log(`   - Cleared ${col}`);
 
-        // Also clear subcollections for categories if any (recursive delete is better but manual for now)
+        // Also clear subcollections for categories if any
         if (col === 'categories') {
             for (const doc of snapshot.docs) {
                 const subcats = await doc.ref.collection('subcategories').get();
@@ -356,25 +493,181 @@ async function clearData() {
                 }
             }
         }
-
     }
+
 }
+
+
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 async function seedVastQuality() {
     await clearData();
     console.log("🌌 Starting VAST & RICH QUALITY Seeding...");
     let batch = db.batch();
 
+    // 0. ADMIN ACCOUNT (PRIORITY 1)
+    console.log("   🛡️ Seeding Admin & Critical Accounts FIRST...");
+    const adminEmail = "admin@homigoe.com";
+    const adminUID = await safeCreateUser(adminEmail, "password123");
+    if (adminUID) {
+        // Create Firestore Profile
+        await db.collection('users').doc(adminUID).set({
+            uid: adminUID,
+            email: adminEmail,
+            displayName: "Homigoe Admin",
+            role: "admin",
+            isActive: true,
+            phoneNumber: "+919876543210",
+            photoURL: "https://ui-avatars.com/api/?name=Admin+User&background=000&color=fff",
+            bio: "Super Admin",
+            location: "Kolkata, India",
+            city: "Kolkata",
+            createdAt: Timestamp.now()
+        }, { merge: true });
+
+        // Create Admin Profile for Dashboard
+        await db.collection('adminProfiles').doc('default').set({
+            displayName: 'Homigoe Admin',
+            email: adminEmail,
+            title: 'System Administrator',
+            bio: 'Super Admin',
+            location: 'Kolkata, India',
+            preferences: { notifications: { email: true, push: true }, theme: 'system' }
+        }, { merge: true });
+
+        // Set Custom Claims via Admin SDK
+        try {
+            await admin.auth().setCustomUserClaims(adminUID, { admin: true, role: 'admin' });
+            console.log("   ✅ Admin Claims Set.");
+        } catch (e) {
+            console.error("   ⚠️ Failed to set admin claims:", e);
+        }
+    }
+    await sleep(2000);
+
+    // 0.1 ANIKET ACCOUNT (PRIORITY 2)
+    const aniketEmail = "aniket@homigoe.com";
+    const aniketUID = await safeCreateUser(aniketEmail, "password123");
+    if (aniketUID) {
+        await db.collection('users').doc(aniketUID).set({
+            uid: aniketUID, email: aniketEmail, displayName: "Aniket Saha", role: 'customer',
+            phoneNumber: "+919876543210", photoURL: `https://ui-avatars.com/api/?name=Aniket+Saha&background=random`,
+            isActive: true, createdAt: Timestamp.now(), bio: "Tech enthusiast and home automation lover. Testing all features.",
+            savedAddresses: [{ id: 'home', title: 'Home', addressLine1: `123, Salt Lake, Sector V`, city: "Kolkata", isDefault: true }],
+            walletBalance: 2000,
+            city: "Kolkata"
+        }, { merge: true });
+        await db.collection('wallets').doc(aniketUID).set({ id: aniketUID, balance: 2000 }, { merge: true });
+        console.log("   ✅ Aniket Customer Verified.");
+    }
+    await sleep(2000);
+
+    // 0.2 PROTUSH ACCOUNT (PRIORITY 3 - PROVIDER)
+    const protushEmail = "protush@homigoe.com";
+    const protushUID = await safeCreateUser(protushEmail, "password123");
+    if (protushUID) {
+        const pData = {
+            uid: protushUID, email: protushEmail, displayName: "Protush Provider", businessName: "ProClean Services",
+            role: 'provider', photoURL: `https://ui-avatars.com/api/?name=Protush+Provider&background=random`,
+            isVerified: true, isOnline: true, status: 'Active',
+            categories: ["cleaning", "pest_control"],
+            // We will link catalog later when services are seeded, but set basics now
+            rating: 4.8, reviewCount: 120, experienceYears: 7,
+            bio: "Dedicated to providing a spotless and pest-free environment for my clients.",
+            // MATCHING DART MODEL: ProviderProfile.dart
+            city: "Kolkata", createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+            latitude: 22.5726, longitude: 88.3639,
+            address: "123, Park Street, Kolkata, West Bengal 700016",
+
+            // Superset: Address Object for Admin
+            addressDetails: {
+                street: "123, Park Street",
+                city: "Kolkata",
+                state: "West Bengal",
+                zip: "700016",
+                country: "India"
+            },
+
+            // Banking (Root level fields in Dart)
+            bankName: "SBI",
+            bankAccountNumber: "9876543210",
+            ifscCode: "SBIN0001234",
+            bankAccountHolderName: "Protush Provider",
+
+            // Superset: Banking Object for Admin
+            bankDetails: {
+                bankName: "SBI",
+                accountNumber: "9876543210",
+                ifsc: "SBIN0001234",
+                accountHolder: "Protush Provider"
+            },
+
+            // Portfolio (Dart expects 'portfolio' or 'workSamples' list)
+            portfolio: [
+                "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&q=80",
+                "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800&q=80"
+            ],
+            // Superset: Gallery for Admin (if different)
+            gallery: [
+                "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&q=80",
+                "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800&q=80"
+            ],
+
+            // Stats (Root level fields in Dart)
+            completedJobs: 350,
+            cancelledJobs: 2,
+            totalEarned: 450000.0,
+            customerRetentionRate: 95,
+            averageResponseTime: 90.0, // in minutes (1.5 hours)
+
+            // Superset: Stats Object for Admin
+            stats: {
+                jobsCompleted: 350,
+                jobsCancelled: 2,
+                totalRevenue: 450000.0,
+                rating: 4.8
+            },
+
+            // Availability (Day map)
+            availability: {
+                "monday": true,
+                "tuesday": true,
+                "wednesday": true,
+                "thursday": true,
+                "friday": true,
+                "saturday": true,
+                "sunday": false
+            },
+
+            // Docs
+            verificationDocuments: "gov_id_123,police_ver_456",
+            backgroundCheckCompleted: true,
+
+            // Other fields
+            workingRadius: "10", // km
+            notificationsEnabled: true,
+            language: "English, Bengali, Hindi"
+        };
+        await db.collection('users').doc(protushUID).set(pData, { merge: true });
+        await db.collection('providers').doc(protushUID).set(pData, { merge: true });
+        console.log("   ✅ Protush Provider Verified (Rich Data).");
+    }
+    await sleep(2000);
+
+
     // 1. Categories & Services (The "Vast" part)
     console.log("   📦 Seeding Catalog...");
     const allServices: any[] = [];
 
+    let catIndex = 0;
     for (const cat of SERVICE_CATALOG) {
         const subCats = cat.subGroups.map(sg => sg.name);
         batch.set(db.collection('categories').doc(cat.id), {
             id: cat.id, name: cat.name, icon: cat.icon, imageUrl: cat.img,
             isActive: true, description: `Expert ${cat.name} solutions.`,
-            subCategories: subCats
+            subCategories: subCats,
+            order: catIndex++, // Critical: client app sorts by this
+            highlights: ["Verified Pros", "Safety First"]
         }, { merge: true });
 
         // 2. Headings (Sub-categories) & Linked Services
@@ -446,6 +739,7 @@ async function seedVastQuality() {
     console.log("   👷 Seeding Providers...");
     const provDocs: any[] = [];
     for (const p of PROVIDERS) {
+        await sleep(2500); // Increased Rate limit protection
         const uid = await safeCreateUser(p.email, 'password123');
         if (!uid) continue;
 
@@ -461,15 +755,77 @@ async function seedVastQuality() {
             isVerified: p.status !== 'Pending Approval', isOnline: true, status: p.status || 'Active',
             categories: p.categories, // Storing array
             serviceCatalog: myCatServices,
+            servicesOffered: myCatServices.map(s => s.id), // Added for Client App Discovery
             rating: p.rating, reviewCount: Math.floor(Math.random() * 200),
             experienceYears: p.exp, bio: `Professional ${p.categories.join(' & ')} expert.`,
             city: p.city, createdAt: Timestamp.now(),
             latitude: CITY_COORDS[p.city]?.lat || 12.9716,
             longitude: CITY_COORDS[p.city]?.lng || 77.5946,
-            address: {
-                addressLine1: `123, Somewhere in ${p.city}`,
+            address: `123, Somewhere in ${p.city}, West Bengal 700001`,
 
-            }
+            // Superset: Address Object for Admin
+            addressDetails: {
+                street: "123, Somewhere in " + p.city,
+                city: p.city,
+                state: "West Bengal",
+                zip: "700001",
+                country: "India"
+            },
+
+            // Banking
+            bankName: "HDFC Bank",
+            bankAccountNumber: "1234567890",
+            ifscCode: "HDFC0001234",
+            bankAccountHolderName: p.host,
+
+            // Superset: Banking Object for Admin
+            bankDetails: {
+                bankName: "HDFC Bank",
+                accountNumber: "1234567890",
+                ifsc: "HDFC0001234",
+                accountHolder: p.host
+            },
+
+            // Portfolio
+            portfolio: [
+                "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&q=80",
+                "https://images.unsplash.com/photo-1584622050111-993a426fbf0a?w=800&q=80",
+                "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=800&q=80"
+            ],
+            // Superset: Gallery
+            gallery: [
+                "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&q=80",
+                "https://images.unsplash.com/photo-1584622050111-993a426fbf0a?w=800&q=80"
+            ],
+
+            // Stats
+            completedJobs: Math.floor(Math.random() * 500) + 50,
+            cancelledJobs: Math.floor(Math.random() * 5),
+            totalEarned: Math.floor(Math.random() * 100000) + 5000.0,
+            customerRetentionRate: Math.floor(Math.random() * 20) + 80,
+            averageResponseTime: 120.0,
+
+            // Superset: Stats Object for Admin
+            stats: {
+                jobsCompleted: Math.floor(Math.random() * 500) + 50,
+                jobsCancelled: Math.floor(Math.random() * 5),
+                totalRevenue: Math.floor(Math.random() * 100000) + 5000.0,
+                rating: p.rating
+            },
+
+            // Availability
+            availability: {
+                "monday": true, "tuesday": true, "wednesday": true, "thursday": true,
+                "friday": true, "saturday": true, "sunday": false
+            },
+
+            // Docs
+            verificationDocuments: "gov_id_generic,police_ver_generic",
+            backgroundCheckCompleted: true,
+
+            // Other
+            workingRadius: "15",
+            notificationsEnabled: true
         };
         batch.set(db.collection('users').doc(uid), pData, { merge: true });
         batch.set(db.collection('providers').doc(uid), pData, { merge: true });
@@ -481,6 +837,7 @@ async function seedVastQuality() {
     console.log("   👤 Seeding Customers...");
     const custDocs: any[] = [];
     for (const c of CUSTOMERS) {
+        await sleep(1000); // Rate limit protection
         const uid = await safeCreateUser(c.email, 'password123');
         if (!uid) continue;
 
@@ -489,7 +846,8 @@ async function seedVastQuality() {
             phoneNumber: c.phone, photoURL: `https://ui-avatars.com/api/?name=${c.name.replace(' ', '+')}&background=random`,
             isActive: true, createdAt: Timestamp.now(), bio: c.bio,
             savedAddresses: [{ id: 'home', title: 'Home', addressLine1: `123, ${c.area}`, city: c.city, isDefault: true }],
-            walletBalance: 2000
+            walletBalance: 2000,
+            city: c.city
         };
         batch.set(db.collection('users').doc(uid), cData, { merge: true });
         batch.set(db.collection('wallets').doc(uid), { id: uid, balance: 2000 }, { merge: true });
@@ -553,9 +911,26 @@ async function seedVastQuality() {
                     updatedAt: isCompleted ? Timestamp.now() : Timestamp.fromDate(date),
                     address: c.savedAddresses[0].addressLine1,
                     paymentStatus: isCompleted ? 'paid' : 'pending',
-                    specialInstructions: note
+                    specialInstructions: note,
+
+                    // CHAT SUPPORTS
+                    lastMessage: "Hi, I will be arriving on time.",
+                    lastMessageTime: Timestamp.fromDate(date),
+                    unreadCount: Math.floor(Math.random() * 3) // Random unread for test
                 };
                 batch.set(db.collection('bookings').doc(bId), bData, { merge: true });
+
+                // Seed Samples Messages
+                const msgDate = new Date(date);
+                msgDate.setMinutes(msgDate.getMinutes() + 5);
+                batch.set(db.collection('bookings').doc(bId).collection('messages').doc(), {
+                    chatId: bId,
+                    senderId: prov.uid,
+                    senderName: prov.businessName,
+                    text: "Hi, I will be arriving on time.",
+                    timestamp: Timestamp.fromDate(msgDate),
+                    read: false
+                });
 
                 // Timeline
                 batch.set(db.collection('bookings').doc(bId).collection('timeline').doc(), {

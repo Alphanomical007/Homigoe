@@ -6,6 +6,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:customer_app/features/bookings/models/booking.dart';
 import 'package:action_helpers/action_helpers.dart';
 import '../../data/tracking_repository.dart';
+import 'package:customer_app/features/chat/presentation/providers/chat_providers.dart';
+import 'package:customer_app/features/chat/presentation/pages/chat_detail_page.dart';
 import '../providers/tracking_provider.dart';
 
 class LiveTrackingPage extends ConsumerStatefulWidget {
@@ -448,11 +450,7 @@ class _LiveTrackingPageState extends ConsumerState<LiveTrackingPage> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Chat feature coming soon')),
-                );
-              },
+              onPressed: () => _handleChatPressed(context, ref),
               icon: const Icon(Icons.chat),
               label: const Text('Chat with Partner'),
               style: ElevatedButton.styleFrom(
@@ -489,5 +487,70 @@ class _LiveTrackingPageState extends ConsumerState<LiveTrackingPage> {
         child: Icon(icon, color: iconColor),
       ),
     );
+  }
+
+  Future<void> _handleChatPressed(BuildContext context, WidgetRef ref) async {
+    final booking = widget.booking;
+    final providerId = booking.providerId;
+    
+    if (providerId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cannot chat: Provider not assigned yet')),
+      );
+      return;
+    }
+
+    try {
+      // Show loading indicator
+      if (!context.mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => const Center(child: CircularProgressIndicator()),
+      );
+
+      final threadId = await ref.read(getOrCreateChatThreadProvider(
+        GetOrCreateChatThreadParams(
+          userId: booking.userId,
+          providerId: providerId,
+          serviceId: booking.id,
+          serviceName: booking.serviceName,
+          providerImageUrl: booking.providerPhoto,
+          providerName: booking.providerName,
+        )
+      ).future);
+
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Remove loading
+        
+        // Construct a ChatThread object to pass to the detail page
+        final chatThread = ChatThread(
+          id: threadId,
+          userId: booking.userId,
+          providerId: providerId,
+          serviceId: booking.id,
+          serviceName: booking.serviceName,
+          lastMessage: '', 
+          lastMessageTime: DateTime.now(),
+          unreadCount: 0,
+          providerImageUrl: booking.providerPhoto,
+          providerName: booking.providerName,
+          participants: [booking.userId, providerId], 
+        );
+
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ChatDetailPage(chatThread: chatThread),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Remove loading
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error starting chat: $e')),
+        );
+      }
+    }
   }
 }

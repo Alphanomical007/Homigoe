@@ -17,7 +17,7 @@ class FirestoreCategoryRepository {
   Stream<List<MainCategory>> watchMainCategories() {
     final categoriesStream = _firestore
         .collection('categories')
-        .orderBy('order')
+        // .orderBy('order') // Removed to avoid index issues; client-side sort is sufficient
         .snapshots();
 
     final headingsStream = _firestore.collectionGroup('subcategories').snapshots();

@@ -43,6 +43,24 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Allow global services read (for search and direct access)
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Allow promotions/banners read
+    match /promotions/{promoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Allow global config read (for themes etc)
+    match /config/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Service Availability (Geo-fencing) - Critical for Ops
     match /service_availability/{ruleId} {
       allow read: if true;

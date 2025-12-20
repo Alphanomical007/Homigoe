@@ -8,6 +8,7 @@ import '../../../home/presentation/pages/home_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../tracking/presentation/pages/active_orders_page.dart';
 import '../../../tracking/presentation/pages/live_tracking_page.dart';
+import '../../../chat/presentation/pages/chat_list_page.dart';
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 import '../../../location/services/location_service.dart';
@@ -50,6 +51,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       selectedIcon: Icons.electric_bolt_rounded,
     ),
     _Destination(
+      label: 'Chat',
+      icon: Icons.chat_bubble_outline_rounded,
+      selectedIcon: Icons.chat_bubble_rounded,
+    ),
+    _Destination(
       label: 'Profile',
       icon: Icons.person_outline,
       selectedIcon: Icons.person_rounded,
@@ -64,6 +70,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   List<Widget> get _pages => const <Widget>[
         HomePage(key: PageStorageKey<String>('home')),
         ActiveOrdersPage(key: PageStorageKey<String>('orders')),
+        ChatListPage(key: PageStorageKey<String>('chat')),
         ProfilePage(key: PageStorageKey<String>('profile')),
       ];
 

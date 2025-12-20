@@ -15,17 +15,19 @@ class PromotionsRepository {
 
   PromotionsRepository(this._firestore);
 
-  Stream<List<PromotionalBanner>> watchActivePromotions() {
     return _firestore
         .collection('promotions')
         .where('isActive', isEqualTo: true)
-        .orderBy('displayOrder')
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
+      final banners = snapshot.docs
           .map((doc) => PromotionalBanner.fromFirestore(doc))
           .where((banner) => banner.isCurrentlyActive) // Double check dates
           .toList();
+      
+      // Client-side sort to avoid composite index requirement
+      banners.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+      return banners;
     });
   }
 }

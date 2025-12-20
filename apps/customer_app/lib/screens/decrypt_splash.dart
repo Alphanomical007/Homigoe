@@ -339,22 +339,41 @@ class _DecryptSplashState extends State<DecryptSplash>
     _completeOnce();
   }
 
+  void _forceRevealAll() {
+    bool dirty = false;
+    for (var i = 0; i < _resolvedGlyphs.length; i++) {
+      if (!_revealed[i] || _currentGlyphs[i] != _resolvedGlyphs[i]) {
+        _revealed[i] = true;
+        _currentGlyphs[i] = _resolvedGlyphs[i];
+        dirty = true;
+      }
+    }
+    if (dirty && mounted) setState(() {});
+  }
+
   void _completeOnce() {
     if (_completed) {
       return;
     }
     _completed = true;
     _fallbackTimer?.cancel();
-    if (_exitController.isCompleted || _exitController.duration == Duration.zero) {
-      if (mounted) {
-        widget.onComplete?.call();
+    _scrambleTicker?.stop(); // Ensure no more scramble updates
+    _forceRevealAll();
+    
+    // Give a small delay to ensure the resolved text is visible/painted before exiting
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (!mounted) return;
+      if (_exitController.isCompleted || _exitController.duration == Duration.zero) {
+        if (mounted) {
+          widget.onComplete?.call();
+        }
+        return;
       }
-      return;
-    }
-    _exitController.forward().whenComplete(() {
-      if (mounted) {
-        widget.onComplete?.call();
-      }
+      _exitController.forward().whenComplete(() {
+        if (mounted) {
+          widget.onComplete?.call();
+        }
+      });
     });
   }
 
@@ -432,12 +451,6 @@ class _DecryptSplashState extends State<DecryptSplash>
     final textOpacity = Curves.easeIn.transform(morphProgress.clamp(0, 1));
     final settled = _revealed.every((element) => element);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: FadeTransition(
-        opacity: ReverseAnimation(_exitOpacity),
-        child: Transform.translate(
-          offset: Offset(0, _exitLift.value),
           child: Scaffold(
             backgroundColor: widget.backgroundColor,
             body: Stack(

@@ -82,7 +82,14 @@ class ServiceDiscoveryRepository {
       if (pLat != null && pLng != null) {
         final dist = GeoHashUtils.distanceKm(userLat, userLng, pLat, pLng);
         if (dist <= 20.0) { // 20km radius for provider search
-           final services = List<String>.from(data['servicesOffered'] ?? []);
+           var services = <String>[];
+           if (data['servicesOffered'] != null) {
+             services = List<String>.from(data['servicesOffered']);
+           } else if (data['serviceCatalog'] != null) {
+             // Fallback: Extract from serviceCatalog objects
+             final catalog = List<dynamic>.from(data['serviceCatalog']);
+             services = catalog.map((e) => e['id'] as String).toList();
+           }
            nearbyServiceIds.addAll(services);
         }
       }

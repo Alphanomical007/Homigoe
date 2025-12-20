@@ -23,7 +23,7 @@
         "dotenv": "^17.2.3",
         "face-api.js": "^0.22.2",
         "firebase": "^12.3.0",
-        "firebase-admin": "^12.6.0",
+        "firebase-admin": "^12.7.0",
         "leaflet": "^1.9.4",
         "lenis": "^1.1.11",
         "next": "^16.0.10",
