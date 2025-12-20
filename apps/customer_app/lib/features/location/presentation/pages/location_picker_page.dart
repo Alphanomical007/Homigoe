@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import '../../../../shared/theme/design_tokens.dart';
 
 /// Represents a map-picked location with both coordinates and a human-readable address.
 class PickedLocation {
@@ -229,13 +230,43 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
           ),
            
           // Centered Pin
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: 36), // Adjust for pin icon anchor
-              child: Icon(
-                Icons.location_on,
-                size: 48,
-                color: Colors.redAccent,
+          IgnorePointer(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 60), // Adjusted to align tip with center (Icon 54 + Dot 6)
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface, // Add background to circle for contrast
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.location_on_rounded,
+                        size: 54,
+                        color: DesignTokens.primary,
+                      ),
+                    ),
+                    // Shadow dot at the actual point
+                    Container(
+                      width: 6,
+                      height: 6,
+                      margin: const EdgeInsets.only(top: 2), // Tiny gap
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.5),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -10,8 +10,8 @@ import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/service_variant.dart';
 import '../../data/services_repository.dart';
 import '../../../../data/models/service_model.dart';
-import '../../../booking/presentation/pages/booking_flow_page.dart';
-import '../../../booking/application/booking_flow_coordinator.dart';
+import '../../../cart/application/cart_provider.dart';
+import '../../../cart/presentation/pages/cart_page.dart';
 
 
 /// Enhanced service detail page with rich information display and booking flow
@@ -83,33 +83,32 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                         _currentImageIndex = index;
                       });
                     },
-                    children: [
-                      Image.network(
-                        widget.service.imageUrl,
+                    children: widget.service.galleryImages.map((imageUrl) {
+                      return Image.network(
+                        imageUrl,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
                             Container(
                           color: colorScheme.surfaceContainerHighest,
                           child: const Icon(Icons.image_not_supported),
                         ),
-                      ),
-                      // TODO: Add support for multiple images in Service model
-                    ],
+                      );
+                    }).toList(),
                   ),
                   // Image indicators
-                  if (widget.service.variants.length > 1) // Only show if we actually had multiple images, currently we only have 1 active
-                  Positioned(
-                    bottom: 12,
-                    left: 0,
-                    right: 0,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        1, // Currently only 1 image
-                        (index) => Container(
-                          margin: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.xs / 2,
-                          ),
+                  if (widget.service.galleryImages.length > 1)
+                    Positioned(
+                      bottom: 12,
+                      left: 0,
+                      right: 0,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          widget.service.galleryImages.length,
+                          (index) => Container(
+                            margin: EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xs / 2,
+                            ),
                           width: _currentImageIndex == index ? 24 : 8,
                           height: 8,
                           decoration: BoxDecoration(
@@ -222,7 +221,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                         _DetailMetric(
                           icon: Icons.price_change,
                           label: 'Price',
-                          value: widget.service.formattedBasePrice,
+                          value: widget.service.formattedPrice,
                         ),
                       ],
                     ),
@@ -425,6 +424,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
               ),
             ),
           ),
+          const SliverToBoxAdapter(child: SizedBox(height: 100)),
         ],
       ),
       bottomSheet: Container(
@@ -458,25 +458,50 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
             Expanded(
                  child: PrimaryButton(
                   text: 'Book Now',
-                  onPressed: () async {
-                    final request = await BookingSheet.show(
-                      context,
-                      serviceId: widget.service.id,
-                      serviceName: widget.service.name,
+                  onPressed: () {
+                    if (_selectedTimeSlot == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Please select a time slot')),
+                      );
+                      return;
+                    }
+
+                    // Convert String time to TimeOfDay
+                    final timeParts = _selectedTimeSlot!.split(' ');
+                    final clockParts = timeParts[0].split(':');
+                    int hour = int.parse(clockParts[0]);
+                    int minute = int.parse(clockParts[1]);
+                    if (timeParts[1] == 'PM' && hour != 12) hour += 12;
+                    if (timeParts[1] == 'AM' && hour == 12) hour = 0;
+                    final time = TimeOfDay(hour: hour, minute: minute);
+
+                    // Add to cart
+                    final subService = widget.service.toSubService(variant: _selectedVariant);
+                    ref.read(cartProvider.notifier).addItem(
+                      subService,
+                      date: _selectedDate,
+                      time: time,
+                    );
+                    
+                    // Show feedback and navigate
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${subService.name} added to cart'),
+                        action: SnackBarAction(
+                          label: 'VIEW CART',
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const CartPage()),
+                            );
+                          },
+                        ),
+                      ),
                     );
 
-                    if (request != null && context.mounted) {
-                       final coordinator = ref.read(bookingFlowCoordinatorProvider);
-                       await coordinator.startBooking(
-                         context: context, 
-                         request: request, 
-                         amount: _selectedVariant?.price ?? widget.service.basePrice, 
-                         currency: 'USD', // TODO: Fetch from config
-                         serviceIconKey: widget.service.imageUrl,
-                         serviceCategory: widget.service.subCategoryId,
-                         serviceDescription: widget.service.description,
-                       );
-                    }
+                    // Navigate strictly to cart as this is "Book Now"
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const CartPage()),
+                    );
                   },
                 ),
             ),

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/dashboard_repository.dart';
 import '../../domain/models/dashboard_stats.dart';
-import '../../domain/models/job_request.dart';
-import '../../../home/domain/models/provider_job.dart';
+import 'package:provider_app/features/dashboard/domain/models/job_request.dart';
+import 'package:provider_app/features/jobs/domain/models/provider_job.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart'
   show providerIdProvider, jobFirestoreServiceProvider;
 import 'package:provider_app/features/location/services/location_service.dart';
@@ -97,9 +97,9 @@ class IncomingJobNotifier extends StateNotifier<ProviderJob?> {
         return;
       }
 
+      // Use the verified Direct Transaction to accept the offer (matches JobRequestsPage)
       final jobService = _ref.read(jobFirestoreServiceProvider);
-      // Use the Cloud Function to safely accept the offer
-      await jobService.acceptJobOffer(bookingId: jobId, providerId: providerId);
+      await jobService.acceptJob(jobId: jobId, providerId: providerId);
       state = null;
     } catch (error, stackTrace) {
       debugPrint('IncomingJobNotifier.acceptJob failed for $jobId - $error');
@@ -139,16 +139,7 @@ final incomingJobProvider =
   return IncomingJobNotifier(ref);
 });
 
-/// Upcoming jobs provider (live updates)
-final upcomingJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) async* {
-  final providerId = await ref.watch(providerIdProvider.future);
-  if (providerId.isEmpty) {
-    yield const [];
-    return;
-  }
-  final jobService = ref.watch(jobFirestoreServiceProvider);
-  yield* jobService.watchUpcomingJobs(providerId);
-});
+
 
 /// Job alert listener provider (listens for new jobs)
 final jobAlertListenerProvider = Provider<void>((ref) {

@@ -8,6 +8,11 @@ import '../../../reports/domain/models/earnings_report_data.dart';
 import '../../../../shared/widgets/cards/metric_card.dart';
 import '../../../../shared/widgets/states/error_card.dart';
 import '../../../../shared/widgets/states/loading_card.dart';
+import '../../../../shared/utils/format_utils.dart';
+import '../../../jobs/data/services/job_firestore_service.dart';
+import '../../../jobs/domain/models/provider_job.dart';
+import '../../../authentication/domain/providers/auth_providers.dart';
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 /// Withdrawal request model for demo
 class WithdrawalRequest {
@@ -95,6 +100,15 @@ final paymentMethodsProvider = Provider<List<PaymentMethod>>((ref) {
   ];
 });
 
+/// Provider for completed jobs history
+final completedJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) {
+  final providerId = ref.watch(currentProviderIdProvider);
+  if (providerId.isEmpty) {
+    return const Stream.empty();
+  }
+  return JobFirestoreService().getCompletedJobs(providerId);
+});
+
 class EarningsPage extends ConsumerWidget {
   static const routeName = '/earnings';
   final String providerId;
@@ -155,6 +169,10 @@ class EarningsPage extends ConsumerWidget {
 
               // Withdrawal History Section
               _WithdrawalHistorySection(withdrawals: withdrawalHistory),
+              const SizedBox(height: 32),
+
+              // Job History Section with Filtering
+              const _JobHistorySection(),
               const SizedBox(height: 32),
             ],
           ),
@@ -581,3 +599,299 @@ class _MetricColumn extends StatelessWidget {
 }
 
 
+/// Job History Section with Filtering
+class _JobHistorySection extends ConsumerStatefulWidget {
+  const _JobHistorySection();
+
+  @override
+  ConsumerState<_JobHistorySection> createState() => _JobHistorySectionState();
+}
+
+class _JobHistorySectionState extends ConsumerState<_JobHistorySection> {
+  String _filterPeriod = 'all'; // all, today, week, month
+
+  List<ProviderJob> _filterJobs(List<ProviderJob> jobs) {
+    final now = DateTime.now();
+    return jobs.where((job) {
+      final date = job.completedAt ?? job.scheduledDate;
+      switch (_filterPeriod) {
+        case 'today':
+          return date.day == now.day &&
+              date.month == now.month &&
+              date.year == now.year;
+        case 'week':
+          final weekAgo = now.subtract(const Duration(days: 7));
+          return date.isAfter(weekAgo);
+        case 'month':
+          return date.month == now.month && date.year == now.year;
+        default:
+          return true;
+      }
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final jobsAsync = ref.watch(completedJobsProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Job History', style: DesignTokens.bodyLarge.copyWith(fontWeight: FontWeight.w600)),
+              // Filter Chips
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _FilterChip(
+                      label: 'All',
+                      isActive: _filterPeriod == 'all',
+                      onTap: () => setState(() => _filterPeriod = 'all'),
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterChip(
+                      label: 'Month',
+                      isActive: _filterPeriod == 'month',
+                      onTap: () => setState(() => _filterPeriod = 'month'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        jobsAsync.when(
+          data: (jobs) {
+            if (jobs.isEmpty) {
+              return Card(
+                color: DesignTokens.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Icon(Icons.history, size: 48, color: DesignTokens.textDisabled),
+                        const SizedBox(height: 12),
+                        Text('No completed jobs yet', style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted)),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            final filteredJobs = _filterJobs(jobs);
+            
+            if (filteredJobs.isEmpty) {
+              return Card(
+                color: DesignTokens.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text('No jobs found for this period', style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted)),
+                  ),
+                ),
+              );
+            }
+
+            return Column(
+              children: filteredJobs.map((job) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _EarningsRecordTile(job: job),
+              )).toList(),
+            );
+          },
+          loading: () => const LoadingCard(),
+          error: (err, stack) => ErrorCard(title: 'Error loading jobs', description: err.toString()),
+        ),
+      ],
+    );
+  }
+}
+
+class _EarningsRecordTile extends StatelessWidget {
+  final ProviderJob job;
+
+  const _EarningsRecordTile({required this.job});
+
+  @override
+  Widget build(BuildContext context) {
+    final date = job.completedAt ?? job.scheduledDate;
+
+    return Card(
+      color: DesignTokens.surface,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // Service Icon
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: DesignTokens.primary.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    job.serviceIconData,
+                    color: DesignTokens.primary,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // Job details
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        job.serviceName,
+                        style: DesignTokens.titleMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        job.customerName,
+                        style: DesignTokens.bodyMedium.copyWith(
+                          color: DesignTokens.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Price
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Text(
+                      FormatUtils.formatCurrency(job.price, decimalDigits: 0),
+                      style: DesignTokens.titleMedium.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: DesignTokens.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            // Date and Time details
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: DesignTokens.background,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.calendar_today,
+                    size: 16,
+                    color: DesignTokens.textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    FormatUtils.formatDate(date),
+                    style: DesignTokens.bodySmall.copyWith(
+                      color: DesignTokens.textMuted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Icon(
+                    Icons.access_time,
+                    size: 16,
+                    color: DesignTokens.textMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    FormatUtils.formatTime(date),
+                    style: DesignTokens.bodySmall.copyWith(
+                      color: DesignTokens.textMuted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: DesignTokens.success.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Completed',
+                      style: DesignTokens.labelSmall.copyWith(
+                        color: DesignTokens.success,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        HomigoeHaptics.selectionChanged();
+        onTap();
+      },
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isActive
+              ? DesignTokens.primary.withValues(alpha: 0.15)
+              : DesignTokens.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isActive
+                ? DesignTokens.primary
+                : DesignTokens.borderSubtle,
+          ),
+        ),
+        child: Text(
+          label,
+          style: DesignTokens.labelMedium.copyWith(
+            color: isActive ? DesignTokens.primary : DesignTokens.textMedium,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}

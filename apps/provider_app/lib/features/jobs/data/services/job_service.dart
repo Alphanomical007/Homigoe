@@ -1,4 +1,4 @@
-import '../../../home/domain/models/provider_job.dart';
+import '../../domain/models/provider_job.dart';
 import '../../domain/repositories/job_repository.dart';
 import 'job_firestore_service.dart';
 

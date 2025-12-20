@@ -11,8 +11,9 @@ import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../notifications/services/job_alert_service.dart';
 import '../../domain/models/promotional_banner.dart';
 import '../widgets/main_category_card.dart';
-import '../widgets/promotional_banner_card.dart';
+
 import '../widgets/popular_service_preview_card.dart';
+import '../widgets/parallax_banner_carousel.dart';
 
 // --- JOB ALERTS SECTION ---
 
@@ -136,7 +137,7 @@ class HomeJobAlertsSection extends ConsumerWidget {
 
 // --- BANNER SECTION ---
 
-class HomeBannerSection extends StatefulWidget {
+class HomeBannerSection extends StatelessWidget {
   final Function(PromotionalBanner) onBannerTap;
 
   const HomeBannerSection({
@@ -145,81 +146,11 @@ class HomeBannerSection extends StatefulWidget {
   });
 
   @override
-  State<HomeBannerSection> createState() => _HomeBannerSectionState();
-}
-
-class _HomeBannerSectionState extends State<HomeBannerSection> {
-  final PageController _bannerController = PageController();
-  int _currentBannerIndex = 0;
-
-  @override
-  void dispose() {
-    _bannerController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final promotionalBanners =
-      PromotionalBannerData.fallbackBanners
-        .where((banner) => banner.isCurrentlyActive)
-        .toList()
-        ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
-
-    if (promotionalBanners.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
-
+    // Uses the dedicated ParallaxBannerCarousel widget which handles data fetching and display
     return SliverToBoxAdapter(
-      child: Column(
-        children: [
-          SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            height: 200,
-            child: PageView.builder(
-              controller: _bannerController,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentBannerIndex = index;
-                });
-              },
-              itemCount: promotionalBanners.length,
-              itemBuilder: (context, index) {
-                final banner = promotionalBanners[index];
-                return Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                  ),
-                  child: PromotionalBannerCard(
-                    banner: banner,
-                    onTap: () => widget.onBannerTap(banner),
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.only(top: AppSpacing.md),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                promotionalBanners.length,
-                (index) => Container(
-                  margin: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs / 2,
-                  ),
-                  width: _currentBannerIndex == index ? 24 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: _currentBannerIndex == index
-                        ? colorScheme.primary
-                        : colorScheme.outline.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+      child: ParallaxBannerCarousel(
+        onBannerTap: onBannerTap,
       ),
     );
   }

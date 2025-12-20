@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
-import '../../../jobs/presentation/pages/my_jobs_screen.dart';
-import '../../../earnings/presentation/pages/earnings_page.dart';
-import '../../../jobs/presentation/pages/provider_history_page.dart';
+import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
+import '../../../services/presentation/pages/services_management_page.dart';
 import '../../../profile/presentation/pages/provider_profile_tab.dart';
 import '../controllers/provider_shell_controller.dart';
+
+import '../../../../shared/widgets/glass_bottom_bar.dart';
+import '../../../../shared/widgets/provider_activity_pill.dart';
 
 /// Provider bottom navigation shell to surface all core areas with a Material 3 NavigationBar.
 class ProviderAppShell extends StatefulWidget {
@@ -30,9 +32,8 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
     ProviderShellController.tabIndex.addListener(_handleExternalTabChange);
 
     _pages = const [
-      MyJobsScreen(),
-      EarningsPage(),
-      ProviderHistoryPage(),
+      ProviderDashboardPage(),
+      ServicesManagementPage(),
       ProviderProfileTab(),
     ];
   }
@@ -71,57 +72,37 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
     final colorScheme = theme.colorScheme;
     
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
+      extendBody: true,
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: _pages,
+          ),
+          const ProviderActivityPill(),
+        ],
       ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          labelTextStyle: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) {
-              return const TextStyle(
-                fontSize: 12, 
-                fontWeight: FontWeight.w600,
-              );
-            }
-            return const TextStyle(
-              fontSize: 12, 
-              fontWeight: FontWeight.w500,
-            );
-          }),
-        ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: _onDestinationSelected,
-          backgroundColor: colorScheme.surface,
-          indicatorColor: colorScheme.primaryContainer,
-          elevation: 2,
-          shadowColor: Colors.black.withValues(alpha: 0.2),
-          surfaceTintColor: Colors.transparent, 
-          // height: 65, // Optional: adjust if needed, M3 default is usually fine (80)
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.work_outline_rounded),
-              selectedIcon: Icon(Icons.work_rounded),
-              label: 'Jobs',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.currency_rupee_outlined),
-              selectedIcon: Icon(Icons.currency_rupee_rounded),
-              label: 'Earnings',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.history_rounded),
-              selectedIcon: Icon(Icons.history_toggle_off_rounded),
-              label: 'History',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
-            ),
-          ],
-        ),
+      bottomNavigationBar: GlassBottomBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: _onDestinationSelected,
+        backgroundColor: colorScheme.surface.withValues(alpha: 0.8),
+        destinations: const [
+          GlassNavigationDestination(
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
+            label: 'Home',
+          ),
+          GlassNavigationDestination(
+            icon: Icons.business_center_outlined,
+            selectedIcon: Icons.business_center_rounded,
+            label: 'Services',
+          ),
+          GlassNavigationDestination(
+            icon: Icons.person_outline_rounded,
+            selectedIcon: Icons.person_rounded,
+            label: 'Profile',
+          ),
+        ],
       ),
     );
   }

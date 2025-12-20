@@ -114,4 +114,29 @@ class PromotionalBanner {
   }
 }
 
+class PromotionalBannerData {
+  static const List<PromotionalBanner> fallbackBanners = [
+    PromotionalBanner(
+      id: '1',
+      title: 'Get 20% Off AC Service',
+      subtitle: 'Summer Special Offer',
+      imageUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=2069&auto=format&fit=crop',
+      backgroundColor: '#E3F2FD',
+      actionType: 'service',
+      actionUrl: 'ac_service',
+      displayOrder: 1,
+    ),
+    PromotionalBanner(
+      id: '2',
+      title: 'Home Cleaning Packages',
+      subtitle: 'Starts at ₹499',
+      imageUrl: 'https://images.unsplash.com/photo-1581578731117-104f2a41272c?q=80&w=2070&auto=format&fit=crop',
+      backgroundColor: '#F3E5F5',
+      actionType: 'category',
+      actionUrl: 'cleaning',
+      displayOrder: 2,
+    ),
+  ];
+}
+
 

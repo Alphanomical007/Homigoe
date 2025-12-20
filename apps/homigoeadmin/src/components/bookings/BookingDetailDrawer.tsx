@@ -556,9 +556,7 @@ export default function BookingDetailDrawer({
           </CardContent>
         </Card>
 
-        {/* Dispute Resolution - Needs correct check based on flat object (TODO) */}
-        {/* Flat booking object doesn't have nested 'dispute' field currently visible in interface. */}
-        {/* Assuming 'status' might indicate dispute or we fetch it? Disabling for now unless explicitly in object */}
+
       </Box>
     </Drawer>
   );

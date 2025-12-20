@@ -13,6 +13,7 @@ class RouteConstants {
   
   // Booking Routes
   static const String bookings = '/bookings';
+  static const String activeOrders = '/active-orders';
   static const String bookingDetails = '/booking-details';
   static const String createBooking = '/create-booking';
   static const String bookingConfirmation = '/booking-confirmation';

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/cart_provider.dart';
-import '../../../booking/application/booking_flow_coordinator.dart';
+import '../../../bookings/data/booking_repository.dart';
 import '../../domain/models/cart.dart';
+import '../../../../features/profile/domain/models/saved_address.dart';
 import '../widgets/quantity_controls.dart';
 import '../../../checkout/presentation/pages/checkout_page.dart';
 import '../../../checkout/domain/models/checkout_models.dart';
@@ -193,27 +194,37 @@ class CartPage extends ConsumerWidget {
                                 },
                                 onPlaceOrder: ({
                                   required items,
-                                  required address,
+                                  required SavedAddress address,
                                   required scheduledDate,
                                   required timeSlot,
                                 }) async {
-                                  final coordinator = ref.read(bookingFlowCoordinatorProvider);
+                                  final repository = ref.read(bookingRepositoryProvider);
                                   
-                                  // Update items with selected schedule
-                                  final updatedItems = cart.items.map((item) {
-                                    return item.copyWith(
-                                      date: scheduledDate,
-                                      time: TimeOfDay.fromDateTime(scheduledDate),
+                                  // Create booking submissions from cart items
+                                  final submissions = cart.items.map((item) {
+                                     // Calculate item total using quantity
+                                     final itemTotal = item.service.price * item.quantity;
+                                     
+                                     return BookingSubmission(
+                                      serviceId: item.service.id,
+                                      serviceName: item.service.name,
+                                      serviceDescription: item.service.description,
+                                      serviceIcon: item.service.imageUrl ?? '',
+                                      amount: itemTotal,
+                                      currency: 'INR',
+                                      scheduledAt: scheduledDate,
+                                      timeSlot: timeSlot,
+                                      address: address.formattedAddress ?? '${address.line1}, ${address.city}',
+                                      latitude: address.latitude,
+                                      longitude: address.longitude,
+                                      recurrence: item.recurrence,
+                                      // We don't map preferred provider here yet widely, 
+                                      // but could come from cart item if supported
                                     );
                                   }).toList();
 
-                                  await coordinator.startCartCheckout(
-                                    context: context,
-                                    items: updatedItems,
-                                    totalAmount: cart.total,
-                                    currency: 'INR',
-                                    defaultAddress: address,
-                                  );
+                                  await repository.createBatchBookings(submissions);
+
 
                                   return CheckoutResult(
                                     success: true,

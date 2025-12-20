@@ -217,9 +217,9 @@ class HomigoeTypography {
   );
 
   static final TextStyle body = _base(
-    fontSize: DesignTokens.body.fontSize ?? 16,
-    weight: DesignTokens.body.fontWeight ?? FontWeight.w400,
-    height: DesignTokens.body.height ?? 1.5,
+    fontSize: 16.0,
+    weight: FontWeight.w400,
+    height: 1.5,
   );
 
   static final TextStyle callout = _base(

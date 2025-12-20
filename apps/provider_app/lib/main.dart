@@ -11,7 +11,6 @@ import 'features/analytics/presentation/pages/analytics_page.dart';
 import 'features/authentication/domain/providers/auth_providers.dart';
 import 'features/authentication/presentation/pages/login_page.dart';
 import 'features/notifications/presentation/pages/provider_notifications_page.dart';
-import 'features/schedule/presentation/pages/schedule_page.dart';
 import 'features/services/presentation/pages/services_management_page.dart';
 import 'features/settings/presentation/pages/settings_page.dart';
 import 'features/shell/presentation/pages/provider_app_shell.dart';
@@ -20,10 +19,9 @@ import 'shared/notifications/push_notification_service.dart';
 import 'shared/theme/homigoe_scroll_behavior.dart';
 import 'core/constants/route_constants.dart';
 import 'features/earnings/presentation/pages/earnings_page.dart';
-import 'features/jobs/presentation/pages/my_jobs_screen.dart';
 import 'features/jobs/presentation/pages/active_job_details_screen.dart';
 import 'features/profile/presentation/pages/provider_profile_page.dart';
-import 'features/home/domain/models/provider_job.dart';
+import 'features/jobs/domain/models/provider_job.dart';
 import 'features/profile/domain/models/provider_profile.dart';
 import 'features/profile/data/services/provider_profile_service.dart';
 
@@ -100,7 +98,6 @@ class MyApp extends StatelessWidget {
         RouteConstants.login: (context) => const LoginPage(),
         ServicesManagementPage.routeName: (context) =>
             const ServicesManagementPage(),
-        SchedulePage.routeName: (context) => const SchedulePage(),
         AnalyticsPage.routeName: (context) => const AnalyticsPage(),
         SettingsPage.routeName: (context) => const SettingsPage(),
         ProviderNotificationsPage.routeName: (context) =>
@@ -108,7 +105,6 @@ class MyApp extends StatelessWidget {
         '/provider-shell': (context) => const ProviderAppShell(),
         // Added Routes
         RouteConstants.earnings: (context) => const EarningsPage(),
-        RouteConstants.myJobs: (context) => const MyJobsScreen(),
         RouteConstants.activeJobDetails: (context) {
           final args = ModalRoute.of(context)!.settings.arguments as ProviderJob;
           return ActiveJobDetailsScreen(job: args);

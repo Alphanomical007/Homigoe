@@ -32,11 +32,15 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.generateInvoice = void 0;
 const functions = __importStar(require("firebase-functions"));
 const admin = __importStar(require("firebase-admin"));
 const firestore_1 = require("firebase-admin/firestore");
+const pdfkit_1 = __importDefault(require("pdfkit"));
 /**
  * Generates invoice PDF for completed bookings
  * Called from client or triggered automatically
@@ -126,9 +130,29 @@ exports.generateInvoice = functions
             providerId: booking.providerId,
             createdAt: firestore_1.FieldValue.serverTimestamp(),
         });
-        // TODO: Generate actual PDF and upload to Storage
-        // const pdfUrl = await generatePDF(invoiceData);
-        // await storage.bucket().file(`invoices/${invoiceRef.id}.pdf`).save(pdfBuffer);
+        // Generate PDF
+        const pdfBuffer = await generatePDF(invoiceData);
+        // Upload to Storage
+        const bucket = admin.storage().bucket();
+        const filePath = `invoices/${bookingId}/${invoiceRef.id}.pdf`;
+        const file = bucket.file(filePath);
+        await file.save(pdfBuffer, {
+            metadata: { contentType: 'application/pdf' }
+        });
+        // Make the file publicly accessible (optional, or generate signed URL)
+        // await file.makePublic(); 
+        // const publicUrl = file.publicUrl();
+        // Get a signed URL for 1 hour for immediate download if needed
+        const [signedUrl] = await file.getSignedUrl({
+            action: 'read',
+            expires: Date.now() + 60 * 60 * 1000,
+        });
+        // Update invoice with storage path and signed URL
+        await invoiceRef.update({
+            storagePath: filePath,
+            pdfUrl: signedUrl, // Note: This expires. 
+            updatedAt: firestore_1.FieldValue.serverTimestamp(),
+        });
         return {
             success: true,
             invoiceId: invoiceRef.id,
@@ -141,4 +165,47 @@ exports.generateInvoice = functions
         throw new functions.https.HttpsError('internal', 'Failed to generate invoice', error);
     }
 });
+const generatePDF = (data) => {
+    return new Promise((resolve, reject) => {
+        try {
+            const doc = new pdfkit_1.default({ margin: 50 });
+            const buffers = [];
+            doc.on('data', buffers.push.bind(buffers));
+            doc.on('end', () => resolve(Buffer.concat(buffers)));
+            doc.on('error', reject);
+            // Header
+            doc.fontSize(20).text('INVOICE', { align: 'center' });
+            doc.moveDown();
+            // Meta
+            doc.fontSize(10).text(`Invoice #: ${data.invoiceNumber}`);
+            doc.text(`Date: ${new Date(data.date).toLocaleDateString()}`);
+            doc.moveDown();
+            // Parties
+            doc.fontSize(12).text('Billed To:', { underline: true });
+            doc.fontSize(10).text(data.customer.name);
+            doc.text(data.customer.email);
+            doc.text(data.customer.phone);
+            doc.moveDown();
+            doc.fontSize(12).text('Provider:', { underline: true });
+            doc.fontSize(10).text(data.provider.name);
+            doc.text(data.provider.service.name);
+            doc.moveDown();
+            // Service Details
+            doc.fontSize(12).text('Service Details:', { underline: true });
+            doc.fontSize(10).text(`${data.service.name} - ${data.service.description}`);
+            doc.moveDown();
+            // Breakdown
+            doc.text('------------------------------------------------');
+            doc.text(`Subtotal: ${data.breakdown.subtotal.toFixed(2)} ${data.payment.currency}`);
+            doc.text(`Tax: ${data.breakdown.tax.toFixed(2)} ${data.payment.currency}`);
+            doc.text(`Discount: -${data.breakdown.discount.toFixed(2)} ${data.payment.currency}`);
+            doc.moveDown();
+            doc.fontSize(14).font('Helvetica-Bold').text(`Total: ${data.breakdown.total.toFixed(2)} ${data.payment.currency}`, { align: 'right' });
+            doc.end();
+        }
+        catch (e) {
+            reject(e);
+        }
+    });
+};
 //# sourceMappingURL=invoiceGenerator.js.map

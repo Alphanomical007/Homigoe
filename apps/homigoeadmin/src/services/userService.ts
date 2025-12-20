@@ -441,6 +441,13 @@ export interface Booking {
   };
   createdAt: Date;
   updatedAt?: Date;
+  dispute?: {
+    status: string;
+    description?: string;
+    resolution?: string;
+    resolvedAt?: Date;
+    resolvedBy?: string;
+  };
 }
 
 export interface AvailableProvider {
@@ -510,6 +517,13 @@ const mapBookingRecord = (record: any): Booking => ({
   } : undefined,
   createdAt: safeDate(record.createdAt),
   updatedAt: record.updatedAt ? safeDate(record.updatedAt) : undefined,
+  dispute: record.dispute ? {
+    status: record.dispute.status,
+    description: record.dispute.description,
+    resolution: record.dispute.resolution,
+    resolvedAt: record.dispute.resolvedAt ? safeDate(record.dispute.resolvedAt) : undefined,
+    resolvedBy: record.dispute.resolvedBy,
+  } : undefined,
 });
 
 export const BookingService = {

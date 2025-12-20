@@ -10,7 +10,7 @@ import 'package:action_helpers/action_helpers.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/buttons/secondary_button.dart';
-import '../../../home/domain/models/provider_job.dart';
+import '../../domain/models/provider_job.dart';
 import '../widgets/job_completion_dialog.dart';
 import '../../data/services/job_firestore_service.dart';
 import '../../../chat/domain/models/chat_message.dart';
@@ -140,8 +140,6 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
               ),
             ),
             // Mark as Complete Button - Fixed at bottom
-            if (job.status == JobStatus.inProgress ||
-                job.status == JobStatus.confirmed)
             if (job.status == JobStatus.inProgress ||
                 job.status == JobStatus.confirmed)
               _buildActionButtons(),

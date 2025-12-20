@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,10 +18,12 @@ import '../widgets/service_card.dart';
 /// and seamless two-way navigation between subcategories and services.
 class VisualSubcategoryPage extends ConsumerStatefulWidget {
   final MainCategory mainCategory;
+  final String? initialSubCategoryId;
 
   const VisualSubcategoryPage({
     super.key,
     required this.mainCategory,
+    this.initialSubCategoryId,
   });
 
   @override
@@ -46,6 +49,18 @@ class _VisualSubcategoryPageState extends ConsumerState<VisualSubcategoryPage> {
     // Initialize keys for each subcategory
     for (int i = 0; i < _sortedSubcategories.length; i++) {
       _itemKeys[i] = GlobalKey();
+    }
+
+    // Handle initial deep link if present
+    if (widget.initialSubCategoryId != null) {
+      final index = _sortedSubcategories.indexWhere((s) => s.id == widget.initialSubCategoryId);
+      if (index != -1) {
+        _selectedSubcategoryIndex = index;
+        // Schedule scroll after build
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _onSubcategoryTapped(index);
+        });
+      }
     }
   }
 
@@ -151,9 +166,11 @@ class _VisualSubcategoryPageState extends ConsumerState<VisualSubcategoryPage> {
     final colorScheme = theme.colorScheme;
     final subcategories = _sortedSubcategories;
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      body: CustomScrollView(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: colorScheme.surface,
+        body: CustomScrollView(
         controller: _scrollController,
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
@@ -266,6 +283,7 @@ class _VisualSubcategoryPageState extends ConsumerState<VisualSubcategoryPage> {
               ),
             ),
         ],
+      ),
       ),
     );
   }

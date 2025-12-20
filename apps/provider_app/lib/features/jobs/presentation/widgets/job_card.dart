@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../../home/domain/models/provider_job.dart';
+import '../../domain/models/provider_job.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 
-/// Job card widget for displaying job information in the My Jobs screen
+/// One unified Job Card for all states: Requests, Upcoming, Active, History
 class JobCard extends StatelessWidget {
   final ProviderJob job;
   final bool isUpcoming;
@@ -15,11 +15,18 @@ class JobCard extends StatelessWidget {
   final VoidCallback? onContactCustomer;
   final Function(JobStatus)? onUpdateStatus;
   final VoidCallback? onCallCustomer;
+  
+  // Request Actions
+  final VoidCallback? onAccept;
+  final VoidCallback? onDecline;
+
+  // General Callback (if whole card is tappable)
+  final VoidCallback? onTap;
 
   const JobCard({
     super.key,
     required this.job,
-    required this.isUpcoming,
+    this.isUpcoming = false,
     this.onStartNavigation,
     this.onChatWithCustomer,
     this.onViewDetails,
@@ -27,11 +34,26 @@ class JobCard extends StatelessWidget {
     this.onContactCustomer,
     this.onUpdateStatus,
     this.onCallCustomer,
+    this.onAccept,
+    this.onDecline,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final palette = _StatusPalette.from(job.statusColor);
+    final bool isRequest = job.status == JobStatus.pending && onAccept != null;
+
+    final cardContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildHeader(palette, isRequest),
+        _buildJobDetails(),
+        _buildCustomerInfo(),
+        if (job.instructions?.isNotEmpty == true) _buildInstructions(),
+        if (_hasActions) _buildActions(isRequest),
+      ],
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -39,20 +61,26 @@ class JobCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
         boxShadow: DesignTokens.cardShadow,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(palette),
-          _buildJobDetails(),
-          _buildCustomerInfo(),
-          if (job.instructions?.isNotEmpty == true) _buildInstructions(),
-          _buildActions(),
-        ],
-      ),
+      child: onTap != null 
+          ? InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+              child: cardContent,
+            )
+          : cardContent,
     );
   }
+  
+  bool get _hasActions => 
+      onAccept != null || 
+      onDecline != null || 
+      onStartNavigation != null || 
+      onViewDetails != null || 
+      onChatWithCustomer != null ||
+      onContactCustomer != null ||
+      onViewReceipt != null;
 
-  Widget _buildHeader(_StatusPalette palette) {
+  Widget _buildHeader(_StatusPalette palette, bool isRequest) {
     return Container(
       padding: EdgeInsets.all(DesignTokens.spacing16),
       decoration: BoxDecoration(
@@ -103,7 +131,7 @@ class JobCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
                       ),
                       child: Text(
-                        job.statusText,
+                        isRequest ? 'New Request' : job.statusText,
                         style: DesignTokens.caption.copyWith(
                           color: palette.statusTextColor,
                           fontWeight: FontWeight.w600,
@@ -281,19 +309,20 @@ class JobCard extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: onCallCustomer,
-              icon: const Icon(Icons.call_outlined),
-              style: IconButton.styleFrom(
-                backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
-                foregroundColor: DesignTokens.primaryDark,
-                minimumSize: const Size(40, 40),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+            if (onCallCustomer != null)
+              IconButton(
+                onPressed: onCallCustomer,
+                icon: const Icon(Icons.call_outlined),
+                style: IconButton.styleFrom(
+                  backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
+                  foregroundColor: DesignTokens.primaryDark,
+                  minimumSize: const Size(40, 40),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                  ),
                 ),
+                tooltip: 'Call Customer',
               ),
-              tooltip: 'Call Customer',
-            ),
           ],
         ),
       ),
@@ -347,7 +376,7 @@ class JobCard extends StatelessWidget {
     );
   }
 
-  Widget _buildActions() {
+  Widget _buildActions(bool isRequest) {
     return Container(
       padding: EdgeInsets.all(DesignTokens.spacing16),
       decoration: BoxDecoration(
@@ -357,7 +386,36 @@ class JobCard extends StatelessWidget {
           bottomRight: Radius.circular(DesignTokens.radiusLg),
         ),
       ),
-      child: isUpcoming ? _buildUpcomingActions() : _buildCompletedActions(),
+      child: isRequest 
+          ? _buildRequestActions()
+          : (isUpcoming ? _buildUpcomingActions() : _buildCompletedActions()),
+    );
+  }
+
+  Widget _buildRequestActions() {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: onDecline,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: DesignTokens.error,
+              side: BorderSide(color: DesignTokens.error),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            child: const Text('Decline'),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: PrimaryButton(
+            onPressed: onAccept,
+            label: 'Accept',
+            height: 44, // Match typical button height
+          ),
+        ),
+      ],
     );
   }
 
@@ -383,6 +441,15 @@ class JobCard extends StatelessWidget {
         SizedBox(height: DesignTokens.spacing12),
         Row(
           children: [
+            if (onCallCustomer != null)
+              Expanded(
+                child: _buildOutlinedAction(
+                  icon: Icons.call_outlined,
+                  label: 'Call',
+                  onPressed: onCallCustomer,
+                ),
+              ),
+            if (onCallCustomer != null) SizedBox(width: DesignTokens.spacing12),
             Expanded(
               child: _buildOutlinedAction(
                 icon: Icons.chat_bubble_outline,
@@ -400,7 +467,7 @@ class JobCard extends StatelessWidget {
             ),
           ],
         ),
-        if (job.status == JobStatus.confirmed && !job.isToday) ...[
+         if (job.status == JobStatus.confirmed && !job.isToday) ...[
           SizedBox(height: DesignTokens.spacing8),
           TextButton.icon(
             onPressed: () => onUpdateStatus?.call(JobStatus.inProgress),

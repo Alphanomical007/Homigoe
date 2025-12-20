@@ -115,16 +115,24 @@ class LocationService {
       );
 
       onStatus?.call('Converting to address...');
-      final List<Placemark> placemarks = await placemarkFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
+      List<Placemark> placemarks;
+      try {
+        placemarks = await placemarkFromCoordinates(
+          position.latitude,
+          position.longitude,
+        );
+      } catch (e) {
+        debugPrint('⚠️ Error converting coordinates to address: $e');
+        // Fallback or retry logic could go here
+        placemarks = [];
+      }
 
       if (placemarks.isEmpty) {
-        const message =
-            'Could not determine your address. Please try again.';
-        _setError(message);
-        return LocationFetchResult.failure(message);
+         debugPrint('⚠️ No placemarks found. Returning coordinates as fallback.');
+         final fallbackAddress = 
+             '${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)}';
+         _ref.read(currentAddressProvider.notifier).state = fallbackAddress;
+         return LocationFetchResult.success(fallbackAddress);
       }
 
       final String address = _formatAddress(placemarks.first);
@@ -143,7 +151,9 @@ class LocationService {
           'Location service disabled: ${error.toString()}';
       _setError(message);
       return LocationFetchResult.failure(message);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      debugPrint('❌ Unhandled error in LocationService: $error');
+      debugPrint('Stack trace: $stackTrace');
       final String message = 'Failed to fetch location: $error';
       _setError(message);
       return LocationFetchResult.failure(message);

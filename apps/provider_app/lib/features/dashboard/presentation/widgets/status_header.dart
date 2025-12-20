@@ -9,12 +9,14 @@ class StatusHeader extends StatelessWidget {
     required this.onStatusChanged,
     this.unreadCount,
     this.onNotificationsTap,
+    this.onProfileTap,
   });
 
   final bool isOnline;
   final ValueChanged<bool> onStatusChanged;
   final int? unreadCount;
   final VoidCallback? onNotificationsTap;
+  final VoidCallback? onProfileTap;
 
   @override
   Widget build(BuildContext context) {
@@ -115,12 +117,25 @@ class StatusHeader extends StatelessWidget {
             ),
           ),
 
-          if (showNotificationsButton)
+          if (showNotificationsButton) ...[
             _NotificationButton(
               onPressed: onNotificationsTap,
               badgeCount: unreadCount ?? 0,
               isLoading: unreadCount == null,
             ),
+            const SizedBox(width: 8),
+          ],
+            
+          if (onProfileTap != null) ...[
+            IconButton(
+              onPressed: onProfileTap,
+              icon: const Icon(Icons.person_rounded),
+              color: DesignTokens.textOnPrimary,
+              splashRadius: 24,
+              tooltip: 'Profile',
+            ),
+            const SizedBox(width: 8),
+          ],
 
           // Status Toggle Switch
           Transform.scale(

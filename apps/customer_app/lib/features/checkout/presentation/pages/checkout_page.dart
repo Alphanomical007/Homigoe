@@ -19,7 +19,7 @@ class CheckoutPage extends ConsumerStatefulWidget {
   final VoidCallback? onCheckoutComplete;
   final Future<CheckoutResult> Function({
     required List<CheckoutItem> items,
-    required String address,
+    required SavedAddress address,
     required DateTime scheduledDate,
     required String timeSlot,
   })? onPlaceOrder;
@@ -155,7 +155,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         if (widget.onPlaceOrder != null) {
           final result = await widget.onPlaceOrder!(
             items: _items,
-            address: selectedAddress.formattedAddress ?? '${selectedAddress.line1}, ${selectedAddress.city}',
+            address: selectedAddress,
             scheduledDate: scheduledDate,
             timeSlot: timeSlotLabel,
           );

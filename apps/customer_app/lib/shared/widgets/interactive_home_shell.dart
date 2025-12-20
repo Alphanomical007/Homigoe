@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../shared/theme/app_text_styles.dart';
+import 'navigation/glass_bottom_bar.dart';
 
 /// Interactive navigation indicator with smooth animations
 class InteractiveNavIndicator extends StatefulWidget {
@@ -148,6 +148,8 @@ class _InteractiveHomeShellState extends ConsumerState<InteractiveHomeShell>
     final primaryColor = widget.primaryColor ?? AppColors.primary;
 
     return Scaffold(
+
+      extendBody: true, // Crucial for glass effect
       body: FadeTransition(
         opacity: _fadeAnimation,
         child: PageView(
@@ -159,86 +161,16 @@ class _InteractiveHomeShellState extends ConsumerState<InteractiveHomeShell>
           children: widget.pages,
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 8,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: List.generate(
-                widget.pages.length,
-                (index) => _buildNavItem(
-                  index,
-                  widget.icons[index],
-                  widget.titles[index],
-                  primaryColor,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(
-    int index,
-    IconData icon,
-    String label,
-    Color activeColor,
-  ) {
-    final isActive = _currentIndex == index;
-    const animationDuration = Duration(milliseconds: 300);
-
-    return GestureDetector(
-      onTap: () => _onNavTapped(index),
-      child: AnimatedScale(
-        scale: isActive ? 1.1 : 1.0,
-        duration: animationDuration,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isActive ? activeColor.withValues(alpha: 0.1) : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: AnimatedDefaultTextStyle(
-                duration: animationDuration,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: isActive ? activeColor : AppColors.textSecondary,
-                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                ),
-                child: Icon(
-                  icon,
-                  color: isActive ? activeColor : AppColors.textSecondary,
-                  size: isActive ? 26 : 24,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            AnimatedDefaultTextStyle(
-              duration: animationDuration,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: isActive ? activeColor : AppColors.textSecondary,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-              ),
-              child: Text(label),
-            ),
-          ],
-        ),
+      bottomNavigationBar: GlassBottomBar(
+        selectedIndex: _currentIndex,
+        items: List.generate(widget.pages.length, (index) {
+          return GlassBottomBarItem(
+            icon: widget.icons[index],
+            label: widget.titles[index],
+          );
+        }),
+        onTap: _onNavTapped,
+        selectedItemColor: primaryColor,
       ),
     );
   }

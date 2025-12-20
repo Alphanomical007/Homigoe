@@ -1,4 +1,4 @@
-import '../../../home/domain/models/provider_job.dart';
+import '../models/provider_job.dart';
 
 /// Repository interface for job management
 abstract class JobRepository {

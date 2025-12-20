@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../shared/theme/seasonal_theme.dart';
 import '../../../../shared/providers/location_provider.dart';
+import '../../../auth/presentation/auth_providers.dart';
 import '../../../location/presentation/pages/location_loading_screen.dart';
 import '../../../search/presentation/pages/search_screen.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
+import 'santa_sleigh_animation.dart';
 
 class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double expandedHeight;
@@ -26,6 +29,8 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
       builder: (context, ref, child) {
         final themeConfig = ref.watch(seasonalConfigProvider);
         final address = ref.watch(currentAddressProvider);
+        final user = ref.watch(currentUserProvider);
+        final userName = user?.displayName ?? user?.email ?? 'Guest';
         
         // --- THEME COLORS ---
         final isChristmas = themeConfig.theme == SeasonalTheme.christmas;
@@ -68,17 +73,17 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
             Positioned(
                top: MediaQuery.of(context).padding.top + 10,
                left: 16,
-               right: 16,
-               bottom: 16, // Padding for search bar area
+               right: 60, // Space for profile icon
+               bottom: 80, // Padding to clear search bar (48 + 12 + buffer)
                child: Opacity(
                  opacity: (1.0 - (progress * 2)).clamp(0.0, 1.0), // Fade out faster
                  child: Column(
                    crossAxisAlignment: CrossAxisAlignment.start,
                    children: [
                      // HEADER: HOME · Name, Location
-                     _buildLocationHeader(context, address, textColor),
+                     _buildLocationHeader(context, address, textColor, userName: userName),
                      
-                     const Spacer(),
+                     const SizedBox(height: 16),
                      
                      // HERO TEXT
                      Text(
@@ -106,6 +111,15 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                ),
             ),
 
+            // SANTA CLAUS (Flying Animation)
+            if (isChristmas)
+              const Positioned(
+                top: 40, 
+                left: 0,
+                right: 0,
+                child: IgnorePointer(child: SantaSleighAnimation()), 
+              ),
+
             // SANTA CLAUS (Bottom Right of Header)
             if (isChristmas)
               Positioned(
@@ -126,18 +140,47 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
               Positioned(
                  top: MediaQuery.of(context).padding.top + 10,
                  left: 16,
-                 right: 16,
+                 right: 60, // Space for profile icon
                  child: Opacity(
                    opacity: (progress * 2 - 1).clamp(0.0, 1.0), // Fade in late
                    child: Row(
                      children: [
                        Expanded(
-                         child: _buildLocationHeader(context, address, textColor, isCompact: true),
+                         child: _buildLocationHeader(context, address, textColor, isCompact: true, userName: userName),
                        ),
                      ],
                    ),
                  ),
               ),
+
+            // 5. PROFILE ICON (Always Visible - Top Right)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 12, // Slightly adjusted top
+              right: 20, // More margin from right
+              child: GestureDetector(
+                onTap: () {
+                   Navigator.of(context).push(
+                     MaterialPageRoute(builder: (_) => const ProfilePage()),
+                   );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: textColor.withValues(alpha: 0.2), width: 1),
+                    color: Colors.white.withValues(alpha: 0.2), 
+                  ),
+                  child: CircleAvatar(
+                    radius: 20, // Slightly larger touch target
+                    backgroundColor: Colors.grey[200],
+                    backgroundImage: user?.photoUrl != null ? NetworkImage(user!.photoUrl!) : null,
+                    child: user?.photoUrl == null 
+                      ? Icon(Icons.person, color: Colors.grey[600], size: 22)
+                      : null,
+                  ),
+                ),
+              ),
+            ),
 
 
             // 5. SEARCH BAR (Pinned at bottom)
@@ -193,9 +236,7 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
     );
   }
 
-  Widget _buildLocationHeader(BuildContext context, String address, Color textColor, {bool isCompact = false}) {
-     // TODO: Get User Name from UserProvider
-     const userName = "Aniket"; 
+  Widget _buildLocationHeader(BuildContext context, String address, Color textColor, {required String userName, bool isCompact = false}) {
      
      // Simplify address
      String shortAddress = "Location";
@@ -216,20 +257,21 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
              crossAxisAlignment: CrossAxisAlignment.center, // Align center
              children: [
                Text(
-                 "HOME",
+                 "HOME · $userName",
                  style: AppTextStyles.label.copyWith(
                    color: textColor, 
                    fontWeight: FontWeight.w800,
                    fontSize: isCompact ? 16 : 14, // Slightly larger
-                   letterSpacing: 0.5
+                   letterSpacing: 0.5,
                  ),
+                 overflow: TextOverflow.ellipsis,
                ),
                Icon(Icons.arrow_drop_down, color: textColor, size: 20),
              ],
            ),
            if (!isCompact)
             Text(
-              "$shortAddress", // Just address, cleaner
+              shortAddress, // Just address, cleaner
               style: AppTextStyles.headerLocation.copyWith(
                 color: textColor.withValues(alpha: 0.9),
                 fontWeight: FontWeight.w500,

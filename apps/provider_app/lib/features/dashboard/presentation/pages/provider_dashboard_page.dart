@@ -5,13 +5,15 @@ import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../widgets/status_header.dart';
 import '../widgets/earnings_chart.dart';
-import '../widgets/job_queue_card.dart';
-import '../../domain/models/job_request.dart';
-import '../providers/dashboard_providers.dart';
-import '../../../home/domain/models/provider_job.dart' show ProviderJob;
-import 'package:provider_app/features/dashboard/domain/models/dashboard_stats.dart';
-import 'package:provider_app/features/home/presentation/pages/earnings_detail_screen.dart';
 import 'package:provider_app/features/jobs/presentation/pages/active_job_details_screen.dart';
+import 'package:provider_app/features/dashboard/domain/models/job_request_mapper.dart';
+import 'package:provider_app/features/dashboard/domain/models/job_request.dart' as request_model;
+
+import '../providers/dashboard_providers.dart';
+import 'package:provider_app/features/jobs/domain/models/provider_job.dart';
+import 'package:provider_app/features/dashboard/domain/models/dashboard_stats.dart';
+
+
 import 'package:intl/intl.dart';
 import 'package:provider_app/shared/widgets/cards/modern_card.dart' as modern;
 import 'package:provider_app/shared/widgets/states/job_card_skeleton.dart';
@@ -19,9 +21,14 @@ import '../../../notifications/domain/models/provider_notification.dart';
 import '../../../notifications/presentation/pages/provider_notifications_page.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../notifications/presentation/widgets/provider_notification_alert.dart';
+import '../../../profile/presentation/pages/provider_profile_tab.dart';
 import 'package:provider_app/features/location/services/location_service.dart';
-import 'package:provider_app/features/jobs/presentation/widgets/upcoming_jobs_list.dart';
 import 'package:provider_app/features/jobs/presentation/widgets/job_offer_alert.dart';
+import '../../../jobs/data/services/job_firestore_service.dart';
+import '../../../authentication/domain/providers/auth_providers.dart';
+import '../../../jobs/presentation/providers/job_providers.dart';
+import '../../../jobs/presentation/widgets/job_card.dart';
+import '../../../earnings/presentation/pages/earnings_page.dart';
 
 enum _EarningsRange { today, week, month, allTime }
 
@@ -40,7 +47,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
   final Set<String> _handledNotificationIds = <String>{};
   bool _hasHydratedNotifications = false;
   bool _notificationAlertVisible = false;
-  int _selectedJobTab = 0; // 0 = Active, 1 = Upcoming
+  int _selectedJobTab = 0; // 0 = Requests, 1 = Active, 2 = Upcoming
 
   @override
   void initState() {
@@ -179,6 +186,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
               },
               unreadCount: unreadNotifications,
               onNotificationsTap: () => _openNotifications(context),
+              onProfileTap: () => _openProfile(context),
             ),
           ),
 
@@ -359,75 +367,28 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: InkWell(
-                            onTap: () => setState(() => _selectedJobTab = 0),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: _selectedJobTab == 0
-                                    ? Theme.of(context).colorScheme.surface
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(8),
-                                boxShadow: _selectedJobTab == 0
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.05),
-                                          blurRadius: 2,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                'Active Now',
-                                style: TextStyle(
-                                  fontWeight: _selectedJobTab == 0
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: _selectedJobTab == 0
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
+                          child: _buildQueueTab(
+                            context,
+                            index: 0,
+                            label: 'Requests',
+                            isSelected: _selectedJobTab == 0,
+                            count: ref.watch(jobRequestsStreamProvider).valueOrNull?.length,
                           ),
                         ),
                         Expanded(
-                          child: InkWell(
-                            onTap: () => setState(() => _selectedJobTab = 1),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: _selectedJobTab == 1
-                                    ? Theme.of(context).colorScheme.surface
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(8),
-                                boxShadow: _selectedJobTab == 1
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.05),
-                                          blurRadius: 2,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                'Upcoming',
-                                style: TextStyle(
-                                  fontWeight: _selectedJobTab == 1
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: _selectedJobTab == 1
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
+                          child: _buildQueueTab(
+                            context,
+                            index: 1,
+                            label: 'Active',
+                            isSelected: _selectedJobTab == 1,
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildQueueTab(
+                            context,
+                            index: 2,
+                            label: 'Upcoming',
+                            isSelected: _selectedJobTab == 2,
                           ),
                         ),
                       ],
@@ -439,6 +400,65 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
           ),
 
           if (_selectedJobTab == 0)
+            ref.watch(jobRequestsStreamProvider).when(
+              data: (requests) {
+                if (requests.isEmpty) {
+                  return SliverPadding(
+                    padding: const EdgeInsets.all(20),
+                    sliver: SliverToBoxAdapter(
+                      child: EmptyStateCard(
+                        icon: Icons.assignment_turned_in_outlined,
+                        title: 'No new requests',
+                        message: 'New jobs assigned to you will appear here.',
+                      ),
+                    ),
+                  );
+                }
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final job = requests[index];
+                      // Use providerId from currentProviderIdProvider, we need to read it here if not available
+                      // We'll trust the callback handles to use correct providerId if we pass one, or modify _DashboardRequestCard
+                      // _DashboardRequestCard logic above needs providerId. Let's obtain it.
+                      // Actually providerId is not passed to _DashboardRequestCard, the callbacks are constructed here.
+                      final providerId = ref.read(currentProviderIdProvider);
+                      
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: JobCard(
+  job: job,
+  onAccept: () async {
+                                try {
+                                    await JobFirestoreService().acceptJob(jobId: job.id, providerId: providerId);
+                                    if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Job accepted!')));
+                                    }
+                                } catch (e) {
+                                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                }
+                            },
+                            onDecline: () async {
+                                try {
+                                    await JobFirestoreService().declineJob(jobId: job.id, providerId: providerId);
+                                    if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Job declined')));
+                                    }
+                                } catch (e) {
+                                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                }
+                            },
+                        ),
+                      );
+                    }, childCount: requests.length),
+                  ),
+                );
+              },
+              loading: () => const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator())),
+              error: (e, _) => SliverToBoxAdapter(child: Text('Error: $e')),
+            )
+          else if (_selectedJobTab == 1)
             jobQueue.when(
               data: (jobs) {
                 if (jobs.isEmpty) {
@@ -449,7 +469,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                         icon: Icons.inbox_outlined,
                         title: 'No Active Jobs',
                         message:
-                            'New job requests and active jobs will appear here.',
+                            'Active jobs in progress will appear here.',
                       ),
                     ),
                   );
@@ -462,9 +482,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                       final job = jobs[index];
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: JobQueueCard(
-                          job: job,
-                          onTap: () => _handleJobTap(context, job),
+                        child: JobCard(
+  job: job.toProviderJob(),
+  onTap: () => _handleJobTap(context, job.toProviderJob()),
                         ),
                       );
                     }, childCount: jobs.length),
@@ -504,9 +524,6 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                   );
                 }
                 
-                // UpcomingJobsList is a Widget, not a Sliver. We need to adapt it.
-                // Or easier: Just map the items here since UpcomingJobsList uses ListView.
-                // Actually, let's just render the items directly as Slivers to maintain scroll behavior.
                 return SliverPadding(
                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                    sliver: SliverList(
@@ -514,7 +531,25 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                        final job = jobs[index];
                        return Padding(
                          padding: const EdgeInsets.only(bottom: 12),
-                         child: UpcomingJobCard(job: job),
+                         child: JobCard(
+                           job: job, 
+                           isUpcoming: true,
+                           onViewDetails: () {
+                             Navigator.of(context).push(
+                               MaterialPageRoute(
+                                 builder: (_) => ActiveJobDetailsScreen(job: job),
+                               ),
+                             );
+                           },
+                           onCallCustomer: () {
+                             // Implement call logic or show snackbar
+                             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Calling customer...')));
+                           },
+                           onChatWithCustomer: () {
+                             // Implement chat logic
+                             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Opening chat...')));
+                           },
+                        ),
                        );
                      }, childCount: jobs.length),
                    ),
@@ -535,6 +570,72 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     );
   }
 
+
+  Widget _buildQueueTab(
+    BuildContext context, {
+    required int index,
+    required String label,
+    required bool isSelected,
+    int? count,
+  }) {
+    return GestureDetector(
+      onTap: () => setState(() => _selectedJobTab = index),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? Theme.of(context).colorScheme.surface
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: isSelected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontWeight:
+                        isSelected ? FontWeight.w600 : FontWeight.normal,
+                  ),
+            ),
+            if (count != null && count > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.error,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  count.toString(),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onError,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                      ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _showBreakingNotificationAlert(
     ProviderNotification notification,
@@ -653,15 +754,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     Navigator.of(context).pushNamed(ProviderNotificationsPage.routeName);
   }
 
-  void _handleJobTap(BuildContext context, JobRequest job) {
-    // Navigate to job details
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Opening job: ${job.serviceName}')));
-    
-    // TODO: Implement actual navigation to job details
-    // Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActiveJobDetailsScreen(job: job)));
-  }
+
 
   Future<void> _showRatingInfo(
     BuildContext context,
@@ -928,16 +1021,22 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
   }
 
   void _navigateToEarningsDetail(BuildContext context, DashboardStats stats) {
+    final providerId = ref.read(currentProviderIdProvider);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (routeContext) => EarningsDetailScreen(
-          jobs: const <ProviderJob>[],
-          totalRevenue: stats.allTimeEarnings,
-        ),
+        builder: (routeContext) => EarningsPage(providerId: providerId),
       ),
     );
   }
   
+  void _handleJobTap(BuildContext context, ProviderJob job) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ActiveJobDetailsScreen(job: job),
+      ),
+    );
+  }
+
   Widget buildStatCard({
     required String label,
     required String value,
@@ -972,17 +1071,18 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
       barrierDismissible: false, // Force User to interact
       builder: (context) {
         // Map ProviderJob to JobRequest
-        final offer = JobRequest(
+        final offer = request_model.JobRequest(
           id: job.id,
           serviceName: job.serviceName,
           customerName: job.customerName,
           address: job.address,
           scheduledAt: job.scheduledDate,
           amount: job.price,
-          status: JobStatus.pending,
+          status: request_model.JobStatus.pending,
           customerPhone: job.customerPhone,
           serviceDescription: job.serviceDescription,
           instructions: job.instructions,
+          customerId: job.customerId,
         );
 
         return JobOfferAlert(
@@ -1004,4 +1104,14 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
       },
     );
   }
+
+  void _openProfile(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const ProviderProfileTab(),
+      ),
+    );
+  }
 }
+
+

@@ -1,9 +1,12 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../features/notifications/services/job_alert_service.dart';
-import '../../features/bookings/presentation/pages/booking_detail_screen.dart';
+
+import '../../features/bookings/presentation/pages/active_order_tracking_page.dart';
 import '../../features/bookings/presentation/providers/bookings_provider.dart';
+
 
 class GlobalActivityPill extends ConsumerWidget {
   const GlobalActivityPill({super.key});
@@ -15,82 +18,23 @@ class GlobalActivityPill extends ConsumerWidget {
     return alertsAsync.when(
       data: (alerts) {
         if (alerts.isEmpty) return const SizedBox.shrink();
-        
-        // Show the most relevant alert (first one)
-        final alert = alerts.first;
 
         return Positioned(
           left: AppSpacing.md,
           right: AppSpacing.md,
-          bottom: AppSpacing.md, // Above bottom nav (handled by stacking context usually)
-          child: GestureDetector(
-            onTap: () => _openBooking(context, ref, alert),
-            child: Container(
-              height: 56, // Tall enough for touch
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1A1A1A), // Dark pill
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  // Animated Pulse Icon
-                  const _PulsingStatusIcon(),
-                  const SizedBox(width: 12),
-                  // Text Content
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          alert.title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          alert.message,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.7),
-                            fontSize: 11,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Action Button
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      "View",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+          bottom: 80 + MediaQuery.of(context).padding.bottom + AppSpacing.md,
+          child: SizedBox(
+            height: 72, // Fixed height for consistency
+            child: PageView.builder(
+              controller: PageController(viewportFraction: 0.95),
+              itemCount: alerts.length,
+              itemBuilder: (context, index) {
+                final alert = alerts[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                  child: _buildAlertCard(context, ref, alert),
+                );
+              },
             ),
           ),
         );
@@ -100,33 +44,153 @@ class GlobalActivityPill extends ConsumerWidget {
     );
   }
 
-  Future<void> _openBooking(BuildContext context, WidgetRef ref, JobAlert alert) async {
-    try {
-      // Optimistic navigation or fetch first
-      // We can fetch details or just pass ID if screen supports it.
-      // For now, mirroring old logic:
-      final booking = await ref.read(bookingDetailProvider(alert.bookingId).future);
-      if (!context.mounted) return;
+  Widget _buildAlertCard(BuildContext context, WidgetRef ref, JobAlert alert) {
+    return GestureDetector(
+      onTap: () => _openBooking(context, ref, alert),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.7), // Semi-transparent white
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.5),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 15,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Service Icon / Animation
+                // Service Icon / Provider Photo
+                if (alert.providerPhoto != null)
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      image: DecorationImage(
+                        image: NetworkImage(alert.providerPhoto!),
+                        fit: BoxFit.cover,
+                      ),
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                  )
+                else
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(alert.icon ?? Icons.work_outline,
+                        color: Colors.orange, size: 24),
+                  ),
+                const SizedBox(width: 12),
       
+                // Text Content
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        alert.title,
+                        style: const TextStyle(
+                          color: Colors.black87,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        alert.message.isNotEmpty
+                            ? alert.message
+                            : 'Your service is in progress',
+                        style: TextStyle(
+                          color: Colors.green.shade700,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+      
+                // VIEW Button
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: TextButton(
+                    onPressed: () => _openBooking(context, ref, alert),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFE23744), // Zomato Red/Pink
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    child: const Text(
+                      'VIEW',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openBooking(
+      BuildContext context, WidgetRef ref, JobAlert alert) async {
+    try {
+      // Just for cache warming, but we go to page anyway
+      ref.read(bookingDetailProvider(alert.bookingId));
+      
+      if (!context.mounted) return;
+
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => BookingDetailScreen(booking: booking),
+          builder: (_) => ActiveOrderTrackingPage(bookingId: alert.bookingId),
         ),
       );
     } catch (e) {
-      // Fail silently or toast
+      debugPrint('Error opening booking: $e');
     }
   }
 }
 
-class _PulsingStatusIcon extends StatefulWidget {
-  const _PulsingStatusIcon();
-
+class _PulsingDot extends StatefulWidget {
   @override
-  State<_PulsingStatusIcon> createState() => _PulsingStatusIconState();
+  State<_PulsingDot> createState() => _PulsingDotState();
 }
 
-class _PulsingStatusIconState extends State<_PulsingStatusIcon> with SingleTickerProviderStateMixin {
+class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
 
   @override
@@ -147,12 +211,12 @@ class _PulsingStatusIconState extends State<_PulsingStatusIcon> with SingleTicke
   @override
   Widget build(BuildContext context) {
     return FadeTransition(
-      opacity: Tween(begin: 0.5, end: 1.0).animate(_controller),
+      opacity: Tween(begin: 1.0, end: 0.0).animate(_controller),
       child: Container(
-        width: 12,
-        height: 12,
+        width: 8,
+        height: 8,
         decoration: const BoxDecoration(
-          color: Colors.greenAccent, // or dynamic based on status
+          color: Colors.greenAccent,
           shape: BoxShape.circle,
         ),
       ),

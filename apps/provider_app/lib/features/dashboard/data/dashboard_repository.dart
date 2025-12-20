@@ -197,6 +197,15 @@ class DashboardRepository {
               data['specialInstructions'] as String?,
           currency:
               (data['pricing']?['currency'] as String?)?.toUpperCase() ?? 'USD',
+          customerId: data['customerId'] as String? ?? data['userId'] as String? ?? 'Unknown',
+          serviceId: data['serviceId'] as String? ?? data['service']?['id'] as String?,
+          serviceIcon: data['serviceIcon'] as String? ?? 
+              data['icon'] as String? ?? 
+              data['service']?['icon'] as String?,
+          latitude: (data['latitude'] as num?)?.toDouble() ?? 
+              (data['address'] is Map ? (data['address']['latitude'] as num?)?.toDouble() : null),
+          longitude: (data['longitude'] as num?)?.toDouble() ?? 
+              (data['address'] is Map ? (data['address']['longitude'] as num?)?.toDouble() : null),
         ),
       );
     }
@@ -268,18 +277,25 @@ class DashboardRepository {
   }
 
   bool _isActiveStatus(String status) {
-    final String normalised = status.replaceAll('_', '');
-    return normalised == 'inprogress';
+    final String normalised = status.replaceAll('_', '').toLowerCase();
+    return normalised == 'inprogress' || 
+           normalised == 'active' || 
+           normalised == 'started' ||
+           normalised == 'onway' ||
+           normalised == 'confirmed'; // Confirmed jobs are also technically active until started
   }
 
   JobStatus _mapJobStatus(String status) {
-    final String normalised = status.replaceAll('_', '');
+    final String normalised = status.replaceAll('_', '').toLowerCase();
     switch (normalised) {
       case 'pending':
         return JobStatus.pending;
       case 'confirmed':
       case 'accepted':
-        return JobStatus.accepted;
+        return JobStatus.confirmed; // Use confirmed status if available, else accepted
+      case 'onway':
+      case 'started':
+      case 'active':
       case 'inprogress':
         return JobStatus.inProgress;
       case 'completed':

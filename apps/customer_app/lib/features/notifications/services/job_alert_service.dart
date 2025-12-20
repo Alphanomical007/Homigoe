@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../bookings/data/booking_repository.dart';
 import '../../bookings/models/booking.dart';
@@ -17,7 +18,14 @@ class JobAlert {
     required this.bookingId,
     required this.timestamp,
     required this.type,
+    this.icon,
+    this.providerName,
+    this.providerPhoto,
   });
+
+  final IconData? icon;
+  final String? providerName;
+  final String? providerPhoto;
 }
 
 enum JobAlertType {
@@ -33,67 +41,52 @@ class JobAlertService {
   JobAlertService(this._ref);
 
   Stream<List<JobAlert>> get activeAlertsStream {
+    // Watch the bookings provider directly
     // ignore: deprecated_member_use
     return _ref.watch(userBookingsProvider.stream).map((bookings) {
       final alerts = <JobAlert>[];
-      final now = DateTime.now();
-
+      
       for (final booking in bookings) {
-        // Example logic: Alert if booking is today and pending
-        if (booking.scheduledDate.year == now.year &&
-            booking.scheduledDate.month == now.month &&
-            booking.scheduledDate.day == now.day &&
-            booking.status == BookingStatus.pending) {
+        // Active Statuses
+        if (booking.isUpcoming) { // Use the getter we saw in Booking model
+          
+          String title = booking.serviceName;
+          String message = 'Details';
+          JobAlertType type = JobAlertType.info;
+
+          if (booking.status == BookingStatus.inProgress) {
+            title = 'Service In Progress'; // Simplified
+            message = booking.providerName != null 
+                ? '${booking.providerName} is working' 
+                : 'Service is being fulfilled';
+            type = JobAlertType.info;
+          } else if (booking.status == BookingStatus.confirmed) {
+            title = 'Booking Confirmed';
+            message = booking.providerAssignedAt != null
+                ? '${booking.providerName} assigned'
+                : 'Scheduled for ${booking.scheduledDate.hour}:${booking.scheduledDate.minute.toString().padLeft(2, '0')}';
+            type = JobAlertType.success;
+          } else if (booking.status == BookingStatus.searching) {
+            title = 'Finding Provider';
+            message = 'Looking for the best expert...';
+            type = JobAlertType.warning;
+          } else if (booking.status == BookingStatus.pending) {
+             title = 'Booking Pending';
+             message = 'Waiting for confirmation';
+             type = JobAlertType.info;
+          }
+
           alerts.add(
             JobAlert(
-              id: 'today_pending_${booking.id}',
-              title: 'Upcoming Job Today',
-              message: 'You have a ${booking.serviceName} scheduled for today.',
+              id: 'active_${booking.id}',
+              title: title,
+              message: message,
               bookingId: booking.id,
-              timestamp: now,
-              type: JobAlertType.info,
-            ),
-          );
-        }
-        
-        // Alert if payment failed
-        if (booking.status == BookingStatus.paymentFailed) {
-           alerts.add(
-            JobAlert(
-              id: 'payment_failed_${booking.id}',
-              title: 'Payment Failed',
-              message: 'Payment for ${booking.serviceName} failed. Please retry.',
-              bookingId: booking.id,
-              timestamp: now,
-              type: JobAlertType.error,
-            ),
-          );
-        }
-
-        // Alert if provider assigned
-        if (booking.status == BookingStatus.confirmed && booking.providerId != null) {
-           alerts.add(
-            JobAlert(
-              id: 'provider_assigned_${booking.id}',
-              title: 'Provider Assigned',
-              message: '${booking.providerName} has been assigned to your ${booking.serviceName}.',
-              bookingId: booking.id,
-              timestamp: booking.providerAssignedAt ?? now,
-              type: JobAlertType.success,
-            ),
-          );
-        }
-
-        // Alert if job in progress
-        if (booking.status == BookingStatus.inProgress) {
-           alerts.add(
-            JobAlert(
-              id: 'job_in_progress_${booking.id}',
-              title: 'Job In Progress',
-              message: 'Your ${booking.serviceName} is currently in progress.',
-              bookingId: booking.id,
-              timestamp: now,
-              type: JobAlertType.info,
+              timestamp: booking.scheduledDate,
+              type: type,
+              icon: booking.serviceIconData,
+              providerName: booking.providerName,
+              providerPhoto: booking.providerPhoto,
             ),
           );
         }

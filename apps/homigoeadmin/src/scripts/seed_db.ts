@@ -658,6 +658,7 @@ async function seedVastQuality() {
     // 1. Categories & Services (The "Vast" part)
     console.log("   📦 Seeding Catalog...");
     const allServices: any[] = [];
+    let targetServiceId = ""; // To capture "Deep Home Cleaning (2 BHK)" ID for demo booking
 
     let catIndex = 0;
     for (const cat of SERVICE_CATALOG) {
@@ -729,6 +730,11 @@ async function seedVastQuality() {
 
                 // Push to global services collection
                 batch.set(db.collection('services').doc(sId), sData, { merge: true });
+                // Capture relevant Service ID for specific demo scenarios
+                if (svc.name === "Deep Home Cleaning (2 BHK)") {
+                    targetServiceId = sId;
+                }
+
                 allServices.push({ ...sData, categoryId: cat.id });
             }
         }
@@ -964,6 +970,101 @@ async function seedVastQuality() {
         batch.set(db.collection('promotions').doc(p.id), { ...p, createdAt: Timestamp.now() }, { merge: true });
     }
     await batch.commit();
+
+
+    // 7. SEED ACTIVE BOOKING FOR ANIKET (for UI Testing)
+    console.log("   🎫 Seeding Active Booking...");
+    if (aniketUID && protushUID) {
+        batch = db.batch(); // New batch
+        const bookingId = "booking_demo_active_123";
+
+        const activeBookingData = {
+            id: bookingId,
+            userId: aniketUID,
+            providerId: protushUID,
+            serviceId: targetServiceId || 'svc_cleaning_home_2bhk', // Use captured ID or fallback
+            serviceName: "Deep Home Cleaning (2 BHK)",
+            status: "on_way", // CRITICAL for banner
+            totalAmount: 2999.0,
+            scheduledAt: Timestamp.now(),
+            address: {
+                addressLine1: "123, Salt Lake, Sector V",
+                city: "Kolkata"
+            },
+            customerName: "Aniket Saha",
+            providerName: "Protush Provider",
+            providerPhoto: "https://ui-avatars.com/api/?name=Protush+Provider&background=random",
+            timeline: [
+                { status: 'booked', timestamp: Timestamp.now(), title: "Booking Confirmed" },
+                { status: 'confirmed', timestamp: Timestamp.now(), title: "Provider Assigned" },
+                { status: 'on_way', timestamp: Timestamp.now(), title: "Provider On The Way" }
+            ]
+        };
+        batch.set(db.collection('bookings').doc(bookingId), activeBookingData, { merge: true });
+
+        // Create Job Alert for GlobalActivityPill
+        const alertData = {
+            id: bookingId,
+            bookingId: bookingId,
+            title: "Provider is on the way",
+            message: "Protush is arriving in 15 mins",
+            type: "on_way",
+            createdAt: Timestamp.now(),
+            isRead: false
+        };
+        batch.set(db.collection('users').doc(aniketUID).collection('active_alerts').doc(bookingId), alertData, { merge: true });
+
+        // 8. SEED PENDING JOB REQUEST (For Provider Accept/Decline Test)
+        console.log("   📩 Seeding Pending Job Request...");
+        const pendingJobId = "booking_demo_pending_999";
+        const pendingJobData = {
+            id: pendingJobId,
+            userId: aniketUID,
+            providerId: protushUID, // Assigned to Protush
+            serviceId: targetServiceId || 'svc_cleaning_home_2bhk',
+            serviceName: "Deep Home Cleaning (2 BHK)",
+            status: "pending", // Waiting for acceptance
+            totalAmount: 2999.0,
+            scheduledAt: Timestamp.fromDate(new Date(Date.now() + 86400000)), // Tomorrow
+            address: {
+                addressLine1: "123, Salt Lake, Sector V",
+                city: "Kolkata"
+            },
+            customerName: "Aniket Saha",
+            providerName: "Protush Provider",
+            description: "Please bring extra sanitizers.",
+            timeline: [
+                { status: 'booked', timestamp: Timestamp.now(), title: "Booking Requested" }
+            ]
+        };
+        batch.set(db.collection('bookings').doc(pendingJobId), pendingJobData, { merge: true });
+
+        // Add a Past Order for History Tab
+        const pastBookingId = "booking_past_456";
+        const pastBookingData = {
+            id: pastBookingId,
+            userId: aniketUID,
+            providerId: protushUID,
+            serviceId: 'svc_appliance_ac_repair',
+            serviceName: "AC Gas Refill",
+            status: "completed",
+            totalAmount: 2499.0,
+            scheduledAt: Timestamp.fromDate(new Date("2023-12-01")),
+            address: {
+                addressLine1: "123, Salt Lake, Sector V",
+                city: "Kolkata"
+            },
+            customerName: "Aniket Saha",
+            providerName: "Protush Provider",
+            timeline: [
+                { status: 'completed', timestamp: Timestamp.fromDate(new Date("2023-12-01")), title: "Job Completed" }
+            ]
+        };
+        batch.set(db.collection('bookings').doc(pastBookingId), pastBookingData, { merge: true });
+
+        await batch.commit();
+        console.log("   🚨 Active Booking & Alert Seeded for Aniket.");
+    }
 
     console.log("✅ VAST & RICH QUALITY SEED COMPLETE.");
     process.exit(0);

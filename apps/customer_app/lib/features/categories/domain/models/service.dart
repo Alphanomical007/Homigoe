@@ -8,6 +8,7 @@ class Service {
   final String name;
   final String description;
   final String imageUrl;
+  final List<String> images;
   final double basePrice;
   final int durationMinutes;
   final double rating;
@@ -25,6 +26,7 @@ class Service {
     required this.name,
     required this.description,
     required this.imageUrl,
+    this.images = const [],
     required this.basePrice,
     required this.durationMinutes,
     this.rating = 0,
@@ -36,6 +38,10 @@ class Service {
     this.variants = const [],
     this.sortOrder = 0,
   });
+
+  /// Returns valid images for the gallery. Falls back to default [imageUrl] if empty.
+  List<String> get galleryImages =>
+      images.isNotEmpty ? images : [imageUrl];
 
   bool get hasVariants => variants.isNotEmpty;
 
@@ -54,7 +60,7 @@ class Service {
     return '${rating.toStringAsFixed(1)}★ ($reviewCount)';
   }
 
-  String get formattedBasePrice => '₹${basePrice.toStringAsFixed(0)}';
+  String get formattedPrice => '₹${basePrice.toStringAsFixed(0)}';
 
   String get formattedDuration {
     if (durationMinutes < 60) {
@@ -103,6 +109,7 @@ class Service {
     String? name,
     String? description,
     String? imageUrl,
+    List<String>? images,
     double? basePrice,
     int? durationMinutes,
     double? rating,
@@ -120,6 +127,7 @@ class Service {
       name: name ?? this.name,
       description: description ?? this.description,
       imageUrl: imageUrl ?? this.imageUrl,
+      images: images ?? this.images,
       basePrice: basePrice ?? this.basePrice,
       durationMinutes: durationMinutes ?? this.durationMinutes,
       rating: rating ?? this.rating,

@@ -54,9 +54,9 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
             label: 'Search',
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today),
-            label: 'Bookings',
+            icon: Icon(Icons.receipt_long_outlined),
+            selectedIcon: Icon(Icons.receipt_long),
+            label: 'History',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),

@@ -8,15 +8,14 @@ import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
 import '../../../categories/presentation/pages/service_overview_page.dart';
-import '../../../categories/presentation/pages/services_listing_page.dart';
-import '../../../categories/presentation/pages/sub_categories_page.dart';
+import '../../../categories/presentation/pages/visual_subcategory_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../referral/presentation/pages/referral_screen.dart';
 
 import '../widgets/home_header.dart';
 import '../../domain/models/promotional_banner.dart';
-import '../widgets/category_strip_section.dart';
+import '../widgets/category_grid_section.dart';
 import '../widgets/parallax_banner_carousel.dart';
 import '../widgets/homigoe_safety_pledge.dart';
 
@@ -66,8 +65,8 @@ class _HomePageState extends ConsumerState<HomePage> {
 
 
             // SERVICE GRID
-            // CATEGORY STRIP (Blinkit Style)
-            CategoryStripSection(
+            // SERVICE GRID (Restored)
+            CategoryGridSection(
               onCategoryTap: _openCategory,
             ),
 
@@ -129,8 +128,16 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!mounted) return;
 
     navigator.push(
-      MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: category),
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => 
+            VisualSubcategoryPage(mainCategory: category),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeInOutCubic;
+          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+          return SlideTransition(position: animation.drive(tween), child: child);
+        },
       ),
     );
   }
@@ -185,9 +192,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingPage(
+        builder: (_) => VisualSubcategoryPage(
           mainCategory: mainCategory,
-          subCategory: subCategory,
+          initialSubCategoryId: subCategory.id,
         ),
       ),
     );

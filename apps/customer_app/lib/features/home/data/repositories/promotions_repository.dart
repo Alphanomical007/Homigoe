@@ -15,6 +15,8 @@ class PromotionsRepository {
 
   PromotionsRepository(this._firestore);
 
+  Stream<List<PromotionalBanner>> watchActivePromotions() {
+
     return _firestore
         .collection('promotions')
         .where('isActive', isEqualTo: true)

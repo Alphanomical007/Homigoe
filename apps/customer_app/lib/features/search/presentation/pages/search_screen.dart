@@ -12,8 +12,7 @@ import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
 import '../../../categories/presentation/pages/service_overview_page.dart';
-import '../../../categories/presentation/pages/services_listing_page.dart';
-import '../../../categories/presentation/pages/sub_categories_page.dart';
+import '../../../categories/presentation/pages/visual_subcategory_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../application/search_interaction_tracker.dart';
@@ -166,11 +165,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           tag: 'search-tab-search-bar',
           child: Padding(
             padding: const EdgeInsets.fromLTRB(0, 8, 16, 8),
-            child: TextField(
-              controller: _textController,
-              focusNode: _focusNode,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search_rounded),
+              child: TextField(
+                controller: _textController,
+                focusNode: _focusNode,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _focusNode.unfocus(),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _textController.text.isEmpty
                     ? null
                     : IconButton(
@@ -581,7 +582,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: category),
+        builder: (_) => VisualSubcategoryPage(mainCategory: category),
       ),
     );
   }
@@ -600,9 +601,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingPage(
+        builder: (_) => VisualSubcategoryPage(
           mainCategory: mainCategory,
-          subCategory: subCategory,
+          initialSubCategoryId: subCategory.id,
         ),
       ),
     );

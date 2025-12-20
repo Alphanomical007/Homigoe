@@ -182,6 +182,7 @@ class Booking {
 
   bool get isUpcoming {
     return status == BookingStatus.pending ||
+           status == BookingStatus.searching ||
            status == BookingStatus.paymentProcessing ||
            status == BookingStatus.confirmed ||
            status == BookingStatus.rescheduled ||

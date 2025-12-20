@@ -1,6 +1,7 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import PDFDocument from 'pdfkit';
 
 interface InvoiceData {
   bookingId: string;
@@ -34,10 +35,10 @@ export const generateInvoice = functions
 
     try {
       const db = admin.firestore();
-      
+
       // Get booking details
       const bookingDoc = await db.collection('bookings').doc(bookingId).get();
-      
+
       if (!bookingDoc.exists) {
         throw new functions.https.HttpsError('not-found', 'Booking not found');
       }
@@ -45,8 +46,8 @@ export const generateInvoice = functions
       const booking = bookingDoc.data();
 
       // Verify user has permission
-      if (!booking || (booking.customerId !== context.auth.uid && 
-          booking.providerId !== context.auth.uid)) {
+      if (!booking || (booking.customerId !== context.auth.uid &&
+        booking.providerId !== context.auth.uid)) {
         throw new functions.https.HttpsError(
           'permission-denied',
           'User does not have permission to generate this invoice'
@@ -118,9 +119,34 @@ export const generateInvoice = functions
         createdAt: FieldValue.serverTimestamp(),
       });
 
-      // TODO: Generate actual PDF and upload to Storage
-      // const pdfUrl = await generatePDF(invoiceData);
-      // await storage.bucket().file(`invoices/${invoiceRef.id}.pdf`).save(pdfBuffer);
+      // Generate PDF
+      const pdfBuffer = await generatePDF(invoiceData);
+
+      // Upload to Storage
+      const bucket = admin.storage().bucket();
+      const filePath = `invoices/${bookingId}/${invoiceRef.id}.pdf`;
+      const file = bucket.file(filePath);
+
+      await file.save(pdfBuffer, {
+        metadata: { contentType: 'application/pdf' }
+      });
+
+      // Make the file publicly accessible (optional, or generate signed URL)
+      // await file.makePublic(); 
+      // const publicUrl = file.publicUrl();
+
+      // Get a signed URL for 1 hour for immediate download if needed
+      const [signedUrl] = await file.getSignedUrl({
+        action: 'read',
+        expires: Date.now() + 60 * 60 * 1000,
+      });
+
+      // Update invoice with storage path and signed URL
+      await invoiceRef.update({
+        storagePath: filePath,
+        pdfUrl: signedUrl, // Note: This expires. 
+        updatedAt: FieldValue.serverTimestamp(),
+      });
 
       return {
         success: true,
@@ -137,3 +163,55 @@ export const generateInvoice = functions
       );
     }
   });
+
+const generatePDF = (data: any): Promise<Buffer> => {
+  return new Promise((resolve, reject) => {
+    try {
+      const doc = new PDFDocument({ margin: 50 });
+      const buffers: Buffer[] = [];
+
+      doc.on('data', buffers.push.bind(buffers));
+      doc.on('end', () => resolve(Buffer.concat(buffers)));
+      doc.on('error', reject);
+
+      // Header
+      doc.fontSize(20).text('INVOICE', { align: 'center' });
+      doc.moveDown();
+
+      // Meta
+      doc.fontSize(10).text(`Invoice #: ${data.invoiceNumber}`);
+      doc.text(`Date: ${new Date(data.date).toLocaleDateString()}`);
+      doc.moveDown();
+
+      // Parties
+      doc.fontSize(12).text('Billed To:', { underline: true });
+      doc.fontSize(10).text(data.customer.name);
+      doc.text(data.customer.email);
+      doc.text(data.customer.phone);
+      doc.moveDown();
+
+      doc.fontSize(12).text('Provider:', { underline: true });
+      doc.fontSize(10).text(data.provider.name);
+      doc.text(data.provider.service.name);
+      doc.moveDown();
+
+      // Service Details
+      doc.fontSize(12).text('Service Details:', { underline: true });
+      doc.fontSize(10).text(`${data.service.name} - ${data.service.description}`);
+      doc.moveDown();
+
+      // Breakdown
+      doc.text('------------------------------------------------');
+      doc.text(`Subtotal: ${data.breakdown.subtotal.toFixed(2)} ${data.payment.currency}`);
+      doc.text(`Tax: ${data.breakdown.tax.toFixed(2)} ${data.payment.currency}`);
+      doc.text(`Discount: -${data.breakdown.discount.toFixed(2)} ${data.payment.currency}`);
+      doc.moveDown();
+
+      doc.fontSize(14).font('Helvetica-Bold').text(`Total: ${data.breakdown.total.toFixed(2)} ${data.payment.currency}`, { align: 'right' });
+
+      doc.end();
+    } catch (e) {
+      reject(e);
+    }
+  });
+};

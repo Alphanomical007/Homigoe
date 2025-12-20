@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../home/domain/models/provider_job.dart';
+import '../../../../features/jobs/domain/models/provider_job.dart';
 
 /// Service for managing job-related Firestore operations
 class JobFirestoreService {
@@ -33,6 +33,17 @@ class JobFirestoreService {
   }
 
   final FirebaseFirestore _firestore;
+
+  /// Process raw Firestore data to match model expectations
+  Map<String, dynamic> _processJobData(String id, Map<String, dynamic>? data) {
+    if (data == null) return {'id': id};
+    data['id'] = id;
+    if (data['location'] is GeoPoint) {
+      final gp = data['location'] as GeoPoint;
+      data['location'] = {'latitude': gp.latitude, 'longitude': gp.longitude};
+    }
+    return data;
+  }
 
   /// Collection reference for bookings
   CollectionReference<Map<String, dynamic>> get _bookingsCollection =>
@@ -182,8 +193,7 @@ class JobFirestoreService {
         if (data == null) {
           return null;
         }
-        data['id'] = doc.id;
-        return ProviderJob.fromJson(data);
+        return ProviderJob.fromJson(_processJobData(doc.id, data));
       }
       return null;
     } catch (e) {
@@ -201,8 +211,7 @@ class JobFirestoreService {
       if (data == null) {
         return null;
       }
-      data['id'] = snapshot.id;
-      return ProviderJob.fromJson(data);
+      return ProviderJob.fromJson(_processJobData(snapshot.id, data));
     });
   }
 
@@ -216,9 +225,7 @@ class JobFirestoreService {
         .map((snapshot) {
           debugPrint('✅ JobFirestoreService: Received ${snapshot.docs.length} total jobs for provider $providerId');
           return snapshot.docs.map((doc) {
-            final data = doc.data();
-            data['id'] = doc.id;
-            return ProviderJob.fromJson(data);
+            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
           }).toList();
         });
   }
@@ -233,9 +240,7 @@ class JobFirestoreService {
           .get();
 
       return snapshot.docs.map((doc) {
-        final data = doc.data();
-        data['id'] = doc.id;
-        return ProviderJob.fromJson(data);
+        return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
       }).toList();
     } catch (e) {
       debugPrint('Error getting upcoming jobs: $e');
@@ -253,9 +258,7 @@ class JobFirestoreService {
         .snapshots()
         .map((snapshot) {
           return snapshot.docs.map((doc) {
-            final data = doc.data();
-            data['id'] = doc.id;
-            return ProviderJob.fromJson(data);
+            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
           }).toList();
         });
   }
@@ -269,9 +272,7 @@ class JobFirestoreService {
         .snapshots()
         .map((snapshot) {
           return snapshot.docs.map((doc) {
-            final data = doc.data();
-            data['id'] = doc.id; // Ensure the document ID is included
-            return ProviderJob.fromJson(data);
+            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
           }).toList();
         });
   }
@@ -287,9 +288,7 @@ class JobFirestoreService {
         .map((snapshot) {
           debugPrint('✅ JobFirestoreService: Received ${snapshot.docs.length} job requests');
           return snapshot.docs.map((doc) {
-            final data = doc.data();
-            data['id'] = doc.id;
-            return ProviderJob.fromJson(data);
+            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
           }).toList();
         });
   }
@@ -313,9 +312,7 @@ class JobFirestoreService {
 
                final parentDoc = await parentDocRef.get();
                if (parentDoc.exists && parentDoc.data() != null) {
-                  final data = parentDoc.data()!;
-                  data['id'] = parentDoc.id;
-                  jobs.add(ProviderJob.fromJson(data));
+                  jobs.add(ProviderJob.fromJson(_processJobData(parentDoc.id, parentDoc.data())));
                }
              } catch (e) {
                debugPrint('Error fetching parent booking for offer ${doc.id}: $e');
@@ -348,6 +345,7 @@ class JobFirestoreService {
 
 
   /// Accept a job offer via Cloud Function transaction
+  @Deprecated('Use acceptJob instead')
   Future<void> acceptJobOffer({
     required String bookingId,
     required String providerId,
@@ -423,7 +421,7 @@ class JobFirestoreService {
       case JobStatus.confirmed:
         return 'confirmed';
       case JobStatus.inProgress:
-        return 'inProgress';
+        return 'in_progress';
       case JobStatus.completed:
         return 'completed';
       case JobStatus.cancelled:

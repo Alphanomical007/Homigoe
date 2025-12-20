@@ -4,6 +4,7 @@ import 'package:universal_io/io.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
@@ -437,165 +438,218 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     final String? imageUrl = _profile.profileImageUrl;
 
     return SliverAppBar(
-      expandedHeight: 250,
+      expandedHeight: 280,
       floating: false,
       pinned: true,
       backgroundColor: Theme.of(context).colorScheme.primary,
       flexibleSpace: FlexibleSpaceBar(
-        background: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[
-                Theme.of(context).colorScheme.primary,
-                Theme.of(context).colorScheme.primaryContainer,
-              ],
+        background: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Rich gradient background
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    Theme.of(context).colorScheme.primary,
+                    Theme.of(context).colorScheme.tertiary,
+                    Theme.of(context).colorScheme.primaryContainer,
+                  ],
+                ),
+              ),
             ),
-          ),
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                const SizedBox(height: 60),
-                Stack(
-                  children: <Widget>[
-                    GestureDetector(
-                      onTap: widget.isOwnProfile ? _handlePhotoUpdate : null,
-                      child: Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: <BoxShadow>[
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(50),
-                          child: imageUrl != null && imageUrl.isNotEmpty
-                              ? Image.network(
-                                  imageUrl,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
-                                    return _buildFallbackAvatar();
-                                  },
-                                )
-                              : _buildFallbackAvatar(),
+            // Pattern overlay (optional, keeping it simple for now)
+            
+            // Content
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  const SizedBox(height: 60),
+                  Stack(
+                    children: <Widget>[
+                      GestureDetector(
+                        onTap: widget.isOwnProfile ? _handlePhotoUpdate : null,
+                        child: Container(
+                          width: 110,
+                          height: 110,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 4),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.3),
+                                blurRadius: 15,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(55),
+                            child: imageUrl != null && imageUrl.isNotEmpty
+                                ? Image.network(
+                                    imageUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (BuildContext context, Object error, StackTrace? stackTrace) {
+                                      return _buildFallbackAvatar();
+                                    },
+                                  )
+                                : _buildFallbackAvatar(),
+                          ),
                         ),
                       ),
-                    ),
-                    if (widget.isOwnProfile)
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: GestureDetector(
-                          onTap: _handlePhotoUpdate,
+                      if (widget.isOwnProfile)
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: GestureDetector(
+                            onTap: _handlePhotoUpdate,
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.primary,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 2),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.2),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (_profile.totalJobs > 25)
+                        Positioned(
+                          top: 0,
+                          right: 0,
                           child: Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary,
+                              color: DesignTokens.success,
                               shape: BoxShape.circle,
                               border: Border.all(color: Colors.white, width: 2),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.2),
+                                  color: Colors.black.withValues(alpha: 0.1),
                                   blurRadius: 4,
-                                  offset: const Offset(0, 1),
                                 ),
                               ],
                             ),
                             child: const Icon(
-                              Icons.camera_alt,
+                              Icons.verified,
                               color: Colors.white,
                               size: 16,
                             ),
                           ),
                         ),
-                      ),
-                    if (_profile.totalJobs > 25)
-                      Positioned(
-                        bottom: -2,
-                        left: -2,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: DesignTokens.success,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: const Icon(
-                            Icons.verified,
-                            color: Colors.white,
-                            size: 16,
-                          ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _profile.name,
+                    style: DesignTokens.headlineLarge.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _servicesHeadline,
+                      style: DesignTokens.bodyMedium.copyWith(
+                        color: Colors.white.withValues(alpha: 0.95),
+                        fontWeight: FontWeight.w500,
                       ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _profile.name,
-                  style: DesignTokens.headlineLarge.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _servicesHeadline,
-                  style: DesignTokens.bodyMedium.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
       actions: <Widget>[
         if (widget.isOwnProfile)
           Container(
             margin: const EdgeInsets.only(right: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+            child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _profile.isOnline ? 'Online' : 'Offline',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _profile.isOnline ? DesignTokens.success : Colors.grey,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        _profile.isOnline ? 'Online' : 'Offline',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      SizedBox(
+                        height: 24,
+                        width: 40,
+                        child: Switch(
+                          value: _profile.isOnline,
+                          onChanged: (bool value) async {
+                             await widget.service.updateOnlineStatus(
+                               value,
+                               providerId: _profile.id,
+                              );
+                             _refreshProfile();
+                          },
+                          activeThumbColor: DesignTokens.success,
+                          activeTrackColor: Colors.white,
+                          inactiveThumbColor: Colors.grey,
+                          inactiveTrackColor: Colors.white.withValues(alpha: 0.5),
+                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 4),
-                Switch(
-                  value: _profile.isOnline,
-                  onChanged: (bool value) async {
-                     await widget.service.updateOnlineStatus(
-                       value,
-                       providerId: _profile.id,
-                     );
-                     _refreshProfile();
-                  },
-                  activeThumbColor: DesignTokens.success,
-                  activeTrackColor: DesignTokens.success.withValues(alpha: 0.5),
-                  inactiveThumbColor: Colors.grey,
-                  inactiveTrackColor: Colors.white.withValues(alpha: 0.3),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ],
+              ),
             ),
           ),
         if (!widget.isOwnProfile)
@@ -630,52 +684,58 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   Widget _buildProfileHeader() {
     return Container(
       margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5)),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Theme.of(context).shadowColor.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Column(
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _buildStatItem(
-                  Icons.star_rounded,
-                  _profile.rating.toStringAsFixed(1),
-                  '$_reviewCount reviews',
-                  Colors.amber,
+          // Stats Card with Glassmorphism
+          Container(
+             padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.3)),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: Theme.of(context).shadowColor.withValues(alpha: 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
                 ),
-              ),
-              Container(width: 1, height: 40, color: Theme.of(context).colorScheme.outlineVariant),
-              Expanded(
-                child: _buildStatItem(
-                  Icons.work_rounded,
-                  _profile.totalJobs.toString(),
-                  'Jobs Done',
-                  Theme.of(context).colorScheme.primary,
+              ],
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _buildStatItem(
+                    Icons.star_rounded,
+                    _profile.rating.toStringAsFixed(1),
+                    '$_reviewCount reviews',
+                    Colors.amber,
+                  ),
                 ),
-              ),
-              Container(width: 1, height: 40, color: Theme.of(context).colorScheme.outlineVariant),
-              Expanded(
-                child: _buildStatItem(
-                  Icons.verified_rounded,
-                  '$_experienceYears',
-                  'Years Exp.',
-                  Theme.of(context).colorScheme.secondary,
+                Container(width: 1, height: 40, color: Theme.of(context).colorScheme.outlineVariant),
+                Expanded(
+                  child: _buildStatItem(
+                    Icons.work_rounded,
+                    _profile.totalJobs.toString(),
+                    'Jobs Done',
+                    Theme.of(context).colorScheme.primary,
+                  ),
                 ),
-              ),
-            ],
+                Container(width: 1, height: 40, color: Theme.of(context).colorScheme.outlineVariant),
+                Expanded(
+                  child: _buildStatItem(
+                    Icons.verified_rounded,
+                    '$_experienceYears',
+                    'Years Exp.',
+                    Theme.of(context).colorScheme.secondary,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 24),
+          
+          const SizedBox(height: 16),
+          
+          // Action Buttons / Rate Card
           GestureDetector(
             onTap: widget.isOwnProfile ? _showHourlyRateEditDialog : null,
             child: Container(
@@ -683,13 +743,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: <Color>[
-                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                     Theme.of(context).colorScheme.primary.withValues(alpha: 0.02),
                   ],
                 ),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                   width: 1,
                 ),
               ),
@@ -697,37 +757,46 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.currency_rupee_rounded,
                       color: Theme.of(context).colorScheme.primary,
-                      size: 20,
+                      size: 22,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   Text(
                     _hourlyRateText,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
                     ),
                   ),
                   if (widget.isOwnProfile) ...[
                     const Spacer(),
-                    Icon(
-                      Icons.edit_rounded,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.6),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.5),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.edit_rounded,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
           ),
+          
           if (!widget.isOwnProfile) ...<Widget>[
             const SizedBox(height: 20),
             Row(
@@ -736,14 +805,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   child: PrimaryButton(
                     label: 'Book Now',
                     onPressed: _showBookingDialog,
-                    icon: Icons.calendar_today,
+                    icon: Icons.calendar_today_rounded,
                   ),
                 ),
                 const SizedBox(width: 12),
                 SecondaryButton(
                   label: 'Message',
                   onPressed: _showMessageDialog,
-                  icon: Icons.message,
+                  icon: Icons.chat_bubble_outline_rounded,
                 ),
               ],
             ),
@@ -924,15 +993,17 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   Widget _buildTabBar() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      height: 48,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(14),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.2)),
       ),
       child: TabBar(
         controller: _tabController,
         indicator: BoxDecoration(
           color: Theme.of(context).colorScheme.primary,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
               color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
@@ -941,11 +1012,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             ),
           ],
         ),
-        labelColor: Theme.of(context).colorScheme.onPrimary,
+        labelColor: Colors.white,
         unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
-        labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
-        unselectedLabelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+        labelStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        unselectedLabelStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
         indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        padding: const EdgeInsets.all(4),
         tabs: const [
           Tab(text: 'About'),
           Tab(text: 'Services'),

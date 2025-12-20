@@ -129,11 +129,18 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     return AppBar(
       backgroundColor: colorScheme.surface,
       elevation: 0,
-      title: Text(
-        'My Bookings',
-        style: theme.textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.history, color: theme.textTheme.titleLarge?.color, size: 24),
+          const SizedBox(width: 8),
+          Text(
+            'History',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
       ),
       centerTitle: false,
       actions: [

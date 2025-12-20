@@ -10,7 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../features/jobs/data/services/job_firestore_service.dart';
 import '../../features/jobs/presentation/pages/active_job_details_screen.dart';
-import '../../features/home/domain/models/provider_job.dart';
+import '../../features/jobs/domain/models/provider_job.dart';
 import '../navigation/app_navigator.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =

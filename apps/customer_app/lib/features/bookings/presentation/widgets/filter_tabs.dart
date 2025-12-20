@@ -39,7 +39,7 @@ class FilterTabs extends StatelessWidget {
         dividerColor: Colors.transparent,
         tabs: const [
           Tab(
-            text: 'Upcoming',
+            text: 'Active',
             icon: Icon(Icons.event_available, size: 20),
           ),
           Tab(

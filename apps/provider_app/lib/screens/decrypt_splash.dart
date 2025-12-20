@@ -14,7 +14,7 @@ class DecryptSplash extends StatefulWidget {
     this.text = 'HOMIGOE',
     this.onComplete,
     this.dropDuration = const Duration(milliseconds: 700),
-    this.bounceDuration = const Duration(milliseconds: 180),
+    this.bounceDuration = const Duration(milliseconds: 800),
     this.scrambleInterval = const Duration(milliseconds: 70),
     this.revealDirection = RevealDirection.centerOut,
     this.reduceMotion = true,
@@ -51,7 +51,7 @@ class DecryptSplash extends StatefulWidget {
 class _DecryptSplashState extends State<DecryptSplash>
     with TickerProviderStateMixin {
   static const _glyphPool = 'HOMIGOEXYZABCUVW'; // Expanded pool for better scramble effect
-  static const Duration _settleDuration = Duration(milliseconds: 250);
+  static const Duration _settleDuration = Duration(milliseconds: 400);
   static const Duration _fallbackTimeout = Duration(seconds: 6);
   static const Duration _scrambleLeadIn = Duration(milliseconds: 260);
   static const double _pillWidth = 64;
@@ -60,6 +60,8 @@ class _DecryptSplashState extends State<DecryptSplash>
   static const double _shadowMaxBlur = 24;
 
   final Random _random = Random();
+
+
 
   late final AnimationController _dropController;
   late final AnimationController _bounceController;
@@ -130,12 +132,12 @@ class _DecryptSplashState extends State<DecryptSplash>
       return TweenSequence<double>([
         TweenSequenceItem(
           tween: Tween<double>(begin: 0, end: -15)
-              .chain(CurveTween(curve: Curves.easeOutQuad)),
+              .chain(CurveTween(curve: Curves.easeOutCubic)), // Smoother rise
           weight: 40,
         ),
         TweenSequenceItem(
           tween: Tween<double>(begin: -15, end: 0)
-              .chain(CurveTween(curve: Curves.bounceOut)),
+              .chain(CurveTween(curve: Curves.elasticOut)), // Elastic bounce
           weight: 60,
         ),
       ]).animate(controller);
@@ -147,7 +149,7 @@ class _DecryptSplashState extends State<DecryptSplash>
     );
     _bounceCurve = CurvedAnimation(
       parent: _bounceController,
-      curve: Curves.easeOutBack,
+      curve: Curves.elasticOut, // Smoother global bounce
     );
     _morphStretch = CurvedAnimation(
       parent: _morphController,
@@ -451,18 +453,8 @@ class _DecryptSplashState extends State<DecryptSplash>
     final textOpacity = Curves.easeIn.transform(morphProgress.clamp(0, 1));
     final settled = _revealed.every((element) => element);
 
-    // Force final text if completed
-    if (_completed) {
-      return Text(
-        widget.text,
-        style: widget.textStyle ??
-            Theme.of(context).textTheme.displayLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 8,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-      );
-    }
+    // Early return removed to allow exit animation to play out via _exitController
+    // if (_completed) { ... }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -682,7 +674,7 @@ List<int> _buildRevealOrder(int length, RevealDirection direction) {
     case RevealDirection.centerOut:
       final indices = <int>[];
       var left = (length - 1) ~/ 2;
-      var right = length.isEven ? left + 1 : left;
+      var right = left + 1;
       while (indices.length < length) {
         if (left >= 0) {
           indices.add(left);

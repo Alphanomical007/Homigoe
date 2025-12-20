@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,8 +11,7 @@ import '../../domain/models/service.dart';
 import '../../domain/models/service_variant.dart';
 import '../../domain/models/sub_category.dart';
 import '../widgets/breadcrumb_navigation.dart';
-import 'services_listing_page.dart';
-import 'sub_categories_page.dart';
+import 'visual_subcategory_page.dart';
 import '../../../reviews/models/review.dart';
 import '../../../reviews/presentation/widgets/detailed_rating_breakdown.dart';
 
@@ -47,9 +47,11 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Scaffold(
-      backgroundColor: colorScheme.surface,
-      body: Stack(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: colorScheme.surface,
+        body: Stack(
         children: [
           CustomScrollView(
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -290,6 +292,7 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
         onAddToCart: _handleAddToCart,
         hasVariants: widget.service.hasVariants,
       ),
+      ),
     );
   }
 
@@ -309,7 +312,7 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
         _InfoTile(
           icon: Icons.payments_rounded,
           label: 'Starts at',
-          value: widget.service.formattedBasePrice,
+          value: widget.service.formattedPrice,
           color: colorScheme.secondary,
         ),
       ],
@@ -349,7 +352,7 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
     navigator.popUntil((route) => route.isFirst);
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: widget.mainCategory),
+        builder: (_) => VisualSubcategoryPage(mainCategory: widget.mainCategory),
       ),
     );
   }
@@ -359,14 +362,14 @@ class _ServiceOverviewPageState extends ConsumerState<ServiceOverviewPage> {
     navigator.popUntil((route) => route.isFirst);
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => SubCategoriesPage(mainCategory: widget.mainCategory),
+        builder: (_) => VisualSubcategoryPage(mainCategory: widget.mainCategory),
       ),
     );
     navigator.push(
       MaterialPageRoute(
-        builder: (_) => ServicesListingPage(
+        builder: (_) => VisualSubcategoryPage(
           mainCategory: widget.mainCategory,
-          subCategory: widget.subCategory,
+          initialSubCategoryId: widget.subCategory.id,
         ),
       ),
     );

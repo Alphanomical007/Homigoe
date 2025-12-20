@@ -55,5 +55,9 @@
 	<string>We need your location to provide personalized home service recommendations.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>We need your location to send you notifications about nearby service providers.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>We need camera access to let you capture profile photos or job details.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>We need access to your photo library to select profile photos.</string>
 </dict>
 </plist>

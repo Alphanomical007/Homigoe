@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../jobs/data/services/job_firestore_service.dart';
 import '../../../jobs/presentation/pages/active_job_details_screen.dart';
-import '../../../home/domain/models/provider_job.dart';
+import '../../../jobs/domain/models/provider_job.dart';
 import '../../domain/models/provider_notification.dart';
 import '../providers/notification_providers.dart';
 import '../widgets/provider_notification_tile.dart';

@@ -14,8 +14,7 @@ class AppConfig {
   static bool get isStaging => environment == 'staging';
 
   // Razorpay API Keys
-  // TODO: Replace with actual keys from environment variables in production
-  // Run: flutter run --dart-define=RAZORPAY_KEY_ID=your_key_id
+  // Note: Set these via --dart-define=RAZORPAY_KEY_ID=value in build command
   static const String razorpayKeyId = String.fromEnvironment(
     'RAZORPAY_KEY_ID',
     defaultValue: 'rzp_test_XXXXXXXXXXXXXXXX', // Test key for development
