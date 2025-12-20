@@ -183,31 +183,31 @@ class HomigoeTypography {
       );
 
   static final TextStyle largeTitle = _base(
-    fontSize: DesignTokens.displayLarge.fontSize!,
-    weight: DesignTokens.displayLarge.fontWeight!,
-    letterSpacing: DesignTokens.displayLarge.letterSpacing!,
-    height: DesignTokens.displayLarge.height!,
+    fontSize: DesignTokens.displayLarge.fontSize ?? 32,
+    weight: DesignTokens.displayLarge.fontWeight ?? FontWeight.w700,
+    letterSpacing: DesignTokens.displayLarge.letterSpacing ?? -0.5,
+    height: DesignTokens.displayLarge.height ?? 1.2,
   );
 
   static final TextStyle title1 = _base(
-    fontSize: DesignTokens.displayMedium.fontSize!,
-    weight: DesignTokens.displayMedium.fontWeight!,
-    letterSpacing: DesignTokens.displayMedium.letterSpacing!,
-    height: DesignTokens.displayMedium.height!,
+    fontSize: DesignTokens.displayMedium.fontSize ?? 28,
+    weight: DesignTokens.displayMedium.fontWeight ?? FontWeight.w700,
+    letterSpacing: DesignTokens.displayMedium.letterSpacing ?? -0.3,
+    height: DesignTokens.displayMedium.height ?? 1.2,
   );
 
   static final TextStyle title2 = _base(
-    fontSize: DesignTokens.titleLarge.fontSize!,
-    weight: DesignTokens.titleLarge.fontWeight!,
-    letterSpacing: DesignTokens.titleLarge.letterSpacing!,
-    height: DesignTokens.titleLarge.height!,
+    fontSize: DesignTokens.titleLarge.fontSize ?? 22,
+    weight: DesignTokens.titleLarge.fontWeight ?? FontWeight.w700,
+    letterSpacing: DesignTokens.titleLarge.letterSpacing ?? 0,
+    height: DesignTokens.titleLarge.height ?? 1.2,
   );
 
   static final TextStyle title3 = _base(
-    fontSize: DesignTokens.titleMedium.fontSize!,
-    weight: DesignTokens.titleMedium.fontWeight!,
-    letterSpacing: DesignTokens.titleMedium.letterSpacing!,
-    height: DesignTokens.titleMedium.height!,
+    fontSize: DesignTokens.titleMedium.fontSize ?? 18,
+    weight: DesignTokens.titleMedium.fontWeight ?? FontWeight.w600,
+    letterSpacing: DesignTokens.titleMedium.letterSpacing ?? 0,
+    height: DesignTokens.titleMedium.height ?? 1.2,
   );
 
   static final TextStyle headline = _base(
@@ -217,9 +217,9 @@ class HomigoeTypography {
   );
 
   static final TextStyle body = _base(
-    fontSize: DesignTokens.body.fontSize!,
-    weight: DesignTokens.body.fontWeight!,
-    height: DesignTokens.body.height!,
+    fontSize: DesignTokens.body.fontSize ?? 16,
+    weight: DesignTokens.body.fontWeight ?? FontWeight.w400,
+    height: DesignTokens.body.height ?? 1.5,
   );
 
   static final TextStyle callout = _base(
@@ -241,9 +241,9 @@ class HomigoeTypography {
   );
 
   static final TextStyle caption1 = _base(
-    fontSize: DesignTokens.caption.fontSize!,
-    weight: DesignTokens.caption.fontWeight!,
-    height: DesignTokens.caption.height!,
+    fontSize: DesignTokens.caption.fontSize ?? 12,
+    weight: DesignTokens.caption.fontWeight ?? FontWeight.w400,
+    height: DesignTokens.caption.height ?? 1.2,
   );
 
   static final TextStyle caption2 = _base(

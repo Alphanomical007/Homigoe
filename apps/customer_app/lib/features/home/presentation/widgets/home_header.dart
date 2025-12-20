@@ -106,6 +106,21 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                ),
             ),
 
+            // SANTA CLAUS (Bottom Right of Header)
+            if (isChristmas)
+              Positioned(
+                bottom: 70, // Above search bar
+                right: -20,
+                child: Opacity(
+                  opacity: (1.0 - (progress * 3)).clamp(0.0, 1.0),
+                  child: Image.network(
+                    'https://cdn-icons-png.flaticon.com/512/3799/3799988.png', // 3D Santa Icon
+                    height: 120,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+
             // 4. COLLAPSED TITLE (Fade In)
             if (shrinkOffset > 50)
               Positioned(
@@ -198,37 +213,30 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
          mainAxisSize: MainAxisSize.min,
          children: [
            Row(
+             crossAxisAlignment: CrossAxisAlignment.center, // Align center
              children: [
                Text(
                  "HOME",
                  style: AppTextStyles.label.copyWith(
                    color: textColor, 
                    fontWeight: FontWeight.w800,
-                   fontSize: isCompact ? 16 : 12, // Bigger in collapsed mode
+                   fontSize: isCompact ? 16 : 14, // Slightly larger
                    letterSpacing: 0.5
                  ),
                ),
-               if (!isCompact) ...[
-                 // Separator logic for expanded mode
-               ]
+               Icon(Icons.arrow_drop_down, color: textColor, size: 20),
              ],
            ),
            if (!isCompact)
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    "$userName, $shortAddress",
-                    style: AppTextStyles.headerLocation.copyWith(
-                      color: textColor.withValues(alpha: 0.9),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Icon(Icons.arrow_drop_down, color: textColor),
-              ],
+            Text(
+              "$shortAddress", // Just address, cleaner
+              style: AppTextStyles.headerLocation.copyWith(
+                color: textColor.withValues(alpha: 0.9),
+                fontWeight: FontWeight.w500,
+                fontSize: 13,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
            if (isCompact)
              Text(

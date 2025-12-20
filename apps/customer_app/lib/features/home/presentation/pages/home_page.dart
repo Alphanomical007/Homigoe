@@ -18,6 +18,7 @@ import '../widgets/home_header.dart';
 import '../../domain/models/promotional_banner.dart';
 import '../widgets/category_strip_section.dart';
 import '../widgets/parallax_banner_carousel.dart';
+import '../widgets/homigoe_safety_pledge.dart';
 
 /// Overhauled home page - Rich service discovery hub
 class HomePage extends ConsumerStatefulWidget {
@@ -76,6 +77,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                 onBannerTap: _handleBannerTap,
               ),
             ),
+
+            // HOMIGOE SAFETY PLEDGE
+            const HomigoeSafetyPledge(),
 
             // SERVICE GRID (Legacy - Keeping commented out or re-purposed later if needed, but removing for now to be clean)
             // If user wants "All Services" grid below, we can add it back later as a secondary view.

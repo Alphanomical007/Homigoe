@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import 'leaflet/dist/leaflet.css';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import DashboardLayout from '@/components/layout/DashboardLayout';
 
 // Dynamic import for Leaflet (client-side only)
 const MapContainer = dynamic(
@@ -110,58 +112,62 @@ export default function HeatmapPage() {
     const defaultCenter = [19.0760, 72.8777]; // Mumbai (Default to India/Mumbai for Homigo)
 
     return (
-        <Box sx={{ p: 3, height: '100vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold', mb: 1 }}>
-                Live Demand & Supply Heatmap
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-                Visualize real-time provider density (Blue) vs open orders (Red).
-            </Typography>
+        <ProtectedRoute>
+            <DashboardLayout>
+                <Box sx={{ p: 3, height: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                    <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold', mb: 1 }}>
+                        Live Demand & Supply Heatmap
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+                        Visualize real-time provider density (Blue) vs open orders (Red).
+                    </Typography>
 
-            <Paper elevation={3} sx={{ flex: 1, borderRadius: 2, overflow: 'hidden', position: 'relative' }}>
-                {/* Map */}
-                {typeof window !== 'undefined' && (
-                    <MapContainer
-                        center={defaultCenter as [number, number]}
-                        zoom={11}
-                        style={{ height: '100%', width: '100%' }}
-                    >
-                        <TileLayer
-                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                        />
-
-                        {points.map((pt) => (
-                            <CircleMarker
-                                key={pt.id}
-                                center={[pt.lat, pt.lng]}
-                                pathOptions={{
-                                    color: pt.type === 'provider' ? '#3b82f6' : '#ef4444',
-                                    fillColor: pt.type === 'provider' ? '#3b82f6' : '#ef4444',
-                                    fillOpacity: 0.6,
-                                }}
-                                radius={pt.type === 'provider' ? 8 : 12}
+                    <Paper elevation={3} sx={{ flex: 1, borderRadius: 2, overflow: 'hidden', position: 'relative' }}>
+                        {/* Map */}
+                        {typeof window !== 'undefined' && (
+                            <MapContainer
+                                center={defaultCenter as [number, number]}
+                                zoom={11}
+                                style={{ height: '100%', width: '100%' }}
                             >
-                                <Tooltip direction="top" offset={[0, -10]} opacity={1}>
-                                    {pt.label}
-                                </Tooltip>
-                            </CircleMarker>
-                        ))}
-                    </MapContainer>
-                )}
+                                <TileLayer
+                                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                />
 
-                {/* Legend */}
-                <Card sx={{ position: 'absolute', bottom: 20, right: 20, p: 2, zIndex: 1000, minWidth: 200 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                        <Box sx={{ w: 12, h: 12, borderRadius: '50%', bgcolor: '#3b82f6', width: 12, height: 12, mr: 1 }} />
-                        <Typography variant="body2">Active Provider</Typography>
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <Box sx={{ w: 12, h: 12, borderRadius: '50%', bgcolor: '#ef4444', width: 12, height: 12, mr: 1 }} />
-                        <Typography variant="body2">Open Order</Typography>
-                    </Box>
-                </Card>
-            </Paper>
-        </Box>
+                                {points.map((pt) => (
+                                    <CircleMarker
+                                        key={pt.id}
+                                        center={[pt.lat, pt.lng]}
+                                        pathOptions={{
+                                            color: pt.type === 'provider' ? '#3b82f6' : '#ef4444',
+                                            fillColor: pt.type === 'provider' ? '#3b82f6' : '#ef4444',
+                                            fillOpacity: 0.6,
+                                        }}
+                                        radius={pt.type === 'provider' ? 8 : 12}
+                                    >
+                                        <Tooltip direction="top" offset={[0, -10]} opacity={1}>
+                                            {pt.label}
+                                        </Tooltip>
+                                    </CircleMarker>
+                                ))}
+                            </MapContainer>
+                        )}
+
+                        {/* Legend */}
+                        <Card sx={{ position: 'absolute', bottom: 20, right: 20, p: 2, zIndex: 1000, minWidth: 200 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                                <Box sx={{ w: 12, h: 12, borderRadius: '50%', bgcolor: '#3b82f6', width: 12, height: 12, mr: 1 }} />
+                                <Typography variant="body2">Active Provider</Typography>
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                <Box sx={{ w: 12, h: 12, borderRadius: '50%', bgcolor: '#ef4444', width: 12, height: 12, mr: 1 }} />
+                                <Typography variant="body2">Open Order</Typography>
+                            </Box>
+                        </Card>
+                    </Paper>
+                </Box>
+            </DashboardLayout>
+        </ProtectedRoute>
     );
 }

@@ -541,6 +541,29 @@ const ProvidersPageContent: React.FC = () => {
                 Suspend
               </MenuItem>
             )}
+
+            {selectedProvider?.status === 'Pending Approval' && (
+              <>
+                <MenuItem
+                  onClick={() => {
+                    handleMenuClose();
+                    handleOpenActionDialog('approve');
+                  }}
+                >
+                  <CheckCircleIcon sx={{ mr: 1, color: 'success.main' }} />
+                  Approve
+                </MenuItem>
+                <MenuItem
+                  onClick={() => {
+                    handleMenuClose();
+                    handleOpenActionDialog('reject');
+                  }}
+                >
+                  <BlockIcon sx={{ mr: 1, color: 'error.main' }} />
+                  Reject
+                </MenuItem>
+              </>
+            )}
           </Menu>
 
           {/* Confirmation Dialog */}

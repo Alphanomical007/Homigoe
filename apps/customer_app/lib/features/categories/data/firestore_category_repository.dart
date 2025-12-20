@@ -16,11 +16,11 @@ class FirestoreCategoryRepository {
 
   Stream<List<MainCategory>> watchMainCategories() {
     final categoriesStream = _firestore
-        .collection('serviceCategories')
+        .collection('categories')
         .orderBy('order')
         .snapshots();
 
-    final headingsStream = _firestore.collectionGroup('headings').snapshots();
+    final headingsStream = _firestore.collectionGroup('subcategories').snapshots();
 
     // Fetch ALL services - we'll filter for isActive in-app since many don't have this field
     final servicesStream = _firestore

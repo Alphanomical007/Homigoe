@@ -183,6 +183,48 @@ const SERVICE_CATALOG = [
     }
 ];
 
+
+
+// --- PROMOTIONS ---
+const PROMOTIONS = [
+    {
+        id: 'promo_christmas_sale',
+        title: 'Christmas Mega Sale',
+        subtitle: 'Up to 60% OFF on Deep Cleaning',
+        imageUrl: 'https://images.unsplash.com/photo-1543589077-47d81606c1bf?w=800&q=80',
+        backgroundColor: '#D32F2F', // Red
+        actionUrl: 'cleaning',
+        actionType: 'category',
+        displayOrder: 1,
+        isActive: true,
+        isVideo: false
+    },
+    {
+        id: 'promo_ac_service',
+        title: 'Expert AC Service',
+        subtitle: 'Get ready for summer early!',
+        imageUrl: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=800&q=80',
+        backgroundColor: '#1976D2', // Blue
+        actionUrl: 'appliance',
+        actionType: 'category',
+        displayOrder: 2,
+        isActive: true,
+        isVideo: false
+    },
+    {
+        id: 'promo_new_year',
+        title: 'New Year Fresh Start',
+        subtitle: 'Paint your home, paint your dreams.',
+        imageUrl: 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=800&q=80',
+        backgroundColor: '#FFA000', // Amber
+        actionUrl: 'painting',
+        actionType: 'category',
+        displayOrder: 3,
+        isActive: true,
+        isVideo: false
+    }
+];
+
 // --- REAL USERS ---
 const CUSTOMERS = [
     { name: "Aniket Saha", email: "aniket@homigoe.com", city: "Bangalore", area: "Indiranagar", phone: "+919876543210", bio: "Tech enthusiast and home automation lover. Testing all features." },
@@ -292,7 +334,8 @@ async function safeCreateUser(email: string, pass: string) {
 
 async function clearData() {
     console.log("🧹 Clearing old data...");
-    const collections = ['services', 'serviceCategories', 'bookings', 'wallets', 'providers', 'users'];
+    const collections = ['services', 'categories', 'serviceCategories', 'bookings', 'wallets', 'providers', 'users', 'promotions', 'config'];
+
     for (const col of collections) {
         const snapshot = await db.collection(col).get();
         if (snapshot.size === 0) continue;
@@ -302,17 +345,18 @@ async function clearData() {
         await batch.commit();
         console.log(`   - Cleared ${col}`);
 
-        // Also clear subcollections for serviceCategories if any (recursive delete is better but manual for now)
-        if (col === 'serviceCategories') {
+        // Also clear subcollections for categories if any (recursive delete is better but manual for now)
+        if (col === 'categories') {
             for (const doc of snapshot.docs) {
-                const headings = await doc.ref.collection('headings').get();
-                if (headings.size > 0) {
+                const subcats = await doc.ref.collection('subcategories').get();
+                if (subcats.size > 0) {
                     const hBatch = db.batch();
-                    headings.docs.forEach(h => hBatch.delete(h.ref));
+                    subcats.docs.forEach(h => hBatch.delete(h.ref));
                     await hBatch.commit();
                 }
             }
         }
+
     }
 }
 
@@ -327,7 +371,7 @@ async function seedVastQuality() {
 
     for (const cat of SERVICE_CATALOG) {
         const subCats = cat.subGroups.map(sg => sg.name);
-        batch.set(db.collection('serviceCategories').doc(cat.id), {
+        batch.set(db.collection('categories').doc(cat.id), {
             id: cat.id, name: cat.name, icon: cat.icon, imageUrl: cat.img,
             isActive: true, description: `Expert ${cat.name} solutions.`,
             subCategories: subCats
@@ -339,7 +383,7 @@ async function seedVastQuality() {
             const headingId = sub.name.toLowerCase().replace(/\s+/g, '_');
 
             // Create Heading Doc in sub-collection
-            batch.set(db.collection('serviceCategories').doc(cat.id).collection('headings').doc(headingId), {
+            batch.set(db.collection('categories').doc(cat.id).collection('subcategories').doc(headingId), {
                 id: headingId,
                 name: sub.name,
                 order: i,
@@ -419,7 +463,13 @@ async function seedVastQuality() {
             serviceCatalog: myCatServices,
             rating: p.rating, reviewCount: Math.floor(Math.random() * 200),
             experienceYears: p.exp, bio: `Professional ${p.categories.join(' & ')} expert.`,
-            city: p.city, createdAt: Timestamp.now()
+            city: p.city, createdAt: Timestamp.now(),
+            latitude: CITY_COORDS[p.city]?.lat || 12.9716,
+            longitude: CITY_COORDS[p.city]?.lng || 77.5946,
+            address: {
+                addressLine1: `123, Somewhere in ${p.city}`,
+
+            }
         };
         batch.set(db.collection('users').doc(uid), pData, { merge: true });
         batch.set(db.collection('providers').doc(uid), pData, { merge: true });
@@ -449,64 +499,94 @@ async function seedVastQuality() {
 
     // 4. Bookings
     console.log("   📅 Seeding Booking History...");
+    if (allServices.length === 0) {
+        console.error("❌ CRITICAL: No services found in allServices! Catalog seeding failed or empty.");
+    } else {
+        console.log(`   ℹ️ allServices count: ${allServices.length}`);
+    }
+
     for (const c of custDocs) {
         // 5 Bookings each
         for (let i = 0; i < 5; i++) {
-            // Pick a random service
-            const svc = allServices[Math.floor(Math.random() * allServices.length)];
-            // Find provider for this category
-            const prov = provDocs.find(p => p.categories.includes(svc.categoryId));
+            try {
+                // Pick a random service
+                const svc = allServices[Math.floor(Math.random() * allServices.length)];
+                if (!svc) {
+                    console.warn("   ⚠️ Warning: Random service selection returned undefined.");
+                    continue;
+                }
+                // Find provider for this category
+                const prov = provDocs.find(p => p.categories.includes(svc.categoryId));
+                if (!prov) continue; // No provider for this service category
 
-            if (!prov) continue;
+                const bId = `bk_${c.uid.slice(0, 4)}_${i}`;
+                const status = i === 0 ? 'pending' : (i === 1 ? 'confirmed' : 'completed');
+                const date = new Date(); date.setDate(date.getDate() - (i * 3));
 
-            const bId = `bk_${c.uid.slice(0, 4)}_${i}`;
-            const status = i === 0 ? 'pending' : (i === 1 ? 'confirmed' : 'completed');
-            const date = new Date(); date.setDate(date.getDate() - (i * 3));
+                const isCompleted = status === 'completed';
+                const basePrice = svc.basePrice;
+                const tax = Math.round(basePrice * 0.18);
+                const total = basePrice + tax;
 
-            const isCompleted = status === 'completed';
-            const basePrice = svc.basePrice;
-            const tax = Math.round(basePrice * 0.18);
-            const total = basePrice + tax;
+                // Random location jitter
+                const cityCenter = CITY_COORDS[c.city] || CITY_COORDS["Bangalore"];
+                const location = {
+                    latitude: cityCenter.lat + (Math.random() - 0.5) * 0.05,
+                    longitude: cityCenter.lng + (Math.random() - 0.5) * 0.05
+                };
 
-            // Random location jitter
-            const cityCenter = CITY_COORDS[c.city] || CITY_COORDS["Bangalore"];
-            const location = {
-                latitude: cityCenter.lat + (Math.random() - 0.5) * 0.05,
-                longitude: cityCenter.lng + (Math.random() - 0.5) * 0.05
-            };
+                const note = BOOKING_NOTES[Math.floor(Math.random() * BOOKING_NOTES.length)];
 
-            const note = BOOKING_NOTES[Math.floor(Math.random() * BOOKING_NOTES.length)];
+                const bData = {
+                    id: bId,
+                    customerId: c.uid, customerName: c.displayName,
+                    providerId: prov.uid, providerName: prov.businessName,
+                    serviceId: svc.id, serviceName: svc.name,
+                    categoryId: svc.categoryId, categoryName: svc.categoryName,
+                    status: status,
+                    pricing: { total, subtotal: basePrice, tax, currency: 'INR' },
+                    price: total,
+                    location,
+                    description: note,
+                    scheduledAt: Timestamp.fromDate(date),
+                    createdAt: Timestamp.fromDate(date),
+                    updatedAt: isCompleted ? Timestamp.now() : Timestamp.fromDate(date),
+                    address: c.savedAddresses[0].addressLine1,
+                    paymentStatus: isCompleted ? 'paid' : 'pending',
+                    specialInstructions: note
+                };
+                batch.set(db.collection('bookings').doc(bId), bData, { merge: true });
 
-            const bData = {
-                id: bId,
-                customerId: c.uid, customerName: c.displayName,
-                providerId: prov.uid, providerName: prov.businessName,
-                serviceId: svc.id, serviceName: svc.name,
-                categoryId: svc.categoryId, categoryName: svc.categoryName,
-                status: status,
-                pricing: { total, subtotal: basePrice, tax, currency: 'INR' },
-                price: total,
-                location,
-                description: note,
-                scheduledAt: Timestamp.fromDate(date),
-                createdAt: Timestamp.fromDate(date),
-                updatedAt: isCompleted ? Timestamp.now() : Timestamp.fromDate(date),
-                address: c.savedAddresses[0].addressLine1,
-                paymentStatus: isCompleted ? 'paid' : 'pending',
-                specialInstructions: note // Redundant but good for backward compat if any
-            };
-            batch.set(db.collection('bookings').doc(bId), bData, { merge: true });
-
-            // Timeline
-            batch.set(db.collection('bookings').doc(bId).collection('timeline').doc(), {
-                status: 'created', timestamp: bData.createdAt, description: "Booking Created"
-            });
-            if (status === 'completed') {
+                // Timeline
                 batch.set(db.collection('bookings').doc(bId).collection('timeline').doc(), {
-                    status: 'completed', timestamp: Timestamp.now(), description: "Completed"
+                    status: 'created', timestamp: bData.createdAt, description: "Booking Created"
                 });
+                if (status === 'completed') {
+                    batch.set(db.collection('bookings').doc(bId).collection('timeline').doc(), {
+                        status: 'completed', timestamp: Timestamp.now(), description: "Completed"
+                    });
+                }
+            } catch (err) {
+                console.error(`Error in booking loop for customer ${c.displayName}:`, err);
             }
         }
+    }
+    await batch.commit();
+    batch = db.batch();
+
+    // 5. Config (The Christmas Magic)
+    console.log("   🎄 Seeding Christmas Config...");
+    batch.set(db.collection('config').doc('global'), {
+        themeMode: 'christmas',
+        snowEnabled: true,
+        maintenanceMode: false,
+        minVersion: '1.0.0'
+    }, { merge: true });
+
+    // 6. Promotions
+    console.log("   🏷️ Seeding Promotions...");
+    for (const p of PROMOTIONS) {
+        batch.set(db.collection('promotions').doc(p.id), { ...p, createdAt: Timestamp.now() }, { merge: true });
     }
     await batch.commit();
 
@@ -514,4 +594,7 @@ async function seedVastQuality() {
     process.exit(0);
 }
 
-seedVastQuality().catch(e => { console.error("FATAL SEED ERROR:", e); process.exit(1); });
+seedVastQuality().catch(e => {
+    console.error("FATAL SEED ERROR DETAILS:", JSON.stringify(e, Object.getOwnPropertyNames(e), 2));
+    process.exit(1);
+});

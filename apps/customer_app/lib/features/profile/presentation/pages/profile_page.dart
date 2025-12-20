@@ -242,7 +242,13 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             actionIcon: Icons.edit_outlined,
           ),
           const SizedBox(height: 12),
-          _PersonalInfoCard(profile: profile, email: email),
+          const SizedBox(height: 12),
+          _PersonalInfoCard(
+            profile: profile, 
+            email: email,
+            onTap: () => _showEditPersonalInfo(context, ref, profile),
+          ),
+          const SizedBox(height: 24),
           const SizedBox(height: 24),
 
           // Contact Information
@@ -253,7 +259,12 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             actionIcon: Icons.edit_outlined,
           ),
           const SizedBox(height: 12),
-          _ContactInfoCard(profile: profile),
+          const SizedBox(height: 12),
+          _ContactInfoCard(
+            profile: profile,
+            onTap: () => _showEditContactInfo(context, ref, profile),
+          ),
+          const SizedBox(height: 24),
           const SizedBox(height: 24),
 
           // Single Address Section
@@ -264,7 +275,12 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             actionIcon: Icons.edit_outlined,
           ),
           const SizedBox(height: 12),
-          _SingleAddressCard(profile: profile),
+          const SizedBox(height: 12),
+          _SingleAddressCard(
+            profile: profile,
+            onTap: () => _showEditAddress(context, ref, profile),
+          ),
+          const SizedBox(height: 24),
           const SizedBox(height: 24),
 
           // Billing & Payment
@@ -289,7 +305,12 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             actionIcon: Icons.edit_outlined,
           ),
           const SizedBox(height: 12),
-          _PreferencesCard(profile: profile),
+          const SizedBox(height: 12),
+          _PreferencesCard(
+            profile: profile,
+            onTap: () => _showEditPreferences(context, ref, profile),
+          ),
+          const SizedBox(height: 24),
           const SizedBox(height: 24),
 
           // Quick Actions
@@ -791,14 +812,20 @@ class _StatisticsSection extends StatelessWidget {
 
 /// Personal information card
 class _PersonalInfoCard extends StatelessWidget {
-  const _PersonalInfoCard({required this.profile, required this.email});
+  const _PersonalInfoCard({
+    required this.profile, 
+    required this.email,
+    this.onTap,
+  });
 
   final CustomerProfile profile;
   final String email;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return ModernCard(
+      onTap: onTap,
       child: Column(
         children: [
           _InfoRow(
@@ -830,13 +857,18 @@ class _PersonalInfoCard extends StatelessWidget {
 
 /// Contact information card
 class _ContactInfoCard extends StatelessWidget {
-  const _ContactInfoCard({required this.profile});
+  const _ContactInfoCard({
+    required this.profile,
+    this.onTap,
+  });
 
   final CustomerProfile profile;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return ModernCard(
+      onTap: onTap,
       child: Column(
         children: [
           if (profile.phoneNumber != null)
@@ -874,15 +906,20 @@ class _ContactInfoCard extends StatelessWidget {
 
 /// Single address card
 class _SingleAddressCard extends StatelessWidget {
-  const _SingleAddressCard({required this.profile});
+  const _SingleAddressCard({
+    required this.profile,
+    this.onTap,
+  });
 
   final CustomerProfile profile;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final address = profile.addresses.isNotEmpty ? profile.addresses.first : null;
 
     return ModernCard(
+      onTap: onTap,
       child: address != null
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -998,27 +1035,33 @@ class _BillingInfoCard extends StatelessWidget {
     );
 
     return ModernCard(
-      onTap: onTap,
-      child: cardContent,
-    );
+       onTap: onTap,
+       child: cardContent,
+     );
   }
 }
 
 /// Preferences card
 class _PreferencesCard extends StatelessWidget {
-  const _PreferencesCard({required this.profile});
+  const _PreferencesCard({
+    required this.profile,
+    this.onTap,
+  });
 
   final CustomerProfile profile;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return ModernCard(
+      onTap: onTap,
       child: Column(
         children: [
           _InfoRow(
             icon: Icons.notifications_outlined,
             label: 'Notifications',
             value: profile.notificationsEnabled ? 'Enabled' : 'Disabled',
+            valueColor: profile.notificationsEnabled ? DesignTokens.success : DesignTokens.error,
           ),
           const Divider(),
           _InfoRow(

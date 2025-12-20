@@ -37,6 +37,8 @@ import {
   ChevronRight as ChevronRightIcon,
   Gavel as GavelIcon,
   Security as SecurityIcon,
+  Public as PublicIcon,
+  NearMe as NearMeIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 import NotificationsMenu from './NotificationsMenu';
@@ -57,16 +59,20 @@ import {
 } from '@mui/icons-material';
 
 const menuItems = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
-  { text: 'Live Map', icon: <MapIcon />, path: '/live-map' },
-  { text: 'Bookings', icon: <AssignmentIcon />, path: '/bookings' },
-  { text: 'Services', icon: <CategoryIcon />, path: '/services' },
-  { text: 'Providers', icon: <HandymanIcon />, path: '/providers' },
-  { text: 'Users', icon: <PeopleIcon />, path: '/users' },
-  { text: 'Notifications', icon: <NotificationsIcon />, path: '/admin/notifications' },
-  { text: 'Disputes & Refunds', icon: <GavelIcon />, path: '/disputes' },
-  { text: 'Audit Logs', icon: <SecurityIcon />, path: '/audit-logs' },
-  { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
+  { text: 'Dashboard', icon: <DashboardIcon />, path: '/', color: '#667eea', description: 'Overview & Analytics' },
+  { text: 'Live Map', icon: <MapIcon />, path: '/live-map', color: '#4caf50', description: 'Real-time Provider Locations' },
+  { text: 'Live Orders', icon: <NearMeIcon />, path: '/live-track', color: '#2563eb', description: 'Active routes & ETAs' },
+  { text: 'Bookings', icon: <AssignmentIcon />, path: '/bookings', color: '#2196f3', description: 'Manage appointments' },
+  { text: 'Services', icon: <CategoryIcon />, path: '/services', color: '#f44336', description: 'Service catalog' },
+  { text: 'Service Locations', icon: <PublicIcon />, path: '/service-locations', color: '#00bcd4', description: 'Geofencing & Coverage' },
+  { text: 'Providers', icon: <HandymanIcon />, path: '/providers', color: '#ff9800', description: 'Service providers' },
+  { text: 'Users', icon: <PeopleIcon />, path: '/users', color: '#9c27b0', description: 'Customer management' },
+  { text: 'Marketing & Promos', icon: <DashboardIcon />, path: '/marketing', color: '#e91e63', description: 'Banners & Seasonal Theme' },
+  { text: 'Notifications', icon: <NotificationsIcon />, path: '/admin/notifications', color: '#3b82f6', description: 'Broadcast composer & audit' },
+  { text: 'Disputes & Refunds', icon: <GavelIcon />, path: '/disputes', color: '#fb923c', description: 'Resolve disputes & refunds' },
+  { text: 'Audit Logs', icon: <SecurityIcon />, path: '/audit-logs', color: '#607d8b', description: 'System activity & security' },
+  { text: 'Live Heatmap', icon: <MapIcon />, path: '/heatmap', color: '#D32F2F', description: 'Demand vs Supply' },
+  { text: 'Settings', icon: <SettingsIcon />, path: '/settings', color: '#78909c', description: 'App configuration' },
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
@@ -129,7 +135,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       <Divider sx={{ borderColor: 'rgba(0, 0, 0, 0.08)' }} />
 
       {/* Navigation Menu */}
-      <List sx={{ px: 2, py: 2, flexGrow: 1 }}>
+      <List sx={{ px: 2, py: 2, flexGrow: 1, overflowY: 'auto' }}>
         {menuItems.map((item) => {
           const isActive = pathname === item.path;
 
@@ -172,7 +178,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             >
               <ListItemIcon
                 sx={{
-                  color: isActive ? 'primary.main' : 'text.secondary',
+                  color: isActive ? item.color : 'text.secondary',
                   minWidth: desktopOpen || isMobile ? 40 : 'auto',
                   justifyContent: 'center',
                   transition: 'color 0.2s ease-in-out',
@@ -183,10 +189,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               {(desktopOpen || isMobile) && (
                 <ListItemText
                   primary={item.text}
+                  secondary={item.description}
                   primaryTypographyProps={{
                     fontWeight: isActive ? 600 : 500,
                     fontSize: '0.9375rem',
                     color: isActive ? 'primary.main' : 'text.primary',
+                    lineHeight: 1.2,
+                  }}
+                  secondaryTypographyProps={{
+                    fontSize: '0.7rem',
+                    color: isActive ? 'primary.light' : 'text.secondary',
+                    noWrap: true,
+                    sx: { opacity: 0.8 },
                   }}
                 />
               )}

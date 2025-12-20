@@ -11,7 +11,8 @@ import {
   Typography,
   Avatar,
   CircularProgress,
-  Button
+  Button,
+  useTheme
 } from '@mui/material';
 import {
   RefreshRounded,
@@ -26,15 +27,19 @@ import { alpha } from '@mui/material/styles';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { AdminRepository, AdminLiveJob, ProviderLocation } from '@/services/admin_repository';
+import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 
 // Dynamic import for Leaflet map to avoid SSR issues
 const LiveMap = dynamic(() => import('./LiveMap'), {
   ssr: false,
-  loading: () => (
-    <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#f1f5f9', borderRadius: 3 }}>
-      <CircularProgress />
-    </Box>
-  )
+  loading: () => {
+    const theme = useTheme(); // Use theme here to access palette
+    return (
+      <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: theme.palette.background.default, borderRadius: 3 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
 });
 
 interface DashboardJob extends AdminLiveJob {
@@ -48,11 +53,16 @@ const metricTiles = [
 ];
 
 const LiveTrackPage: React.FC = () => {
+  const theme = useTheme();
   const [activeJobs, setActiveJobs] = useState<DashboardJob[]>([]);
   const [pendingJobs, setPendingJobs] = useState<DashboardJob[]>([]);
   const providerUnsubs = useRef<Record<string, () => void>>({});
   const ordersUnsub = useRef<(() => void) | null>(null);
   const pendingUnsub = useRef<(() => void) | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Combine active and pending jobs for map display
+  const allMapJobs = [...activeJobs, ...pendingJobs];
 
   useEffect(() => {
     // 1. Subscribe to active orders
@@ -80,84 +90,38 @@ const LiveTrackPage: React.FC = () => {
       setPendingJobs(newJobs.map(job => ({
         ...job,
         location: job.initialLocation ? {
-          ...job.initialLocation,
+          latitude: job.initialLocation.latitude,
+          longitude: job.initialLocation.longitude,
           heading: 0,
           speed: 0,
           timestamp: new Date()
-        } as ProviderLocation : null
+        } : null
       })));
     });
 
     return () => {
       if (ordersUnsub.current) ordersUnsub.current();
       if (pendingUnsub.current) pendingUnsub.current();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
       Object.values(providerUnsubs.current).forEach(unsub => unsub());
     };
   }, []);
 
-  const activeCount = activeJobs.length;
-  const pendingCount = pendingJobs.length;
-  const onlineFleet = activeJobs.filter(j => j.location).length;
-
-  // Combine for map display
-  const allMapJobs = [...activeJobs, ...pendingJobs];
-
   return (
-    <Stack spacing={3} sx={{ flex: 1, height: '85vh' }}>
-      {/* Header Card */}
-      <Card
-        sx={{
-          p: { xs: 2, md: 3 },
-          borderRadius: 4,
-          border: '1px solid rgba(15,23,42,0.08)',
-          boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
-          background: 'white',
-        }}
-      >
-        <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" spacing={3} alignItems="center">
-          <Box>
-            <Typography variant="h4" fontWeight={800} letterSpacing="-0.04em">
-              Live Dispatch
-            </Typography>
-            <Typography variant="body1" color="text.secondary">
-              Real-time map view of all active service providers.
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={2}>
-            <Chip
-              icon={<LocalShippingRounded />}
-              label={`${activeCount} Active`}
-              color="primary"
-              variant="outlined"
-              sx={{ fontWeight: 700 }}
-            />
-            <Chip
-              icon={<AccessTimeRounded />}
-              label={`${pendingCount} Pending`}
-              color="error" // Red for demand
-              variant="outlined"
-              sx={{ fontWeight: 700 }}
-            />
-            <Chip
-              icon={<DirectionsRunRounded />}
-              label={`${onlineFleet} Online`}
-              color="success"
-              variant="outlined"
-              sx={{ fontWeight: 700 }}
-            />
-          </Stack>
-        </Stack>
-      </Card>
+    <div ref={containerRef} className="bento-section" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <GlobalSpotlight gridRef={containerRef} />
 
       <Stack direction={{ xs: 'column', lg: 'row' }} spacing={3} sx={{ flex: 1 }}>
 
         {/* Left Panel: List */}
-        <Card sx={{ width: { xs: '100%', lg: 400 }, display: 'flex', flexDirection: 'column', borderRadius: 3, overflow: 'hidden' }}>
-          <Box sx={{ p: 2, borderBottom: '1px solid #e2e8f0', bgcolor: '#f8fafc' }}>
+        <ParticleCard
+          className="magic-bento-card magic-bento-card--border-glow"
+          enableTilt={false}
+          style={{ width: '100%', maxWidth: 400, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: theme.palette.background.paper }}
+        >
+          <Box sx={{ p: 2, borderBottom: `1px solid ${theme.palette.divider}`, bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.primary.main, 0.05) : '#f8fafc' }}>
             <Typography variant="subtitle1" fontWeight={700}>Live Jobs</Typography>
           </Box>
-          <Stack spacing={0} sx={{ overflowY: 'auto', flex: 1 }}>
+          <Stack spacing={0} sx={{ overflowY: 'auto', flex: 1, maxHeight: '70vh' }}>
             {allMapJobs.length === 0 ? (
               <Box p={4} textAlign="center">
                 <Typography color="text.secondary">No jobs right now.</Typography>
@@ -168,15 +132,15 @@ const LiveTrackPage: React.FC = () => {
                   key={job.id}
                   sx={{
                     p: 2,
-                    borderBottom: '1px solid #f1f5f9',
-                    '&:hover': { bgcolor: '#f8fafc' },
+                    borderBottom: `1px solid ${theme.palette.divider}`,
+                    '&:hover': { bgcolor: theme.palette.action.hover },
                     cursor: 'pointer'
                   }}
                 >
                   <Stack direction="row" spacing={2}>
                     <Avatar sx={{
-                      bgcolor: job.status === 'searching' || job.status === 'pending' ? '#fee2e2' : (job.location ? '#dcfce7' : '#f1f5f9'),
-                      color: job.status === 'searching' || job.status === 'pending' ? '#dc2626' : (job.location ? '#16a34a' : '#64748b')
+                      bgcolor: job.status === 'searching' || job.status === 'pending' ? alpha(theme.palette.error.main, 0.1) : (job.location ? alpha(theme.palette.success.main, 0.1) : alpha(theme.palette.action.disabled, 0.1)),
+                      color: job.status === 'searching' || job.status === 'pending' ? theme.palette.error.main : (job.location ? theme.palette.success.main : theme.palette.text.secondary)
                     }}>
                       {job.providerId?.charAt(0) || 'U'}
                     </Avatar>
@@ -185,15 +149,38 @@ const LiveTrackPage: React.FC = () => {
                         {job.serviceName}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" display="block">
-                        {job.id} • {job.status}
+                        ID: {job.id.slice(0, 8)}... • {job.status}
                       </Typography>
+
+                      {/* Vast Info */}
+                      <Box sx={{ mt: 1, p: 1, bgcolor: theme.palette.action.selected, borderRadius: 1 }}>
+                        <Typography variant="caption" display="block" color="text.primary" fontWeight={500}>
+                          Customer: {job.customerName || 'N/A'}
+                        </Typography>
+                        {job.customerAddress && (
+                          <Typography variant="caption" display="block" color="text.secondary" sx={{
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            maxWidth: 250
+                          }}>
+                            📍 {typeof job.customerAddress === 'string' ? job.customerAddress : 'Address map data'}
+                          </Typography>
+                        )}
+                        {job.startTime && (
+                          <Typography variant="caption" display="block" color="text.secondary">
+                            ⏰ {new Date(job.startTime).toLocaleString()}
+                          </Typography>
+                        )}
+                      </Box>
+
                       {job.location ? (
                         <Typography variant="caption" color="success.main" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                          <NavigationRounded style={{ fontSize: 12 }} /> Live
+                          <NavigationRounded style={{ fontSize: 12 }} /> Live Tracking Active
                         </Typography>
                       ) : (
                         <Typography variant="caption" color="warning.main" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                          <AccessTimeRounded style={{ fontSize: 12 }} /> Waiting...
+                          <AccessTimeRounded style={{ fontSize: 12 }} /> Waiting for location...
                         </Typography>
                       )}
                     </Box>
@@ -202,10 +189,14 @@ const LiveTrackPage: React.FC = () => {
               ))
             )}
           </Stack>
-        </Card>
+        </ParticleCard>
 
         {/* Right Panel: Map */}
-        <Card sx={{ flex: 1, borderRadius: 3, overflow: 'hidden', minHeight: 400 }}>
+        <ParticleCard
+          className="magic-bento-card magic-bento-card--border-glow"
+          enableTilt={false}
+          style={{ flex: 1, borderRadius: 12, overflow: 'hidden', minHeight: 400, background: theme.palette.background.paper }}
+        >
           <LiveMap
             markers={allMapJobs.map(job => ({
               id: job.id,
@@ -215,9 +206,9 @@ const LiveTrackPage: React.FC = () => {
               type: (job.status === 'pending' || job.status === 'searching') ? 'demand' : 'supply'
             }))}
           />
-        </Card>
+        </ParticleCard>
       </Stack>
-    </Stack>
+    </div>
   );
 };
 

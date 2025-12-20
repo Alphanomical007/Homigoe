@@ -544,6 +544,8 @@ class ProviderProfile {
     final List<ProviderServiceOffering> serviceCatalog = <ProviderServiceOffering>[];
     if (data['services'] != null) {
       services = List<String>.from(data['services'] as List<dynamic>);
+    } else if (data['categories'] != null) {
+      services = List<String>.from(data['categories'] as List<dynamic>);
     } else if (data['providerDetails'] != null) {
       final providerDetails = data['providerDetails'] as Map<String, dynamic>;
       if (providerDetails['serviceCategories'] != null) {
