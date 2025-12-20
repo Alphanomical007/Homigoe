@@ -32,9 +32,10 @@ class GlassBottomBar extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       child: SafeArea( // Ensure it respects safe area padding (e.g. iPhone home indicator)
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.9, // Floating pill width
-          height: height,
-          margin: const EdgeInsets.only(bottom: 24), // Lift it up slightly
+          // width: MediaQuery.of(context).size.width * 0.9, // REMOVED: Floating pill width
+          // height: height, // REMOVED: Let height be determined by content + padding
+          constraints: const BoxConstraints(maxWidth: 320), // Constrain width for a compact look
+          margin: const EdgeInsets.only(bottom: 16), // Lower position (was 32)
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(borderRadius),
             border: Border.all(
@@ -45,9 +46,9 @@ class GlassBottomBar extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
+                color: Colors.black.withValues(alpha: 0.15),
+                blurRadius: 25,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
@@ -57,9 +58,10 @@ class GlassBottomBar extends StatelessWidget {
               filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
               child: Container(
                 color: backgroundColor,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), // Tighter padding
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  mainAxisSize: MainAxisSize.min, // Wrap content
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: destinations.asMap().entries.map((entry) {
                     final index = entry.key;
                     final item = entry.value;

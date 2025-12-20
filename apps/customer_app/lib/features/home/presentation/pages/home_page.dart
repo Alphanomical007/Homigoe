@@ -95,7 +95,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             // BOTTOM PADDING
             SliverPadding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).padding.bottom + AppSpacing.xxl,
+                bottom: MediaQuery.of(context).padding.bottom + 120,
               ),
             ),
           ],

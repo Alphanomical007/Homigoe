@@ -1,0 +1,152 @@
+
+import admin from 'firebase-admin';
+import * as path from 'path';
+import * as fs from 'fs';
+import * as dotenv from 'dotenv';
+import { Timestamp } from 'firebase-admin/firestore';
+
+// --- INIT ---
+const envPath = path.resolve(process.cwd(), '.env.local');
+if (fs.existsSync(envPath)) dotenv.config({ path: envPath });
+
+const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
+try {
+    if (!admin.apps.length) {
+        if (fs.existsSync(serviceAccountPath)) {
+            const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
+            admin.initializeApp({
+                credential: admin.credential.cert(serviceAccount),
+                projectId: 'homigoe-2025'
+            });
+        } else {
+            admin.initializeApp();
+        }
+    }
+} catch (e) {
+    console.warn("Init Check:", e);
+}
+
+const db = admin.firestore();
+
+async function seedProtushOnly() {
+    console.log("🚀 Seeding ONLY Protush Provider...");
+
+    const email = "protush@homigoe.com";
+    let uid = "";
+
+    try {
+        const u = await admin.auth().getUserByEmail(email);
+        uid = u.uid;
+        console.log(`   ✅ Found existing Auth User: ${uid}`);
+    } catch (e: any) {
+        if (e.code === 'auth/user-not-found') {
+            const u = await admin.auth().createUser({
+                email: email,
+                password: "password123",
+                emailVerified: true,
+                displayName: "Protush Provider"
+            });
+            uid = u.uid;
+            console.log(`   ✅ Created NEW Auth User: ${uid}`);
+        } else {
+            console.error("   ❌ Auth Error:", e);
+            return;
+        }
+    }
+
+    // 1. Fetch relevant services from Firestore to ensure IDs are correct
+    console.log("   📦 Fetching 'cleaning' and 'pest_control' services...");
+    const relevantCategories = ["cleaning", "pest_control"];
+    const serviceCatalog: any[] = [];
+
+    // We need to query services that belong to these categories
+    // Assuming 'services' collection has 'categoryId' field
+    const servicesSnapshot = await db.collection('services')
+        .where('categoryId', 'in', relevantCategories)
+        .get();
+
+    servicesSnapshot.forEach(doc => {
+        serviceCatalog.push(doc.data());
+    });
+
+    console.log(`   found ${serviceCatalog.length} services for Protush configuration.`);
+
+    if (serviceCatalog.length === 0) {
+        console.warn("   ⚠️ NO SERVICES FOUND! Run the full seed_db.ts first if you need services.");
+    }
+
+    const pData = {
+        uid: uid,
+        email: email,
+        displayName: "Protush Provider",
+        businessName: "ProClean Services",
+        role: 'provider',
+        photoURL: `https://ui-avatars.com/api/?name=Protush+Provider&background=random`,
+        isVerified: true,
+        isOnline: true,
+        status: 'Active',
+        categories: relevantCategories,
+
+        // The Critical Part: Embedding the service objects
+        serviceCatalog: serviceCatalog,
+        servicesOffered: serviceCatalog.map(s => s.id), // List<String>
+        services: relevantCategories, // Legacy List<String> of categories or service names
+
+        rating: 4.8,
+        reviewCount: 120,
+        experienceYears: 7,
+        bio: "Dedicated to providing a spotless and pest-free environment for my clients.",
+        city: "Kolkata",
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+        latitude: 22.5726,
+        longitude: 88.3639,
+        address: "123, Park Street, Kolkata, West Bengal 700016",
+
+        addressDetails: {
+            street: "123, Park Street",
+            city: "Kolkata",
+            state: "West Bengal",
+            zip: "700016",
+            country: "India"
+        },
+
+        bankDetails: {
+            bankName: "SBI",
+            accountNumber: "9876543210",
+            ifsc: "SBIN0001234",
+            accountHolder: "Protush Provider"
+        },
+
+        portfolio: [
+            "https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&q=80",
+            "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800&q=80"
+        ],
+
+        // Legacy/compatibility fields
+        bankName: "SBI",
+        bankAccountNumber: "9876543210",
+        ifscCode: "SBIN0001234",
+        bankAccountHolderName: "Protush Provider",
+
+        completedJobs: 350,
+        cancelledJobs: 2,
+        totalEarned: 450000.0,
+        notificationsEnabled: true
+    };
+
+    // Update 'users' collection
+    await db.collection('users').doc(uid).set(pData, { merge: true });
+    console.log("   ✅ Updated 'users' collection.");
+
+    // Update legacy 'providers' collection (just in case)
+    await db.collection('providers').doc(uid).set(pData, { merge: true });
+    console.log("   ✅ Updated 'providers' collection.");
+
+    console.log("🎉 Protush Provider Data Populated Successfully!");
+}
+
+seedProtushOnly().then(() => process.exit(0)).catch(e => {
+    console.error(e);
+    process.exit(1);
+});

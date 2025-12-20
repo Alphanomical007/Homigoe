@@ -63,6 +63,7 @@ class _ServicesManagementPageState extends ConsumerState<ServicesManagementPage>
               return const Center(child: Text('Profile not found'));
             }
 
+
             final services = profile.serviceCatalog;
 
             if (services.isEmpty) {

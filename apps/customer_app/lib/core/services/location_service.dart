@@ -1,8 +1,10 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../shared/providers/location_provider.dart';
 
 final locationServiceProvider = Provider<LocationService>((ref) {
-  return LocationService();
+  return LocationService(ref);
 });
 
 final userLocationProvider = FutureProvider<Position?>((ref) async {
@@ -11,6 +13,42 @@ final userLocationProvider = FutureProvider<Position?>((ref) async {
 });
 
 class LocationService {
+  final Ref? _ref;
+
+  LocationService([this._ref]);
+
+  Future<void> ensureAddress() async {
+    if (_ref == null) return;
+    
+    try {
+      final position = await getCurrentPosition();
+      if (position != null) {
+        try {
+           List<Placemark> placemarks = await placemarkFromCoordinates(
+             position.latitude,
+             position.longitude,
+           );
+           
+           if (placemarks.isNotEmpty) {
+             final place = placemarks.first;
+             final address = '${place.street}, ${place.subLocality}, ${place.locality}';
+             _ref!.read(currentAddressProvider.notifier).state = address;
+           } else {
+             _ref!.read(currentAddressProvider.notifier).state = 'Unknown Location';
+           }
+           
+        } catch (e) {
+           // Fallback if geocoding fails (e.g. on web sometimes)
+           _ref!.read(currentAddressProvider.notifier).state = 'Lat: ${position.latitude.toStringAsFixed(4)}';
+        }
+      } else {
+        _ref!.read(currentAddressProvider.notifier).state = 'Location not available';
+      }
+    } catch (e) {
+      _ref!.read(currentAddressProvider.notifier).state = 'Location error';
+    }
+  }
+
   Future<bool> handlePermission() async {
     bool serviceEnabled;
     LocationPermission permission;
@@ -18,9 +56,6 @@ class LocationService {
     // Test if location services are enabled.
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      // Location services are not enabled don't continue
-      // accessing the position and request users of the 
-      // App to enable the location services.
       return false;
     }
 
@@ -28,17 +63,11 @@ class LocationService {
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
-        // Permissions are denied, next time you could try
-        // requesting permissions again (this is also where
-        // Android's shouldShowRequestPermissionRationale 
-        // returned true. According to Android guidelines
-        // your App should show an explanatory UI now.
         return false;
       }
     }
     
     if (permission == LocationPermission.deniedForever) {
-      // Permissions are denied forever, handle appropriately. 
       return false;
     } 
 

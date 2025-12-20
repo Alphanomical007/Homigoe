@@ -34,7 +34,6 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
     _pages = const [
       ProviderDashboardPage(),
       ServicesManagementPage(),
-      ProviderProfileTab(),
     ];
   }
 
@@ -96,11 +95,6 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
             icon: Icons.business_center_outlined,
             selectedIcon: Icons.business_center_rounded,
             label: 'Services',
-          ),
-          GlassNavigationDestination(
-            icon: Icons.person_outline_rounded,
-            selectedIcon: Icons.person_rounded,
-            label: 'Profile',
           ),
         ],
       ),

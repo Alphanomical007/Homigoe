@@ -26,6 +26,7 @@ import 'features/profile/domain/models/provider_profile.dart';
 import 'features/profile/data/services/provider_profile_service.dart';
 
 void main() async {
+  print('DEBUG: Provider App main() started');
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -36,22 +37,26 @@ void main() async {
   );
 
   try {
+    print('DEBUG: Initializing Firebase...');
     // Initialize Firebase before any other SDK usage.
     await Firebase.initializeApp(options: homigoeFirebaseOptions);
+    print('DEBUG: Firebase initialized successfully');
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
 
   try {
+    print('DEBUG: Initializing Push Notifications...');
     await PushNotificationService.instance.initialize(
       navigatorKey: AppNavigator.navigatorKey,
     );
+    print('DEBUG: Push Notifications initialized');
   } catch (error) {
     debugPrint('Failed to initialize push notifications: $error');
   }
 
-
+  print('DEBUG: Running App');
   runApp(const ProviderScope(child: MyApp()));
 }
 

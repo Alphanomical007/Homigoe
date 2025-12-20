@@ -76,8 +76,10 @@ service cloud.firestore {
     // 2. Providers (Public Profile, Private Sensitive Data)
     // ---------------------------------------------------------
     match /providers/{providerId} {
-      allow read: if true;
-      allow write: if isOwner(providerId) || isAdmin();
+      allow read: if request.auth != null; // Relaxed for Admin Dashboard
+      allow create: if request.auth != null;
+      allow update: if request.auth != null && (request.auth.uid == providerId || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isOnline', 'lastActiveAt']));
+      allow delete: if isAdmin(); // Only admin can delete providers
       
       // Job Offers (Subcollection) - Private to Provider
       match /job_offers/{offerId} {
@@ -133,7 +135,8 @@ service cloud.firestore {
     // 4. Users (Private Profile)
     // ---------------------------------------------------------
     match /users/{userId}/{document=**} {
-      allow read, write: if isOwner(userId) || isAdmin();
+       allow read: if request.auth != null; // Relaxed for Admin Dashboard
+       allow write: if isOwner(userId) || isAdmin();
     }
   }
 }

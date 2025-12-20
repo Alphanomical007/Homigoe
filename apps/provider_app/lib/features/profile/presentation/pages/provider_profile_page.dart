@@ -19,6 +19,7 @@ import '../../domain/models/provider_service_offering.dart';
 import '../widgets/provider_profile_edit_sheet.dart';
 import '../widgets/provider_service_offering_sheet.dart';
 import '../../../location/presentation/pages/add_edit_address_screen.dart';
+import '../widgets/status_slide_button.dart';
 
 /// Enhanced provider profile page with trust signals
 class ProviderProfilePage extends StatefulWidget {
@@ -448,17 +449,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           children: [
             // Rich gradient background
             Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.tertiary,
-                    Theme.of(context).colorScheme.primaryContainer,
-                  ],
-                ),
-              ),
+              color: Colors.white,
             ),
             // Pattern overlay (optional, keeping it simple for now)
             
@@ -477,7 +468,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                           height: 110,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 4),
+                            border: Border.all(color: Colors.grey.shade200, width: 4),
                             boxShadow: <BoxShadow>[
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.3),
@@ -514,7 +505,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                                 border: Border.all(color: Colors.white, width: 2),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.2),
+                                    color: Colors.black.withValues(alpha: 0.1),
                                     blurRadius: 4,
                                     offset: const Offset(0, 1),
                                   ),
@@ -558,28 +549,21 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   Text(
                     _profile.name,
                     style: DesignTokens.headlineLarge.copyWith(
-                      color: Colors.white,
+                      color: Colors.black87,
                       fontWeight: FontWeight.bold,
-                      shadows: [
-                        Shadow(
-                          color: Colors.black.withValues(alpha: 0.3),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                   ),
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
+                      color: Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       _servicesHeadline,
                       style: DesignTokens.bodyMedium.copyWith(
-                        color: Colors.white.withValues(alpha: 0.95),
+                        color: Colors.black54,
                         fontWeight: FontWeight.w500,
                       ),
                       textAlign: TextAlign.center,
@@ -593,68 +577,10 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       ),
       actions: <Widget>[
         if (widget.isOwnProfile)
-          Container(
-            margin: const EdgeInsets.only(right: 8),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _profile.isOnline ? DesignTokens.success : Colors.grey,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _profile.isOnline ? 'Online' : 'Offline',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      SizedBox(
-                        height: 24,
-                        width: 40,
-                        child: Switch(
-                          value: _profile.isOnline,
-                          onChanged: (bool value) async {
-                             await widget.service.updateOnlineStatus(
-                               value,
-                               providerId: _profile.id,
-                              );
-                             _refreshProfile();
-                          },
-                          activeThumbColor: DesignTokens.success,
-                          activeTrackColor: Colors.white,
-                          inactiveThumbColor: Colors.grey,
-                          inactiveTrackColor: Colors.white.withValues(alpha: 0.5),
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          const SizedBox.shrink(),
         if (!widget.isOwnProfile)
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.white),
+            icon: const Icon(Icons.more_vert, color: Colors.black87),
             itemBuilder: (BuildContext context) => const <PopupMenuEntry<String>>[
               PopupMenuItem<String>(
                 value: 'report',
@@ -682,6 +608,269 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   }
 
   Widget _buildProfileHeader() {
+    return Container(
+      margin: const EdgeInsets.all(16),
+      child: Column(
+        children: <Widget>[
+          // Stats Card
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 15,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _buildStatItem(
+                    Icons.star_rounded,
+                    _profile.rating.toStringAsFixed(1),
+                    '$_reviewCount reviews',
+                    Colors.amber,
+                  ),
+                ),
+                Container(width: 1, height: 40, color: Colors.grey.shade200),
+                Expanded(
+                  child: _buildStatItem(
+                    Icons.work_rounded,
+                    _profile.totalJobs.toString(),
+                    'Jobs Done',
+                    Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                Container(width: 1, height: 40, color: Colors.grey.shade200),
+                Expanded(
+                  child: _buildStatItem(
+                    Icons.verified_rounded,
+                    '$_experienceYears',
+                    'Years Exp.',
+                    Theme.of(context).colorScheme.secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Status Slider (Only for Owner)
+          if (widget.isOwnProfile) ...[
+            StatusSlideButton(
+              isOnline: _profile.isOnline,
+              onStatusChanged: _handleStatusChange,
+              isLoading: false, // Could bind to a loading state if needed
+            ),
+            const SizedBox(height: 24),
+          ],
+          
+          // Action Grid (Only for Owner)
+          if (widget.isOwnProfile) 
+            _buildActionGrid()
+          else
+            _buildVisitorActions(),
+
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVisitorActions() {
+    return Column(
+      children: [
+        // Rate display
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(
+                Icons.currency_rupee_rounded,
+                color: Theme.of(context).colorScheme.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _hourlyRateText,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Booking Buttons
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: PrimaryButton(
+                label: 'Book Now',
+                onPressed: _showBookingDialog,
+                icon: Icons.calendar_today_rounded,
+              ),
+            ),
+            const SizedBox(width: 12),
+            SecondaryButton(
+              label: 'Message',
+              onPressed: _showMessageDialog,
+              icon: Icons.chat_bubble_outline_rounded,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionGrid() {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.5,
+      children: [
+        _buildActionCard(
+          title: 'My Services',
+          icon: Icons.category_rounded,
+          color: Colors.blue,
+          onTap: () => _tabController.animateTo(1), // Switch to Services tab
+        ),
+        _buildActionCard(
+          title: 'Calendar',
+          icon: Icons.calendar_month_rounded,
+          color: Colors.purple,
+          onTap: () {
+             ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Calendar management coming soon!')),
+            );
+          },
+        ),
+        _buildActionCard(
+          title: 'Earnings',
+          icon: Icons.account_balance_wallet_rounded,
+          color: Colors.green,
+          onTap: () {
+             ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Earnings dashboard coming soon!')),
+            );
+          },
+        ),
+        _buildActionCard(
+          title: 'Settings',
+          icon: Icons.settings_rounded,
+          color: Colors.grey,
+          onTap: () {
+             ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Settings coming soon!')),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionCard({
+    required String title,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+             BoxShadow(
+                color: Colors.black.withOpacity(0.02),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 24),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleStatusChange(bool isOnline) async {
+     setState(() {
+      // Optimistic update
+      _profile = _profile.copyWith(isOnline: isOnline);
+    });
+
+    try {
+      final updated = await widget.service.updateProfile(
+        providerId: _profile.id,
+        isOnline: isOnline,
+      );
+      
+      if (updated != null && mounted) {
+        setState(() {
+          _profile = updated;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+           SnackBar(
+            content: Text(isOnline ? 'You are now Online!' : 'You are now Offline'),
+            backgroundColor: isOnline ? DesignTokens.success : Colors.grey[800],
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        // Revert on failure
+        setState(() {
+          _profile = _profile.copyWith(isOnline: !isOnline);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to update status. Please try again.')),
+        );
+      }
+    }
+  }
+
+  // Legacy method placeholder to avoid errors if referenced elsewhere
+  Widget _buildProfileHeader_Legacy() {
     return Container(
       margin: const EdgeInsets.all(16),
       child: Column(

@@ -83,10 +83,10 @@ class ProviderServiceOffering {
     return ProviderServiceOffering(
       id: (map['id'] as String?) ?? map['name'] as String? ?? '',
       name: (map['name'] as String?) ?? 'Untitled Service',
-      category: map['category'] as String?,
-      description: map['description'] as String?,
-      basePrice: (map['basePrice'] as num?)?.toDouble(),
-      durationMinutes: (map['durationMinutes'] as num?)?.toInt(),
+      category: (map['category'] as String?) ?? (map['categoryName'] as String?),
+      description: (map['description'] as String?) ?? (map['detailedDescription'] as String?),
+      basePrice: (map['basePrice'] as num?)?.toDouble() ?? (map['basePriceCents'] as num?)?.toDouble() != null ? (map['basePriceCents'] as num).toDouble() / 100 : null,
+      durationMinutes: (map['durationMinutes'] as num?)?.toInt() ?? (map['estimatedDurationMinutes'] as num?)?.toInt(),
       createdAt: _parseDate(map['createdAt']),
       isPackage: (map['isPackage'] as bool?) ?? false,
       includedItems: (map['includedItems'] as List<dynamic>?)
