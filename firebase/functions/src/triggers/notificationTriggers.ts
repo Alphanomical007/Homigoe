@@ -64,12 +64,8 @@ export const sendPushNotification = functions
                 }
             };
 
-            const response = await admin.messaging().sendMulticast(message); // Replaced sendEachForMulticast with sendMulticast as it wraps it usually, or distinct call?
-            // Actually sendEachForMulticast is the newer API, but let's check what's available or stick to standard.
-            // admin.messaging().sendMulticast() is deprecated in some versions but generally works.
-            // Let's use sendEachForMulticast if we want to be modern, but sendMulticast is fine for now usually.
-            // Wait, let me check strictness. `admin.messaging.MulticastMessage` implies `sendMulticast` or `sendEachForMulticast`.
-            // I'll stick to `sendMulticast` for simplicity unless I see type errors.
+            // Use sendEachForMulticast for better reliability with HTTP/2
+            const response = await admin.messaging().sendEachForMulticast(message);
 
             if (response.failureCount > 0) {
                 const failedTokens: string[] = [];

@@ -20,6 +20,8 @@ import '../../../notifications/presentation/pages/provider_notifications_page.da
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../notifications/presentation/widgets/provider_notification_alert.dart';
 import 'package:provider_app/features/location/services/location_service.dart';
+import 'package:provider_app/features/jobs/presentation/widgets/upcoming_jobs_list.dart';
+import 'package:provider_app/features/jobs/presentation/widgets/job_offer_alert.dart';
 
 enum _EarningsRange { today, week, month, allTime }
 
@@ -38,6 +40,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
   final Set<String> _handledNotificationIds = <String>{};
   bool _hasHydratedNotifications = false;
   bool _notificationAlertVisible = false;
+  int _selectedJobTab = 0; // 0 = Active, 1 = Upcoming
 
   @override
   void initState() {
@@ -110,6 +113,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     final providerStatus = ref.watch(providerStatusProvider);
     final dashboardStats = ref.watch(dashboardStatsProvider);
     final jobQueue = ref.watch(jobQueueProvider);
+    final upcomingJobs = ref.watch(upcomingJobsProvider);
 
 
     final notificationInbox = ref.watch(providerNotificationInboxProvider);
@@ -138,6 +142,23 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
         await ref.read(locationServiceProvider).stopTracking();
       }
     });
+
+    // Listen for NEW incoming job offers
+    ref.listen<ProviderJob?>(
+      incomingJobProvider,
+      (previous, next) {
+        if (next != null && (previous == null || previous.id != next.id)) {
+          // Verify we haven't already shown this one in this session
+          // Note: handledJobIds in the service prevents stream re-emits, 
+          // but this checks if screen is already showing something.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+             if (mounted) {
+               _showJobOfferAlert(context, next);
+             }
+          });
+        }
+      },
+    );
 
     final int? unreadNotifications = notificationInbox.when<int?>(
       data: (summary) => summary?.unreadCount ?? 0,
@@ -309,71 +330,150 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
             ),
           ),
 
-          // Job Queue Section
+          // Job Queue Section with Tabs
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
                 children: [
-                  Text(
-                    'Job Queue',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Job Queue',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      // Optional: See All button logic could go here
+                    ],
                   ),
-                  jobQueue.when(
-                    data: (jobs) => TextButton(
-                      onPressed: () => _showJobsSummary(context, jobs),
-                      child: Text('${jobs.length} total'),
+                  const SizedBox(height: 16),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => _selectedJobTab = 0),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: _selectedJobTab == 0
+                                    ? Theme.of(context).colorScheme.surface
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                                boxShadow: _selectedJobTab == 0
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.05),
+                                          blurRadius: 2,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Active Now',
+                                style: TextStyle(
+                                  fontWeight: _selectedJobTab == 0
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: _selectedJobTab == 0
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => _selectedJobTab = 1),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: _selectedJobTab == 1
+                                    ? Theme.of(context).colorScheme.surface
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                                boxShadow: _selectedJobTab == 1
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.05),
+                                          blurRadius: 2,
+                                          offset: const Offset(0, 1),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Upcoming',
+                                style: TextStyle(
+                                  fontWeight: _selectedJobTab == 1
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: _selectedJobTab == 1
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
 
-          jobQueue.when(
-            data: (jobs) {
-              if (jobs.isEmpty) {
-                return SliverPadding(
-                  padding: const EdgeInsets.all(20),
-                  sliver: SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
+          if (_selectedJobTab == 0)
+            jobQueue.when(
+              data: (jobs) {
+                if (jobs.isEmpty) {
+                  return SliverPadding(
+                    padding: const EdgeInsets.all(20),
+                    sliver: SliverToBoxAdapter(
                       child: EmptyStateCard(
                         icon: Icons.inbox_outlined,
-                        title: 'No Jobs in Queue',
+                        title: 'No Active Jobs',
                         message:
-                            'When customers request your services, they will appear here. Make sure you are online to receive job requests!',
+                            'New job requests and active jobs will appear here.',
                       ),
                     ),
+                  );
+                }
+
+                return SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final job = jobs[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: JobQueueCard(
+                          job: job,
+                          onTap: () => _handleJobTap(context, job),
+                        ),
+                      );
+                    }, childCount: jobs.length),
                   ),
                 );
-              }
-
-              return SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              },
+              loading: () => SliverPadding(
+                padding: const EdgeInsets.all(20),
                 sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final job = jobs[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: JobQueueCard(
-                        job: job,
-                        onTap: () => _handleJobTap(context, job),
-                      ),
-                    );
-                  }, childCount: jobs.length),
-                ),
-              );
-            },
-            loading: () => SliverPadding(
-              padding: const EdgeInsets.all(20),
-              sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) => const Padding(
                       padding: EdgeInsets.only(bottom: 12),
@@ -383,10 +483,53 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                   ),
                 ),
               ),
-            error: (error, _) => SliverFillRemaining(
-              child: Center(child: Text('Error loading jobs: $error')),
+              error: (error, _) => SliverToBoxAdapter(
+                child: Center(child: Text('Error loading jobs: $error')),
+              ),
+            )
+          else
+            upcomingJobs.when(
+              data: (jobs) {
+                 if (jobs.isEmpty) {
+                  return SliverPadding(
+                    padding: const EdgeInsets.all(20),
+                    sliver: SliverToBoxAdapter(
+                      child: EmptyStateCard(
+                        icon: Icons.calendar_today_outlined,
+                        title: 'No Upcoming Jobs',
+                        message:
+                            'Jobs scheduled for the future will appear here.',
+                      ),
+                    ),
+                  );
+                }
+                
+                // UpcomingJobsList is a Widget, not a Sliver. We need to adapt it.
+                // Or easier: Just map the items here since UpcomingJobsList uses ListView.
+                // Actually, let's just render the items directly as Slivers to maintain scroll behavior.
+                return SliverPadding(
+                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                   sliver: SliverList(
+                     delegate: SliverChildBuilderDelegate((context, index) {
+                       final job = jobs[index];
+                       return Padding(
+                         padding: const EdgeInsets.only(bottom: 12),
+                         child: UpcomingJobCard(job: job),
+                       );
+                     }, childCount: jobs.length),
+                   ),
+                );
+              },
+              loading: () => const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ),
+              error: (error, _) => SliverToBoxAdapter(
+                child: Center(child: Text('Error loading upcoming jobs: $error')),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -506,184 +649,18 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     return false;
   }
 
+  void _openNotifications(BuildContext context) {
+    Navigator.of(context).pushNamed(ProviderNotificationsPage.routeName);
+  }
+
   void _handleJobTap(BuildContext context, JobRequest job) {
     // Navigate to job details
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('Opening job: ${job.serviceName}')));
-  }
-
-  void _openNotifications(BuildContext context) {
-    Navigator.of(context).pushNamed(ProviderNotificationsPage.routeName);
-  }
-
-
-
-  Future<void> _showJobsSummary(
-    BuildContext context,
-    List<JobRequest> jobs,
-  ) async {
-    final statusCounts = <JobStatus, int>{};
-    for (final job in jobs) {
-      statusCounts[job.status] = (statusCounts[job.status] ?? 0) + 1;
-    }
-
-    String statusLabel(JobStatus status) {
-      if (status == JobStatus.pending) return 'Awaiting response';
-      if (status == JobStatus.accepted) return 'Accepted';
-      if (status == JobStatus.inProgress) return 'In progress';
-      if (status == JobStatus.completed) return 'Completed';
-      return 'Cancelled';
-    }
-
-    final selectedJob = await showModalBottomSheet<JobRequest?>(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final visibleJobs = jobs.take(3).toList();
-        final safeBottom = MediaQuery.of(sheetContext).viewPadding.bottom;
-
-        return SafeArea(
-          top: false,
-          child: DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.65,
-            minChildSize: 0.45,
-            maxChildSize: 0.9,
-            builder: (context, scrollController) {
-              return SingleChildScrollView(
-                controller: scrollController,
-                padding: EdgeInsets.fromLTRB(
-                  DesignTokens.spacing20,
-                  DesignTokens.spacing16,
-                  DesignTokens.spacing20,
-                  DesignTokens.spacing20 + safeBottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: DesignTokens.spacing16),
-                    Text(
-                      'Job queue overview',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: DesignTokens.spacing12),
-                    if (statusCounts.isEmpty)
-                      Text(
-                        'You have no jobs waiting right now. Stay online to receive new requests!',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      )
-                    else ...[
-                      Wrap(
-                        spacing: DesignTokens.spacing8,
-                        runSpacing: DesignTokens.spacing8,
-                        children: statusCounts.entries.map((entry) {
-                          final status = entry.key;
-                          final count = entry.value;
-                          return Chip(
-                            label: Text(
-                              '$count • ${statusLabel(status)}',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                          );
-                        }).toList(),
-                      ),
-                      SizedBox(height: DesignTokens.spacing16),
-                      ...visibleJobs.map((job) {
-                        return Padding(
-                          padding: EdgeInsets.only(
-                            bottom: DesignTokens.spacing12,
-                          ),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  job.serviceName,
-                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurface,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                SizedBox(height: DesignTokens.spacing4),
-                                Text(
-                                  'Customer: ${job.customerName}',
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                SizedBox(height: DesignTokens.spacing4),
-                                Text(
-                                  'Scheduled: ${DateFormat('MMM d • hh:mm a').format(job.scheduledAt)}',
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }),
-                      if (jobs.length > visibleJobs.length)
-                        Text(
-                          '+${jobs.length - visibleJobs.length} more in queue',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                    SizedBox(height: DesignTokens.spacing20),
-                    PrimaryButton(
-                      label: statusCounts.isEmpty ? 'Close' : 'Manage queue',
-                      onPressed: () {
-                        final jobToOpen =
-                            statusCounts.isNotEmpty && visibleJobs.isNotEmpty
-                            ? visibleJobs.first
-                            : null;
-                        Navigator.of(sheetContext).pop(jobToOpen);
-                      },
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-
-    if (!context.mounted || selectedJob == null) {
-      return;
-    }
-
-    _handleJobTap(context, selectedJob);
+    
+    // TODO: Implement actual navigation to job details
+    // Navigator.of(context).push(MaterialPageRoute(builder: (_) => ActiveJobDetailsScreen(job: job)));
   }
 
   Future<void> _showRatingInfo(
@@ -986,5 +963,45 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
 
   String _formatCurrency(double value) {
     return NumberFormat.simpleCurrency(name: 'INR', decimalDigits: 0).format(value);
+  }
+
+  Future<void> _showJobOfferAlert(BuildContext context, ProviderJob job) async {
+    // Show the dialog
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false, // Force User to interact
+      builder: (context) {
+        // Map ProviderJob to JobRequest
+        final offer = JobRequest(
+          id: job.id,
+          serviceName: job.serviceName,
+          customerName: job.customerName,
+          address: job.address,
+          scheduledAt: job.scheduledDate,
+          amount: job.price,
+          status: JobStatus.pending,
+          customerPhone: job.customerPhone,
+          serviceDescription: job.serviceDescription,
+          instructions: job.instructions,
+        );
+
+        return JobOfferAlert(
+          offer: offer,
+          onAccept: () async {
+            Navigator.of(context).pop(); // Close dialog first
+            
+            ScaffoldMessenger.of(context).showSnackBar(
+               const SnackBar(content: Text('Accepting job...')),
+            );
+
+            await ref.read(incomingJobProvider.notifier).acceptJob(job.id);
+          },
+          onReject: () async {
+            Navigator.of(context).pop();
+            await ref.read(incomingJobProvider.notifier).declineJob(job.id);
+          },
+        );
+      },
+    );
   }
 }

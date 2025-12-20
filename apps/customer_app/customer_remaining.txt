@@ -1,0 +1,111 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 85.0.0 (92.0.0 available)
+  analyzer 7.6.0 (9.0.0 available)
+  analyzer_plugin 0.13.4 (0.13.11 available)
+  build 2.5.4 (4.0.3 available)
+  build_config 1.1.2 (1.2.0 available)
+  build_resolvers 2.5.4 (3.0.4 available)
+  build_runner 2.5.4 (2.10.4 available)
+  build_runner_core 9.1.2 (9.3.2 available)
+  characters 1.4.0 (1.4.1 available)
+  cloud_firestore 6.1.0 (6.1.1 available)
+  cloud_firestore_platform_interface 7.0.4 (7.0.5 available)
+  cloud_firestore_web 5.1.0 (5.1.1 available)
+  cloud_functions 6.0.4 (6.0.5 available)
+  cloud_functions_platform_interface 5.8.7 (5.8.8 available)
+  cloud_functions_web 5.1.0 (5.1.1 available)
+  custom_lint_core 0.7.5 (0.8.1 available)
+  custom_lint_visitor 1.0.0+7.7.0 (1.0.0+8.4.0 available)
+  dart_style 3.1.1 (3.1.3 available)
+  firebase_auth 6.1.2 (6.1.3 available)
+  firebase_auth_platform_interface 8.1.4 (8.1.5 available)
+  firebase_auth_web 6.1.0 (6.1.1 available)
+  firebase_crashlytics 5.0.5 (5.0.6 available)
+  firebase_crashlytics_platform_interface 3.8.15 (3.8.16 available)
+  firebase_messaging 16.0.4 (16.1.0 available)
+  firebase_messaging_platform_interface 4.7.4 (4.7.5 available)
+  firebase_messaging_web 4.1.0 (4.1.1 available)
+  firebase_performance 0.11.1+2 (0.11.1+3 available)
+  firebase_performance_platform_interface 0.1.6+2 (0.1.6+3 available)
+  firebase_performance_web 0.1.8 (0.1.8+1 available)
+  firebase_storage 13.0.4 (13.0.5 available)
+  firebase_storage_platform_interface 5.2.15 (5.2.16 available)
+  firebase_storage_web 3.11.0 (3.11.1 available)
+  fl_chart 0.69.2 (1.1.1 available)
+  flutter_riverpod 2.6.1 (3.0.3 available)
+  fluttertoast 8.2.14 (9.0.0 available)
+  freezed 2.5.8 (3.2.3 available)
+  freezed_annotation 2.4.4 (3.1.0 available)
+  geocoding 3.0.0 (4.0.0 available)
+  geocoding_android 3.3.1 (4.0.1 available)
+  geocoding_platform_interface 3.2.0 (5.0.0 available)
+  geolocator 13.0.4 (14.0.2 available)
+  geolocator_android 4.6.2 (5.0.2 available)
+  google_sign_in 6.3.0 (7.2.0 available)
+  google_sign_in_android 6.2.1 (7.2.7 available)
+  google_sign_in_ios 5.9.0 (6.2.4 available)
+  google_sign_in_platform_interface 2.5.0 (3.1.0 available)
+  google_sign_in_web 0.12.4+4 (1.1.0 available)
+  haptic_feedback 0.5.1+2 (0.6.4+2 available)
+  intl 0.19.0 (0.20.2 available)
+  json_serializable 6.9.5 (6.11.3 available)
+  matcher 0.12.17 (0.12.18 available)
+  material_color_utilities 0.11.1 (0.13.0 available)
+  meta 1.16.0 (1.17.0 available)
+  mgrs_dart 2.0.0 (3.0.0 available)
+  proj4dart 2.1.0 (3.0.0 available)
+  riverpod 2.6.1 (3.0.3 available)
+  riverpod_analyzer_utils 0.5.9 (0.5.10 available)
+  riverpod_annotation 2.6.1 (3.0.3 available)
+  riverpod_generator 2.6.4 (3.0.3 available)
+  rx 0.4.0 (0.5.0 available)
+  source_gen 2.0.0 (4.1.1 available)
+  source_helper 1.3.7 (1.3.9 available)
+  table_calendar 3.1.3 (3.2.0 available)
+  test_api 0.7.6 (0.7.8 available)
+  unicode 0.3.1 (1.1.8 available)
+Got dependencies!
+65 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing customer_app...                                       
+
+warning - The declaration '_computeInitialProviderAssignment' isn't referenced - lib\features\bookings\data\booking_repository.dart:267:33 - unused_element
+   info - Don't use 'BuildContext's across async gaps - lib\features\bookings\presentation\pages\booking_tracking_page.dart:81:33 - use_build_context_synchronously
+warning - The value of the field '_locationService' isn't used - lib\features\discovery\data\repositories\service_discovery_repository.dart:16:25 - unused_field
+warning - The value of the local variable 'blockedServices' isn't used - lib\features\discovery\data\repositories\service_discovery_repository.dart:31:11 - unused_local_variable
+  error - Target of URI doesn't exist: '../domain/models/promotional_banner.dart' - lib\features\home\data\repositories\promotions_repository.dart:3:8 - uri_does_not_exist
+  error - The name 'PromotionalBanner' isn't a type, so it can't be used as a type argument - lib\features\home\data\repositories\promotions_repository.dart:9:54 - non_type_as_type_argument
+  error - The name 'PromotionalBanner' isn't a type, so it can't be used as a type argument - lib\features\home\data\repositories\promotions_repository.dart:18:15 - non_type_as_type_argument
+  error - Undefined name 'PromotionalBanner' - lib\features\home\data\repositories\promotions_repository.dart:26:25 - undefined_identifier
+  error - The property 'isCurrentlyActive' can't be unconditionally accessed because the receiver can be 'null' - lib\features\home\data\repositories\promotions_repository.dart:27:37 - unchecked_use_of_nullable_value
+warning - Unused import: '../../../../core/constants/app_dimensions.dart' - lib\features\home\presentation\pages\home_page.dart:4:8 - unused_import
+warning - Unused import: '../../../bookings/presentation/pages/booking_detail_screen.dart' - lib\features\home\presentation\pages\home_page.dart:11:8 - unused_import
+warning - Unused import: '../../../bookings/presentation/providers/bookings_provider.dart' - lib\features\home\presentation\pages\home_page.dart:12:8 - unused_import
+warning - Unused import: '../../../notifications/services/job_alert_service.dart' - lib\features\home\presentation\pages\home_page.dart:24:8 - unused_import
+  error - The method 'HomePopularSection' isn't defined for the type '_HomePageState' - lib\features\home\presentation\pages\home_page.dart:92:13 - undefined_method
+warning - The declaration '_openMap' isn't referenced - lib\features\home\presentation\pages\home_page.dart:115:8 - unused_element
+warning - The declaration '_openCart' isn't referenced - lib\features\home\presentation\pages\home_page.dart:135:8 - unused_element
+  error - The getter 'iconUrl' isn't defined for the type 'MainCategory' - lib\features\home\presentation\widgets\category_strip_section.dart:89:32 - undefined_getter
+  error - The getter 'iconUrl' isn't defined for the type 'MainCategory' - lib\features\home\presentation\widgets\category_strip_section.dart:90:45 - undefined_getter
+warning - Unused import: '../../../../core/constants/app_spacing.dart' - lib\features\home\presentation\widgets\home_header.dart:4:8 - unused_import
+warning - Unused import: '../../../../shared/theme/theme.dart' - lib\features\home\presentation\widgets\home_header.dart:8:8 - unused_import
+warning - The value of the local variable 'isCollapsed' isn't used - lib\features\home\presentation\widgets\home_header.dart:25:11 - unused_local_variable
+   info - Unnecessary use of string interpolation - lib\features\home\presentation\widgets\home_header.dart:237:16 - unnecessary_string_interpolations
+  error - Target of URI doesn't exist: '../domain/models/promotional_banner.dart' - lib\features\home\presentation\widgets\parallax_banner_carousel.dart:4:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../data/repositories/promotions_repository.dart' - lib\features\home\presentation\widgets\parallax_banner_carousel.dart:5:8 - uri_does_not_exist
+  error - Undefined class 'PromotionalBanner' - lib\features\home\presentation\widgets\parallax_banner_carousel.dart:9:18 - undefined_class
+  error - Undefined name 'activePromotionsProvider' - lib\features\home\presentation\widgets\parallax_banner_carousel.dart:45:36 - undefined_identifier
+  error - Undefined class 'PromotionalBanner' - lib\features\home\presentation\widgets\parallax_banner_carousel.dart:105:29 - undefined_class
+  error - The named parameter 'isDotted' isn't defined - lib\features\tracking\presentation\pages\live_tracking_page.dart:150:29 - undefined_named_parameter
+   info - Don't invoke 'print' in production code - lib\shared\services\remote_config_service.dart:26:7 - avoid_print
+warning - Unused import: '../services/remote_config_service.dart' - lib\shared\theme\seasonal_theme.dart:3:8 - unused_import
+  error - Directives must appear before any declarations - lib\shared\theme\seasonal_theme.dart:43:1 - directive_after_declaration
+  error - Target of URI doesn't exist: '../../../notifications/services/job_alert_service.dart' - lib\shared\widgets\global_activity_pill.dart:5:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../../../bookings/presentation/pages/booking_detail_screen.dart' - lib\shared\widgets\global_activity_pill.dart:6:8 - uri_does_not_exist
+  error - Target of URI doesn't exist: '../../../bookings/presentation/providers/bookings_provider.dart' - lib\shared\widgets\global_activity_pill.dart:7:8 - uri_does_not_exist
+  error - Undefined name 'activeJobAlertsProvider' - lib\shared\widgets\global_activity_pill.dart:14:35 - undefined_identifier
+  error - Undefined class 'JobAlert' - lib\shared\widgets\global_activity_pill.dart:104:66 - undefined_class
+  error - The method 'bookingDetailProvider' isn't defined for the type 'GlobalActivityPill' - lib\shared\widgets\global_activity_pill.dart:109:38 - undefined_method
+  error - The method 'BookingDetailScreen' isn't defined for the type 'GlobalActivityPill' - lib\shared\widgets\global_activity_pill.dart:114:27 - undefined_method
+

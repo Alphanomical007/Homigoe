@@ -5,7 +5,6 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import UserDetailDrawer from '@/components/users/UserDetailDrawer';
 import { UserService, User } from '@/services/userService';
-import { AuditLogService } from '@/services/db/auditLogService';
 // import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 import {
@@ -42,7 +41,6 @@ import { CustomNoRowsOverlay } from '@/components/ui/CustomNoRowsOverlay';
 import { CustomLoadingOverlay } from '@/components/ui/CustomLoadingOverlay';
 
 const UsersPage = () => {
-  const theme = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);

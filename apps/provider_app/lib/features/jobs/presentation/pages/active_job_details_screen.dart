@@ -1,19 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart' as latlong;
+import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:action_helpers/action_helpers.dart';
-
-
+import 'package:action_helpers/action_helpers.dart'; 
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
+import '../../../../shared/widgets/buttons/secondary_button.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../widgets/job_completion_dialog.dart';
 import '../../data/services/job_firestore_service.dart';
 import '../../../chat/domain/models/chat_message.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider_app/features/location/presentation/providers/location_provider.dart';
 
 /// Active job details screen with mark as complete functionality
@@ -41,10 +42,12 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
     _currentJob = widget.job;
     _subscribeToJobUpdates();
     
-    // Auto-start tracking if job is active
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-       ref.read(locationProvider.notifier).startTracking();
-    });
+    // Auto-start tracking only if job is already in progress
+    if (widget.job.status == JobStatus.inProgress) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+         ref.read(locationProvider.notifier).startTracking();
+      });
+    }
   }
 
   @override
@@ -139,7 +142,9 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
             // Mark as Complete Button - Fixed at bottom
             if (job.status == JobStatus.inProgress ||
                 job.status == JobStatus.confirmed)
-              _buildMarkCompleteButton(),
+            if (job.status == JobStatus.inProgress ||
+                job.status == JobStatus.confirmed)
+              _buildActionButtons(),
           ],
         ),
       ),
@@ -396,6 +401,10 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
 
   /// Build location information section
   Widget _buildLocationInfo() {
+    final locationState = ref.watch(locationProvider);
+    final providerPosition = locationState.lastPosition;
+    final hasCoordinates = _currentJob.latitude != null && _currentJob.longitude != null;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -408,11 +417,37 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Service Location',
-            style: DesignTokens.titleLarge.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Service Location',
+                style: DesignTokens.titleLarge.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (hasCoordinates)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.gps_fixed, size: 12, color: Colors.green),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Precise Location',
+                        style: DesignTokens.labelSmall.copyWith(
+                          color: Colors.green,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 16),
           Row(
@@ -435,10 +470,116 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
             ],
           ),
           const SizedBox(height: 16),
+          
+          if (hasCoordinates) ...[
+            Container(
+              height: 200,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: DesignTokens.borderSubtle.withValues(alpha: 0.3),
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  FlutterMap(
+                    options: MapOptions(
+                      initialCenter: latlong.LatLng(
+                        _currentJob.latitude!, 
+                        _currentJob.longitude!,
+                      ),
+                      initialZoom: 13.0,
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'com.homigoe.provider',
+                      ),
+                      // Polyline Layer (Route)
+                      if (providerPosition != null)
+                        PolylineLayer(
+                          polylines: [
+                            Polyline(
+                              points: [
+                                latlong.LatLng(providerPosition.latitude, providerPosition.longitude),
+                                latlong.LatLng(_currentJob.latitude!, _currentJob.longitude!),
+                              ],
+                              color: DesignTokens.primary,
+                              strokeWidth: 4.0,
+                            ),
+                          ],
+                        ),
+                      MarkerLayer(
+                        markers: [
+                          // Customer Location
+                          Marker(
+                            point: latlong.LatLng(
+                              _currentJob.latitude!, 
+                              _currentJob.longitude!,
+                            ),
+                            width: 80,
+                            height: 80,
+                            child: const Icon(
+                              Icons.location_on,
+                              color: Colors.red,
+                              size: 40,
+                            ),
+                          ),
+                          // Provider Location (Live)
+                          if (providerPosition != null)
+                            Marker(
+                              point: latlong.LatLng(
+                                providerPosition.latitude, 
+                                providerPosition.longitude,
+                              ),
+                              width: 60,
+                              height: 60,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.2),
+                                      blurRadius: 4,
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.directions_car,
+                                  color: Colors.blue,
+                                  size: 30,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    bottom: 4,
+                    right: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      color: Colors.white.withValues(alpha: 0.7),
+                      child: const Text(
+                        '© OpenStreetMap contributors',
+                        style: TextStyle(fontSize: 8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
           SizedBox(
             width: double.infinity,
             child: SecondaryButton(
-              label: 'Open in Maps',
+              label: 'Navigate to Location',
+              icon: Icons.navigation,
               onPressed: _handleOpenInMaps,
             ),
           ),
@@ -491,7 +632,8 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
   }
 
   /// Build the prominent "Mark as Complete" button
-  Widget _buildMarkCompleteButton() {
+  /// Build action buttons (Start Job or Mark as Complete)
+  Widget _buildActionButtons() {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -503,13 +645,53 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
         ),
       ),
       child: SafeArea(
-        child: PrimaryButton(
-          label: 'Mark Job as Complete',
-          onPressed: _handleMarkAsComplete,
-          loading: _isUpdatingStatus,
-        ),
+        child: _currentJob.status == JobStatus.confirmed
+            ? PrimaryButton(
+                label: 'Start Job',
+                onPressed: _handleStartJob,
+                loading: _isUpdatingStatus,
+              )
+            : PrimaryButton(
+                label: 'Mark Job as Complete',
+                onPressed: _handleMarkAsComplete,
+                loading: _isUpdatingStatus,
+              ),
       ),
     );
+  }
+
+  /// Handle start job action
+  Future<void> _handleStartJob() async {
+    // Optional: Date check warning if too early?
+    // For MVP, just allow starting.
+    setState(() => _isUpdatingStatus = true);
+
+    try {
+      await _jobService.updateJobStatus(
+        _currentJob.id,
+        JobStatus.inProgress,
+      );
+      
+      // Start location tracking
+      ref.read(locationProvider.notifier).startTracking();
+
+      if (mounted) {
+        setState(() => _isUpdatingStatus = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Job started! Location tracking is active.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isUpdatingStatus = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error starting job: $e')),
+        );
+      }
+    }
   }
 
   /// Handle mark as complete action  /// Handle mark as complete
@@ -593,6 +775,21 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
 
   /// Handle open in maps action
   Future<void> _handleOpenInMaps() async {
-    await ActionHelpers.openMap(context, _currentJob.address);
+    if (_currentJob.latitude != null && _currentJob.longitude != null) {
+      // Use coordinates for precise navigation
+      final url = Uri.parse(
+        'https://www.google.com/maps/dir/?api=1&destination=${_currentJob.latitude},${_currentJob.longitude}'
+      );
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else {
+        // Fallback to address
+        if (mounted) {
+          await ActionHelpers.openMap(context, _currentJob.address);
+        }
+      }
+    } else {
+      await ActionHelpers.openMap(context, _currentJob.address);
+    }
   }
 }

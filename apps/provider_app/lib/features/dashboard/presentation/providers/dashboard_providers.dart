@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/dashboard_repository.dart';
 import '../../domain/models/dashboard_stats.dart';
 import '../../domain/models/job_request.dart';
+import '../../../home/domain/models/provider_job.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart'
   show providerIdProvider, jobFirestoreServiceProvider;
 import 'package:provider_app/features/location/services/location_service.dart';
@@ -60,16 +61,27 @@ final dashboardStatsProvider =
 final jobQueueProvider = StreamProvider.autoDispose<List<JobRequest>>((ref) async* {
   final DashboardRepository repository = ref.watch(dashboardRepositoryProvider);
   final String providerId = await ref.watch(providerIdProvider.future);
-  yield* repository.watchJobQueue(providerId);
+  yield* repository.watchActiveJobs(providerId);
+});
+
+/// Incoming job offers provider (live updates from job_offers subcollection)
+final incomingJobOffersProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) async* {
+  final providerId = await ref.watch(providerIdProvider.future);
+  if (providerId.isEmpty) {
+    yield const [];
+    return;
+  }
+  final jobService = ref.watch(jobFirestoreServiceProvider);
+  yield* jobService.watchIncomingJobOffers(providerId);
 });
 
 /// Incoming job notifier
-class IncomingJobNotifier extends StateNotifier<JobRequest?> {
+class IncomingJobNotifier extends StateNotifier<ProviderJob?> {
   IncomingJobNotifier(this._ref) : super(null);
 
   final Ref _ref;
 
-  void setIncomingJob(JobRequest? job) {
+  void setIncomingJob(ProviderJob? job) {
     state = job;
   }
 
@@ -86,7 +98,8 @@ class IncomingJobNotifier extends StateNotifier<JobRequest?> {
       }
 
       final jobService = _ref.read(jobFirestoreServiceProvider);
-      await jobService.acceptJob(jobId: jobId, providerId: providerId);
+      // Use the Cloud Function to safely accept the offer
+      await jobService.acceptJobOffer(bookingId: jobId, providerId: providerId);
       state = null;
     } catch (error, stackTrace) {
       debugPrint('IncomingJobNotifier.acceptJob failed for $jobId - $error');
@@ -122,19 +135,32 @@ class IncomingJobNotifier extends StateNotifier<JobRequest?> {
 
 /// Incoming job provider
 final incomingJobProvider =
-    StateNotifierProvider<IncomingJobNotifier, JobRequest?>((ref) {
+    StateNotifierProvider<IncomingJobNotifier, ProviderJob?>((ref) {
   return IncomingJobNotifier(ref);
+});
+
+/// Upcoming jobs provider (live updates)
+final upcomingJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) async* {
+  final providerId = await ref.watch(providerIdProvider.future);
+  if (providerId.isEmpty) {
+    yield const [];
+    return;
+  }
+  final jobService = ref.watch(jobFirestoreServiceProvider);
+  yield* jobService.watchUpcomingJobs(providerId);
 });
 
 /// Job alert listener provider (listens for new jobs)
 final jobAlertListenerProvider = Provider<void>((ref) {
   final Set<String> handledJobIds = <String>{};
 
-  ref.listen<AsyncValue<List<JobRequest>>>(jobQueueProvider, (
-    AsyncValue<List<JobRequest>>? previous,
-    AsyncValue<List<JobRequest>> next,
+  ref.listen<AsyncValue<List<ProviderJob>>>(
+      incomingJobOffersProvider, // Listen to OFFERS stream
+      (
+    AsyncValue<List<ProviderJob>>? previous,
+    AsyncValue<List<ProviderJob>> next,
   ) {
-    final List<JobRequest>? jobs = next.valueOrNull;
+    final List<ProviderJob>? jobs = next.valueOrNull;
     if (jobs == null || jobs.isEmpty) {
       return;
     }
@@ -144,11 +170,13 @@ final jobAlertListenerProvider = Provider<void>((ref) {
       return;
     }
 
-    for (final JobRequest job in jobs) {
-      if (job.status == JobStatus.pending && !handledJobIds.contains(job.id)) {
+    for (final ProviderJob job in jobs) {
+      // Logic: If status is PENDING, show it.
+      // Note: ProviderJob from offers query is already filtered to PENDING by the query.
+      if (!handledJobIds.contains(job.id)) {
         handledJobIds.add(job.id);
         ref.read(incomingJobProvider.notifier).setIncomingJob(job);
-        break;
+        break; // Show one at a time
       }
     }
   });

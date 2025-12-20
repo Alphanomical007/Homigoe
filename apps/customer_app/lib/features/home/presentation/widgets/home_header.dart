@@ -1,0 +1,366 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/theme/app_text_styles.dart';
+import '../../../../shared/theme/seasonal_theme.dart';
+import '../../../../shared/providers/location_provider.dart';
+import '../../../location/presentation/pages/location_loading_screen.dart';
+import '../../../search/presentation/pages/search_screen.dart';
+
+class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final double expandedHeight;
+  final double collapsedHeight; // We might want a smaller collapsed height
+
+  HomeHeaderDelegate({
+    this.expandedHeight = 280.0,
+    this.collapsedHeight = 110.0,
+  });
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    // Calculate collapse percentage (0.0 = fully expanded, 1.0 = fully collapsed)
+    final progress = shrinkOffset / (maxExtent - minExtent);
+    // final isCollapsed = progress > 0.6; // Unused for now
+
+    return Consumer(
+      builder: (context, ref, child) {
+        final themeConfig = ref.watch(seasonalConfigProvider);
+        final address = ref.watch(currentAddressProvider);
+        
+        // --- THEME COLORS ---
+        final isChristmas = themeConfig.theme == SeasonalTheme.christmas;
+        final gradientColors = isChristmas
+            ? [
+                themeConfig.primaryGradientStart ?? const Color(0xFFD32F2F),
+                themeConfig.primaryGradientEnd ?? const Color(0xFFB71C1C)
+              ]
+            : [
+                Theme.of(context).colorScheme.surface,
+                Theme.of(context).colorScheme.surface
+              ];
+        
+        final textColor = isChristmas ? Colors.white : Colors.black;
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // 1. BACKGROUND
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: gradientColors,
+                ),
+              ),
+            ),
+
+            // 2. SNOWFALL (Christmas Only)
+            if (isChristmas && themeConfig.enableSnow) 
+              Opacity(
+                opacity: (1.0 - progress).clamp(0.0, 1.0),
+                child: const RepaintBoundary(
+                  child: SnowfallWidget(),
+                ),
+              ),
+            
+            // 3. MAIN CONTENT (Expanded State)
+            Positioned(
+               top: MediaQuery.of(context).padding.top + 10,
+               left: 16,
+               right: 16,
+               bottom: 16, // Padding for search bar area
+               child: Opacity(
+                 opacity: (1.0 - (progress * 2)).clamp(0.0, 1.0), // Fade out faster
+                 child: Column(
+                   crossAxisAlignment: CrossAxisAlignment.start,
+                   children: [
+                     // HEADER: HOME · Name, Location
+                     _buildLocationHeader(context, address, textColor),
+                     
+                     const Spacer(),
+                     
+                     // HERO TEXT
+                     Text(
+                       "Services in",
+                       style: AppTextStyles.heroLabel.copyWith(
+                         color: textColor.withValues(alpha: 0.9),
+                       ),
+                     ),
+                     // ANIMATED MINUTES
+                     // For now static, Phase 8 will hook up real logic
+                     Row(
+                       children: [
+                         Text(
+                           "8 minutes",
+                           style: AppTextStyles.heroDeliveryTime.copyWith(
+                             color: textColor,
+                           ),
+                         ),
+                       ],
+                     ),
+                     
+                     const SizedBox(height: 20),
+                   ],
+                 ),
+               ),
+            ),
+
+            // 4. COLLAPSED TITLE (Fade In)
+            if (shrinkOffset > 50)
+              Positioned(
+                 top: MediaQuery.of(context).padding.top + 10,
+                 left: 16,
+                 right: 16,
+                 child: Opacity(
+                   opacity: (progress * 2 - 1).clamp(0.0, 1.0), // Fade in late
+                   child: Row(
+                     children: [
+                       Expanded(
+                         child: _buildLocationHeader(context, address, textColor, isCompact: true),
+                       ),
+                     ],
+                   ),
+                 ),
+              ),
+
+
+            // 5. SEARCH BAR (Pinned at bottom)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 12, // Always pinned to bottom
+              child: GestureDetector(
+                onTap: () => _openSearch(context),
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white, // Always white for contrast
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      Icon(Icons.search, color: Colors.grey[400]),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          "Search 'plumber'...",
+                          style: TextStyle(
+                            color: Colors.grey[500],
+                            fontSize: 15,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 24,
+                        color: Colors.grey[200],
+                      ),
+                      const SizedBox(width: 12),
+                      Icon(Icons.mic_none_rounded, color: Colors.grey[400]),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildLocationHeader(BuildContext context, String address, Color textColor, {bool isCompact = false}) {
+     // TODO: Get User Name from UserProvider
+     const userName = "Aniket"; 
+     
+     // Simplify address
+     String shortAddress = "Location";
+     final parts = address.split(',');
+     if (parts.length >= 2) {
+       shortAddress = "${parts[0]}, ${parts[1]}"; // e.g., "12th Main, Indiranagar"
+     } else {
+       shortAddress = address;
+     }
+
+     return GestureDetector(
+       onTap: () => _updateLocation(context),
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.start,
+         mainAxisSize: MainAxisSize.min,
+         children: [
+           Row(
+             children: [
+               Text(
+                 "HOME",
+                 style: AppTextStyles.label.copyWith(
+                   color: textColor, 
+                   fontWeight: FontWeight.w800,
+                   fontSize: isCompact ? 16 : 12, // Bigger in collapsed mode
+                   letterSpacing: 0.5
+                 ),
+               ),
+               if (!isCompact) ...[
+                 // Separator logic for expanded mode
+               ]
+             ],
+           ),
+           if (!isCompact)
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    "$userName, $shortAddress",
+                    style: AppTextStyles.headerLocation.copyWith(
+                      color: textColor.withValues(alpha: 0.9),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Icon(Icons.arrow_drop_down, color: textColor),
+              ],
+            ),
+           if (isCompact)
+             Text(
+               shortAddress,
+               style: TextStyle(color: textColor.withValues(alpha: 0.8), fontSize: 11),
+               maxLines: 1, overflow: TextOverflow.ellipsis,
+             )
+         ],
+       ),
+     );
+  }
+
+  void _updateLocation(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const LocationLoadingScreen(),
+      ),
+    );
+  }
+
+  void _openSearch(BuildContext context) {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const SearchScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+      ),
+    );
+  }
+
+  @override
+  double get maxExtent => expandedHeight;
+
+  @override
+  double get minExtent => collapsedHeight;
+
+  @override
+  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
+    return true;
+  }
+}
+
+// --- SNOWFALL PAINTER ---
+class SnowfallWidget extends StatefulWidget {
+  const SnowfallWidget({super.key});
+
+  @override
+  State<SnowfallWidget> createState() => _SnowfallWidgetState();
+}
+
+class _SnowfallWidgetState extends State<SnowfallWidget> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  final List<_SnowFlake> _flakes = [];
+  final Random _rnd = Random();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(seconds: 10))
+      ..repeat();
+    
+    // Generate flakes
+    for (int i = 0; i < 50; i++) {
+      _flakes.add(_generateFlake());
+    }
+  }
+
+  _SnowFlake _generateFlake() {
+    return _SnowFlake(
+      x: _rnd.nextDouble(),
+      y: _rnd.nextDouble(),
+      size: _rnd.nextDouble() * 3 + 1,
+      speed: _rnd.nextDouble() * 0.005 + 0.002,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        // Update positions
+        for (var flake in _flakes) {
+          flake.y += flake.speed;
+          if (flake.y > 1.0) {
+            flake.y = -0.1;
+            flake.x = _rnd.nextDouble();
+          }
+        }
+        return CustomPaint(
+          painter: _SnowPainter(_flakes),
+          size: Size.infinite,
+        );
+      },
+    );
+  }
+}
+
+class _SnowFlake {
+  double x;
+  double y; // 0.0 to 1.0
+  double size;
+  double speed;
+
+  _SnowFlake({required this.x, required this.y, required this.size, required this.speed});
+}
+
+class _SnowPainter extends CustomPainter {
+  final List<_SnowFlake> flakes;
+
+  _SnowPainter(this.flakes);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.white.withValues(alpha: 0.4);
+    for (var flake in flakes) {
+      canvas.drawCircle(
+        Offset(flake.x * size.width, flake.y * size.height),
+        flake.size,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}

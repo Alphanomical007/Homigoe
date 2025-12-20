@@ -4,6 +4,8 @@ import '../../domain/models/booking_status_update.dart';
 import '../../domain/models/booking_timeline.dart';
 import '../../domain/models/booking_notification.dart';
 import '../providers/booking_tracking_providers.dart';
+import '../providers/bookings_provider.dart';
+import '../../../tracking/presentation/pages/live_tracking_page.dart';
 
 /// Displays real-time booking tracking with status timeline and notifications
 class BookingTrackingPage extends ConsumerStatefulWidget {
@@ -24,6 +26,10 @@ class _BookingTrackingPageState extends ConsumerState<BookingTrackingPage> {
     final timeline = ref.watch(bookingTimelineProvider(widget.bookingId));
     final notifications = ref.watch(bookingNotificationsProvider(widget.bookingId));
     final unreadCount = ref.watch(unreadCountProvider(widget.bookingId));
+
+    // Check if we should show tracking button
+    final currentStatus = timeline.whenData((data) => data.currentStatus).value;
+    final showTracking = currentStatus == BookingStatusType.inProgress;
 
     return Scaffold(
       appBar: AppBar(
@@ -54,6 +60,40 @@ class _BookingTrackingPageState extends ConsumerState<BookingTrackingPage> {
             ),
         ],
       ),
+      floatingActionButton: showTracking
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                // Navigate to tracking page
+                 // We need to fetch the full booking object first, or pass ID.
+                 // Ideally LiveTrackingPage takes a Booking object.
+                 // For now, let's assume we can push it.
+                 // Fetch booking first? Or assume we have it?
+                 // The page widget has bookingId.
+                 // We need to fetch the booking to pass to LiveTrackingPage.
+                 
+                 // Better approach: Use a ref.read to get the booking future or navigate with ID.
+                 // LiveTrackingPage takes a Booking object. 
+                 // Let's rely on valid navigation which normally would have the booking object.
+                 // But here we are in a page that might have been opened via ID (e.g. from notification).
+                 
+                 // Let's resolve the booking first.
+                 // Fetch booking asynchronously
+                 final booking = await ref.read(bookingDetailProvider(widget.bookingId).future);
+                 
+                 if (!context.mounted) return;
+
+                 Navigator.of(context).push(
+                   MaterialPageRoute(
+                     builder: (context) => LiveTrackingPage(booking: booking),
+                   ),
+                 );
+              },
+              backgroundColor: Colors.green,
+              icon: const Icon(Icons.location_on),
+              label: const Text('Track Live Location'),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: timeline.when(
         data: (timelineData) => SingleChildScrollView(
           child: Column(
@@ -133,19 +173,24 @@ class _StatusCard extends StatelessWidget {
       child: Column(
         children: [
           // Status Icon
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: Color(int.parse(colorCode.replaceFirst('#', '0xff'))),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              _getStatusIcon(currentStatus),
-              color: Colors.white,
-              size: 40,
-            ),
-          ),
+          (currentStatus == BookingStatusType.pending || currentStatus == BookingStatusType.searching)
+              ? _PulsingStatusIcon(
+                  icon: _getStatusIcon(currentStatus),
+                  color: Color(int.parse(colorCode.replaceFirst('#', '0xff'))),
+                )
+              : Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Color(int.parse(colorCode.replaceFirst('#', '0xff'))),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _getStatusIcon(currentStatus),
+                    color: Colors.white,
+                    size: 40,
+                  ),
+                ),
           const SizedBox(height: 16),
           // Status Title
           Text(
@@ -158,7 +203,11 @@ class _StatusCard extends StatelessWidget {
           const SizedBox(height: 8),
           // Status Message
           Text(
-            lastEvent?.description ?? 'Waiting for updates',
+            currentStatus == BookingStatusType.searching
+                ? 'Finding the best provider for you...'
+                : (currentStatus == BookingStatusType.pending
+                    ? 'Booking received, initiating search...'
+                    : (lastEvent?.description ?? 'Waiting for updates')),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
@@ -183,6 +232,8 @@ class _StatusCard extends StatelessWidget {
     switch (status) {
       case BookingStatusType.pending:
         return Icons.schedule;
+      case BookingStatusType.searching:
+        return Icons.radar;
       case BookingStatusType.confirmed:
         return Icons.check_circle;
       case BookingStatusType.inProgress:
@@ -499,5 +550,99 @@ class _NotificationTile extends StatelessWidget {
         return Icons.block;
     }
 
+  }
+}
+
+class _PulsingStatusIcon extends StatefulWidget {
+  final IconData icon;
+  final Color color;
+
+  const _PulsingStatusIcon({
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  State<_PulsingStatusIcon> createState() => _PulsingStatusIconState();
+}
+
+class _PulsingStatusIconState extends State<_PulsingStatusIcon>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.5).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.5, end: 0.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 120, // Give room for pulse
+      height: 120,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Pulse waves
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              return Transform.scale(
+                scale: _scaleAnimation.value,
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: widget.color.withValues(alpha: _fadeAnimation.value),
+                  ),
+                ),
+              );
+            },
+          ),
+          // Main Icon
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              color: widget.color,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: widget.color.withValues(alpha: 0.4),
+                  blurRadius: 12,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: Icon(
+              widget.icon,
+              color: Colors.white,
+              size: 40,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -1,0 +1,6 @@
+Analyzing provider_app...                                       
+
+  error - Target of URI doesn't exist: '../../../../core/constants/app_colors.dart' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:5:8 - uri_does_not_exist
+  error - Undefined name 'AppColors' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:34:16 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:43:35 - undefined_identifier
+

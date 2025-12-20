@@ -8,6 +8,7 @@ class PromotionalBanner {
   final String imageUrl;
   final String? videoUrl; // New: Video promotional ad support
   final bool isVideo; // New: Indicates if this is a video banner
+  final String? backgroundColor; // New: Hex color for background
   final String? actionUrl;
   final String? actionType; // 'service', 'external', 'screen'
   final int displayOrder;
@@ -22,6 +23,7 @@ class PromotionalBanner {
     required this.imageUrl,
     this.videoUrl,
     this.isVideo = false,
+    this.backgroundColor,
     this.actionUrl,
     this.actionType,
     this.displayOrder = 0,
@@ -47,6 +49,7 @@ class PromotionalBanner {
     String? imageUrl,
     String? videoUrl,
     bool? isVideo,
+    String? backgroundColor,
     String? actionUrl,
     String? actionType,
     int? displayOrder,
@@ -61,6 +64,7 @@ class PromotionalBanner {
       imageUrl: imageUrl ?? this.imageUrl,
       videoUrl: videoUrl ?? this.videoUrl,
       isVideo: isVideo ?? this.isVideo,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
       actionUrl: actionUrl ?? this.actionUrl,
       actionType: actionType ?? this.actionType,
       displayOrder: displayOrder ?? this.displayOrder,
@@ -82,6 +86,7 @@ class PromotionalBanner {
       imageUrl: data['imageUrl'] as String? ?? '',
       videoUrl: data['videoUrl'] as String?,
       isVideo: data['isVideo'] as bool? ?? false,
+      backgroundColor: data['backgroundColor'] as String?,
       actionUrl: data['actionUrl'] as String?,
       actionType: data['actionType'] as String?,
       displayOrder: (data['displayOrder'] as num?)?.toInt() ?? 0,
@@ -98,6 +103,7 @@ class PromotionalBanner {
       'imageUrl': imageUrl,
       'videoUrl': videoUrl,
       'isVideo': isVideo,
+      'backgroundColor': backgroundColor,
       'actionUrl': actionUrl,
       'actionType': actionType,
       'displayOrder': displayOrder,
@@ -108,56 +114,4 @@ class PromotionalBanner {
   }
 }
 
-/// Local fallback banners used when no remote campaigns are available
-class PromotionalBannerData {
-  static final List<PromotionalBanner> fallbackBanners = [
-    PromotionalBanner(
-      id: 'welcome-offer',
-      title: '50% OFF First Service',
-      subtitle: 'New users get half price on cleaning',
-      imageUrl: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=1200&q=80',
-      actionUrl: 'cleaning',
-      actionType: 'service',
-      displayOrder: 1,
-      isActive: true,
-      startDate: DateTime.now().subtract(const Duration(days: 7)),
-      endDate: DateTime.now().add(const Duration(days: 30)),
-    ),
-    PromotionalBanner(
-      id: 'deep-cleaning-special',
-      title: 'Deep Cleaning Special',
-      subtitle: 'Advanced cleaning for your entire home',
-      imageUrl: 'https://images.unsplash.com/photo-1628177142898-93e36e4e3a50?w=1200&q=80',
-      actionUrl: 'cleaning',
-      actionType: 'service',
-      displayOrder: 2,
-      isActive: true,
-      startDate: DateTime.now().subtract(const Duration(days: 5)),
-      endDate: DateTime.now().add(const Duration(days: 45)),
-    ),
-    PromotionalBanner(
-      id: 'summer-special',
-      title: 'Summer Cool Deal',
-      subtitle: 'AC Servicing starting at ₹499',
-      imageUrl: 'https://images.unsplash.com/photo-1508394522741-82ac9c15ba69?w=1200&q=80',
-      actionUrl: 'ac_services',
-      actionType: 'service',
-      displayOrder: 3,
-      isActive: true,
-      startDate: DateTime.now().subtract(const Duration(days: 1)),
-      endDate: DateTime.now().add(const Duration(days: 60)),
-    ),
-    PromotionalBanner(
-      id: 'referral-bonus',
-      title: 'Refer Friends & Earn',
-      subtitle: 'Get ₹200 cashback for each referral',
-      imageUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200&q=80',
-      actionUrl: 'referral',
-      actionType: 'screen',
-      displayOrder: 4,
-      isActive: true,
-      startDate: DateTime.now().subtract(const Duration(days: 30)),
-      endDate: null, // Ongoing
-    ),
-  ];
-}
+

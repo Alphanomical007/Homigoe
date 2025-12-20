@@ -37,9 +37,7 @@ import {
   AccessTime as TimeIcon,
   AttachMoney as MoneyIcon,
   Notes as NotesIcon,
-  Gavel as DisputeIcon,
   Send as SendIcon,
-  Update as UpdateIcon,
 } from '@mui/icons-material';
 import { format } from 'date-fns';
 import dynamic from 'next/dynamic';
@@ -58,6 +56,21 @@ interface BookingDetailDrawerProps {
   onResolveDispute: (bookingId: string, resolution: string) => Promise<void>;
 }
 
+interface BookingNote {
+  id: string;
+  adminName?: string;
+  note: string;
+  timestamp?: any;
+}
+
+interface TimelineEvent {
+  id: string;
+  timestamp?: any;
+  actor?: string;
+  status: string;
+  description: string;
+}
+
 const statusOptions = ['Pending', 'Confirmed', 'In Progress', 'Completed', 'Canceled'];
 
 export default function BookingDetailDrawer({
@@ -74,8 +87,8 @@ export default function BookingDetailDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [notes, setNotes] = useState<any[]>([]);
-  const [timeline, setTimeline] = useState<any[]>([]);
+  const [notes, setNotes] = useState<BookingNote[]>([]);
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
 
   // Detailed State
   const [customer, setCustomer] = useState<User | null>(null);

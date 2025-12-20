@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../home/domain/models/provider_job.dart';
 import '../../../../core/services/image_upload_service.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
-// import '../../../../shared/widgets/buttons/secondary_button.dart';
+import '../../../../shared/widgets/buttons/secondary_button.dart';
 import '../../../../shared/theme/design_tokens.dart';
 
 class JobCompletionResult {

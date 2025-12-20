@@ -14,12 +14,20 @@ class TrackingRepository {
     return _firestore
         .collection('providers')
         .doc(providerId)
-        .collection('liveLocation')
-        .doc('current')
         .snapshots()
         .map((snapshot) {
       if (!snapshot.exists) return null;
-      return ProviderLocation.fromFirestore(snapshot.data()!);
+      final data = snapshot.data();
+      if (data == null) return null;
+
+      // Check for currentLocation map
+      final currentLocation = data['currentLocation'] as Map<String, dynamic>?;
+      if (currentLocation == null) return null;
+
+      // Get timestamp from root if available
+      final timestamp = data['lastLocationUpdate'] as Timestamp?;
+      
+      return ProviderLocation.fromMap(currentLocation, timestamp);
     });
   }
 }
@@ -39,13 +47,13 @@ class ProviderLocation {
     required this.timestamp,
   });
 
-  factory ProviderLocation.fromFirestore(Map<String, dynamic> data) {
+  factory ProviderLocation.fromMap(Map<String, dynamic> data, Timestamp? timestamp) {
     return ProviderLocation(
       latitude: (data['latitude'] as num).toDouble(),
       longitude: (data['longitude'] as num).toDouble(),
       heading: (data['heading'] as num?)?.toDouble() ?? 0.0,
       speed: (data['speed'] as num?)?.toDouble() ?? 0.0,
-      timestamp: (data['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      timestamp: timestamp?.toDate() ?? DateTime.now(),
     );
   }
 }

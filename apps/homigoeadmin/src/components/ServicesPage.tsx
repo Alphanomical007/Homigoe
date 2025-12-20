@@ -19,6 +19,7 @@ import {
   Link,
   Divider,
 } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
@@ -58,7 +59,7 @@ const slugify = (value: string): string =>
     .slice(0, 60);
 
 // Helper component to avoid nested <button> hydration error inside AccordionSummary
-const ActionButton = ({ onClick, children, title, size = 'small' }: { onClick: (e: React.MouseEvent) => void, children: React.ReactNode, title?: string, size?: 'small' | 'medium' }) => (
+export const ActionButton = ({ onClick, children, title, size = 'small', sx }: { onClick: (e: React.MouseEvent) => void, children: React.ReactNode, title?: string, size?: 'small' | 'medium', color?: 'primary' | 'error' | 'default', sx?: SxProps<Theme> }) => (
   <Box
     component="div"
     role="button"
@@ -88,6 +89,7 @@ const ActionButton = ({ onClick, children, title, size = 'small' }: { onClick: (
       '&:hover': {
         backgroundColor: 'rgba(0, 0, 0, 0.04)',
       },
+      ...sx
     }}
   >
     {children}
@@ -184,7 +186,7 @@ export default function ServicesPage() {
 
   // Sub-Category
   const handleAddSubCategory = (parentId?: string) => {
-    setEditingSubCategory(parentId ? { categoryId: parentId } as any : undefined);
+    setEditingSubCategory(parentId ? { categoryId: parentId } as SubCategoryPayload : undefined);
     setSubCategoryDialogOpen(true);
   };
   const handleEditSubCategory = (node: ServiceTreeNode, parentId: string) => {
@@ -225,7 +227,7 @@ export default function ServicesPage() {
   // Service
   const handleAddService = (subCategoryId?: string) => {
     // We need to know which category/subcategory to pre-select
-    setEditingService(subCategoryId ? { category: subCategoryId } as any : undefined);
+    setEditingService(subCategoryId ? { category: subCategoryId } as DialogServicePayload : undefined);
     setServiceDialogOpen(true);
   };
   const handleEditService = (node: ServiceTreeNode, subCatId: string) => {

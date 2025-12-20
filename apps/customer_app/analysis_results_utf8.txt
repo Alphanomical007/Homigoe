@@ -1,9 +1,0 @@
-﻿Analyzing customer_app...                                       
-
-   info - The imported package 'url_launcher' isn't a dependency of the importing package - lib\features\bookings\presentation\pages\booking_detail_screen.dart:4:8 - depend_on_referenced_packages
-  error - Target of URI doesn't exist: 'package:url_launcher/url_launcher.dart' - lib\features\bookings\presentation\pages\booking_detail_screen.dart:4:8 - uri_does_not_exist
-  error - The method 'launchUrl' isn't defined for the type 'BookingDetailScreen' - lib\features\bookings\presentation\pages\booking_detail_screen.dart:844:5 - undefined_method
-  error - Undefined name 'LaunchMode' - lib\features\bookings\presentation\pages\booking_detail_screen.dart:844:26 - undefined_identifier
-   info - 'surfaceVariant' is deprecated and shouldn't be used. Use surfaceContainerHighest instead. This feature was deprecated after v3.18.0-0.1.pre - lib\features\bookings\presentation\pages\my_bookings_page.dart:522:44 - deprecated_member_use
-   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\features\profile\presentation\pages\payment_options_screen.dart:1082:13 - deprecated_member_use
-

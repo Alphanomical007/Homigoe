@@ -10,6 +10,8 @@ import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/service_variant.dart';
 import '../../data/services_repository.dart';
 import '../../../../data/models/service_model.dart';
+import '../../../booking/presentation/pages/booking_flow_page.dart';
+import '../../../booking/application/booking_flow_coordinator.dart';
 
 
 /// Enhanced service detail page with rich information display and booking flow
@@ -454,28 +456,29 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
             ),
             SizedBox(width: AppSpacing.lg),
             Expanded(
-              child: PrimaryButton(
-                text: 'Add to Cart',
-                onPressed: () {
-                   if (widget.onAddToCart != null) {
-                      widget.onAddToCart!();
-                   }
-                   if (context.mounted) {
-                     ScaffoldMessenger.of(context).showSnackBar(
-                       SnackBar(
-                         content: Text('${widget.service.name} added to cart'),
-                         behavior: SnackBarBehavior.floating,
-                         action: SnackBarAction(
-                           label: 'View Cart',
-                           onPressed: () {
-                             // TODO: Navigate to cart
-                           },
-                         ),
-                       ),
-                     );
-                   }
-                },
-              ),
+                 child: PrimaryButton(
+                  text: 'Book Now',
+                  onPressed: () async {
+                    final request = await BookingSheet.show(
+                      context,
+                      serviceId: widget.service.id,
+                      serviceName: widget.service.name,
+                    );
+
+                    if (request != null && context.mounted) {
+                       final coordinator = ref.read(bookingFlowCoordinatorProvider);
+                       await coordinator.startBooking(
+                         context: context, 
+                         request: request, 
+                         amount: _selectedVariant?.price ?? widget.service.basePrice, 
+                         currency: 'USD', // TODO: Fetch from config
+                         serviceIconKey: widget.service.imageUrl,
+                         serviceCategory: widget.service.subCategoryId,
+                         serviceDescription: widget.service.description,
+                       );
+                    }
+                  },
+                ),
             ),
           ],
         ),

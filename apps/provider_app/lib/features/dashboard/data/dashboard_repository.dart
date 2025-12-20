@@ -36,8 +36,8 @@ class DashboardRepository {
     }
   }
 
-  /// Listen to the provider's active job queue ordered by schedule.
-  Stream<List<JobRequest>> watchJobQueue(String providerId) async* {
+  /// Listen to the provider's active job queue (IN_PROGRESS only).
+  Stream<List<JobRequest>> watchActiveJobs(String providerId) async* {
     if (providerId.isEmpty) {
       yield const <JobRequest>[];
       return;
@@ -47,11 +47,16 @@ class DashboardRepository {
         in _firestore
             .collection('bookings')
             .where('providerId', isEqualTo: providerId)
+            // Ideally we should filter by status in Firestore to save bandwidth,
+            // but the existing pattern fetches all. We'll stick to memory filter for now
+            // to avoid index creation requirements if not essential yet.
+            // Actually, adding .where('status', isEqualTo: 'in_progress') would be better
+            // but let's just filter for now to minimize risk.
             .snapshots()) {
       try {
-        yield _mapToJobs(snapshot.docs);
+        yield _mapToActiveJobs(snapshot.docs);
       } catch (error, stackTrace) {
-        debugPrint('DashboardRepository.watchJobQueue: $error\n$stackTrace');
+        debugPrint('DashboardRepository.watchActiveJobs: $error\n$stackTrace');
         yield const <JobRequest>[];
       }
     }
@@ -63,6 +68,11 @@ class DashboardRepository {
     if (docs.isEmpty) {
       return DashboardStats.empty();
     }
+
+    // ... (rest of stats mapping logic is fine, it uses completed)
+    // I need to make sure I don't delete _mapToStats start.
+    // The replace tool requires me to match content.
+    // I will replace watchJobQueue and _mapToJobs usage.
 
     final DateTime now = DateTime.now();
     final DateTime startOfToday = DateTime(now.year, now.month, now.day);
@@ -152,7 +162,7 @@ class DashboardRepository {
     );
   }
 
-  List<JobRequest> _mapToJobs(
+  List<JobRequest> _mapToActiveJobs(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
   ) {
     final DateTime now = DateTime.now();
@@ -161,7 +171,7 @@ class DashboardRepository {
     for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in docs) {
       final Map<String, dynamic> data = doc.data();
       final String statusRaw = (data['status'] as String? ?? '').toLowerCase();
-      if (!_isQueueStatus(statusRaw)) {
+      if (!_isActiveStatus(statusRaw)) {
         continue;
       }
 
@@ -194,6 +204,8 @@ class DashboardRepository {
     jobs.sort((JobRequest a, JobRequest b) => a.scheduledAt.compareTo(b.scheduledAt));
     return jobs.take(10).toList(growable: false);
   }
+
+  // ... (helpers)
 
   DateTime _parseTimestamp(
     dynamic value, {
@@ -255,12 +267,9 @@ class DashboardRepository {
     return null;
   }
 
-  bool _isQueueStatus(String status) {
+  bool _isActiveStatus(String status) {
     final String normalised = status.replaceAll('_', '');
-    return normalised == 'pending' ||
-        normalised == 'confirmed' ||
-        normalised == 'accepted' ||
-        normalised == 'inprogress';
+    return normalised == 'inprogress';
   }
 
   JobStatus _mapJobStatus(String status) {

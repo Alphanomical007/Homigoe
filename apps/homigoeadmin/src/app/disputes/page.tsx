@@ -7,10 +7,7 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -320,7 +317,7 @@ const DisputesPage: React.FC = () => {
       width: 160,
       headerAlign: 'right',
       align: 'right',
-      valueFormatter: (value: any) => {
+      valueFormatter: (value: number | string | null | undefined) => {
         const amount = Number(value);
         return Number.isFinite(amount) ? formatCurrency(amount) : '—';
       },
@@ -331,7 +328,7 @@ const DisputesPage: React.FC = () => {
       width: 180,
       headerAlign: 'left',
       align: 'left',
-      valueFormatter: (value: any) => {
+      valueFormatter: (value: Date | string | number | null | undefined) => {
         if (!value) return '—';
         try {
           const date = value instanceof Date ? value : new Date(value as string | number);

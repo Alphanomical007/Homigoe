@@ -1,0 +1,48 @@
+Analyzing provider_app...                                       
+
+   info - The variable name 'PrimaryButton' isn't a lowerCamelCase identifier - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:665:26 - non_constant_identifier_names
+   info - Missing type annotation - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:666:23 - strict_top_level_inference
+  error - Named parameters must be enclosed in curly braces ('{' and '}') - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:666:29 - named_parameter_outside_group
+  error - The default value of an optional parameter must be constant - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:666:31 - non_constant_default_value
+  error - Undefined name 'statusCounts' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:666:31 - undefined_identifier
+   info - Missing type annotation - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:667:23 - strict_top_level_inference
+  error - Named parameters must be enclosed in curly braces ('{' and '}') - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:667:33 - named_parameter_outside_group
+  error - The default value of an optional parameter must be constant - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:667:35 - non_constant_default_value
+  error - Undefined name 'statusCounts' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:669:29 - undefined_identifier
+  error - Undefined name 'visibleJobs' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:669:56 - undefined_identifier
+  error - Undefined name 'visibleJobs' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:670:31 - undefined_identifier
+  error - Undefined name 'sheetContext' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:672:38 - undefined_identifier
+  error - A function body must be provided - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:674:22 - missing_function_body
+  error - Expected a class member - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:674:22 - expected_class_member
+  error - Expected a class member - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:675:19 - expected_class_member
+  error - Expected a class member - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:675:20 - expected_class_member
+  error - Expected a class member - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:676:17 - expected_class_member
+  error - Expected a class member - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:676:18 - expected_class_member
+  error - Expected a class member - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:677:15 - expected_class_member
+  error - Expected a class member - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:677:16 - expected_class_member
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:678:14 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:679:11 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:679:12 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:680:9 - expected_executable
+  error - Unexpected text ';' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:680:10 - unexpected_token
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:681:7 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:681:8 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:682:5 - expected_executable
+  error - Unexpected text ';' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:682:6 - unexpected_token
+  error - 'if' can't be used as an identifier because it's a keyword - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:684:10 - expected_identifier_but_got_keyword
+  error - Expected an identifier - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:684:14 - missing_identifier
+  error - Expected to find ')' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:684:15 - expected_token
+   info - Missing type annotation - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:688:5 - strict_top_level_inference
+warning - The declaration '_handleJobTap' isn't referenced - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:688:5 - unused_element
+   info - Missing type annotation - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:688:19 - strict_top_level_inference
+   info - Missing type annotation - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:688:28 - strict_top_level_inference
+  error - A function body must be provided - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:688:40 - missing_function_body
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:689:3 - expected_executable
+  error - Undefined name 'context' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:976:30 - undefined_identifier
+  error - Undefined name 'ref' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:1022:19 - undefined_identifier
+  error - Undefined name 'ref' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:1026:19 - undefined_identifier
+  error - Expected a method, getter, setter or operator declaration - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:1032:1 - expected_executable
+  error - Target of URI doesn't exist: '../../../../core/constants/app_colors.dart' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:5:8 - uri_does_not_exist
+  error - Undefined name 'AppColors' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:34:16 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:43:35 - undefined_identifier
+

@@ -34,6 +34,13 @@ import { updateProviderEarningsOnJobCompletion } from './triggers/providerEarnin
 
 import { createRazorpayOrder, verifyRazorpayPayment } from './razorpay';
 
+import { onBookingCreated, acceptOrder } from './triggers/orders';
+import { checkStaleOrders } from './scheduled/dispatcher';
+import { processJobCirculation } from './scheduled/circulation';
+import { manageTopicsOnUserUpdate, manageTopicsOnProviderUpdate } from './triggers/topics';
+import { sendAdminBroadcast } from './callables/broadcast';
+import { checkScheduledJobs } from './scheduled/jobs';
+
 const { adminProxy } = require('./adminProxy') as { adminProxy: HttpsFunction };
 
 export {
@@ -65,5 +72,17 @@ export {
 	verifyRazorpayPayment,
 
 	sendPushNotification,
+
+	// Phase 3: Intelligent Job Circulation
+	onBookingCreated,
+	acceptOrder,
+	checkStaleOrders,
+	processJobCirculation,
+	checkScheduledJobs,
+
+	// Phase 6: Notifications Architecture
+	manageTopicsOnUserUpdate,
+	manageTopicsOnProviderUpdate,
+	sendAdminBroadcast,
 };
 

@@ -49,8 +49,10 @@ const metricTiles = [
 
 const LiveTrackPage: React.FC = () => {
   const [activeJobs, setActiveJobs] = useState<DashboardJob[]>([]);
+  const [pendingJobs, setPendingJobs] = useState<DashboardJob[]>([]);
   const providerUnsubs = useRef<Record<string, () => void>>({});
   const ordersUnsub = useRef<(() => void) | null>(null);
+  const pendingUnsub = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     // 1. Subscribe to active orders
@@ -73,14 +75,33 @@ const LiveTrackPage: React.FC = () => {
       });
     });
 
+    // 3. Subscribe to pending orders (Demand)
+    pendingUnsub.current = AdminRepository.subscribeToPendingOrders((newJobs) => {
+      setPendingJobs(newJobs.map(job => ({
+        ...job,
+        location: job.initialLocation ? {
+          ...job.initialLocation,
+          heading: 0,
+          speed: 0,
+          timestamp: new Date()
+        } as ProviderLocation : null
+      })));
+    });
+
     return () => {
       if (ordersUnsub.current) ordersUnsub.current();
+      if (pendingUnsub.current) pendingUnsub.current();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       Object.values(providerUnsubs.current).forEach(unsub => unsub());
     };
   }, []);
 
   const activeCount = activeJobs.length;
+  const pendingCount = pendingJobs.length;
   const onlineFleet = activeJobs.filter(j => j.location).length;
+
+  // Combine for map display
+  const allMapJobs = [...activeJobs, ...pendingJobs];
 
   return (
     <Stack spacing={3} sx={{ flex: 1, height: '85vh' }}>
@@ -112,6 +133,13 @@ const LiveTrackPage: React.FC = () => {
               sx={{ fontWeight: 700 }}
             />
             <Chip
+              icon={<AccessTimeRounded />}
+              label={`${pendingCount} Pending`}
+              color="error" // Red for demand
+              variant="outlined"
+              sx={{ fontWeight: 700 }}
+            />
+            <Chip
               icon={<DirectionsRunRounded />}
               label={`${onlineFleet} Online`}
               color="success"
@@ -127,15 +155,15 @@ const LiveTrackPage: React.FC = () => {
         {/* Left Panel: List */}
         <Card sx={{ width: { xs: '100%', lg: 400 }, display: 'flex', flexDirection: 'column', borderRadius: 3, overflow: 'hidden' }}>
           <Box sx={{ p: 2, borderBottom: '1px solid #e2e8f0', bgcolor: '#f8fafc' }}>
-            <Typography variant="subtitle1" fontWeight={700}>Active Jobs</Typography>
+            <Typography variant="subtitle1" fontWeight={700}>Live Jobs</Typography>
           </Box>
           <Stack spacing={0} sx={{ overflowY: 'auto', flex: 1 }}>
-            {activeJobs.length === 0 ? (
+            {allMapJobs.length === 0 ? (
               <Box p={4} textAlign="center">
-                <Typography color="text.secondary">No active jobs right now.</Typography>
+                <Typography color="text.secondary">No jobs right now.</Typography>
               </Box>
             ) : (
-              activeJobs.map((job) => (
+              allMapJobs.map((job) => (
                 <Box
                   key={job.id}
                   sx={{
@@ -146,8 +174,11 @@ const LiveTrackPage: React.FC = () => {
                   }}
                 >
                   <Stack direction="row" spacing={2}>
-                    <Avatar sx={{ bgcolor: job.location ? '#dcfce7' : '#f1f5f9', color: job.location ? '#16a34a' : '#64748b' }}>
-                      {job.providerId?.charAt(0) || 'P'}
+                    <Avatar sx={{
+                      bgcolor: job.status === 'searching' || job.status === 'pending' ? '#fee2e2' : (job.location ? '#dcfce7' : '#f1f5f9'),
+                      color: job.status === 'searching' || job.status === 'pending' ? '#dc2626' : (job.location ? '#16a34a' : '#64748b')
+                    }}>
+                      {job.providerId?.charAt(0) || 'U'}
                     </Avatar>
                     <Box flex={1}>
                       <Typography variant="subtitle2" fontWeight={600}>
@@ -162,7 +193,7 @@ const LiveTrackPage: React.FC = () => {
                         </Typography>
                       ) : (
                         <Typography variant="caption" color="warning.main" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                          <AccessTimeRounded style={{ fontSize: 12 }} /> Connecting...
+                          <AccessTimeRounded style={{ fontSize: 12 }} /> Waiting...
                         </Typography>
                       )}
                     </Box>
@@ -176,11 +207,12 @@ const LiveTrackPage: React.FC = () => {
         {/* Right Panel: Map */}
         <Card sx={{ flex: 1, borderRadius: 3, overflow: 'hidden', minHeight: 400 }}>
           <LiveMap
-            markers={activeJobs.map(job => ({
+            markers={allMapJobs.map(job => ({
               id: job.id,
               location: job.location,
               title: job.serviceName,
-              subtitle: job.status
+              subtitle: job.status,
+              type: (job.status === 'pending' || job.status === 'searching') ? 'demand' : 'supply'
             }))}
           />
         </Card>

@@ -26,7 +26,7 @@ class JobService implements JobRepository {
     // But for now let's just fix the compilation error.
     // JobFirestoreService returns Stream<List<ProviderJob>>.
     // We can use .first to get the current snapshot.
-    final upcoming = await _firestoreService.getUpcomingJobs(providerId!).first;
+    final upcoming = await _firestoreService.getUpcomingJobs(providerId!);
     final completed = await _firestoreService.getCompletedJobs(providerId!).first;
     return [...upcoming, ...completed];
   }
@@ -34,12 +34,26 @@ class JobService implements JobRepository {
   @override
   Future<List<ProviderJob>> getUpcomingJobs() async {
     if (providerId == null) throw Exception('Provider ID not set');
-    return _firestoreService.getUpcomingJobs(providerId!).first;
+    return _firestoreService.getUpcomingJobs(providerId!);
   }
 
   @override
   Future<List<ProviderJob>> getCompletedJobs() async {
     if (providerId == null) throw Exception('Provider ID not set');
+    // Note: getCompletedJobs in FirestoreService is a Stream for now, so we use .first
+    // Wait, let's check FirestoreService again. It returns Stream.
+    // So .first IS correct for getCompletedJobs if it is a stream.
+    // BUT checking errors_provider_utf8_v3.txt, line 9 says:
+    // error - The method 'getCompletedJobs' isn't defined... NO wait
+    // "The getter 'first' isn't defined for the type 'Future<List<ProviderJob>>'"
+    // Oh, did I define getCompletedJobs as Future in FirestoreService?
+    // Looking at file content of job_firestore_service.dart:
+    // Line 266: Stream<List<ProviderJob>> getCompletedJobs(String providerId)
+    // So it IS a Stream. So .first IS correct.
+    // Why did the error say it's not?
+    // Ah, line 29: final upcoming = await _firestoreService.getUpcomingJobs(providerId!).first;
+    // getUpcomingJobs IS a Future. So .first is wrong there.
+    // But getCompletedJobs IS a Stream. So .first is correct there.
     return _firestoreService.getCompletedJobs(providerId!).first;
   }
 

@@ -21,6 +21,7 @@ import 'shared/providers/location_provider.dart';
 import 'config/firebase_options.dart';
 
 import 'config/routes/route_generator.dart';
+import 'features/reviews/presentation/widgets/review_prompt_manager.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -202,7 +203,7 @@ if (needsLocation) {
         ),
       ),
       routes: {
-        '/home': (context) => const AppShell(), // Home route after location fetch
+        '/home': (context) => const ReviewPromptManager(child: AppShell()), // Home route after location fetch
       },
       onGenerateRoute: RouteGenerator.generateRoute,
       themeMode: ThemeMode.light,

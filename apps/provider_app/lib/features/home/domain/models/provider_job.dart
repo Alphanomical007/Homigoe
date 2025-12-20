@@ -19,6 +19,7 @@ class ProviderJob {
   final String customerName;
   final String customerPhone;
   final String? customerPhoto;
+  final String? serviceId;
   final String serviceName;
   final String serviceDescription;
   final String serviceIcon;
@@ -39,6 +40,11 @@ class ProviderJob {
 
   final List<String>? providerServiceKeys;
   final Map<String, dynamic>? reviewStatus;
+  final double? latitude;
+  final double? longitude;
+
+  /// Compatibility getter for UI that uses 'location'
+  String get location => address;
 
   const ProviderJob({
     required this.id,
@@ -46,6 +52,7 @@ class ProviderJob {
     required this.customerName,
     required this.customerPhone,
     this.customerPhoto,
+    this.serviceId,
     required this.serviceName,
     required this.serviceDescription,
     required this.serviceIcon,
@@ -65,6 +72,8 @@ class ProviderJob {
     this.providerServices,
     this.providerServiceKeys,
     this.reviewStatus,
+    this.latitude,
+    this.longitude,
   });
 
   /// Check if job is scheduled for today
@@ -136,6 +145,7 @@ class ProviderJob {
     String? customerName,
     String? customerPhone,
     String? customerPhoto,
+    String? serviceId,
     String? serviceName,
     String? serviceDescription,
     String? serviceIcon,
@@ -155,6 +165,8 @@ class ProviderJob {
     List<String>? providerServices,
     List<String>? providerServiceKeys,
     Map<String, dynamic>? reviewStatus,
+    double? latitude,
+    double? longitude,
   }) {
     return ProviderJob(
       id: id ?? this.id,
@@ -162,6 +174,7 @@ class ProviderJob {
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       customerPhoto: customerPhoto ?? this.customerPhoto,
+      serviceId: serviceId ?? this.serviceId,
       serviceName: serviceName ?? this.serviceName,
       serviceDescription: serviceDescription ?? this.serviceDescription,
       serviceIcon: serviceIcon ?? this.serviceIcon,
@@ -181,6 +194,8 @@ class ProviderJob {
       providerServices: providerServices ?? this.providerServices,
       providerServiceKeys: providerServiceKeys ?? this.providerServiceKeys,
       reviewStatus: reviewStatus ?? this.reviewStatus,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 
@@ -192,6 +207,7 @@ class ProviderJob {
       'customerName': customerName,
       'customerPhone': customerPhone,
       'customerPhoto': customerPhoto,
+      'serviceId': serviceId,
       'serviceName': serviceName,
       'serviceDescription': serviceDescription,
       'serviceIcon': serviceIcon,
@@ -211,6 +227,8 @@ class ProviderJob {
       'providerServices': providerServices,
       'providerServiceKeys': providerServiceKeys,
       'reviewStatus': reviewStatus,
+      'latitude': latitude,
+      'longitude': longitude,
     };
   }
 
@@ -352,6 +370,7 @@ class ProviderJob {
           json['contactNumber'] ??
           '',
       customerPhoto: json['customerPhoto'] ?? json['customerAvatar'],
+      serviceId: json['serviceId'] ?? json['service_id'] as String?,
       serviceName: json['serviceName'] ?? json['serviceTitle'] ?? '',
       serviceDescription: json['serviceDescription'] ??
           json['serviceDetails'] ??
@@ -392,7 +411,23 @@ class ProviderJob {
       providerServices: _readStringList(json['providerServices']),
       providerServiceKeys: _readStringList(json['providerServiceKeys']),
       reviewStatus: json['reviewStatus'] as Map<String, dynamic>?,
+      latitude: _parseCoordinate(json, 'latitude'),
+      longitude: _parseCoordinate(json, 'longitude'),
     );
+  }
+
+  static double? _parseCoordinate(Map<String, dynamic> json, String key) {
+    if (json.containsKey(key) && json[key] != null) {
+      return (json[key] as num).toDouble();
+    }
+    // Fallback: Check inside address map if it exists
+    if (json['address'] is Map) {
+      final addr = json['address'] as Map<String, dynamic>;
+      if (addr.containsKey(key) && addr[key] != null) {
+        return (addr[key] as num).toDouble();
+      }
+    }
+    return null;
   }
 
   static List<String>? _readStringList(dynamic value) {

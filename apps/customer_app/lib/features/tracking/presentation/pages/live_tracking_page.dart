@@ -139,6 +139,17 @@ class _LiveTrackingPageState extends ConsumerState<LiveTrackingPage> {
                       urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       userAgentPackageName: 'com.homigoe.customer_app',
                     ),
+                    // Route Polyline (Currently a direct line, can be upgraded to OSRM later)
+                    if (providerLatLng != null && _customerLocation != null)
+                      PolylineLayer(
+                        polylines: [
+                          Polyline(
+                            points: [providerLatLng, _customerLocation!],
+                            strokeWidth: 4.0,
+                            color: Colors.blueAccent,
+                          ),
+                        ],
+                      ),
                     MarkerLayer(
                       markers: _createMarkers(providerLatLng, location?.heading ?? 0),
                     ),

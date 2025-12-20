@@ -1,0 +1,67 @@
+Analyzing provider_app...                                       
+
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\chat\presentation\pages\chat_page.dart:281:39 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\chat\presentation\pages\chat_page.dart:365:39 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\chat\presentation\pages\chat_page.dart:442:33 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\chat\presentation\pages\chat_page.dart:472:33 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - lib\features\chat\presentation\widgets\message_input.dart:98:39 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\chat\presentation\widgets\message_input.dart:122:35 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\chat\presentation\widgets\message_input.dart:153:35 - undefined_getter
+  error - The getter 'buttonHeightSm' isn't defined for the type 'DesignTokens' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:722:36 - undefined_getter
+  error - The getter 'durationFast' isn't defined for the type 'DesignTokens' - lib\features\dashboard\presentation\pages\provider_dashboard_page.dart:854:50 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\earnings\presentation\pages\earnings_page.dart:271:57 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\earnings\presentation\pages\earnings_page.dart:335:57 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\earnings\presentation\pages\earnings_page.dart:411:60 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\earnings\presentation\pages\earnings_page.dart:491:56 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\earnings\presentation\pages\earnings_page.dart:515:45 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\earnings\presentation\pages\earnings_page.dart:575:41 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - lib\features\home\presentation\widgets\earnings_summary_card.dart:135:43 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\features\home\presentation\widgets\earnings_summary_card.dart:145:47 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\features\home\presentation\widgets\earnings_summary_card.dart:273:43 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - lib\features\home\presentation\widgets\online_toggle_widget.dart:143:41 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\features\home\presentation\widgets\profile_section_widget.dart:243:49 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\features\home\presentation\widgets\upcoming_jobs_card.dart:68:43 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\features\home\presentation\widgets\upcoming_jobs_card.dart:119:49 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\features\home\presentation\widgets\upcoming_jobs_card.dart:374:43 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\pages\active_job_details_screen.dart:284:43 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\pages\active_job_details_screen.dart:357:43 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\pages\active_job_details_screen.dart:388:43 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\pages\active_job_details_screen.dart:465:39 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\pages\job_requests_page.dart:177:39 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\pages\my_jobs_screen.dart:412:39 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\job_card.dart:107:45 - undefined_getter
+  error - The getter 'buttonHeightMd' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\job_card.dart:374:34 - undefined_getter
+  error - The getter 'buttonHeightMd' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\job_card.dart:381:34 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\job_card.dart:473:35 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\job_completion_dialog.dart:210:39 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\job_completion_dialog.dart:229:37 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\job_completion_dialog.dart:247:31 - undefined_getter
+  error - Target of URI doesn't exist: '../../../../core/constants/app_colors.dart' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:5:8 - uri_does_not_exist
+  error - Undefined name 'AppColors' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:34:16 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\features\jobs\presentation\widgets\job_offer_alert.dart:43:35 - undefined_identifier
+  error - The getter 'cardRadius' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\upcoming_jobs_list.dart:65:58 - undefined_getter
+  error - The getter 'cardRadius' isn't defined for the type 'DesignTokens' - lib\features\jobs\presentation\widgets\upcoming_jobs_list.dart:83:58 - undefined_getter
+  error - The getter 'durationFast' isn't defined for the type 'DesignTokens' - lib\features\notifications\presentation\widgets\provider_notification_alert.dart:41:30 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\features\notifications\presentation\widgets\provider_notification_tile.dart:102:47 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\features\notifications\presentation\widgets\provider_notification_tile.dart:112:45 - undefined_getter
+  error - The getter 'bodyLarge' isn't defined for the type 'DesignTokens' - lib\features\profile\presentation\pages\provider_profile_page.dart:1810:43 - undefined_getter
+  error - The getter 'labelLarge' isn't defined for the type 'DesignTokens' - lib\features\settings\presentation\pages\settings_page.dart:114:51 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\features\settings\presentation\pages\settings_page.dart:124:49 - undefined_getter
+  error - The getter 'displayLarge' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:186:28 - undefined_getter
+  error - The getter 'displayLarge' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:187:26 - undefined_getter
+  error - The getter 'displayLarge' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:188:33 - undefined_getter
+  error - The getter 'displayLarge' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:189:26 - undefined_getter
+  error - The getter 'displayMedium' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:193:28 - undefined_getter
+  error - The getter 'displayMedium' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:194:26 - undefined_getter
+  error - The getter 'displayMedium' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:195:33 - undefined_getter
+  error - The getter 'displayMedium' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:196:26 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:244:28 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:245:26 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\shared\theme\theme.dart:246:26 - undefined_getter
+  error - The getter 'buttonHeightLg' isn't defined for the type 'DesignTokens' - lib\shared\widgets\buttons\primary_button.dart:30:32 - undefined_getter
+  error - The getter 'durationFast' isn't defined for the type 'DesignTokens' - lib\shared\widgets\buttons\primary_button.dart:55:34 - undefined_getter
+  error - The getter 'buttonHeightLg' isn't defined for the type 'DesignTokens' - lib\shared\widgets\buttons\secondary_button.dart:18:32 - undefined_getter
+  error - The getter 'caption' isn't defined for the type 'DesignTokens' - lib\shared\widgets\cards\modern_card.dart:175:47 - undefined_getter
+  error - The getter 'displayMedium' isn't defined for the type 'DesignTokens' - lib\shared\widgets\cards\modern_card.dart:222:33 - undefined_getter
+  error - The getter 'labelMedium' isn't defined for the type 'DesignTokens' - lib\shared\widgets\custom_text_field.dart:115:33 - undefined_getter
+

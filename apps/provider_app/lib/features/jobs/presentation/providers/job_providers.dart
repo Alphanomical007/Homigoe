@@ -8,5 +8,5 @@ final upcomingJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref)
   if (providerId.isEmpty) {
     return const Stream.empty();
   }
-  return JobFirestoreService().getUpcomingJobs(providerId);
+  return JobFirestoreService().watchUpcomingJobs(providerId);
 });

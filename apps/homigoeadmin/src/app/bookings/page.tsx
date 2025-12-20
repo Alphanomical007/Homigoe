@@ -74,7 +74,7 @@ const BookingsPage = () => {
     setLoading(true);
     try {
       const status = statusFilter !== 'All' ? statusFilter : undefined;
-      const result = await BookingService.getBookings({ // eslint-disable-line @typescript-eslint/no-explicit-any
+      const result = await BookingService.getBookings({  
         status,
         startDate: dateRange.start ? new Date(dateRange.start) : undefined,
         endDate: dateRange.end ? new Date(dateRange.end) : undefined,
@@ -373,7 +373,7 @@ const BookingsPage = () => {
             <>
               <BookingDetailDrawer
                 open={drawerOpen}
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                 
                 booking={selectedBooking}
                 onClose={handleCloseDrawer}
                 onUpdateStatus={(id, status) => handleUpdateStatus(status)}

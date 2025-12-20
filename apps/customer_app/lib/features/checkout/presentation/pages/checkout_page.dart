@@ -168,6 +168,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         }
 
         final submission = BookingSubmission(
+          serviceId: _items.first.id,
           serviceName: _items.first.name,
           serviceDescription: 'Booking for ${_items.map((i) => i.name).join(", ")}',
           serviceIcon: 'home_repair_service',

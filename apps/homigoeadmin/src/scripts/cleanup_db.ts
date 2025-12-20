@@ -38,7 +38,7 @@ async function cleanupData() {
     // 1. DELETE LEGACY USERS (@homigeo.com)
     console.log("\n--- Checking for Legacy Users (@homigeo.com) ---");
     let nextPageToken;
-    let legacyUsers: string[] = [];
+    const legacyUsers: string[] = [];
     let usersChecked = 0;
 
     do {
@@ -97,7 +97,7 @@ async function cleanupData() {
     // 2. DELETE EMPTY BOOKINGS
     console.log("\n--- Checking for Empty/Invalid Bookings ---");
     const bookingsSnapshot = await db.collection('bookings').get();
-    let bookingBatch = db.batch();
+    const bookingBatch = db.batch();
     let bookingDeleteCount = 0;
     let bookingBatchCount = 0;
 

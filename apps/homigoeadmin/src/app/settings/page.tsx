@@ -114,6 +114,10 @@ export default function SettingsPage() {
   const [currency, setCurrency] = useState('INR');
   const [dateFormat, setDateFormat] = useState('DD/MM/YYYY');
 
+  // Seasonal
+  const [seasonalTheme, setSeasonalTheme] = useState('standard');
+  const [snowEnabled, setSnowEnabled] = useState(false);
+
   useEffect(() => {
     loadSettings();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -175,6 +179,12 @@ export default function SettingsPage() {
     setTimeZone(settings.localization.timeZone);
     setCurrency(settings.localization.currency);
     setDateFormat(settings.localization.dateFormat);
+
+    // Seasonal (check safely if they exist in valid settings, else default)
+    if ((settings as any).seasonal) {
+      setSeasonalTheme((settings as any).seasonal.themeMode || 'standard');
+      setSnowEnabled((settings as any).seasonal.snowEnabled ?? false);
+    }
   };
 
   const loadSettings = async () => {
@@ -333,6 +343,15 @@ export default function SettingsPage() {
       if (db) {
         const ref = doc(db, 'settings', 'system');
         await setDoc(ref, currentSettings, { merge: true });
+
+        // Save Seasonal Config for Customer App
+        const globalConfigRef = doc(db, 'config', 'global');
+        await setDoc(globalConfigRef, {
+          themeMode: seasonalTheme,
+          snowEnabled: snowEnabled,
+          updatedAt: new Date(),
+        }, { merge: true });
+
         setSyncSource('firestore');
       } else {
         setSyncSource('remote');
@@ -799,6 +818,33 @@ export default function SettingsPage() {
                         />
                       </ListItemSecondaryAction>
                     </ListItem>
+                    <Divider />
+                    <ListItem>
+                      <ListItemText
+                        primary="Christmas Theme"
+                        secondary="Enable festive header & visuals"
+                      />
+                      <ListItemSecondaryAction>
+                        <Switch
+                          edge="end"
+                          checked={seasonalTheme === 'christmas'}
+                          onChange={(e) => setSeasonalTheme(e.target.checked ? 'christmas' : 'standard')}
+                        />
+                      </ListItemSecondaryAction>
+                    </ListItem>
+                    <ListItem>
+                      <ListItemText
+                        primary="Snowfall Effect"
+                        secondary="Show falling snow/elements"
+                      />
+                      <ListItemSecondaryAction>
+                        <Switch
+                          edge="end"
+                          checked={snowEnabled}
+                          onChange={(e) => setSnowEnabled(e.target.checked)}
+                        />
+                      </ListItemSecondaryAction>
+                    </ListItem>
                   </List>
 
                   <Divider sx={{ my: 3 }} />
@@ -882,7 +928,7 @@ export default function SettingsPage() {
           </Grid>
         </Grid>
       </Box>
-    </DashboardLayout>
+    </DashboardLayout >
   );
 }
 

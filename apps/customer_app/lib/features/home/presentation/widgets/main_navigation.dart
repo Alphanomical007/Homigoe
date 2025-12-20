@@ -4,6 +4,7 @@ import 'package:customer_app/features/home/presentation/pages/home_page.dart';
 import 'package:customer_app/features/bookings/presentation/pages/my_bookings_page.dart';
 import 'package:customer_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:customer_app/features/search/presentation/pages/search_page.dart';
+import '../../../../shared/widgets/global_activity_pill.dart';
 
 class MainNavigation extends ConsumerStatefulWidget {
   const MainNavigation({super.key});
@@ -25,9 +26,14 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: _pages,
+          ),
+          const GlobalActivityPill(), // Persistent persistent "Floating Pill"
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,

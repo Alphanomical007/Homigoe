@@ -49,7 +49,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { collection, limit as fbLimit, onSnapshot, orderBy, query, where, Timestamp } from 'firebase/firestore';
+import { collection, limit as fbLimit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 import KPICard from '@/components/dashboard/KPICard';
@@ -57,8 +57,6 @@ import { ParticleCard } from '@/components/react-bits/MagicBento';
 import ShinyText from '@/components/react-bits/ShinyText';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
-import DashboardLayout from '@/components/layout/DashboardLayout';
-import ProtectedRoute from '@/components/ProtectedRoute';
 
 // --- Interfaces ---
 
@@ -87,11 +85,12 @@ interface PopularityData {
   name: string;
   value: number;
   color: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface BookingDoc {
   id: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 }
 
@@ -163,7 +162,7 @@ const DashboardPageContent = () => {
   const [error, setError] = useState<string | null>(null); // Added missing state
   const [syncSource, setSyncSource] = useState<'live' | 'cache'>('live');
   const [seeding, setSeeding] = useState(false);
-  const { user } = useAuth(); // Ensure user is available if not already
+  const { user } = useAuth();
 
   const handleSeed = async () => {
     if (!db) return;
@@ -172,9 +171,10 @@ const DashboardPageContent = () => {
       await seedDatabase(db);
       alert('Data populated successfully! The dashboard will update shortly.');
       window.location.reload();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      alert('Failed to seed data: ' + err.message);
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      alert('Failed to seed data: ' + message);
     } finally {
       setSeeding(false);
     }
@@ -229,7 +229,7 @@ const DashboardPageContent = () => {
     return { fulfillmentRate, avgTicket, providerCoverage };
   }, [stats]);
 
-  const bookingsToday = stats.bookingsToday;
+  // const bookingsToday = stats.bookingsToday; // Unused
   const totalServiceCount = servicePopularityData.reduce((acc, curr) => acc + curr.value, 0);
 
   const syncDescription =
@@ -406,7 +406,7 @@ const DashboardPageContent = () => {
     ];
 
     // Safely escape CSV values
-    const safeVal = (val: any) => {
+    const safeVal = (val: unknown) => {
       const str = String(val ?? '');
       if (str.includes(',') || str.includes('"') || str.includes('\n')) {
         return `"${str.replace(/"/g, '""')}"`;
@@ -414,7 +414,7 @@ const DashboardPageContent = () => {
       return str;
     };
 
-    const rows = bookingDocs.map((doc: any) => {
+    const rows = bookingDocs.map((doc: BookingDoc) => {
       // Defensive Date Handling
       let dateStr = 'N/A';
       try {
@@ -423,7 +423,7 @@ const DashboardPageContent = () => {
             ? doc.createdAt.toDate().toLocaleDateString()
             : new Date(doc.createdAt).toLocaleDateString();
         }
-      } catch (e) {
+      } catch {
         dateStr = 'Invalid Date';
       }
 
@@ -469,7 +469,7 @@ const DashboardPageContent = () => {
     // Cleanup
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 100);
-  }, [bookingTrendsData, dateRange]);
+  }, [bookingDocs, bookingTrendsData, dateRange]);
 
   return (
     <Box sx={{ color: 'text.primary' }}>

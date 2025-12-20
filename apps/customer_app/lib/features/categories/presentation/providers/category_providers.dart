@@ -4,6 +4,8 @@ import '../../data/firestore_category_repository.dart';
 import '../../domain/models/main_category.dart';
 import '../../domain/models/service.dart';
 import '../../domain/models/sub_category.dart';
+import '../../../discovery/data/repositories/service_discovery_repository.dart';
+import '../../../../core/services/location_service.dart';
 
 typedef ServiceHierarchy = ({
   MainCategory mainCategory,
@@ -17,6 +19,53 @@ final categoryRepositoryProvider = Provider<FirestoreCategoryRepository>((ref) {
 
 final mainCategoriesProvider = StreamProvider<List<MainCategory>>((ref) {
   return ref.watch(categoryRepositoryProvider).watchMainCategories();
+});
+
+/// Filters categories based on service availability (Geo-fencing & Provider status)
+final availableCategoriesProvider = FutureProvider<List<MainCategory>>((ref) async {
+  final categories = await ref.watch(mainCategoriesProvider.future);
+  final userPos = await ref.watch(userLocationProvider.future);
+  final discoveryRepo = ref.read(serviceDiscoveryRepositoryProvider);
+
+  if (userPos == null) {
+    // If location denied or unavailable, maybe show limited services or all (fallback)?
+    // Strategy: Show all but warn? Or hide?
+    // Let's default to SHOW ALL for now if location is unknown, to avoid blocking users with GPS off.
+    return categories;
+  }
+
+  // Batch Check
+  final availableServices = await discoveryRepo.getAvailableServiceIds(
+    userPos.latitude,
+    userPos.longitude,
+  );
+
+  // Filter Categories -> SubCategories -> Services
+  final filteredCategories = <MainCategory>[];
+
+  for (final category in categories) {
+    final filteredSubCategories = <SubCategory>[];
+
+    for (final sub in category.subCategories) {
+      final filteredServices = <Service>[];
+
+      for (final service in sub.services) {
+        if (availableServices.contains(service.id)) {
+          filteredServices.add(service);
+        }
+      }
+
+      if (filteredServices.isNotEmpty) {
+        filteredSubCategories.add(sub.copyWith(services: filteredServices));
+      }
+    }
+
+    if (filteredSubCategories.isNotEmpty) {
+      filteredCategories.add(category.copyWith(subCategories: filteredSubCategories));
+    }
+  }
+
+  return filteredCategories;
 });
 
 final mainCategoryByIdProvider =
@@ -78,7 +127,7 @@ final serviceHierarchyProvider =
     });
 
 final popularServicesProvider = Provider<AsyncValue<List<Service>>>((ref) {
-  return ref.watch(mainCategoriesProvider).whenData((categories) {
+  return ref.watch(availableCategoriesProvider).whenData((categories) {
     final popular = <Service>[];
     for (final category in categories) {
       for (final subCategory in category.subCategories) {

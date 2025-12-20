@@ -26,6 +26,7 @@ import {
   VerifiedUser as VerifiedIcon,
   Gavel as GavelIcon,
   NotificationsActive as NotificationsIcon,
+  Public as PublicIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 
@@ -91,11 +92,32 @@ const navigationItems = [
     description: 'Service catalog'
   },
   {
+    text: 'Service Locations',
+    icon: PublicIcon,
+    path: '/service-locations',
+    color: '#00bcd4', // Cyan
+    description: 'Geofencing & Coverage'
+  },
+  {
     text: 'Disputes & Refunds',
     icon: GavelIcon,
     path: '/disputes',
     color: '#fb923c',
     description: 'Resolve disputes & refunds'
+  },
+  {
+    text: 'Marketing & Promos',
+    icon: DashboardIcon,
+    path: '/marketing',
+    color: '#e91e63',
+    description: 'Banners & Seasonal Theme'
+  },
+  {
+    text: 'Live Heatmap',
+    icon: MapIcon,
+    path: '/heatmap',
+    color: '#D32F2F',
+    description: 'Demand vs Supply'
   },
 ];
 

@@ -1,15 +1,24 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // Helper: Admin Check
     function isAdmin() {
-      return request.auth != null; // Temporary fix: Allow any authenticated user to act as admin for testing until custom claims are verified
+      return request.auth != null && (
+        request.auth.token.admin == true || 
+        request.auth.token.role == 'admin' ||
+        request.auth.token.email == 'admin@homigoe.com'
+      );
     }
 
-    match /{document=**} {
-      allow read, write: if true;
+    // Helper: Owner Check
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    // Services Management (New Hierarchy)
+    // ---------------------------------------------------------
+    // 1. Services & Configuration (Read Public, Write Admin)
+    // ---------------------------------------------------------
     match /categories/{categoryId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -24,8 +33,7 @@ service cloud.firestore {
         }
       }
     }
-    
-    // Legacy mapping support (optional, if we still use the old collections for some reason)
+
     match /serviceCategories/{categoryId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -34,10 +42,52 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
-    match /services/{serviceId} {
-      // Allow top-level services if any
+
+    // Service Availability (Geo-fencing) - Critical for Ops
+    match /service_availability/{ruleId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 2. Providers (Public Profile, Private Sensitive Data)
+    // ---------------------------------------------------------
+    match /providers/{providerId} {
+      allow read: if true;
+      allow write: if isOwner(providerId) || isAdmin();
+      
+      // Job Offers (Subcollection) - Private to Provider
+      match /job_offers/{offerId} {
+        allow read: if isOwner(providerId);
+        allow write: if false; // Only written by Admin SDK (Cloud Functions)
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3. Bookings / Orders (Private to Parties)
+    // ---------------------------------------------------------
+    match /bookings/{bookingId} {
+      // Customer can read/write their own bookings
+      // Provider can read assigned bookings
+      allow read: if request.auth != null && (
+        resource.data.customerId == request.auth.uid || 
+        resource.data.providerId == request.auth.uid ||
+        isAdmin()
+      );
+      
+      allow create: if request.auth != null; // Anyone auth'd can book
+      allow update: if request.auth != null && (
+        resource.data.customerId == request.auth.uid || // Customer cancels/updates
+        resource.data.providerId == request.auth.uid || // Provider updates status
+        isAdmin()
+      );
+    }
+
+    // ---------------------------------------------------------
+    // 4. Users (Private Profile)
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
     }
   }
 }

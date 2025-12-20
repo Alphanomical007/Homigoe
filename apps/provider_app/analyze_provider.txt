@@ -1,8 +1,0 @@
-Analyzing provider_app...                                       
-
-   info - Unnecessary use of multiple underscores - lib\features\profile\presentation\pages\provider_profile_page.dart:446:73 - unnecessary_underscores
-   info - Unnecessary use of multiple underscores - lib\features\profile\presentation\pages\provider_profile_page.dart:446:89 - unnecessary_underscores
-   info - Unnecessary use of multiple underscores - lib\features\profile\presentation\pages\provider_profile_page.dart:1395:57 - unnecessary_underscores
-   info - Unnecessary use of multiple underscores - lib\features\profile\presentation\pages\provider_profile_page.dart:1395:73 - unnecessary_underscores
-
-4 issues found. (ran in 3.3s)

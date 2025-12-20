@@ -9,6 +9,7 @@ import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 /// Represents a booking request populated from the booking modal.
 class BookingRequest {
   BookingRequest({
+    required this.serviceId,
     required this.serviceName,
     required this.date,
     required this.timeOfDay,
@@ -16,6 +17,7 @@ class BookingRequest {
     this.coordinate,
   });
 
+  final String serviceId;
   final String serviceName;
   final DateTime date;
   final Duration timeOfDay;
@@ -31,15 +33,18 @@ class BookingRequest {
 class BookingSheet extends StatefulWidget {
   const BookingSheet({
     super.key,
+    required this.serviceId,
     required this.serviceName,
     this.suggestedAddress,
   });
 
+  final String serviceId;
   final String serviceName;
   final String? suggestedAddress;
 
   static Future<BookingRequest?> show(
     BuildContext context, {
+    required String serviceId,
     required String serviceName,
     String? suggestedAddress,
   }) {
@@ -47,6 +52,7 @@ class BookingSheet extends StatefulWidget {
   context: context,
   barrierColor: CupertinoColors.black.withValues(alpha: 0.25),
       builder: (_) => BookingSheet(
+        serviceId: serviceId,
         serviceName: serviceName,
         suggestedAddress: suggestedAddress,
       ),
@@ -289,6 +295,7 @@ class _BookingSheetState extends State<BookingSheet> {
     }
 
     final request = BookingRequest(
+      serviceId: widget.serviceId,
       serviceName: widget.serviceName,
       date: _selectedDate!,
       timeOfDay: _selectedTime!,

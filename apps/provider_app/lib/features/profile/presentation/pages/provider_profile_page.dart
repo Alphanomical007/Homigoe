@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../shared/theme/design_tokens.dart';
 
 import '../../../../shared/widgets/buttons/primary_button.dart';
+import '../../../../shared/widgets/buttons/secondary_button.dart';
 
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_portfolio_item.dart';

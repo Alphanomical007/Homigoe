@@ -16,20 +16,28 @@ import {
     Notifications as NotificationsIcon,
     Assignment as AssignmentIcon,
     Gavel as GavelIcon,
-    CheckCircle as CheckCircleIcon,
 } from '@mui/icons-material';
 import { useRouter } from 'next/navigation';
 import { BookingService, DisputeService, Booking, Dispute } from '@/services/userService';
 
+interface NotificationItem {
+    id: string;
+    type: 'booking' | 'dispute';
+    title: string;
+    subtitle: string;
+    timestamp: Date;
+    link: string;
+}
+
 const NotificationsMenu: React.FC = () => {
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-    const [notifications, setNotifications] = useState<any[]>([]);
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
 
     const open = Boolean(anchorEl);
 
-    const fetchNotifications = async () => {
+    const fetchNotifications = React.useCallback(async () => {
         setLoading(true);
         try {
             // Fetch recent pending bookings
@@ -37,9 +45,6 @@ const NotificationsMenu: React.FC = () => {
                 page: 0,
                 pageSize: 5,
                 status: 'Pending',
-                // Removing sort to avoid missing index error temporarily
-                // sortField: 'createdAt',
-                // sortOrder: 'desc',
             });
 
             // Fetch recent active disputes
@@ -47,15 +52,12 @@ const NotificationsMenu: React.FC = () => {
                 page: 0,
                 pageSize: 5,
                 status: 'Pending',
-                // Removing sort to avoid missing index error temporarily
-                // sortField: 'createdAt',
-                // sortOrder: 'desc',
             });
 
-            const combined = [
+            const combined: NotificationItem[] = [
                 ...bookings.map((b: Booking) => ({
                     id: b.id,
-                    type: 'booking',
+                    type: 'booking' as const,
                     title: `New Booking: ${b.service}`,
                     subtitle: `${b.customerName} - ${new Date(b.createdAt).toLocaleDateString()}`,
                     timestamp: new Date(b.createdAt),
@@ -63,7 +65,7 @@ const NotificationsMenu: React.FC = () => {
                 })),
                 ...disputes.map((d: Dispute) => ({
                     id: d.id,
-                    type: 'dispute',
+                    type: 'dispute' as const,
                     title: `Dispute: ${d.issueType}`,
                     subtitle: `Booking ${d.bookingId} - ${d.status}`,
                     timestamp: new Date(d.createdAt),
@@ -77,13 +79,13 @@ const NotificationsMenu: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         fetchNotifications();
         const interval = setInterval(fetchNotifications, 60000); // Refresh every minute
         return () => clearInterval(interval);
-    }, []);
+    }, [fetchNotifications]);
 
     const handleClick = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorEl(event.currentTarget);

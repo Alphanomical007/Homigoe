@@ -1,7 +1,0 @@
-﻿Analyzing payment_options_screen.dart...
-
-  error - payment_options_screen.dart:104:58 - The method 'updateProfile' isn't defined for the type 'ProfileController'. Try correcting the name to the name of an existing method, or defining a method named 'updateProfile'. - undefined_method
-  error - payment_options_screen.dart:413:41 - The operator '[]' isn't defined for the type 'SavedPaymentMethod'. Try defining the operator '[]'. - undefined_operator
-   info - payment_options_screen.dart:72:40 - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check. Guard a 'State.context' use with a 'mounted' check on the State, and other BuildContext use with a 'mounted' check on the BuildContext. - use_build_context_synchronously
-
-3 issues found.

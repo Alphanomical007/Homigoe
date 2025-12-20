@@ -107,6 +107,9 @@ class TimelineEvent {
     switch (statusString) {
       case 'pending':
         return BookingStatusType.pending;
+      case 'searching':
+      case 'SEARCHING':
+        return BookingStatusType.searching;
       case 'confirmed':
         return BookingStatusType.confirmed;
       case 'inProgress':

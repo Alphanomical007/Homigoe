@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 /// Enum for booking status types
 enum BookingStatusType {
   pending('Pending'),
+  searching('Finding Provider'),
   confirmed('Confirmed'),
   inProgress('In Progress'),
   completed('Completed'),
@@ -15,6 +16,8 @@ enum BookingStatusType {
   String get colorCode {
     switch (this) {
       case BookingStatusType.pending:
+        return '#9E9E9E'; // Grey
+      case BookingStatusType.searching:
         return '#FFA500'; // Orange
       case BookingStatusType.confirmed:
         return '#4CAF50'; // Green
@@ -32,6 +35,8 @@ enum BookingStatusType {
     switch (this) {
       case BookingStatusType.pending:
         return 'assets/icons/status_pending.png';
+      case BookingStatusType.searching:
+        return 'assets/icons/status_searching.png'; // Need to ensure asset exists or reuse pending
       case BookingStatusType.confirmed:
         return 'assets/icons/status_confirmed.png';
       case BookingStatusType.inProgress:

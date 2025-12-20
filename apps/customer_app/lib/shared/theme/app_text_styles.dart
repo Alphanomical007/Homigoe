@@ -144,4 +144,32 @@ class AppTextStyles {
     fontWeight: FontWeight.w500, // Medium
     color: AppColors.textSecondary,
   );
+
+  // --- NEW: Blinkit-Style Header Styles ---
+
+  // The Big "8 minutes" text
+  static TextStyle get heroDeliveryTime => _poppinsBase.copyWith(
+    fontSize: 34,
+    fontWeight: FontWeight.w800, // ExtraBold
+    color: Colors.white,
+    height: 1.1,
+    letterSpacing: -0.5,
+  );
+
+  // "Services in" label above time
+  static TextStyle get heroLabel => _poppinsBase.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600, // SemiBold
+    color: Colors.white.withValues(alpha: 0.9),
+    letterSpacing: 0.5,
+    height: 1.2,
+  );
+
+  // Location Row Text
+  static TextStyle get headerLocation => _poppinsBase.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: Colors.white,
+    height: 1.2,
+  );
 }

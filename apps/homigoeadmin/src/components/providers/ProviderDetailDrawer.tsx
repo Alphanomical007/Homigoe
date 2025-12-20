@@ -312,6 +312,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                                     <Card variant="outlined" sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                                         <Box sx={{ p: 2, bgcolor: 'action.hover', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 140 }}>
                                             {/* Preview Placeholder - In real app, use <img /> if image or PDF icon */}
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
                                             {(url as string).toLowerCase().match(/\.(jpeg|jpg|png)$/) ? (
                                                 <img src={url as string} alt={docLabel} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
                                             ) : (

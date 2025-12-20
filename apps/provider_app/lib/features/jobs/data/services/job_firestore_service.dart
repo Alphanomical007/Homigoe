@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../home/domain/models/provider_job.dart';
@@ -222,19 +223,38 @@ class JobFirestoreService {
         });
   }
 
-  /// Get upcoming jobs for a provider
-  Stream<List<ProviderJob>> getUpcomingJobs(String providerId) {
-    debugPrint('🔍 JobFirestoreService: Fetching upcoming jobs for provider: $providerId');
+  /// Get upcoming scheduled jobs (Confirmed/Accepted) as a Future
+  Future<List<ProviderJob>> getUpcomingJobs(String providerId) async {
+    try {
+      final snapshot = await _bookingsCollection
+          .where('providerId', isEqualTo: providerId)
+          .where('status', whereIn: ['confirmed', 'accepted'])
+          .orderBy('scheduledDate', descending: false)
+          .get();
+
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        data['id'] = doc.id;
+        return ProviderJob.fromJson(data);
+      }).toList();
+    } catch (e) {
+      debugPrint('Error getting upcoming jobs: $e');
+      return [];
+    }
+  }
+
+  /// Watch upcoming scheduled jobs (Confirmed/Accepted)
+  Stream<List<ProviderJob>> watchUpcomingJobs(String providerId) {
+    debugPrint('🔍 JobFirestoreService: Watching upcoming jobs for provider: $providerId');
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
-        .where('status', whereIn: ['pending', 'confirmed', 'in_progress'])
+        .where('status', whereIn: ['confirmed', 'accepted'])
         .orderBy('scheduledDate', descending: false)
         .snapshots()
         .map((snapshot) {
-          debugPrint('✅ JobFirestoreService: Received ${snapshot.docs.length} upcoming jobs');
           return snapshot.docs.map((doc) {
             final data = doc.data();
-            data['id'] = doc.id; // Ensure the document ID is included
+            data['id'] = doc.id;
             return ProviderJob.fromJson(data);
           }).toList();
         });
@@ -274,6 +294,37 @@ class JobFirestoreService {
         });
   }
 
+  /// Watch incoming job offers (assignments) via subcollection
+  Stream<List<ProviderJob>> watchIncomingJobOffers(String providerId) {
+    debugPrint('🔍 JobFirestoreService: Watching incoming job OFFERS for provider: $providerId');
+    return _firestore.collectionGroup('job_offers')
+        .where('providerId', isEqualTo: providerId)
+        .where('status', isEqualTo: 'PENDING') // Offers that are pending acceptance
+        .snapshots()
+        .asyncMap((snapshot) async {
+           debugPrint('✅ JobFirestoreService: Found ${snapshot.docs.length} active offers');
+           final List<ProviderJob> jobs = [];
+           
+           for (final doc in snapshot.docs) {
+             try {
+               // The parent of 'job_offers' collection is the booking document
+               final parentDocRef = doc.reference.parent.parent;
+               if (parentDocRef == null) continue;
+
+               final parentDoc = await parentDocRef.get();
+               if (parentDoc.exists && parentDoc.data() != null) {
+                  final data = parentDoc.data()!;
+                  data['id'] = parentDoc.id;
+                  jobs.add(ProviderJob.fromJson(data));
+               }
+             } catch (e) {
+               debugPrint('Error fetching parent booking for offer ${doc.id}: $e');
+             }
+           }
+           return jobs;
+        });
+  }
+
   /// Create a new job booking
   Future<String> createJob(ProviderJob job) async {
     try {
@@ -291,6 +342,27 @@ class JobFirestoreService {
       await _bookingsCollection.doc(jobId).update(updates);
     } catch (e) {
       throw Exception('Failed to update job: $e');
+    }
+  }
+
+
+
+  /// Accept a job offer via Cloud Function transaction
+  Future<void> acceptJobOffer({
+    required String bookingId,
+    required String providerId,
+  }) async {
+    try {
+      final HttpsCallable callable =
+          FirebaseFunctions.instanceFor(region: 'asia-south1')
+              .httpsCallable('acceptOrder');
+      await callable.call(<String, dynamic>{
+        'bookingId': bookingId,
+        'providerId': providerId,
+      });
+    } catch (e) {
+      debugPrint('Error accepting job offer: $e');
+      rethrow;
     }
   }
 

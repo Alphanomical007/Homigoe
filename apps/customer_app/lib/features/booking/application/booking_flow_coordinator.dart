@@ -48,6 +48,7 @@ class BookingFlowCoordinator {
         context,
         () => repository.createBooking(
           BookingSubmission(
+            serviceId: request.serviceId,
             serviceName: request.serviceName,
             serviceDescription: serviceDescription,
             serviceIcon: serviceIconKey,
@@ -166,6 +167,7 @@ class BookingFlowCoordinator {
       );
 
       return BookingSubmission(
+        serviceId: item.service.id,
         serviceName: item.service.name,
         serviceDescription: item.service.description,
         serviceIcon: 'assets/icons/services/cleaning.png', // Fallback

@@ -4,7 +4,8 @@ import '../../../../shared/utils/service_utils.dart';
 
 /// Booking status enumeration
 enum BookingStatus {
-  pending,
+  pending, // Initial state before payment/dispatch
+  searching, // Actively looking for providers
   paymentProcessing,
   paymentFailed,
   confirmed,
@@ -19,6 +20,8 @@ extension BookingStatusMapper on BookingStatus {
     switch (this) {
       case BookingStatus.pending:
         return 'PENDING';
+      case BookingStatus.searching:
+        return 'FINDING PROVIDER';
       case BookingStatus.paymentProcessing:
         return 'PAYMENT PROCESSING';
       case BookingStatus.paymentFailed:
@@ -33,7 +36,6 @@ extension BookingStatusMapper on BookingStatus {
         return 'CANCELLED';
       case BookingStatus.rescheduled:
         return 'RESCHEDULED';
-
     }
   }
 
@@ -41,6 +43,8 @@ extension BookingStatusMapper on BookingStatus {
     switch (this) {
       case BookingStatus.pending:
         return const Color(0xFF9E9E9E); // Grey
+      case BookingStatus.searching:
+        return const Color(0xFFFF9800); // Orange pulse
       case BookingStatus.paymentProcessing:
         return const Color(0xFF2196F3); // Blue
       case BookingStatus.paymentFailed:
@@ -55,7 +59,6 @@ extension BookingStatusMapper on BookingStatus {
         return const Color(0xFFB71C1C); // Dark red
       case BookingStatus.rescheduled:
         return const Color(0xFFFF9800); // Orange
-
     }
   }
 
@@ -63,6 +66,9 @@ extension BookingStatusMapper on BookingStatus {
     switch (value) {
       case 'pending':
         return BookingStatus.pending;
+      case 'searching':
+      case 'SEARCHING': // Handle backend uppercase
+        return BookingStatus.searching;
       case 'payment_processing':
         return BookingStatus.paymentProcessing;
       case 'payment_failed':
@@ -86,6 +92,8 @@ extension BookingStatusMapper on BookingStatus {
     switch (this) {
       case BookingStatus.pending:
         return 'pending';
+      case BookingStatus.searching:
+        return 'searching';
       case BookingStatus.paymentProcessing:
         return 'payment_processing';
       case BookingStatus.paymentFailed:
