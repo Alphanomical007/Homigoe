@@ -5,21 +5,17 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
   Chip,
-  Divider,
-  FormControl,
+  Container,
   FormHelperText,
-  InputLabel,
-  MenuItem,
-  Select,
-  SelectChangeEvent,
-  Snackbar,
+  Paper,
   Stack,
   TextField,
   Typography,
+  useTheme,
+  alpha,
+  IconButton,
+  InputAdornment,
 } from "@mui/material";
 import {
   AdminBroadcastPayload,
@@ -27,7 +23,17 @@ import {
   AdminNotificationService,
 } from "@/services/adminNotificationService";
 
-import { CloudDone, CloudOff, Bolt } from "@mui/icons-material";
+import {
+  Bolt,
+  CheckCircle,
+  CloudDone,
+  Code as CodeIcon,
+  Groups,
+  Person,
+  Send,
+  Work,
+  Refresh,
+} from "@mui/icons-material";
 import { collection, limit, onSnapshot, orderBy, query, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
@@ -45,19 +51,6 @@ interface LiveNotification {
   target: string;
   createdAt?: Date | null;
 }
-
-const toAudienceLabel = (audience: AdminNotificationAudience): string => {
-  switch (audience) {
-    case "customers":
-      return "Customers";
-    case "providers":
-      return "Providers";
-    case "all":
-      return "All Users";
-    default:
-      return audience;
-  }
-};
 
 const buildPayload = (
   title: string,
@@ -77,8 +70,8 @@ const buildPayload = (
   };
 };
 
-
 export default function AdminNotificationComposer(): React.ReactElement {
+  const theme = useTheme();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [audience, setAudience] =
@@ -91,7 +84,6 @@ export default function AdminNotificationComposer(): React.ReactElement {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<BroadcastResult | null>(null);
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [liveNotifications, setLiveNotifications] = useState<LiveNotification[]>([]);
   const [liveError, setLiveError] = useState<string | null>(null);
 
@@ -113,7 +105,7 @@ export default function AdminNotificationComposer(): React.ReactElement {
     const q = query(
       collection(db, "admin_notifications"),
       orderBy("createdAt", "desc"),
-      limit(6),
+      limit(5),
     );
 
     const unsub = onSnapshot(
@@ -141,25 +133,22 @@ export default function AdminNotificationComposer(): React.ReactElement {
     return () => unsub();
   }, []);
 
-  const handleAudienceChange = useCallback(
-    (event: SelectChangeEvent<AdminNotificationAudience[]>) => {
-      const {
-        target: { value },
-      } = event;
+  const toggleAudience = (target: AdminNotificationAudience) => {
+    setAudience((prev) => {
+      if (target === "all") return ["all"];
 
-      const nextValue = (
-        typeof value === "string" ? value.split(",") : value
-      ) as AdminNotificationAudience[];
+      let next = [...prev];
+      if (next.includes("all")) next = []; // Clear 'all' if selecting others
 
-      if (nextValue.includes("all")) {
-        setAudience(["all"]);
-        return;
+      if (next.includes(target)) {
+        next = next.filter((t) => t !== target);
+      } else {
+        next.push(target);
       }
 
-      setAudience(nextValue);
-    },
-    [],
-  );
+      return next.length ? next : [];
+    });
+  };
 
   const handleMetadataChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -176,7 +165,7 @@ export default function AdminNotificationComposer(): React.ReactElement {
         setMetadataError(null);
         setParsedMetadata(parsed);
       } catch {
-        setMetadataError("Metadata must be valid JSON.");
+        setMetadataError("Invalid JSON format.");
         setParsedMetadata(undefined);
       }
     },
@@ -185,23 +174,20 @@ export default function AdminNotificationComposer(): React.ReactElement {
 
   const handleSubmit = useCallback(async () => {
     setError(null);
-    if (metadataError) {
-      setError(metadataError);
-      return;
-    }
+    if (metadataError) return;
 
     try {
       setIsSubmitting(true);
       const payload = buildPayload(title, body, audience, parsedMetadata);
       const response = await AdminNotificationService.sendBroadcast(payload);
       setResult(response);
-      setSnackbarOpen(true);
       setTitle("");
       setBody("");
       setMetadataText("");
       setAudience(DEFAULT_AUDIENCE);
-      setMetadataError(null);
       setParsedMetadata(undefined);
+
+      setTimeout(() => setResult(null), 5000);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to send notification.";
@@ -211,252 +197,283 @@ export default function AdminNotificationComposer(): React.ReactElement {
     }
   }, [audience, body, metadataError, parsedMetadata, title]);
 
-  const previewTargets = useMemo(() => {
-    if (audience.includes("all")) {
-      return ["All users"];
-    }
-    return audience.map(toAudienceLabel);
-  }, [audience]);
-
   return (
-    <Stack spacing={3} sx={{ maxWidth: 980, margin: "0 auto", pb: 6 }}>
-      <Box sx={{ mb: 2 }}>
-        <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, background: 'linear-gradient(45deg, #2196F3 30%, #21CBF3 90%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          Broadcast Notifications
+    <Container maxWidth="xl" sx={{ py: 4 }}>
+      <Box sx={{ mb: 4 }}>
+        <Typography
+          variant="h4"
+          sx={{
+            fontWeight: 800,
+            mb: 1,
+            background: 'linear-gradient(45deg, #2196F3 30%, #21CBF3 90%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent'
+          }}
+        >
+          Push Composer
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          Compose alerts and announcements for all users or specific groups.
+          Design and broadcast notifications to your Homigo mobile users.
         </Typography>
       </Box>
 
-      <Card elevation={3}>
-        <CardHeader
-          title="Compose Message"
-          subheader="Send real-time updates to your users."
-          titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
-        />
-        <Divider />
-        <CardContent>
-          <Stack spacing={3} component="form" noValidate>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Chip
-                size="small"
-                icon={<CloudDone fontSize="small" />}
-                label="Live Firebase"
-                color="success"
-                variant="outlined"
-              />
-              <Chip
-                size="small"
-                icon={<Bolt fontSize="small" />}
-                label={isSubmitting ? "Sending…" : "Ready to send"}
-                color={isSubmitting ? "info" : "default"}
-                variant="outlined"
-              />
-              {result && (
-                <Chip
-                  size="small"
-                  label={`Last queued: ${result.delivered} recipient${result.delivered === 1 ? "" : "s"}`}
-                  color="secondary"
-                  variant="outlined"
-                />
-              )}
-            </Stack>
-
-            {error && (
-              <Alert severity="error" data-testid="composer-error">
-                {error}
-              </Alert>
-            )}
-
-            <TextField
-              label="Title"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              required
-              fullWidth
-              placeholder="System maintenance tonight"
-            />
-
-            <TextField
-              label="Message"
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              required
-              fullWidth
-              placeholder="We will be undergoing scheduled maintenance at 11:30 PM IST."
-              multiline
-              minRows={4}
-            />
-
-            <FormControl fullWidth required>
-              <InputLabel id="audience-label">Audience</InputLabel>
-              <Select<AdminNotificationAudience[]>
-                labelId="audience-label"
-                multiple
-                value={audience}
-                label="Audience"
-                onChange={handleAudienceChange}
-                renderValue={(selected) =>
-                  (selected as AdminNotificationAudience[])
-                    .map(toAudienceLabel)
-                    .join(", ")
-                }
-              >
-                <MenuItem value="all">All Users</MenuItem>
-                <MenuItem value="providers">Providers</MenuItem>
-                <MenuItem value="customers">Customers</MenuItem>
-              </Select>
-              <FormHelperText>
-                Select one or multiple audiences. Choosing &quot;All Users&quot; overrides other selections.
-              </FormHelperText>
-            </FormControl>
-
-            <TextField
-              label="Metadata (JSON optional)"
-              value={metadataText}
-              onChange={handleMetadataChange}
-              placeholder='{"cta":"/dashboard"}'
-              fullWidth
-              multiline
-              minRows={2}
-              error={Boolean(metadataError)}
-              helperText={
-                metadataError ??
-                "Optional JSON payload to include with the notification."
-              }
-            />
-
-            <Button
-              variant="contained"
-              color="primary"
-              size="large"
-              disabled={!canSubmit || isSubmitting}
-              onClick={handleSubmit}
-              sx={{ alignSelf: "flex-start", px: 3 }}
-            >
-              {isSubmitting ? "Sending…" : "Send Notification"}
-            </Button>
-          </Stack>
-        </CardContent>
-      </Card>
-
-      <Card variant="outlined">
-        <CardHeader
-          title="Preview"
-          subheader="Recipients will see a message similar to this."
-          titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
-        />
-        <Divider />
-        <CardContent>
-          <Stack spacing={2}>
-            <Box>
-              <Typography variant="overline" color="text.secondary">
-                Targets
-              </Typography>
-              <Stack direction="row" spacing={1} flexWrap="wrap">
-                {previewTargets.map((target) => (
-                  <Chip
-                    key={target}
-                    label={target}
-                    color="primary"
-                    variant="outlined"
-                    size="small"
-                  />
-                ))}
-              </Stack>
-            </Box>
-
-            <Box>
-              <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-                {title || "Notification title"}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {body || "Notification message body will appear here."}
-              </Typography>
-            </Box>
-
-            {parsedMetadata && (
+      <Stack direction={{ xs: 'column', lg: 'row' }} spacing={4}>
+        {/* Left Column: Composer */}
+        <Box sx={{ flex: 7 }}>
+          <Paper
+            elevation={0}
+            sx={{
+              p: 3,
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 3,
+              backgroundColor: theme.palette.background.paper
+            }}
+          >
+            <Stack spacing={3}>
+              {/* Audience Selection */}
               <Box>
-                <Typography variant="overline" color="text.secondary">
-                  Metadata
+                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  Target Audience
                 </Typography>
-                <Typography
-                  component="pre"
-                  sx={{
-                    bgcolor: "grey.100",
-                    p: 1.5,
-                    borderRadius: 1,
-                    fontFamily: "monospace",
-                    fontSize: 13,
-                  }}
-                >
-                  {JSON.stringify(parsedMetadata, null, 2)}
-                </Typography>
-              </Box>
-            )}
-          </Stack>
-        </CardContent>
-      </Card>
-
-      <Card variant="outlined">
-        <CardHeader title="Live activity" subheader={liveError ?? "Recent admin notifications (auto-refreshes)"} />
-        <Divider />
-        <CardContent>
-          {liveNotifications.length === 0 && !liveError && (
-            <Typography variant="body2" color="text.secondary">
-              No broadcasts yet. Send one to see it stream in.
-            </Typography>
-          )}
-          {liveError && (
-            <Alert severity="warning">{liveError}</Alert>
-          )}
-          <Stack spacing={1.5}>
-            {liveNotifications.map((item) => (
-              <Box
-                key={item.id}
-                sx={{
-                  p: 1.5,
-                  borderRadius: 1.5,
-                  border: "1px solid",
-                  borderColor: "divider",
-                  backgroundColor: "background.default",
-                }}
-              >
-                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                  <Typography variant="subtitle2" fontWeight={700}>{item.title}</Typography>
-                  <Chip size="small" label={item.target || "—"} />
+                <Stack direction="row" spacing={2} flexWrap="wrap">
+                  {[
+                    { id: 'all', label: 'All Users', icon: <Groups /> },
+                    { id: 'providers', label: 'Providers', icon: <Work /> },
+                    { id: 'customers', label: 'Customers', icon: <Person /> },
+                  ].map((option) => {
+                    const isSelected = audience.includes(option.id as AdminNotificationAudience);
+                    return (
+                      <Paper
+                        component="button"
+                        key={option.id}
+                        onClick={() => toggleAudience(option.id as AdminNotificationAudience)}
+                        elevation={0}
+                        sx={{
+                          flex: 1,
+                          minWidth: 120,
+                          py: 2,
+                          px: 1,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 1,
+                          border: 2,
+                          borderColor: isSelected ? 'primary.main' : 'divider',
+                          bgcolor: isSelected ? alpha(theme.palette.primary.main, 0.04) : 'background.paper',
+                          borderRadius: 2,
+                          transition: 'all 0.2s',
+                          '&:hover': {
+                            borderColor: isSelected ? 'primary.main' : 'text.disabled',
+                          },
+                          outline: 'none',
+                        }}
+                      >
+                        <Box sx={{ color: isSelected ? 'primary.main' : 'text.secondary' }}>
+                          {option.icon}
+                        </Box>
+                        <Typography
+                          variant="body2"
+                          fontWeight={isSelected ? 600 : 500}
+                          color={isSelected ? 'primary.main' : 'text.secondary'}
+                        >
+                          {option.label}
+                        </Typography>
+                      </Paper>
+                    );
+                  })}
                 </Stack>
-                <Typography variant="body2" color="text.secondary">
-                  {item.body}
-                </Typography>
-                {item.createdAt && (
-                  <Typography variant="caption" color="text.secondary">
-                    {item.createdAt.toLocaleString()}
-                  </Typography>
+                {audience.length === 0 && (
+                  <FormHelperText error>Please select at least one audience.</FormHelperText>
                 )}
               </Box>
-            ))}
-          </Stack>
-        </CardContent>
-      </Card>
 
-      <Snackbar
-        open={snackbarOpen}
-        autoHideDuration={5000}
-        onClose={() => setSnackbarOpen(false)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          severity="success"
-          variant="filled"
-          onClose={() => setSnackbarOpen(false)}
-        >
-          {result && result.delivered > 0
-            ? `Notification queued for ${result.delivered} recipient${result.delivered === 1 ? "" : "s"}.`
-            : "Notification saved. No recipients matched the selected audience yet."}
-        </Alert>
-      </Snackbar>
-    </Stack>
+              {/* Content Inputs */}
+              <Box>
+                <TextField
+                  label="Notification Title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  fullWidth
+                  placeholder="e.g., Seasonal Offer Alert!"
+                  variant="outlined"
+                  sx={{ mb: 2 }}
+                />
+                <TextField
+                  label="Message Body"
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  fullWidth
+                  multiline
+                  minRows={4}
+                  placeholder="Type your message here..."
+                  variant="outlined"
+                  helperText={`${body.length} characters`}
+                />
+              </Box>
+
+              {/* Advanced / Metadata */}
+              <Box>
+                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <CodeIcon fontSize="small" /> JSON Metadata (Optional)
+                </Typography>
+                <TextField
+                  value={metadataText}
+                  onChange={handleMetadataChange}
+                  fullWidth
+                  multiline
+                  minRows={2}
+                  placeholder='{"screen": "profile", "id": "123"}'
+                  error={!!metadataError}
+                  helperText={metadataError}
+                  InputProps={{
+                    sx: { fontFamily: 'monospace', fontSize: 13 }
+                  }}
+                />
+              </Box>
+
+              <Box sx={{ pt: 2 }}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  fullWidth
+                  disabled={!canSubmit || isSubmitting}
+                  onClick={handleSubmit}
+                  startIcon={isSubmitting ? <Bolt className="animate-pulse" /> : <Send />}
+                  sx={{
+                    py: 1.5,
+                    borderRadius: 2,
+                    fontWeight: 700,
+                    textTransform: 'none',
+                    fontSize: '1rem'
+                  }}
+                >
+                  {isSubmitting ? "Broadcasting..." : "Send Notification"}
+                </Button>
+                {error && (
+                  <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>
+                )}
+                {result && (
+                  <Alert severity="success" icon={<CheckCircle />} sx={{ mt: 2 }}>
+                    Successfully queued for {result.delivered} {result.delivered === 1 ? 'device' : 'devices'} ({result.audience.join(', ')}).
+                  </Alert>
+                )}
+              </Box>
+            </Stack>
+          </Paper>
+        </Box>
+
+        {/* Right Column: Preview & History */}
+        <Box sx={{ flex: 5 }}>
+          <Stack spacing={4}>
+            {/* Live Preview */}
+            <Box>
+              <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
+                Preview
+              </Typography>
+              <Box
+                sx={{
+                  position: 'relative',
+                  width: '100%',
+                  maxWidth: 360,
+                  mx: 'auto',
+                  height: 600,
+                  bgcolor: 'grey.900',
+                  borderRadius: 4,
+                  border: '8px solid #333',
+                  overflow: 'hidden',
+                  boxShadow: theme.shadows[10]
+                }}
+              >
+                {/* Phone UI Background */}
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    opacity: 0.4,
+                    backgroundImage: 'url("https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=2629&auto=format&fit=crop")',
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    bgcolor: '#1a1a1a', // Fallback color
+                  }}
+                />
+
+                {/* Lock Screen Notification */}
+                <Box sx={{ position: 'relative', zIndex: 1, p: 2, pt: 8 }}>
+                  <Paper
+                    elevation={3}
+                    sx={{
+                      bgcolor: 'rgba(255, 255, 255, 0.95)',
+                      backdropFilter: 'blur(10px)',
+                      borderRadius: 2,
+                      p: 2,
+                      mb: 1,
+                      border: '1px solid rgba(255,255,255,0.2)'
+                    }}
+                  >
+                    <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+                      <Box sx={{ width: 20, height: 20, bgcolor: theme.palette.primary.main, borderRadius: 0.5 }} />
+                      <Typography variant="caption" fontWeight={600} sx={{ color: '#000' }}>HOMIGOE</Typography>
+                      <Typography variant="caption" sx={{ ml: 'auto !important', color: 'rgba(0,0,0,0.6)' }}>Now</Typography>
+                    </Stack>
+                    <Typography variant="subtitle2" fontWeight={700} sx={{ lineHeight: 1.2, mb: 0.5, color: '#000' }}>
+                      {title || "Notification Title"}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: '0.8rem', color: 'rgba(0,0,0,0.7)' }}>
+                      {body || "Your notification message will be displayed here."}
+                    </Typography>
+                  </Paper>
+                </Box>
+              </Box>
+            </Box>
+
+            {/* History Feed */}
+            <Box>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
+                <Typography variant="h6" fontWeight={700}>
+                  Recent Activity
+                </Typography>
+                <Chip icon={<CloudDone />} label="Live" size="small" color="success" variant="outlined" />
+              </Stack>
+
+              {liveError ? (
+                <Alert severity="warning">{liveError}</Alert>
+              ) : (
+                <Stack spacing={2}>
+                  {liveNotifications.map((notif) => (
+                    <Paper key={notif.id} sx={{ p: 2, borderRadius: 2 }} variant="outlined">
+                      <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+                        <Box>
+                          <Typography variant="subtitle2" fontWeight={700}>
+                            {notif.title}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
+                            to {notif.target}
+                          </Typography>
+                          <Typography variant="body2" sx={{ color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                            {notif.body}
+                          </Typography>
+                        </Box>
+                        {notif.createdAt && (
+                          <Typography variant="caption" color="text.disabled" sx={{ whiteSpace: 'nowrap', ml: 1 }}>
+                            {notif.createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </Typography>
+                        )}
+                      </Stack>
+                    </Paper>
+                  ))}
+                  {liveNotifications.length === 0 && (
+                    <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ py: 4 }}>
+                      No recent notifications found.
+                    </Typography>
+                  )}
+                </Stack>
+              )}
+            </Box>
+          </Stack>
+        </Box>
+      </Stack>
+    </Container>
   );
 }

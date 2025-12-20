@@ -668,7 +668,7 @@ class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
 
             // State Dropdown
             DropdownButtonFormField<String>(
-              initialValue: _selectedState,
+              initialValue: _states.contains(_selectedState) ? _selectedState : null,
               decoration: InputDecoration(
                 labelText: 'State *',
                 prefixIcon: const Icon(Icons.map),

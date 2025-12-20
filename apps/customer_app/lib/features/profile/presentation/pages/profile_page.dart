@@ -436,7 +436,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
                 ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                initialValue: selectedServiceTime,
+                initialValue: ['Morning (6 AM - 12 PM)', 'Afternoon (12 PM - 5 PM)', 'Evening (5 PM - 9 PM)'].contains(selectedServiceTime) ? selectedServiceTime : null,
                 decoration: const InputDecoration(
                   labelText: 'Preferred Service Time',
                   border: OutlineInputBorder(),

@@ -11,11 +11,22 @@ import {
     Divider,
     Button,
     Tooltip,
+    Avatar,
+    Popover,
+    List,
+    ListItem,
+    ListItemAvatar,
+    ListItemButton,
+    useTheme,
+    alpha,
 } from '@mui/material';
 import {
     Notifications as NotificationsIcon,
     Assignment as AssignmentIcon,
     Gavel as GavelIcon,
+    AccessTime as AccessTimeIcon,
+    Circle as CircleIcon,
+    DoneAll as DoneAllIcon,
 } from '@mui/icons-material';
 import { useRouter } from 'next/navigation';
 import { BookingService, DisputeService, Booking, Dispute } from '@/services/userService';
@@ -27,13 +38,33 @@ interface NotificationItem {
     subtitle: string;
     timestamp: Date;
     link: string;
+    read: boolean;
 }
 
+// Helper to format "time ago"
+const formatTimeAgo = (date: Date) => {
+    const now = new Date();
+    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+    if (diffInSeconds < 60) return 'Just now';
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return `${diffInHours}h ago`;
+    const diffInDays = Math.floor(diffInHours / 24);
+    return `${diffInDays}d ago`;
+};
+
 const NotificationsMenu: React.FC = () => {
+    const theme = useTheme();
+    const router = useRouter();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
     const [loading, setLoading] = useState(false);
-    const router = useRouter();
+
+    // Mock "read" state logic for demonstration
+    // Real app would likely persist this or base it on "status"
+    const unreadCount = notifications.filter(n => !n.read).length;
 
     const open = Boolean(anchorEl);
 
@@ -58,18 +89,20 @@ const NotificationsMenu: React.FC = () => {
                 ...bookings.map((b: Booking) => ({
                     id: b.id,
                     type: 'booking' as const,
-                    title: `New Booking: ${b.service}`,
-                    subtitle: `${b.customerName} - ${new Date(b.createdAt).toLocaleDateString()}`,
+                    title: `New Booking`,
+                    subtitle: `${b.service} - ${b.customerName}`,
                     timestamp: new Date(b.createdAt),
                     link: '/bookings?status=Pending',
+                    read: false, // In a real app, this would come from DB
                 })),
                 ...disputes.map((d: Dispute) => ({
                     id: d.id,
                     type: 'dispute' as const,
-                    title: `Dispute: ${d.issueType}`,
-                    subtitle: `Booking ${d.bookingId} - ${d.status}`,
+                    title: `Dispute Raised`,
+                    subtitle: `Booking #${d.bookingId?.slice(-6) ?? 'N/A'}`,
                     timestamp: new Date(d.createdAt),
                     link: '/disputes?status=Pending',
+                    read: false,
                 })),
             ].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()).slice(0, 10);
 
@@ -83,7 +116,7 @@ const NotificationsMenu: React.FC = () => {
 
     useEffect(() => {
         fetchNotifications();
-        const interval = setInterval(fetchNotifications, 60000); // Refresh every minute
+        const interval = setInterval(fetchNotifications, 60000); // 1 min refresh
         return () => clearInterval(interval);
     }, [fetchNotifications]);
 
@@ -100,93 +133,204 @@ const NotificationsMenu: React.FC = () => {
         handleClose();
     };
 
+    const handleMarkAllRead = () => {
+        setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    };
+
     return (
         <>
             <Tooltip title="Notifications">
                 <IconButton
-                    color="inherit"
                     onClick={handleClick}
-                    sx={{ mr: 2, color: 'inherit' }}
+                    sx={{
+                        mr: 1,
+                        color: 'inherit',
+                        transition: 'all 0.2s',
+                        '&:hover': {
+                            backgroundColor: alpha(theme.palette.primary.main, 0.08),
+                            transform: 'scale(1.05)',
+                        },
+                    }}
                 >
-                    <Badge badgeContent={notifications.length} color="error" invisible={notifications.length === 0}>
+                    <Badge
+                        badgeContent={unreadCount}
+                        color="error"
+                        variant="dot" // Cleaner "dot" look for premium feel, or standard for numbers
+                        invisible={unreadCount === 0}
+                        sx={{
+                            '& .MuiBadge-badge': {
+                                backgroundColor: '#ff4d4f',
+                                boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
+                            }
+                        }}
+                    >
                         <NotificationsIcon />
                     </Badge>
                 </IconButton>
             </Tooltip>
-            <Menu
+
+            <Popover
                 anchorEl={anchorEl}
                 open={open}
                 onClose={handleClose}
                 transformOrigin={{ horizontal: 'right', vertical: 'top' }}
                 anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
                 PaperProps={{
+                    elevation: 0,
                     sx: {
-                        width: 360,
-                        maxHeight: 480,
+                        width: 380,
                         mt: 1.5,
-                        overflow: 'visible',
-                        filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.32))',
-                        '&:before': {
-                            content: '""',
-                            display: 'block',
-                            position: 'absolute',
-                            top: 0,
-                            right: 14,
-                            width: 10,
-                            height: 10,
-                            bgcolor: 'background.paper',
-                            transform: 'translateY(-50%) rotate(45deg)',
-                            zIndex: 0,
-                        },
+                        mr: 1,
+                        overflow: 'hidden',
+                        boxShadow: '0px 10px 40px -10px rgba(0,0,0,0.15), 0px 2px 10px rgba(0,0,0,0.05)',
+                        border: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+                        borderRadius: 3,
                     },
                 }}
             >
-                <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Typography variant="h6" fontSize="1rem" fontWeight={700}>
+                {/* Header */}
+                <Box
+                    sx={{
+                        p: 2,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        bgcolor: alpha(theme.palette.background.default, 0.5),
+                        borderBottom: `1px solid ${theme.palette.divider}`
+                    }}
+                >
+                    <Typography variant="h6" fontSize="1.05rem" fontWeight={700}>
                         Notifications
                     </Typography>
-                    <Button size="small" onClick={fetchNotifications} disabled={loading}>
-                        Refresh
-                    </Button>
+                    {unreadCount > 0 && (
+                        <Tooltip title="Mark all as read">
+                            <IconButton size="small" onClick={handleMarkAllRead} color="primary">
+                                <DoneAllIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                    )}
                 </Box>
-                <Divider />
-                {notifications.length === 0 ? (
-                    <Box sx={{ p: 3, textAlign: 'center' }}>
-                        <Typography variant="body2" color="text.secondary">
-                            No new notifications
-                        </Typography>
-                    </Box>
-                ) : (
-                    notifications.map((notification) => (
-                        <MenuItem key={`${notification.type}-${notification.id}`} onClick={() => handleItemClick(notification.link)} sx={{ py: 1.5 }}>
-                            <ListItemIcon>
-                                {notification.type === 'booking' ? (
-                                    <AssignmentIcon color="primary" fontSize="small" />
-                                ) : (
-                                    <GavelIcon color="error" fontSize="small" />
-                                )}
-                            </ListItemIcon>
-                            <ListItemText
-                                primary={notification.title}
-                                secondary={notification.subtitle}
-                                primaryTypographyProps={{ variant: 'subtitle2', fontWeight: 600 }}
-                                secondaryTypographyProps={{ variant: 'caption', noWrap: true }}
-                            />
-                            <Box sx={{ ml: 1, display: 'flex', alignItems: 'center' }}>
-                                {/* <Typography variant="caption" color="text.secondary">
-                  {timeAgo(notification.timestamp)}
-                </Typography> */}
+
+                {/* Content */}
+                <List sx={{ p: 0, maxHeight: 400, overflowY: 'auto' }}>
+                    {notifications.length === 0 ? (
+                        <Box sx={{ p: 4, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                            <Box
+                                sx={{
+                                    width: 60, height: 60,
+                                    borderRadius: '50%',
+                                    bgcolor: alpha(theme.palette.primary.main, 0.05),
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    mb: 2, color: 'primary.main'
+                                }}
+                            >
+                                <NotificationsIcon fontSize="large" color="inherit" />
                             </Box>
-                        </MenuItem>
-                    ))
-                )}
-                <Divider />
-                <Box sx={{ p: 1, textAlign: 'center' }}>
-                    <Button size="small" onClick={() => router.push('/admin/notifications')}>
-                        View All
+                            <Typography variant="body1" fontWeight={600} color="text.primary" gutterBottom>
+                                All caught up!
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                                You have no new notifications at the moment.
+                            </Typography>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                onClick={fetchNotifications}
+                                sx={{ mt: 2 }}
+                            >
+                                Check again
+                            </Button>
+                        </Box>
+                    ) : (
+                        notifications.map((item) => (
+                            <ListItemButton
+                                key={`${item.type}-${item.id}`}
+                                onClick={() => handleItemClick(item.link)}
+                                alignItems="flex-start"
+                                sx={{
+                                    py: 2,
+                                    px: 2.5,
+                                    borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+                                    bgcolor: item.read ? 'transparent' : alpha(theme.palette.primary.main, 0.02),
+                                    position: 'relative',
+                                    transition: 'all 0.2s',
+                                    '&:hover': {
+                                        bgcolor: alpha(theme.palette.primary.main, 0.04),
+                                    },
+                                }}
+                            >
+                                {/* Unread Indicator Dot */}
+                                {!item.read && (
+                                    <Box
+                                        sx={{
+                                            position: 'absolute',
+                                            left: 10,
+                                            top: 28,
+                                            width: 8,
+                                            height: 8,
+                                            borderRadius: '50%',
+                                            bgcolor: 'primary.main',
+                                        }}
+                                    />
+                                )}
+
+                                <ListItemAvatar sx={{ mt: 0.5, minWidth: 48 }}>
+                                    <Avatar
+                                        sx={{
+                                            bgcolor: item.type === 'booking' ? alpha(theme.palette.info.main, 0.1) : alpha(theme.palette.error.main, 0.1),
+                                            color: item.type === 'booking' ? 'info.main' : 'error.main',
+                                            width: 40,
+                                            height: 40,
+                                        }}
+                                    >
+                                        {item.type === 'booking' ? <AssignmentIcon fontSize="small" /> : <GavelIcon fontSize="small" />}
+                                    </Avatar>
+                                </ListItemAvatar>
+
+                                <ListItemText
+                                    primary={
+                                        <Box display="flex" justifyContent="space-between" mb={0.5}>
+                                            <Typography variant="subtitle2" fontWeight={item.read ? 600 : 700} color="text.primary">
+                                                {item.title}
+                                            </Typography>
+                                            <Typography variant="caption" color="text.secondary" sx={{ opacity: 0.8, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                {formatTimeAgo(item.timestamp)}
+                                            </Typography>
+                                        </Box>
+                                    }
+                                    secondary={
+                                        <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: '0.85rem' }}>
+                                            {item.subtitle}
+                                        </Typography>
+                                    }
+                                />
+                            </ListItemButton>
+                        ))
+                    )}
+                </List>
+
+                {/* Footer */}
+                <Box sx={{ p: 1.5, borderTop: `1px solid ${theme.palette.divider}`, textAlign: 'center' }}>
+                    <Button
+                        fullWidth
+                        size="small"
+                        onClick={() => {
+                            handleClose();
+                            router.push('/admin/notifications');
+                        }}
+                        endIcon={<CircleIcon sx={{ width: 6, height: 6 }} />}
+                        sx={{
+                            borderRadius: 2,
+                            fontWeight: 600,
+                            textTransform: 'none',
+                            color: 'text.secondary',
+                            '&:hover': { color: 'primary.main', bgcolor: alpha(theme.palette.primary.main, 0.04) }
+                        }}
+                    >
+                        View all notifications
                     </Button>
                 </Box>
-            </Menu>
+            </Popover>
         </>
     );
 };

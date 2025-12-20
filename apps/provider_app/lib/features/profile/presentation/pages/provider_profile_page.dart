@@ -966,7 +966,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          _buildSectionTitle('About Me'),
+          _buildSectionTitle('About Me', onEdit: widget.isOwnProfile ? _openEditProfileSheet : null),
           const SizedBox(height: 12),
           Text(
             hasBio
@@ -1007,7 +1007,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           const SizedBox(height: 32),
-          _buildSectionTitle('Professional Details'),
+          _buildSectionTitle('Professional Details', onEdit: widget.isOwnProfile ? _openEditProfileSheet : null),
           const SizedBox(height: 12),
           _buildInfoItem(
             Icons.calendar_today,
@@ -1032,7 +1032,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             _profile.email,
           ),
           const SizedBox(height: 32),
-              _buildSectionTitle('Business Information'),
+              _buildSectionTitle('Business Information', onEdit: widget.isOwnProfile ? _showBusinessEditDialog : null),
           const SizedBox(height: 12),
           if (_profile.businessName?.isNotEmpty ?? false)
             _buildInfoItem(Icons.business, _profile.businessName!, onTap: widget.isOwnProfile ? _showBusinessEditDialog : null)
@@ -1648,13 +1648,27 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: DesignTokens.headlineSmall.copyWith(
-        color: Theme.of(context).colorScheme.onSurface,
-        fontWeight: FontWeight.w600,
-      ),
+  Widget _buildSectionTitle(String title, {VoidCallback? onEdit}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: DesignTokens.headlineSmall.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (onEdit != null)
+           IconButton(
+             icon: const Icon(Icons.edit_outlined, size: 20),
+             color: Theme.of(context).colorScheme.primary,
+             onPressed: onEdit,
+             tooltip: 'Edit $title',
+             padding: EdgeInsets.zero,
+             constraints: const BoxConstraints(),
+           ),
+      ],
     );
   }
 
