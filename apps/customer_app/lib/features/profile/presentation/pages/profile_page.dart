@@ -1,6 +1,5 @@
 import 'package:universal_io/io.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -16,13 +15,13 @@ import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import '../../../favorites/presentation/pages/favorites_screen.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
 import 'package:customer_app/features/bookings/presentation/pages/my_bookings_page.dart';
-import '../../../../shared/widgets/cards/modern_card.dart';
 import '../../../../core/utils/image_compression_util.dart';
 import 'edit_profile_screen.dart';
 import 'manage_addresses_screen.dart';
 import 'payment_options_screen.dart';
-import '../../../../shared/widgets/text/section_header.dart';
+import 'settings_page.dart';
 
+import '../../../../shared/widgets/cards/modern_card.dart';
 /// Comprehensive profile page with extensive user data display
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -208,130 +207,343 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final double completion = _calculateCompletion();
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with avatar and name
-          _ProfileHeaderSection(
+          _HeroCard(
             profile: profile,
+            email: email,
+            onEditProfile: () => _showEditPersonalInfo(context, ref, profile),
             onPhotoTap: () => _handlePhotoUpdate(context, ref),
           ),
-          const SizedBox(height: 16),
-
-          // Profile Completion Indicator
-          _ProfileCompletionCard(completion: _calculateCompletion()),
-          const SizedBox(height: 16),
-
-          // Loyalty & Membership
-          if (profile.membershipTier != null || profile.loyaltyPoints > 0)
-            _LoyaltyMembershipCard(profile: profile),
-          if (profile.membershipTier != null || profile.loyaltyPoints > 0)
-            const SizedBox(height: 16),
-
-          // Statistics Section
-          _StatisticsSection(profile: profile),
-          const SizedBox(height: 24),
-
-          // Personal Information Section
-          SectionHeader(
-            title: 'Personal Information',
-            icon: Icons.person_outline,
-            onAction: () => _showEditPersonalInfo(context, ref, profile),
-            actionIcon: Icons.edit_outlined,
+          const SizedBox(height: 12),
+          _MembershipBanner(
+            tier: profile.membershipTier ?? 'Gold',
+            onTap: () => _showMembershipSheet(context, profile),
           ),
-          const SizedBox(height: 12),
-          const SizedBox(height: 12),
-          _PersonalInfoCard(
-            profile: profile, 
-            email: email,
+          const SizedBox(height: 16),
+          _QuickSummaryStrip(
+            completion: completion,
+            completed: profile.completedBookings,
+            loyalty: profile.loyaltyPoints,
+            totalSpent: profile.totalSpent,
+          ),
+          const SizedBox(height: 20),
+
+          _SectionTitle('Service stats'),
+          const _StatsRowSpacer(),
+          _StatsRow(profile: profile),
+          const SizedBox(height: 20),
+
+          _SectionTitle('Wallet & perks'),
+          _ListCard(items: [
+            _ListEntry(
+              icon: Icons.account_balance_wallet_outlined,
+              label: 'Wallet',
+              value: '₹${NumberFormat('#,##0').format(profile.totalSpent)}',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WalletScreen()),
+              ),
+            ),
+            _ListEntry(
+              icon: Icons.local_offer_outlined,
+              label: 'Coupons & offers',
+              value: profile.membershipTier ?? 'Available',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ReferralScreen()),
+              ),
+            ),
+            _ListEntry(
+              icon: Icons.card_giftcard_outlined,
+              label: 'Refer & earn',
+              value: 'Share and earn rewards',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ReferralScreen()),
+              ),
+            ),
+          ]),
+
+          const SizedBox(height: 20),
+          _SectionTitle('Preferences'),
+          _ListCard(items: [
+            _ListEntry(
+              icon: Icons.notifications_none,
+              label: 'Notification settings',
+              onTap: () => _showEditPreferences(context, ref, profile),
+            ),
+            _ListEntry(
+              icon: Icons.language_outlined,
+              label: 'Language',
+              value: profile.language ?? 'English',
+              onTap: () => _showEditPreferences(context, ref, profile),
+            ),
+          ]),
+
+          const SizedBox(height: 20),
+          _SectionTitle('Service bookings'),
+          _ListCard(items: [
+            _ListEntry(
+              icon: Icons.history_rounded,
+              label: 'Your bookings',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MyBookingsPage(initialIndex: 1)),
+              ),
+            ),
+            _ListEntry(
+              icon: Icons.location_on_outlined,
+              label: 'Address book',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ManageAddressesScreen()),
+              ),
+            ),
+            _ListEntry(
+              icon: Icons.bookmark_border,
+              label: 'Saved services',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FavoritesScreen()),
+              ),
+            ),
+            _ListEntry(
+              icon: Icons.tune_outlined,
+              label: 'Service preferences',
+              onTap: () => _pushPlaceholder(context, 'Service preferences'),
+            ),
+            _ListEntry(
+              icon: Icons.home_repair_service_outlined,
+              label: 'On-site service request',
+              onTap: () => _pushPlaceholder(context, 'On-site service request'),
+            ),
+            _ListEntry(
+              icon: Icons.help_center_outlined,
+              label: 'Service booking help',
+              onTap: () => _pushPlaceholder(context, 'Service booking help'),
+            ),
+            _ListEntry(
+              icon: Icons.visibility_off_outlined,
+              label: 'Hidden providers',
+              onTap: () => _pushPlaceholder(context, 'Hidden providers'),
+            ),
+            _ListEntry(
+              icon: Icons.store_outlined,
+              label: 'Provider updates',
+              onTap: () => _pushPlaceholder(context, 'Provider updates'),
+            ),
+          ]),
+
+          const SizedBox(height: 20),
+          _SectionTitle('Support & more'),
+          _ListCard(items: [
+            _ListEntry(
+              icon: Icons.support_agent,
+              label: 'Help & support',
+              onTap: () => _pushPlaceholder(context, 'Help & support'),
+            ),
+            _ListEntry(
+              icon: Icons.settings_outlined,
+              label: 'Settings',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => SettingsPage(profile: profile)),
+              ),
+            ),
+            _ListEntry(
+              icon: Icons.info_outline,
+              label: 'Account info',
+              onTap: () => _showEditContactInfo(context, ref, profile),
+            ),
+            _ListEntry(
+              icon: Icons.logout,
+              label: 'Logout',
+              onTap: () => ref.read(authControllerProvider.notifier).signOut(),
+              danger: true,
+            ),
+          ]),
+
+          const SizedBox(height: 20),
+          _SectionTitle('Profile details'),
+          _DetailCard(
+            title: 'Personal',
+            rows: [
+              _InfoRow(label: 'Name', value: profile.displayName ?? 'Add your name'),
+              _InfoRow(label: 'Email', value: email),
+              if (profile.dateOfBirth != null)
+                _InfoRow(
+                  label: 'Date of birth',
+                  value: DateFormat('dd MMM yyyy').format(profile.dateOfBirth!),
+                ),
+              if (profile.gender != null)
+                _InfoRow(label: 'Gender', value: profile.gender!),
+            ],
             onTap: () => _showEditPersonalInfo(context, ref, profile),
           ),
-          const SizedBox(height: 24),
-          const SizedBox(height: 24),
-
-          // Contact Information
-          SectionHeader(
-            title: 'Contact Information',
-            icon: Icons.contact_phone_outlined,
-            onAction: () => _showEditContactInfo(context, ref, profile),
-            actionIcon: Icons.edit_outlined,
-          ),
           const SizedBox(height: 12),
-          const SizedBox(height: 12),
-          _ContactInfoCard(
-            profile: profile,
+          _DetailCard(
+            title: 'Contact',
+            rows: [
+              if (profile.phoneNumber != null)
+                _InfoRow(label: 'Primary', value: profile.phoneNumber!),
+              if (profile.alternatePhone != null)
+                _InfoRow(label: 'Alternate', value: profile.alternatePhone!),
+              if (profile.emergencyContactName != null)
+                _InfoRow(
+                  label: 'Emergency',
+                  value: '${profile.emergencyContactName} - ${profile.emergencyContactPhone ?? "N/A"}',
+                ),
+              if (profile.phoneNumber == null && profile.alternatePhone == null && profile.emergencyContactName == null)
+                _InfoRow(label: 'Contact', value: 'Add your phone numbers'),
+            ],
             onTap: () => _showEditContactInfo(context, ref, profile),
           ),
-          const SizedBox(height: 24),
-          const SizedBox(height: 24),
-
-          // Single Address Section
-          SectionHeader(
-            title: 'Service Address',
-            icon: Icons.location_on_outlined,
-            onAction: () => _showEditAddress(context, ref, profile),
-            actionIcon: Icons.edit_outlined,
-          ),
           const SizedBox(height: 12),
-          const SizedBox(height: 12),
-          _SingleAddressCard(
-            profile: profile,
-            onTap: () => _showEditAddress(context, ref, profile),
-          ),
-          const SizedBox(height: 24),
-          const SizedBox(height: 24),
-
-          // Billing & Payment
-          SectionHeader(
-            title: 'Billing & Payment',
-            icon: Icons.payment_outlined,
-            onAction: () => _showEditBilling(context, ref, profile),
-            actionIcon: Icons.edit_outlined,
-          ),
-          const SizedBox(height: 12),
-          _BillingInfoCard(
-            profile: profile,
-            onTap: () => _showEditBilling(context, ref, profile),
-          ),
-          const SizedBox(height: 24),
-
-          // Preferences
-          SectionHeader(
-            title: 'Preferences',
-            icon: Icons.settings_outlined,
-            onAction: () => _showEditPreferences(context, ref, profile),
-            actionIcon: Icons.edit_outlined,
-          ),
-          const SizedBox(height: 12),
-          const SizedBox(height: 12),
-          _PreferencesCard(
-            profile: profile,
-            onTap: () => _showEditPreferences(context, ref, profile),
-          ),
-          const SizedBox(height: 24),
-          const SizedBox(height: 24),
-
-          // Quick Actions
-          SectionHeader(title: 'Quick Actions', icon: Icons.dashboard_outlined),
-          const SizedBox(height: 12),
-          _QuickActionTile(
-            icon: Icons.history_rounded,
-            label: 'Order History',
-            subtitle: 'View past and upcoming bookings',
+          _DetailCard(
+            title: 'Address',
+            rows: [
+              if (profile.addresses.isNotEmpty)
+                _InfoRow(
+                  label: profile.addresses.first.label,
+                  value:
+                      '${profile.addresses.first.line1}${profile.addresses.first.line2?.isNotEmpty == true ? ', ${profile.addresses.first.line2}' : ''}, ${profile.addresses.first.city}',
+                )
+              else
+                _InfoRow(label: 'Address', value: 'Add a default address'),
+            ],
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const MyBookingsPage(initialIndex: 1)),
+              MaterialPageRoute(builder: (_) => const ManageAddressesScreen()),
             ),
           ),
           const SizedBox(height: 12),
-          _QuickActionsGrid(userId: userId),
-          const SizedBox(height: 24),
-
-          // Account Information
-          SectionHeader(title: 'Account Information', icon: Icons.info_outline),
+          _DetailCard(
+            title: 'Billing',
+            rows: [
+              _InfoRow(
+                label: 'Preferred payment',
+                value: profile.preferredPaymentMethod ?? 'Add payment method',
+              ),
+              _InfoRow(
+                label: 'GST',
+                value: profile.gstNumber ?? 'Add GST number',
+              ),
+              _InfoRow(
+                label: 'PAN',
+                value: profile.panNumber ?? 'Add PAN',
+              ),
+            ],
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PaymentOptionsScreen()),
+            ),
+          ),
           const SizedBox(height: 12),
-          _AccountInfoCard(profile: profile),
+          _DetailCard(
+            title: 'Preferences',
+            rows: [
+              _InfoRow(
+                label: 'Notifications',
+                value: profile.notificationsEnabled ? 'Enabled' : 'Disabled',
+                valueColor: profile.notificationsEnabled ? DesignTokens.success : DesignTokens.error,
+              ),
+              _InfoRow(
+                label: 'Email alerts',
+                value: profile.emailNotifications ? 'On' : 'Off',
+              ),
+              _InfoRow(
+                label: 'SMS alerts',
+                value: profile.smsNotifications ? 'On' : 'Off',
+              ),
+              _InfoRow(
+                label: 'Language',
+                value: profile.language ?? 'English',
+              ),
+              _InfoRow(
+                label: 'Service time',
+                value: profile.preferredServiceTime ?? 'Anytime',
+              ),
+            ],
+            onTap: () => _showEditPreferences(context, ref, profile),
+          ),
+
+          const SizedBox(height: 20),
+          _SectionTitle('Account info'),
+          _DetailCard(
+            title: 'Status',
+            rows: [
+              _InfoRow(
+                label: 'Member since',
+                value: DateFormat('dd MMM yyyy').format(profile.createdAt),
+              ),
+              if (profile.lastBookingDate != null)
+                _InfoRow(
+                  label: 'Last booking',
+                  value: DateFormat('dd MMM yyyy').format(profile.lastBookingDate!),
+                ),
+              _InfoRow(
+                label: 'Account',
+                value: profile.isActive ? 'Active' : 'Inactive',
+                valueColor: profile.isActive ? DesignTokens.success : DesignTokens.error,
+              ),
+              if (profile.referralCode != null)
+                _InfoRow(label: 'Referral code', value: profile.referralCode!),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+          _SectionTitle('Gift cards & credits'),
+          _ListCard(items: [
+            _ListEntry(
+              icon: Icons.card_giftcard,
+              label: 'Buy Gift Card',
+              onTap: () => _pushPlaceholder(context, 'Buy Gift Card'),
+            ),
+            _ListEntry(
+              icon: Icons.redeem_outlined,
+              label: 'Claim Gift Card',
+              onTap: () => _pushPlaceholder(context, 'Claim Gift Card'),
+            ),
+            _ListEntry(
+              icon: Icons.account_balance_wallet_outlined,
+              label: 'Credits',
+              value: '₹${NumberFormat('#,##0').format(profile.totalSpent)}',
+              onTap: () => _pushPlaceholder(context, 'Credits'),
+            ),
+          ]),
+
+          const SizedBox(height: 20),
+          _SectionTitle('For enterprise'),
+          _ListCard(items: [
+            _ListEntry(
+              icon: Icons.apartment_outlined,
+              label: 'For employers',
+              onTap: () => _pushPlaceholder(context, 'For employers'),
+            ),
+            _ListEntry(
+              icon: Icons.badge_outlined,
+              label: 'For employees',
+              onTap: () => _pushPlaceholder(context, 'For employees'),
+            ),
+          ]),
+
+          const SizedBox(height: 20),
+          _SectionTitle('Impact & rewards'),
+          _ListCard(items: [
+            _ListEntry(
+              icon: Icons.volunteer_activism_outlined,
+              label: 'Your impact',
+              onTap: () => _pushPlaceholder(context, 'Your impact'),
+            ),
+            _ListEntry(
+              icon: Icons.receipt_long_outlined,
+              label: 'Get donation receipt',
+              onTap: () => _pushPlaceholder(context, 'Get donation receipt'),
+            ),
+            _ListEntry(
+              icon: Icons.card_membership_outlined,
+              label: 'Memberships & rewards',
+              value: profile.membershipTier ?? 'Gold',
+              onTap: () => _pushPlaceholder(context, 'Memberships & rewards'),
+            ),
+          ]),
           const SizedBox(height: 24),
         ],
       ),
@@ -351,22 +563,6 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => EditProfileScreen(profile: profile),
-      ),
-    );
-  }
-
-  static void _showEditAddress(BuildContext context, WidgetRef ref, CustomerProfile profile) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const ManageAddressesScreen(),
-      ),
-    );
-  }
-
-  static void _showEditBilling(BuildContext context, WidgetRef ref, CustomerProfile profile) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const PaymentOptionsScreen(),
       ),
     );
   }
@@ -479,73 +675,247 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
       ),
     );
   }
+
+  static void _showMembershipSheet(BuildContext context, CustomerProfile profile) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        final double bottomPadding = MediaQuery.of(context).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomPadding),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _LoyaltyMembershipCard(profile: profile),
+              const SizedBox(height: 12),
+              Text(
+                'Keep your benefits active',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Save your billing details and keep your wallet topped up for faster service checkout.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: DesignTokens.textMuted),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: SecondaryButton(
+                      text: 'Wallet',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const WalletScreen()),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: DesignTokens.spacing12),
+                  Expanded(
+                    child: PrimaryButton(
+                      text: 'Billing details',
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const PaymentOptionsScreen()),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: MediaQuery.of(context).padding.bottom),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 
 
-/// Profile completion indicator card
-class _ProfileCompletionCard extends StatelessWidget {
-  const _ProfileCompletionCard({required this.completion});
+/// Quick glance summary strip
+class _QuickSummaryStrip extends StatelessWidget {
+  const _QuickSummaryStrip({
+    required this.completion,
+    required this.completed,
+    required this.loyalty,
+    required this.totalSpent,
+  });
 
   final double completion;
-
-  Color _getColor() {
-    if (completion >= 80) return DesignTokens.success;
-    if (completion >= 50) return DesignTokens.warning;
-    return DesignTokens.error;
-  }
-
-  String _getMessage() {
-    if (completion >= 90) return 'Your profile is almost complete!';
-    if (completion >= 70) return 'Great! Keep going to complete your profile.';
-    if (completion >= 50) return 'You\'re halfway there!';
-    return 'Complete your profile to unlock all features.';
-  }
+  final int completed;
+  final int loyalty;
+  final double totalSpent;
 
   @override
   Widget build(BuildContext context) {
-    final color = _getColor();
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        _SummaryChip(
+          icon: Icons.check_circle_outline,
+          label: 'Completed',
+          value: completed.toString(),
+          color: Colors.green,
+        ),
+        const SizedBox(width: 10),
+        _SummaryChip(
+          icon: Icons.analytics_outlined,
+          label: 'Strength',
+          value: '${completion.toInt()}%',
+          color: theme.colorScheme.primary,
+        ),
+        const SizedBox(width: 10),
+        _SummaryChip(
+          icon: Icons.stars_outlined,
+          label: 'Loyalty',
+          value: loyalty > 0 ? loyalty.toString() : 'Earn more',
+          color: Colors.orange,
+          subtitle: totalSpent > 0 ? '₹${NumberFormat('#,##0').format(totalSpent)} spent' : null,
+        ),
+      ],
+    );
+  }
+}
 
-    return ModernCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.analytics_outlined, color: color, size: 20),
-              const SizedBox(width: DesignTokens.spacing8),
-              Text(
-                'Profile Strength',
-                style: DesignTokens.titleSmall.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: DesignTokens.textHigh,
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2))],
+                  ),
+                  child: Icon(icon, color: color, size: 18),
                 ),
-              ),
-              const Spacer(),
+                const SizedBox(width: 8),
+                Text(label, style: DesignTokens.labelSmall.copyWith(fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              value,
+              style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.w800, color: DesignTokens.textHigh),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 4),
               Text(
-                '${completion.toInt()}%',
-                style: DesignTokens.titleMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
+                subtitle!,
+                style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
               ),
             ],
-          ),
-          const SizedBox(height: DesignTokens.spacing12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(DesignTokens.radiusSm),
-            child: LinearProgressIndicator(
-              value: completion / 100,
-              minHeight: 8,
-              backgroundColor: color.withValues(alpha: 0.2),
-              valueColor: AlwaysStoppedAnimation<Color>(color),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({
+    required this.profile,
+    required this.email,
+    this.onEditProfile,
+    this.onPhotoTap,
+  });
+
+  final CustomerProfile profile;
+  final String email;
+  final VoidCallback? onEditProfile;
+  final VoidCallback? onPhotoTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 4))],
+      ),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: onPhotoTap,
+            child: CircleAvatar(
+              radius: 28,
+              backgroundColor: DesignTokens.primary.withValues(alpha: 0.15),
+              backgroundImage: profile.photoUrl?.isNotEmpty == true ? NetworkImage(profile.photoUrl!) : null,
+              child: profile.photoUrl?.isNotEmpty == true
+                  ? null
+                  : Text(
+                      profile.displayName?.isNotEmpty == true
+                          ? profile.displayName![0].toUpperCase()
+                          : email[0].toUpperCase(),
+                      style: DesignTokens.titleLarge.copyWith(color: DesignTokens.primary, fontWeight: FontWeight.bold),
+                    ),
             ),
           ),
-          const SizedBox(height: DesignTokens.spacing8),
-          Text(
-            _getMessage(),
-            style: DesignTokens.bodySmall.copyWith(
-              color: DesignTokens.textMuted,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.displayName ?? 'Guest User',
+                  style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.w800, color: DesignTokens.textHigh),
+                ),
+                const SizedBox(height: 4),
+                Text(email, style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted)),
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  onPressed: onEditProfile,
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30)),
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Edit profile'),
+                ),
+              ],
             ),
           ),
         ],
@@ -554,102 +924,353 @@ class _ProfileCompletionCard extends StatelessWidget {
   }
 }
 
-/// Profile header with avatar and basic info
-class _ProfileHeaderSection extends StatelessWidget {
-  const _ProfileHeaderSection({
-    required this.profile,
-    this.onPhotoTap,
+class _MembershipBanner extends StatelessWidget {
+  const _MembershipBanner({required this.tier, required this.onTap});
+
+  final String tier;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0F0F0F), Color(0xFF1C1C1C)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.workspace_premium, color: Colors.amber, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Renew your $tier membership',
+                    style: DesignTokens.titleMedium.copyWith(color: Colors.amber.shade200, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Unlock free delivery, priority slots, and special offers.',
+                    style: DesignTokens.bodySmall.copyWith(color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.white70),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        title,
+        style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
+
+class _ListCard extends StatelessWidget {
+  const _ListCard({required this.items});
+
+  final List<_ListEntry> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+      ),
+      child: Column(
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            _ListTile(entry: items[i]),
+            if (i != items.length - 1)
+              Divider(height: 1, color: Colors.grey.shade200, indent: 56, endIndent: 16),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ListEntry {
+  const _ListEntry({
+    required this.icon,
+    required this.label,
+    this.value,
+    this.onTap,
+    this.danger = false,
   });
 
-  final CustomerProfile profile;
-  final VoidCallback? onPhotoTap;
+  final IconData icon;
+  final String label;
+  final String? value;
+  final VoidCallback? onTap;
+  final bool danger;
+}
+
+class _ListTile extends StatelessWidget {
+  const _ListTile({required this.entry});
+
+  final _ListEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color baseColor = entry.danger ? DesignTokens.error : DesignTokens.textHigh;
+    return InkWell(
+      onTap: entry.onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: entry.danger ? DesignTokens.error.withValues(alpha: 0.08) : DesignTokens.primary.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(entry.icon, color: baseColor, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(entry.label, style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w600, color: baseColor)),
+                  if (entry.value != null)
+                    Text(entry.value!, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: DesignTokens.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void _pushPlaceholder(BuildContext context, String title) {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => _PlaceholderPage(title: title),
+    ),
+  );
+}
+
+class _PlaceholderPage extends StatelessWidget {
+  const _PlaceholderPage({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.hourglass_empty_outlined, size: 48, color: DesignTokens.textMuted),
+            const SizedBox(height: 12),
+            Text(
+              '$title is coming soon',
+              style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'We will enable this shortly.',
+              style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: valueColor ?? DesignTokens.textHigh,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.right,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailCard extends StatelessWidget {
+  const _DetailCard({required this.title, required this.rows, this.onTap});
+
+  final String title;
+  final List<_InfoRow> rows;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return ModernCard(
+      onTap: onTap,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
+          Row(
             children: [
-              GestureDetector(
-                onTap: onPhotoTap,
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
-                  backgroundImage: profile.photoUrl != null && profile.photoUrl!.isNotEmpty
-                      ? NetworkImage(profile.photoUrl!)
-                      : null,
-                  child: profile.photoUrl == null || profile.photoUrl!.isEmpty
-                      ? Text(
-                          profile.displayName?.isNotEmpty == true
-                              ? profile.displayName![0].toUpperCase()
-                              : profile.email[0].toUpperCase(),
-                          style: DesignTokens.displayMedium.copyWith(
-                            color: DesignTokens.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        )
-                      : null,
-                ),
+              Text(
+                title,
+                style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w700),
               ),
-              if (onPhotoTap != null)
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: DesignTokens.primary,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
-                  ),
-                ),
-              if (profile.isVerified)
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: DesignTokens.success,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: const Icon(Icons.verified, color: Colors.white, size: 16),
-                  ),
-                ),
+              const Spacer(),
+              if (onTap != null) const Icon(Icons.edit_outlined, size: 18, color: DesignTokens.textMuted),
             ],
           ),
-          const SizedBox(height: DesignTokens.spacing16),
-          Text(
-            profile.displayName ?? 'Guest User',
-            style: DesignTokens.titleLarge.copyWith(
-              fontWeight: FontWeight.bold,
-              color: DesignTokens.textHigh,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: DesignTokens.spacing4),
-          Text(
-            profile.email,
-            style: DesignTokens.bodyMedium.copyWith(
-              color: DesignTokens.textMuted,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (profile.phoneNumber != null) ...[
-            const SizedBox(height: DesignTokens.spacing4),
+          const SizedBox(height: 8),
+          ...List.generate(rows.length, (index) {
+            final row = rows[index];
+            return Column(
+              children: [
+                row,
+                if (index != rows.length - 1) Divider(color: Colors.grey.shade200, height: 12),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatsRowSpacer extends StatelessWidget {
+  const _StatsRowSpacer();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({required this.profile});
+
+  final CustomerProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _StatCard(label: 'Total bookings', valueBuilder: _StatValue.total, profile: profile),
+        const SizedBox(width: 10),
+        _StatCard(label: 'Completed', valueBuilder: _StatValue.completed, profile: profile),
+        const SizedBox(width: 10),
+        _StatCard(label: 'Rating', valueBuilder: _StatValue.rating, profile: profile),
+      ],
+    );
+  }
+}
+
+enum _StatValue { total, completed, rating }
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.label, required this.valueBuilder, required this.profile});
+
+  final String label;
+  final _StatValue valueBuilder;
+  final CustomerProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    String value;
+    switch (valueBuilder) {
+      case _StatValue.total:
+        value = profile.totalBookings.toString();
+        break;
+      case _StatValue.completed:
+        value = profile.completedBookings.toString();
+        break;
+      case _StatValue.rating:
+        value = profile.averageRating.toStringAsFixed(1);
+        break;
+    }
+
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
+            const SizedBox(height: 6),
             Text(
-              profile.phoneNumber!,
-              style: DesignTokens.bodyMedium.copyWith(
-                color: DesignTokens.textMuted,
-              ),
-              textAlign: TextAlign.center,
+              value,
+              style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.w800, color: DesignTokens.textHigh),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -767,585 +1388,3 @@ class _LoyaltyMembershipCard extends StatelessWidget {
   }
 }
 
-/// Statistics section
-class _StatisticsSection extends StatelessWidget {
-  const _StatisticsSection({required this.profile});
-
-  final CustomerProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: StatCard(
-            icon: Icons.assignment_outlined,
-            label: 'Total Bookings',
-            value: profile.totalBookings.toString(),
-            color: Colors.blue,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: StatCard(
-            icon: Icons.check_circle_outline,
-            label: 'Completed',
-            value: profile.completedBookings.toString(),
-            color: Colors.green,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: StatCard(
-            icon: Icons.star_outline,
-            label: 'Rating',
-            value: profile.averageRating.toStringAsFixed(1),
-            color: Colors.amber,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-
-
-/// Personal information card
-class _PersonalInfoCard extends StatelessWidget {
-  const _PersonalInfoCard({
-    required this.profile, 
-    required this.email,
-    this.onTap,
-  });
-
-  final CustomerProfile profile;
-  final String email;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ModernCard(
-      onTap: onTap,
-      child: Column(
-        children: [
-          _InfoRow(
-            icon: Icons.email_outlined,
-            label: 'Email',
-            value: email,
-          ),
-          if (profile.dateOfBirth != null) ...[
-            const Divider(),
-            _InfoRow(
-              icon: Icons.cake_outlined,
-              label: 'Date of Birth',
-              value: DateFormat('dd MMM yyyy').format(profile.dateOfBirth!),
-            ),
-          ],
-          if (profile.gender != null) ...[
-            const Divider(),
-            _InfoRow(
-              icon: Icons.person_outline,
-              label: 'Gender',
-              value: profile.gender!,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Contact information card
-class _ContactInfoCard extends StatelessWidget {
-  const _ContactInfoCard({
-    required this.profile,
-    this.onTap,
-  });
-
-  final CustomerProfile profile;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ModernCard(
-      onTap: onTap,
-      child: Column(
-        children: [
-          if (profile.phoneNumber != null)
-            _InfoRow(
-              icon: Icons.phone_outlined,
-              label: 'Primary Phone',
-              value: profile.phoneNumber!,
-            ),
-          if (profile.alternatePhone != null) ...[
-            const Divider(),
-            _InfoRow(
-              icon: Icons.phone_android_outlined,
-              label: 'Alternate Phone',
-              value: profile.alternatePhone!,
-            ),
-          ],
-          if (profile.emergencyContactName != null) ...[
-            const Divider(),
-            _InfoRow(
-              icon: Icons.emergency_outlined,
-              label: 'Emergency Contact',
-              value: '${profile.emergencyContactName} - ${profile.emergencyContactPhone ?? "N/A"}',
-            ),
-          ],
-          if (profile.phoneNumber == null && profile.alternatePhone == null && profile.emergencyContactName == null)
-            Text(
-              'No contact information',
-              style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Single address card
-class _SingleAddressCard extends StatelessWidget {
-  const _SingleAddressCard({
-    required this.profile,
-    this.onTap,
-  });
-
-  final CustomerProfile profile;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final address = profile.addresses.isNotEmpty ? profile.addresses.first : null;
-
-    return ModernCard(
-      onTap: onTap,
-      child: address != null
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.home, color: DesignTokens.primary),
-                    const SizedBox(width: DesignTokens.spacing8),
-                    Text(
-                      address.label,
-                      style: DesignTokens.titleMedium.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: DesignTokens.textHigh,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: DesignTokens.spacing12),
-                Text(address.line1, style: DesignTokens.bodyMedium),
-                if (address.line2 != null && address.line2!.isNotEmpty)
-                  Text(address.line2!, style: DesignTokens.bodyMedium),
-                Text(
-                  '${address.city}, ${address.state} ${address.postalCode}',
-                  style: DesignTokens.bodyMedium,
-                ),
-                Text(address.country, style: DesignTokens.bodyMedium),
-              ],
-            )
-          : Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'No address added',
-                  style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
-                ),
-              ),
-            ),
-    );
-  }
-}
-
-/// Billing information card
-class _BillingInfoCard extends StatelessWidget {
-  const _BillingInfoCard({
-    required this.profile,
-    this.onTap,
-  });
-
-  final CustomerProfile profile;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasAnyBilling = profile.preferredPaymentMethod != null || 
-                          profile.gstNumber != null || 
-                          profile.panNumber != null;
-
-    final cardContent = Column(
-      children: [
-        if (profile.preferredPaymentMethod != null)
-          _InfoRow(
-            icon: Icons.payment,
-            label: 'Preferred Payment',
-            value: profile.preferredPaymentMethod!,
-            iconColor: Colors.green,
-          ),
-        if (profile.gstNumber != null) ...[
-          const Divider(),
-          _InfoRow(
-            icon: Icons.receipt_outlined,
-            label: 'GST Number',
-            value: profile.gstNumber!,
-            iconColor: Colors.blue,
-          ),
-        ],
-        if (profile.panNumber != null) ...[
-          const Divider(),
-          _InfoRow(
-            icon: Icons.badge_outlined,
-            label: 'PAN Number',
-            value: profile.panNumber!,
-            iconColor: Colors.orange,
-          ),
-        ],
-        if (!hasAnyBilling)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.account_balance_wallet_outlined,
-                  size: 48,
-                  color: DesignTokens.textMuted,
-                ),
-                const SizedBox(height: DesignTokens.spacing8),
-                Text(
-                  'No billing information added',
-                  style: DesignTokens.bodyMedium.copyWith(
-                    color: DesignTokens.textMuted,
-                  ),
-                ),
-                const SizedBox(height: DesignTokens.spacing4),
-                Text(
-                  'Tap edit to add payment details',
-                  style: DesignTokens.bodySmall.copyWith(
-                    color: DesignTokens.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-
-    return ModernCard(
-       onTap: onTap,
-       child: cardContent,
-     );
-  }
-}
-
-/// Preferences card
-class _PreferencesCard extends StatelessWidget {
-  const _PreferencesCard({
-    required this.profile,
-    this.onTap,
-  });
-
-  final CustomerProfile profile;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ModernCard(
-      onTap: onTap,
-      child: Column(
-        children: [
-          _InfoRow(
-            icon: Icons.notifications_outlined,
-            label: 'Notifications',
-            value: profile.notificationsEnabled ? 'Enabled' : 'Disabled',
-            valueColor: profile.notificationsEnabled ? DesignTokens.success : DesignTokens.error,
-          ),
-          const Divider(),
-          _InfoRow(
-            icon: Icons.email_outlined,
-            label: 'Email Notifications',
-            value: profile.emailNotifications ? 'Yes' : 'No',
-          ),
-          const Divider(),
-          _InfoRow(
-            icon: Icons.sms_outlined,
-            label: 'SMS Notifications',
-            value: profile.smsNotifications ? 'Yes' : 'No',
-          ),
-          if (profile.language != null) ...[
-            const Divider(),
-            _InfoRow(
-              icon: Icons.language_outlined,
-              label: 'Language',
-              value: profile.language!,
-            ),
-          ],
-          if (profile.preferredServiceTime != null) ...[
-            const Divider(),
-            _InfoRow(
-              icon: Icons.access_time_outlined,
-              label: 'Preferred Service Time',
-              value: profile.preferredServiceTime!,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Quick actions grid
-class _QuickActionsGrid extends StatelessWidget {
-  const _QuickActionsGrid({this.userId});
-
-  final String? userId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _QuickActionCard(
-                icon: Icons.account_balance_wallet,
-                label: 'Wallet',
-                onTap: userId != null
-                    ? () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const WalletScreen(),
-                          ),
-                        )
-                    : null,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _QuickActionCard(
-                icon: Icons.favorite_border,
-                label: 'Favorites',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const FavoritesScreen(),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _QuickActionCard(
-                icon: Icons.card_giftcard,
-                label: 'Refer & Earn',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const ReferralScreen(),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(child: SizedBox()), // Placeholder for balance
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _QuickActionCard extends StatelessWidget {
-  const _QuickActionCard({
-    required this.icon,
-    required this.label,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ModernCard(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Icon(icon, size: 32, color: DesignTokens.primary),
-          const SizedBox(height: DesignTokens.spacing8),
-          Text(
-            label,
-            style: DesignTokens.bodyMedium.copyWith(
-              fontWeight: FontWeight.w600,
-              color: DesignTokens.textHigh,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Account information card
-class _AccountInfoCard extends StatelessWidget {
-  const _AccountInfoCard({required this.profile});
-
-  final CustomerProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    return ModernCard(
-      child: Column(
-        children: [
-          _InfoRow(
-            icon: Icons.calendar_today_outlined,
-            label: 'Member Since',
-            value: DateFormat('dd MMM yyyy').format(profile.createdAt),
-          ),
-          if (profile.lastBookingDate != null) ...[
-            const Divider(),
-            _InfoRow(
-              icon: Icons.history_outlined,
-              label: 'Last Booking',
-              value: DateFormat('dd MMM yyyy').format(profile.lastBookingDate!),
-            ),
-          ],
-          if (profile.referralCode != null) ...[
-            const Divider(),
-            _InfoRow(
-              icon: Icons.qr_code_outlined,
-              label: 'Referral Code',
-              value: profile.referralCode!,
-              trailing: IconButton(
-                icon: const Icon(Icons.copy, size: 18),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: profile.referralCode!));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Referral code copied!')),
-                  );
-                },
-              ),
-            ),
-          ],
-          const Divider(),
-          _InfoRow(
-            icon: profile.isActive ? Icons.check_circle : Icons.cancel,
-            label: 'Account Status',
-            value: profile.isActive ? 'Active' : 'Inactive',
-            valueColor: profile.isActive ? DesignTokens.success : DesignTokens.error,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Info row widget
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.trailing,
-    this.iconColor,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color? valueColor;
-  final Widget? trailing;
-  final Color? iconColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: iconColor ?? DesignTokens.textMuted),
-        const SizedBox(width: DesignTokens.spacing12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: DesignTokens.bodySmall.copyWith(
-                  color: DesignTokens.textMuted,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: DesignTokens.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: valueColor ?? DesignTokens.textHigh,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (trailing != null) trailing!,
-      ],
-    );
-  }
-}
-
-class _QuickActionTile extends StatelessWidget {
-  const _QuickActionTile({
-    required this.icon,
-    required this.label,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ModernCard(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: DesignTokens.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: DesignTokens.primary),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  subtitle,
-                  style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: DesignTokens.textMuted),
-        ],
-      ),
-    );
-  }
-}

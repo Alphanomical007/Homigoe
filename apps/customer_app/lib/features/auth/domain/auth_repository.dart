@@ -29,6 +29,12 @@ abstract class AuthRepository {
   /// Send password reset email
   Future<void> sendPasswordResetEmail(String email);
 
+  /// Update email with password re-authentication
+  Future<void> updateEmailWithPassword({
+    required String newEmail,
+    required String password,
+  });
+
   /// Check if user is signed in
   bool get isSignedIn;
 }

@@ -46,7 +46,7 @@ import {
   Bolt as BoltIcon,
   ColorLens as ThemeIcon,
 } from '@mui/icons-material';
-import type { SystemSettings } from '@/services/userService';
+import type { SeasonalThemeMode, SystemSettings } from '@/services/userService';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -115,8 +115,16 @@ export default function SettingsPage() {
   const [dateFormat, setDateFormat] = useState('DD/MM/YYYY');
 
   // Seasonal
-  const [seasonalTheme, setSeasonalTheme] = useState('standard');
+  const [seasonalTheme, setSeasonalTheme] = useState<SeasonalThemeMode>('standard');
   const [snowEnabled, setSnowEnabled] = useState(false);
+
+  const normalizeSettings = (settings: SystemSettings): SystemSettings => ({
+    ...settings,
+    seasonal: {
+      themeMode: settings.seasonal?.themeMode ?? 'standard',
+      snowEnabled: settings.seasonal?.snowEnabled ?? false,
+    },
+  });
 
   useEffect(() => {
     loadSettings();
@@ -139,8 +147,9 @@ export default function SettingsPage() {
       if (!data) {
         return;
       }
-      applySettingsToState(data as SystemSettings);
-      setBaselineSettings(data as SystemSettings);
+      const normalized = normalizeSettings(data as SystemSettings);
+      applySettingsToState(normalized);
+      setBaselineSettings(normalized);
       setSyncSource('firestore');
       setLastSavedAt(new Date());
     }, (err) => {
@@ -180,11 +189,8 @@ export default function SettingsPage() {
     setCurrency(settings.localization.currency);
     setDateFormat(settings.localization.dateFormat);
 
-    // Seasonal (check safely if they exist in valid settings, else default)
-    if ((settings as any).seasonal) {
-      setSeasonalTheme((settings as any).seasonal.themeMode || 'standard');
-      setSnowEnabled((settings as any).seasonal.snowEnabled ?? false);
-    }
+    setSeasonalTheme(settings.seasonal?.themeMode ?? 'standard');
+    setSnowEnabled(settings.seasonal?.snowEnabled ?? false);
   };
 
   const loadSettings = async () => {
@@ -194,8 +200,9 @@ export default function SettingsPage() {
       const settings = await import('@/services/userService').then(m => m.SettingsService.getSettings());
       const source = (settings as SystemSettings & { __source?: 'remote' | 'cache' | 'demo' | 'firestore' }).__source ?? 'remote';
 
-      applySettingsToState(settings);
-      setBaselineSettings(settings);
+      const normalized = normalizeSettings(settings);
+      applySettingsToState(normalized);
+      setBaselineSettings(normalized);
       setSyncSource(source);
       setLastSavedAt(new Date());
 
@@ -258,6 +265,10 @@ export default function SettingsPage() {
       currency,
       dateFormat,
     },
+    seasonal: {
+      themeMode: seasonalTheme,
+      snowEnabled,
+    },
   }), [
     companyName,
     companyEmail,
@@ -278,6 +289,8 @@ export default function SettingsPage() {
     timeZone,
     currency,
     dateFormat,
+    seasonalTheme,
+    snowEnabled,
   ]);
 
   const isDirty = useMemo(() => {

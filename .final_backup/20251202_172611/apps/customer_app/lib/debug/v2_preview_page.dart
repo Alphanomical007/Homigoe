@@ -19,7 +19,7 @@ class V2PreviewPage extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () {
-                debugPrint('TODO: wire to modern shell navigation once implemented.');
+                debugPrint('Modern shell navigation pending implementation.');
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Preview navigation pending.')),
                 );

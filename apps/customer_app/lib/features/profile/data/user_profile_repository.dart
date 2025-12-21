@@ -63,11 +63,13 @@ class UserProfileRepository {
     String? displayName,
     String? phoneNumber,
     String? photoUrl,
+    String? email,
   }) async {
     final Map<String, dynamic> updates = <String, dynamic>{
       if (displayName != null) 'displayName': displayName,
       if (phoneNumber != null) 'phoneNumber': phoneNumber,
       if (photoUrl != null) 'photoUrl': photoUrl,
+      if (email != null) 'email': email,
       'updatedAt': FieldValue.serverTimestamp(),
     };
 

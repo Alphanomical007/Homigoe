@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/services/push_notification_service.dart';
+import '../../profile/data/credential_lock_service.dart';
 
 import '../domain/app_user.dart';
 import 'auth_providers.dart';
@@ -89,6 +90,9 @@ class AuthController extends _$AuthController {
     
     final authRepository = ref.read(authRepositoryProvider);
     final profileRepository = ref.read(userProfileRepositoryProvider);
+    final lockService = ref.read(credentialLockServiceProvider);
+
+    await lockService.assertNotLocked(value: email, type: CredentialLockType.email);
 
     final result = await authRepository.registerWithEmailAndPassword(
       email: email,
@@ -168,6 +172,40 @@ class AuthController extends _$AuthController {
         }
       },
     );
+  }
+
+  /// Update email with password reauthentication, then refresh state
+  Future<void> updateEmailWithPassword({
+    required String newEmail,
+    required String password,
+  }) async {
+    final authRepository = ref.read(authRepositoryProvider);
+    final profileRepository = ref.read(userProfileRepositoryProvider);
+
+    final current = ref.read(currentUserProvider);
+    if (current == null) {
+      state = const AuthState.error('No authenticated user');
+      return;
+    }
+
+    state = const AuthState.loading();
+    try {
+      await authRepository.updateEmailWithPassword(
+        newEmail: newEmail,
+        password: password,
+      );
+
+      // Reload current user to reflect new email
+      final refreshed = authRepository.getCurrentUser();
+      if (refreshed != null) {
+        await profileRepository.updateProfile(refreshed.uid, email: newEmail);
+        state = AuthState.authenticated(refreshed);
+      } else {
+        state = const AuthState.unauthenticated();
+      }
+    } catch (e) {
+      state = AuthState.error(e.toString());
+    }
   }
 
 

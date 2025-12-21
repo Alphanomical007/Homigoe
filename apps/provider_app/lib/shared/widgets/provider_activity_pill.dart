@@ -35,7 +35,7 @@ class ProviderActivityPill extends ConsumerWidget {
       left: 0,
       right: 0,
       child: SizedBox(
-        height: 185, // Increased height for details and actions
+        height: 200, // Increased height for details and actions
         child: PageView.builder(
           controller: pageController,
           itemCount: allJobs.length,
@@ -166,30 +166,25 @@ class ProviderActivityPill extends ConsumerWidget {
                 ),
             ),
             
-            // Divider
-            Divider(color: Colors.white.withValues(alpha: 0.2), height: 1),
-
-            // Row 3: Quick Actions
+            // Quick Action Chips
             Padding(
-              padding: const EdgeInsets.only(top: 8.0),
+              padding: const EdgeInsets.only(top: 12.0),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildActionButton(
-                    context, 
-                    icon: Icons.chat_bubble_outline, 
+                  _QuickChip(
+                    icon: Icons.chat_bubble_outline,
                     label: 'Chat',
                     onTap: () => _handleChat(context, job),
                   ),
-                  _buildActionButton(
-                    context, 
-                    icon: Icons.phone_outlined, 
+                  const SizedBox(width: 8),
+                  _QuickChip(
+                    icon: Icons.phone_outlined,
                     label: 'Call',
                     onTap: () => _handleCall(context, job),
                   ),
-                  _buildActionButton(
-                    context, 
-                    icon: Icons.navigation_outlined, 
+                  const SizedBox(width: 8),
+                  _QuickChip(
+                    icon: Icons.navigation_outlined,
                     label: 'Navigate',
                     onTap: () => _handleNavigate(context, job),
                   ),
@@ -202,22 +197,6 @@ class ProviderActivityPill extends ConsumerWidget {
     );
   }
 
-  Widget _buildActionButton(BuildContext context, {required IconData icon, required String label, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14),
-          ),
-        ],
-      ),
-    );
-  }
-  
   String _formatTime(DateTime date) {
     return DateFormat('h:mm a').format(date);
   }
@@ -286,6 +265,46 @@ class ProviderActivityPill extends ConsumerWidget {
       case JobStatus.cancelled:
         return 'Customer cancelled';
     }
+  }
+}
+
+class _QuickChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  const _QuickChip({
+    required this.icon,
+    required this.label,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: Colors.white, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

@@ -7,6 +7,7 @@ import '../../../profile/presentation/pages/provider_profile_tab.dart';
 import '../../../emergency/presentation/pages/emergency_page.dart';
 import '../../../services/presentation/pages/provider_service_catalog_page.dart';
 import 'help_support_page.dart';
+import '../../../referral/presentation/pages/provider_referral_page.dart';
 
 class ProviderMorePage extends ConsumerWidget {
   const ProviderMorePage({super.key});
@@ -47,6 +48,17 @@ class ProviderMorePage extends ConsumerWidget {
                Navigator.of(context).push(
                  MaterialPageRoute(builder: (_) => const ProviderServiceCatalogPage()),
                );
+            },
+          ),
+          const SizedBox(height: 16),
+          _MenuItem(
+            icon: Icons.card_giftcard,
+            label: 'Refer & Earn',
+            subtitle: 'Share Homigoe and earn rewards',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProviderReferralPage()),
+              );
             },
           ),
            const SizedBox(height: 16),

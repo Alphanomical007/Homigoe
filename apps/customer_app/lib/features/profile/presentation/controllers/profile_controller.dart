@@ -3,6 +3,7 @@ import 'package:universal_io/io.dart';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../auth/domain/app_user.dart';
 import '../../../auth/presentation/auth_providers.dart';
@@ -10,6 +11,7 @@ import '../../data/user_profile_repository.dart';
 import '../../domain/models/customer_profile.dart';
 import '../../domain/models/saved_address.dart';
 import '../../../../core/services/image_upload_service.dart';
+import '../../data/credential_lock_service.dart';
 
 /// State notifier responsible for managing the customer profile lifecycle.
 class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
@@ -120,6 +122,27 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
     if (uid == null) {
       return;
     }
+    final currentProfile = state.valueOrNull;
+    final previousEmail = currentProfile?.email;
+    final previousPhone = currentProfile?.phoneNumber;
+    final lockService = _ref.read(credentialLockServiceProvider);
+
+    // Prevent using a credential that is currently locked
+    if (currentProfile != null) {
+      if (updatedProfile.email != currentProfile.email) {
+        await lockService.assertNotLocked(
+          value: updatedProfile.email,
+          type: CredentialLockType.email,
+        );
+      }
+      if (updatedProfile.phoneNumber != null && updatedProfile.phoneNumber != currentProfile.phoneNumber) {
+        await lockService.assertNotLocked(
+          value: updatedProfile.phoneNumber!,
+          type: CredentialLockType.phone,
+        );
+      }
+    }
+
     state = const AsyncValue<CustomerProfile?>.loading();
     state = await AsyncValue.guard<CustomerProfile?>(() async {
       final UserProfileRepository repository = _ref.read(
@@ -131,6 +154,26 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
       );
       return updated;
     });
+
+    // Add locks for previous credentials after successful update
+    if (previousEmail != null && previousEmail.isNotEmpty && previousEmail != updatedProfile.email) {
+        await lockService.addLock(
+          value: previousEmail,
+          type: CredentialLockType.email,
+          duration: const Duration(days: 120),
+          uid: uid,
+          reason: 'Email changed',
+        );
+    }
+    if (previousPhone != null && previousPhone.isNotEmpty && previousPhone != updatedProfile.phoneNumber) {
+      await lockService.addLock(
+        value: previousPhone,
+        type: CredentialLockType.phone,
+        duration: const Duration(days: 120),
+        uid: uid,
+        reason: 'Phone changed',
+      );
+    }
   }
 
   Future<void> saveAddress({
@@ -202,6 +245,36 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
         addressId,
       );
       return updated;
+    });
+  }
+
+  /// Submit a support ticket to change the account email.
+  Future<void> submitEmailChangeRequest(String newEmail) async {
+    final String? uid = _currentUid;
+    final CustomerProfile? current = state.valueOrNull;
+    if (uid == null || newEmail.isEmpty) return;
+
+    await FirebaseFirestore.instance.collection('email_change_requests').add({
+      'uid': uid,
+      'currentEmail': current?.email,
+      'requestedEmail': newEmail,
+      'createdAt': FieldValue.serverTimestamp(),
+      'status': 'pending',
+    });
+  }
+
+  /// Submit a support ticket to delete the account.
+  Future<void> submitAccountDeletionRequest(String? reason) async {
+    final String? uid = _currentUid;
+    final CustomerProfile? current = state.valueOrNull;
+    if (uid == null) return;
+
+    await FirebaseFirestore.instance.collection('account_deletion_requests').add({
+      'uid': uid,
+      'email': current?.email,
+      'reason': (reason?.isNotEmpty ?? false) ? reason : null,
+      'createdAt': FieldValue.serverTimestamp(),
+      'status': 'pending',
     });
   }
 

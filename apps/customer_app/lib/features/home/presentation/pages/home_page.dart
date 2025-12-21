@@ -4,6 +4,7 @@ import '../../../../shared/widgets/floating_search_button.dart';
 
 import '../../../../shared/theme/theme.dart'; // For HomigoeHaptics
 
+import '../widgets/christmas_hero_banner.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
@@ -27,12 +28,25 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage> {
+class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderStateMixin {
   final ScrollController _scrollController = ScrollController();
+  late final AnimationController _sparkleController;
+  late final Animation<double> _sparkleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _sparkleController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat(reverse: true);
+    _sparkleAnimation = CurvedAnimation(parent: _sparkleController, curve: Curves.easeInOut);
+  }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _sparkleController.dispose();
     super.dispose();
   }
 
@@ -56,6 +70,11 @@ class _HomePageState extends ConsumerState<HomePage> {
             SliverPersistentHeader(
               pinned: true,
               delegate: HomeHeaderDelegate(),
+            ),
+
+            // CHRISTMAS HERO (festive animated section)
+            SliverToBoxAdapter(
+              child: ChristmasHeroBanner(animation: _sparkleAnimation),
             ),
 
             // JOB ALERTS (Moved to Global Floating Pill)
@@ -255,4 +274,5 @@ class _HomePageState extends ConsumerState<HomePage> {
     
     messenger.showSnackBar(SnackBar(content: Text('Opening: ${banner.title}')));
   }
+
 }

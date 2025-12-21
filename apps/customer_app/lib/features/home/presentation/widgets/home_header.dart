@@ -5,9 +5,10 @@ import '../../../../shared/theme/app_text_styles.dart';
 import '../../../../shared/theme/seasonal_theme.dart';
 import '../../../../shared/providers/location_provider.dart';
 import '../../../auth/presentation/auth_providers.dart';
-import '../../../location/presentation/pages/location_loading_screen.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/presentation/controllers/profile_controller.dart';
+import '../../../profile/presentation/pages/manage_addresses_screen.dart';
 import 'santa_sleigh_animation.dart';
 
 class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
@@ -81,7 +82,7 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                    crossAxisAlignment: CrossAxisAlignment.start,
                    children: [
                      // HEADER: HOME · Name, Location
-                     _buildLocationHeader(context, address, textColor, userName: userName),
+                     _buildLocationHeader(context, ref, address, textColor, userName: userName),
                      
                      const SizedBox(height: 16),
                      
@@ -146,7 +147,7 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                    child: Row(
                      children: [
                        Expanded(
-                         child: _buildLocationHeader(context, address, textColor, isCompact: true, userName: userName),
+                         child: _buildLocationHeader(context, ref, address, textColor, isCompact: true, userName: userName),
                        ),
                      ],
                    ),
@@ -236,7 +237,7 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
     );
   }
 
-  Widget _buildLocationHeader(BuildContext context, String address, Color textColor, {required String userName, bool isCompact = false}) {
+  Widget _buildLocationHeader(BuildContext context, WidgetRef ref, String address, Color textColor, {required String userName, bool isCompact = false}) {
      
      // Simplify address
      String shortAddress = "Location";
@@ -248,7 +249,7 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
      }
 
      return GestureDetector(
-       onTap: () => _updateLocation(context),
+       onTap: () => _openAddressPicker(context, ref),
        child: Column(
          crossAxisAlignment: CrossAxisAlignment.start,
          mainAxisSize: MainAxisSize.min,
@@ -291,12 +292,36 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
      );
   }
 
-  void _updateLocation(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const LocationLoadingScreen(),
+  Future<void> _openAddressPicker(BuildContext context, WidgetRef ref) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const ManageAddressesScreen(),
       ),
     );
+
+    final profile = ref.read(profileControllerProvider).value;
+    final addresses = profile?.addresses ?? [];
+    if (addresses.isEmpty) {
+      return;
+    }
+
+    final defaultAddress = addresses.firstWhere(
+      (a) => a.isDefault,
+      orElse: () => addresses.first,
+    );
+
+    final parts = <String>[
+      if (defaultAddress.line1.isNotEmpty) defaultAddress.line1,
+      if (defaultAddress.line2?.isNotEmpty == true) defaultAddress.line2!,
+      if (defaultAddress.city.isNotEmpty) defaultAddress.city,
+      if (defaultAddress.state.isNotEmpty) defaultAddress.state,
+      if (defaultAddress.postalCode.isNotEmpty) defaultAddress.postalCode,
+    ].where((part) => part.trim().isNotEmpty).toList();
+
+    final formatted = defaultAddress.formattedAddress ?? parts.join(', ');
+    if (formatted.isNotEmpty) {
+      ref.read(currentAddressProvider.notifier).state = formatted;
+    }
   }
 
   void _openSearch(BuildContext context) {

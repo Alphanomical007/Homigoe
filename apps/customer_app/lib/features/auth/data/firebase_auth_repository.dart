@@ -164,6 +164,33 @@ class FirebaseAuthRepository implements AuthRepository {
     return _firebaseAuth.currentUser != null;
   }
 
+  @override
+  Future<void> updateEmailWithPassword({
+    required String newEmail,
+    required String password,
+  }) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null || (user.email ?? '').isEmpty) {
+      throw Exception('No authenticated user.');
+    }
+
+    try {
+      final credential = EmailAuthProvider.credential(
+        email: user.email!,
+        password: password,
+      );
+
+      await user.reauthenticateWithCredential(credential);
+      await user.verifyBeforeUpdateEmail(newEmail);
+    } on FirebaseAuthException catch (e, stackTrace) {
+      debugPrint('FirebaseAuthRepository.updateEmailWithPassword failed: ${e.code} -> ${e.message}');
+      debugPrint('$stackTrace');
+      throw Exception(_mapFirebaseErrorToMessage(e.code));
+    } catch (e) {
+      throw Exception('Could not update email: ${e.toString()}');
+    }
+  }
+
   /// Maps Firebase User to AppUser
   AppUser _mapFirebaseUserToAppUser(User firebaseUser) {
     return AppUser(

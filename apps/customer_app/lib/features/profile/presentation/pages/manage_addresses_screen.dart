@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:customer_app/shared/theme/design_tokens.dart';
 import 'package:customer_app/shared/widgets/cards/modern_card.dart';
-import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
-import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
+import 'package:latlong2/latlong.dart';
+import '../../../location/presentation/pages/location_picker_screen.dart';
 import '../../domain/models/saved_address.dart';
 import '../controllers/profile_controller.dart';
 
@@ -25,26 +25,15 @@ class ManageAddressesScreen extends ConsumerStatefulWidget {
 class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
   
   void _addAddress() async {
-    final newAddressMap = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(
-        builder: (context) => const AddEditAddressScreen(),
-      ),
-    );
-    
-    if (!mounted || newAddressMap == null) return;
+    final result = await _openLocationPicker();
+
+    if (!mounted || result == null) return;
 
     final profile = ref.read(profileControllerProvider).value;
     if (profile == null) return;
 
-    final newAddress = SavedAddress(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      label: newAddressMap['label'],
-      line1: newAddressMap['street'],
-      line2: newAddressMap['apartment'],
-      city: newAddressMap['city'],
-      state: newAddressMap['state'],
-      postalCode: newAddressMap['pincode'],
-      country: 'India', // Default for now
+    final newAddress = _mapResultToSavedAddress(
+      result,
       isDefault: profile.addresses.isEmpty,
     );
 
@@ -53,38 +42,22 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
   }
 
   void _editAddress(SavedAddress address) async {
-    final addressMap = {
-      'id': address.id,
-      'label': address.label,
-      'street': address.line1,
-      'apartment': address.line2,
-      'city': address.city,
-      'state': address.state,
-      'pincode': address.postalCode,
-      'isDefault': address.isDefault,
-    };
+    final result = await _openLocationPicker(existing: address);
 
-    final updatedAddressMap = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(
-        builder: (context) => AddEditAddressScreen(address: addressMap),
-      ),
-    );
-    
-    if (!mounted || updatedAddressMap == null) return;
+    if (!mounted || result == null) return;
 
     final profile = ref.read(profileControllerProvider).value;
     if (profile == null) return;
 
+    final updatedAddress = _mapResultToSavedAddress(
+      result,
+      existing: address,
+      isDefault: address.isDefault,
+    );
+
     final updatedAddresses = profile.addresses.map((a) {
       if (a.id == address.id) {
-        return a.copyWith(
-          label: updatedAddressMap['label'],
-          line1: updatedAddressMap['street'],
-          line2: updatedAddressMap['apartment'],
-          city: updatedAddressMap['city'],
-          state: updatedAddressMap['state'],
-          postalCode: updatedAddressMap['pincode'],
-        );
+        return updatedAddress;
       }
       return a;
     }).toList();
@@ -175,6 +148,65 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
         );
       }
     }
+  }
+
+  Future<Map<String, dynamic>?> _openLocationPicker({SavedAddress? existing}) {
+    final LatLng? center = (existing?.latitude != null && existing?.longitude != null)
+        ? LatLng(existing!.latitude!, existing.longitude!)
+        : null;
+
+    return Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => LocationPickerScreen(
+          initialCenter: center,
+          initialAddress: existing?.formattedAddress ?? existing?.line1,
+          initialLabel: existing?.line1,
+          initialDetails: existing?.line2,
+          initialType: existing?.label,
+        ),
+      ),
+    );
+  }
+
+  SavedAddress _mapResultToSavedAddress(
+    Map<String, dynamic> data, {
+    SavedAddress? existing,
+    required bool isDefault,
+  }) {
+    String? trimValue(String? value) {
+      if (value == null) return null;
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    final formatted = trimValue(data['formattedAddress'] as String?) ??
+      trimValue(data['address'] as String?) ??
+      trimValue(existing?.formattedAddress) ??
+      trimValue(existing?.line1) ??
+        '';
+
+    final details = trimValue(data['details'] as String?) ?? trimValue(existing?.line2);
+    final labelType = trimValue(data['addressType'] as String?) ?? trimValue(existing?.label) ?? 'Home';
+    final labelText = trimValue(data['label'] as String?) ?? trimValue(existing?.line1);
+    final city = trimValue(data['city'] as String?) ?? trimValue(existing?.city) ?? '';
+    final state = trimValue(data['state'] as String?) ?? trimValue(existing?.state) ?? '';
+    final postal = trimValue(data['postalCode'] as String?) ?? trimValue(existing?.postalCode) ?? '';
+    final country = trimValue(data['country'] as String?) ?? existing?.country ?? 'India';
+
+    return SavedAddress(
+      id: existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      label: labelType,
+      line1: formatted.isNotEmpty ? formatted : (labelText ?? 'Saved address'),
+      line2: details,
+      city: city,
+      state: state,
+      postalCode: postal,
+      country: country,
+      isDefault: existing?.isDefault ?? isDefault,
+      latitude: (data['lat'] as num?)?.toDouble() ?? existing?.latitude,
+      longitude: (data['lng'] as num?)?.toDouble() ?? existing?.longitude,
+      formattedAddress: formatted.isNotEmpty ? formatted : labelText,
+    );
   }
 
   @override
@@ -467,267 +499,3 @@ class _AddressCard extends StatelessWidget {
   }
 }
 
-/// Add/Edit Address Screen
-class AddEditAddressScreen extends StatefulWidget {
-  const AddEditAddressScreen({super.key, this.address});
-
-  final Map<String, dynamic>? address;
-
-  @override
-  State<AddEditAddressScreen> createState() => _AddEditAddressScreenState();
-}
-
-class _AddEditAddressScreenState extends State<AddEditAddressScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _streetController = TextEditingController();
-  final _apartmentController = TextEditingController();
-  final _cityController = TextEditingController();
-  final _pincodeController = TextEditingController();
-
-  String _selectedLabel = 'Home';
-  String _selectedState = 'Karnataka';
-
-  final List<String> _labels = ['Home', 'Work', 'Other'];
-  final List<String> _states = [
-    'Andhra Pradesh',
-    'Karnataka',
-    'Kerala',
-    'Tamil Nadu',
-    'Telangana',
-    'Maharashtra',
-    'Gujarat',
-    'Rajasthan',
-    'Delhi',
-    'Uttar Pradesh',
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.address != null) {
-      _streetController.text = widget.address!['street'] ?? '';
-      _apartmentController.text = widget.address!['apartment'] ?? '';
-      _cityController.text = widget.address!['city'] ?? '';
-      _pincodeController.text = widget.address!['pincode'] ?? '';
-      _selectedLabel = widget.address!['label'] ?? 'Home';
-      _selectedState = widget.address!['state'] ?? 'Karnataka';
-    }
-  }
-
-  @override
-  void dispose() {
-    _streetController.dispose();
-    _apartmentController.dispose();
-    _cityController.dispose();
-    _pincodeController.dispose();
-    super.dispose();
-  }
-
-  String? _validateRequired(String? value, String fieldName) {
-    if (value == null || value.isEmpty) {
-      return '$fieldName is required';
-    }
-    return null;
-  }
-
-  String? _validatePincode(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Pincode is required';
-    }
-    if (value.length != 6 || int.tryParse(value) == null) {
-      return 'Enter valid 6-digit pincode';
-    }
-    return null;
-  }
-
-  void _saveAddress() {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
-    final address = {
-      'street': _streetController.text,
-      'apartment': _apartmentController.text,
-      'city': _cityController.text,
-      'state': _selectedState,
-      'pincode': _pincodeController.text,
-      'label': _selectedLabel,
-    };
-
-    Navigator.of(context).pop(address);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-
-    final isEditing = widget.address != null;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditing ? 'Edit Address' : 'Add Address'),
-        elevation: 0,
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Label Selection
-            Text(
-              'Address Label',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: _labels.map((label) {
-                final isSelected = _selectedLabel == label;
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(label),
-                      selected: isSelected,
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() {
-                            _selectedLabel = label;
-                          });
-                        }
-                      },
-                      showCheckmark: false,
-                      side: BorderSide(
-                        color: isSelected
-                            ? colorScheme.primary
-                            : colorScheme.outlineVariant,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 24),
-
-            // Street Address
-            TextFormField(
-              controller: _streetController,
-              decoration: InputDecoration(
-                labelText: 'Street Address *',
-                hintText: 'House/Flat no., Building name, Street',
-                prefixIcon: const Icon(Icons.location_on_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-              ),
-              textCapitalization: TextCapitalization.words,
-              maxLines: 2,
-              validator: (value) => _validateRequired(value, 'Street address'),
-            ),
-            const SizedBox(height: 16),
-
-            // Apartment/Suite
-            TextFormField(
-              controller: _apartmentController,
-              decoration: InputDecoration(
-                labelText: 'Apartment/Suite (Optional)',
-                hintText: 'Apt, Suite, Floor',
-                prefixIcon: const Icon(Icons.apartment),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-              ),
-              textCapitalization: TextCapitalization.words,
-            ),
-            const SizedBox(height: 16),
-
-            // City
-            TextFormField(
-              controller: _cityController,
-              decoration: InputDecoration(
-                labelText: 'City *',
-                hintText: 'Enter city',
-                prefixIcon: const Icon(Icons.location_city),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-              ),
-              textCapitalization: TextCapitalization.words,
-              validator: (value) => _validateRequired(value, 'City'),
-            ),
-            const SizedBox(height: 16),
-
-            // State Dropdown
-            DropdownButtonFormField<String>(
-              initialValue: _states.contains(_selectedState) ? _selectedState : null,
-              decoration: InputDecoration(
-                labelText: 'State *',
-                prefixIcon: const Icon(Icons.map),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-              ),
-              items: _states.map((state) {
-                return DropdownMenuItem(
-                  value: state,
-                  child: Text(state),
-                );
-              }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    _selectedState = value;
-                  });
-                }
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // Pincode
-            TextFormField(
-              controller: _pincodeController,
-              decoration: InputDecoration(
-                labelText: 'Pincode *',
-                hintText: '6-digit pincode',
-                prefixIcon: const Icon(Icons.pin_drop_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-              ),
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              validator: _validatePincode,
-            ),
-            const SizedBox(height: 24),
-
-            // Save Button
-            PrimaryButton(
-              onPressed: _saveAddress,
-              text: isEditing ? 'Update Address' : 'Save Address',
-            ),
-            const SizedBox(height: 16),
-
-            // Cancel Button
-            SecondaryButton(
-              onPressed: () => Navigator.of(context).pop(),
-              text: 'Cancel',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

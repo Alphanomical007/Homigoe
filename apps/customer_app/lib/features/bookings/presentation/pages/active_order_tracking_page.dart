@@ -120,7 +120,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.homigoe.customer',
                   ),
-                  
+
                   // Route Line (Polyline)
                   if (providerLatLng != null && booking.status != BookingStatus.searching)
                     PolylineLayer(
@@ -179,20 +179,23 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                         if (providerId != null && providerLatLng != null)
                           Marker(
                             point: providerLatLng,
-                            width: 50,
-                            height: 50,
-                            child: Transform.rotate(
-                              angle: providerHeading * (3.14159 / 180),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                  boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black26)],
-                                  border: Border.all(color: Colors.white, width: 2),
-                                ),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(4.0),
-                                  child: Icon(Icons.two_wheeler, color: Color(0xFF2E7D32), size: 28),
+                            width: 60,
+                            height: 60,
+                            child: PulseMarker(
+                              color: Colors.green,
+                              child: Transform.rotate(
+                                angle: providerHeading * (3.14159 / 180),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black26)],
+                                    border: Border.all(color: Colors.white, width: 2),
+                                  ),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(4.0),
+                                    child: Icon(Icons.two_wheeler, color: Color(0xFF2E7D32), size: 28),
+                                  ),
                                 ),
                               ),
                             ),
@@ -211,6 +214,96 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                       ],
                     ),
                 ],
+              ),
+
+              // 1b. On-map overlays (status + quick actions)
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 12,
+                left: 16,
+                right: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: Colors.white,
+                        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(status, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  subStatus,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.timer_outlined, size: 16, color: Colors.green),
+                                const SizedBox(width: 6),
+                                Text(
+                                  booking.status == BookingStatus.inProgress ? 'In progress' : 'Arriving soon',
+                                  style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        _QuickPill(
+                          icon: Icons.chat_bubble_outline,
+                          label: 'Chat',
+                          onTap: () => _handleChat(booking),
+                          enabled: booking.providerId != null,
+                        ),
+                        const SizedBox(width: 10),
+                        _QuickPill(
+                          icon: Icons.call,
+                          label: 'Call',
+                          onTap: booking.providerPhone != null ? () => _handleCall(booking.providerPhone!) : null,
+                          enabled: booking.providerPhone != null,
+                        ),
+                        const SizedBox(width: 10),
+                        _QuickPill(
+                          icon: Icons.support_agent,
+                          label: 'Support',
+                          onTap: () => Navigator.pushNamed(context, RouteConstants.help),
+                        ),
+                        const Spacer(),
+                        IconButton.filled(
+                          style: IconButton.styleFrom(backgroundColor: Colors.white, shadowColor: Colors.black12, elevation: 2),
+                          onPressed: () {
+                            final target = providerLatLng ?? customerLatLng;
+                            _mapController.move(target, 15);
+                          },
+                          icon: const Icon(Icons.my_location, color: Colors.black87),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
 
               // 2. Draggable Bottom Sheet for Status & Details
@@ -568,6 +661,49 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
           ),
         );
       },
+    );
+  }
+}
+
+class _QuickPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool enabled;
+
+  const _QuickPill({
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.enabled = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveOnTap = enabled ? onTap : null;
+
+    return GestureDetector(
+      onTap: effectiveOnTap,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.4,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.grey.shade200),
+            boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2))],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: Colors.black87),
+              const SizedBox(width: 6),
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

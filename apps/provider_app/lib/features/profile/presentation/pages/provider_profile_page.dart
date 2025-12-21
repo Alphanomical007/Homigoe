@@ -396,6 +396,23 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     return '${shown.join(' • ')} • +$hidden more';
   }
 
+  double _profileCompletion() {
+    int completed = 0;
+    int total = 9;
+
+    if (_profile.profileImageUrl?.isNotEmpty ?? false) completed++;
+    if (_profile.bio?.isNotEmpty ?? false) completed++;
+    if (_profile.address?.isNotEmpty ?? false) completed++;
+    if (_profile.businessName?.isNotEmpty ?? false) completed++;
+    if (_profile.gstNumber?.isNotEmpty ?? false) completed++;
+    if (_profile.services.isNotEmpty) completed++;
+    if (_profile.certifications.isNotEmpty) completed++;
+    if (_profile.portfolio.isNotEmpty) completed++;
+    if (_profile.isOnline) completed++;
+
+    return (completed / total) * 100;
+  }
+
   @override
   void dispose() {
     _tabController.dispose();
@@ -433,6 +450,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 child: Column(
                   children: [
                     if (widget.isOwnProfile) _buildProfileCompletionCard(),
+                    _buildHeroStrip(_profileCompletion()),
                     _buildProfileHeader(),
                     _buildTrustSignals(),
                     _buildTabBar(),
@@ -462,6 +480,112 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           )
         : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+
+  Widget _buildHeroStrip(double completion) {
+    final Color accent = Theme.of(context).colorScheme.primary;
+    final String availability = _profile.isOnline ? 'Online' : 'Offline';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                color: Colors.white,
+                boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: accent.withValues(alpha: 0.1),
+                    ),
+                    child: Icon(Icons.bolt, color: accent),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Profile strength', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: (completion / 100).clamp(0.0, 1.0),
+                            minHeight: 6,
+                            backgroundColor: Colors.grey.shade200,
+                            valueColor: AlwaysStoppedAnimation<Color>(accent),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text('${completion.toInt()}%', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  colors: [accent.withValues(alpha: 0.12), accent.withValues(alpha: 0.28)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                border: Border.all(color: accent.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2))],
+                    ),
+                    child: Icon(_profile.isOnline ? Icons.wifi_tethering : Icons.wifi_off, color: accent),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Availability', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        Text(availability, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                  if (widget.isOwnProfile)
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: accent,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        elevation: 0,
+                      ),
+                      onPressed: () => _handleStatusChange(!_profile.isOnline),
+                      child: Text(_profile.isOnline ? 'Go offline' : 'Go online'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

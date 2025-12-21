@@ -16,6 +16,8 @@
 
 import { auth, db } from '@/lib/firebase';
 
+export type SeasonalThemeMode = 'standard' | 'christmas';
+
 export interface PaginationOptions {
   page?: number;
   pageSize?: number;
@@ -964,6 +966,10 @@ export interface SystemSettings {
     currency: string;
     dateFormat: string;
   };
+  seasonal: {
+    themeMode: SeasonalThemeMode;
+    snowEnabled: boolean;
+  };
 }
 
 export const SettingsService = {
@@ -998,6 +1004,10 @@ export const SettingsService = {
         currency: 'INR',
         dateFormat: 'DD/MM/YYYY',
       },
+      seasonal: {
+        themeMode: 'standard',
+        snowEnabled: false,
+      },
     };
 
     if (!db) return defaultSettings;
@@ -1006,7 +1016,15 @@ export const SettingsService = {
       const docRef = doc(db, 'settings', 'system');
       const snapshot = await getDoc(docRef);
       if (snapshot.exists()) {
-        return { ...defaultSettings, ...snapshot.data() } as SystemSettings;
+        const data = snapshot.data();
+        return {
+          ...defaultSettings,
+          ...data,
+          seasonal: {
+            ...defaultSettings.seasonal,
+            ...(data?.seasonal || {}),
+          },
+        } as SystemSettings;
       }
       return defaultSettings;
     } catch (error) {
