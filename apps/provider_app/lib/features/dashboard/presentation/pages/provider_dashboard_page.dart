@@ -329,13 +329,12 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                 ),
               ),
     
-              // Wallet & Quick Actions
+              // Wallet Balance Card
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     children: [
-                       // Wallet Balance Card
                        modern.ModernCard(
                          padding: const EdgeInsets.all(24),
                          child: Column(
@@ -369,46 +368,6 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                              ),
                            ],
                          ),
-                       ),
-                       const SizedBox(height: 16),
-                       Row(
-                         children: [
-                           Expanded(
-                             child: _QuickStatButton(
-                               icon: Icons.percent_rounded,
-                               label: 'Incentives',
-                               color: Colors.orange,
-                               onTap: () {
-                                 // Navigate to Incentives
-                               },
-                             ),
-                           ),
-                           Expanded(
-                             child: _QuickStatButton(
-                               icon: Icons.percent_rounded,
-                               label: 'Incentives',
-                               color: Colors.orange,
-                               onTap: () {
-                                 Navigator.of(context).push(
-                                   MaterialPageRoute(builder: (_) => const IncentivesPage()),
-                                 );
-                               },
-                             ),
-                           ),
-                           const SizedBox(width: 12),
-                           Expanded(
-                             child: _QuickStatButton(
-                               icon: Icons.list_alt_rounded,
-                               label: 'Rate Card',
-                               color: Colors.purple,
-                               onTap: () {
-                                  Navigator.of(context).push(
-                                   MaterialPageRoute(builder: (_) => const RateCardPage()),
-                                 );
-                               },
-                             ),
-                           ),
-                         ],
                        ),
                     ],
                   ),

@@ -6,6 +6,8 @@ import '../../../../shared/widgets/states/error_card.dart';
 import '../../domain/models/notification_model.dart';
 import '../providers/notification_providers.dart';
 import '../widgets/notification_card.dart';
+import '../../../bookings/data/booking_repository.dart';
+import '../../../bookings/presentation/pages/booking_detail_screen.dart';
 
 class NotificationCenterPage extends ConsumerStatefulWidget {
   const NotificationCenterPage({super.key});
@@ -194,7 +196,7 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
                 final notification = notifications[index];
                 return NotificationCard(
                   notification: notification,
-                  onTap: () => _handleNotificationTap(context, notification),
+                  onTap: () => _handleNotificationTap(notification),
                   onDismiss: () => _handleNotificationDismiss(ref, notification),
                 );
               },
@@ -205,28 +207,42 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
     );
   }
 
-  Future<void> _handleNotificationTap(BuildContext context, HomigoeNotification notification) async {
+  Future<void> _handleNotificationTap(HomigoeNotification notification) async {
     // Mark as read
     await ref.read(notificationStateProvider.notifier).markAsRead(notification.id);
 
     // Navigate based on notification type
     if (!mounted) return;
 
+    final bookingId = notification.data?['bookingId'];
+
     switch (notification.type) {
       case NotificationType.bookingConfirmed:
       case NotificationType.bookingCancelled:
-        // Navigate to booking details
-        // Navigator.of(context).push(...);
-        break;
       case NotificationType.jobCompleted:
-        // Navigate to review page
+        if (bookingId != null) {
+            // Show loading indicator or simple transition
+            final booking = await ref.read(bookingRepositoryProvider).getBooking(bookingId);
+            if (mounted && booking != null) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => BookingDetailScreen(booking: booking),
+                ),
+              );
+            }
+        }
         break;
       case NotificationType.promotionalOffer:
-        // Navigate to offers page
+         // For now just show details, or navigate to Home if we had a specific offer page
+         if (mounted) {
+           _showNotificationDetails(notification);
+         }
         break;
       default:
         // Show notification details in dialog
-        _showNotificationDetails(context, notification);
+        if (mounted) {
+          _showNotificationDetails(notification);
+        }
     }
   }
 
@@ -237,7 +253,7 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
     await ref.read(notificationStateProvider.notifier).deleteNotification(notification.id);
   }
 
-  void _showNotificationDetails(BuildContext context, HomigoeNotification notification) {
+  void _showNotificationDetails(HomigoeNotification notification) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 

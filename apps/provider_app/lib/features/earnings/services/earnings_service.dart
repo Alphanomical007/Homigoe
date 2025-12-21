@@ -10,7 +10,7 @@ class EarningsService {
 
   // Collection references
   static const String _earningsCollection = 'provider_earnings';
-  static const String _withdrawalsCollection = 'withdrawal_requests';
+  static const String _withdrawalsCollection = 'withdrawals';
   static const String _jobsCollection = 'jobs';
   static const String _reviewsCollection = 'reviews';
 

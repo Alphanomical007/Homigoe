@@ -8,6 +8,7 @@ import '../../../bookings/presentation/pages/my_bookings_page.dart';
 
 import '../../../../shared/widgets/global_activity_pill.dart';
 import '../../../../shared/widgets/glass_bottom_bar.dart';
+import '../../../../shared/widgets/global_cart_pill.dart';
 
 import '../../../location/services/location_service.dart';
 import '../../../../shared/providers/location_provider.dart';
@@ -112,6 +113,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 
 
     final bool useRail = MediaQuery.of(context).size.width > 600;
+    final double bottomInset = MediaQuery.of(context).padding.bottom;
+    final double cartBottomOffset = useRail
+        ? bottomInset + 16
+        : bottomInset + 16 + 70 + 12; // above GlassBottomBar (70) + bottom padding
 
     return ReviewPromptManager(
       child: PopScope(
@@ -153,6 +158,14 @@ class _AppShellState extends ConsumerState<AppShell> {
 
               // Global alerts pill (job/booking alert) - Handles multiple active orders via PageView
               const GlobalActivityPill(),
+
+              // Global floating cart pill (appears when cart has items)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: cartBottomOffset,
+                child: const GlobalCartPill(),
+              ),
             ],
           ),
           bottomNavigationBar: useRail ? null : _buildBottomBar(colorScheme),

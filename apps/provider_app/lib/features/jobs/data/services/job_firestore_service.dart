@@ -286,12 +286,17 @@ class JobFirestoreService {
       final snapshot = await _bookingsCollection
           .where('providerId', isEqualTo: providerId)
           .where('status', whereIn: ['confirmed', 'accepted'])
-          .orderBy('scheduledDate', descending: false)
-          .get();
+        .orderBy('scheduledDate', descending: false)
+        .get();
 
-      return snapshot.docs.map((doc) {
+      final jobs = snapshot.docs.map((doc) {
         return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
       }).toList();
+      
+      // Sort in memory to avoid composite index requirement
+      jobs.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
+      
+      return jobs;
     } catch (e) {
       debugPrint('Error getting upcoming jobs: $e');
       return [];
@@ -304,12 +309,15 @@ class JobFirestoreService {
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
         .where('status', whereIn: ['confirmed', 'accepted'])
-        .orderBy('scheduledDate', descending: false)
+        // .orderBy('scheduledDate', descending: false) // Removed to avoid composite index error
         .snapshots()
         .map((snapshot) {
-          return snapshot.docs.map((doc) {
+          final jobs = snapshot.docs.map((doc) {
             return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
           }).toList();
+          // Sort in memory
+          jobs.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
+          return jobs;
         });
   }
 
@@ -318,12 +326,15 @@ class JobFirestoreService {
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
         .where('status', whereIn: ['en_route', 'in_progress', 'arrived', 'started'])
-        .orderBy('scheduledDate', descending: false)
+        // .orderBy('scheduledDate', descending: false) // Removed to avoid composite index error
         .snapshots()
         .map((snapshot) {
-          return snapshot.docs.map((doc) {
+          final jobs = snapshot.docs.map((doc) {
             return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
           }).toList();
+          // Sort in memory
+          jobs.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
+          return jobs;
         });
   }
 

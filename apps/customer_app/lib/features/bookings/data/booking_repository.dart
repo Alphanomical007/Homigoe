@@ -368,6 +368,18 @@ class BookingRepository {
           }
         });
   }
+
+  /// Get a single booking (future)
+  Future<Booking?> getBooking(String bookingId) async {
+    final doc = await _firestore.collection('bookings').doc(bookingId).get();
+    if (!doc.exists) return null;
+    try {
+      return Booking.fromFirestore(doc.data()!, doc.id);
+    } catch (e) {
+      debugPrint('Error parsing booking $bookingId: $e');
+      return null;
+    }
+  }
   /// Creates multiple bookings in parallel.
   Future<List<BookingCreationResult>> createBatchBookings(
     List<BookingSubmission> submissions,

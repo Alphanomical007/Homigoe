@@ -47,6 +47,11 @@ service cloud.firestore {
     match /{path=**}/subcategories/{subId} {
       allow read: if true;
     }
+    
+    // Allow collectionGroup queries for services
+    match /{path=**}/services/{serviceId} {
+      allow read: if true;
+    }
 
     // Allow global services read (for search and direct access)
     match /services/{serviceId} {

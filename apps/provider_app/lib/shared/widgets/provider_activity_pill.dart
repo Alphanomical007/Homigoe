@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:provider_app/shared/theme/design_tokens.dart' as dt;
@@ -208,9 +209,69 @@ class ProviderActivityPill extends ConsumerWidget {
     );
   }
 
-// ... helper methods ...
+  String _getStatusTitle(BuildContext context, ProviderJob job) {
+    switch (job.status) {
+      case JobStatus.pending:
+        return 'New Job Request';
+      case JobStatus.confirmed:
+        return 'Upcoming Service';
+      case JobStatus.enRoute:
+        return 'Heading to Location';
+      case JobStatus.inProgress:
+        return 'Service in Progress';
+      case JobStatus.completed:
+        return 'Job Completed';
+      case JobStatus.cancelled:
+        return 'Cancelled';
+    }
+  }
 
-// ... QuickChip redesign ...
+  String _getStatusSubtitle(BuildContext context, ProviderJob job) {
+    return '${job.customerName} • ${_formatTime(job.scheduledDate)}';
+  }
+
+  String _formatTime(DateTime date) {
+    return DateFormat.jm().format(date);
+  }
+
+  void _navigateToDetails(BuildContext context, ProviderJob job) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ActiveJobDetailsScreen(job: job),
+      ),
+    );
+  }
+
+void _handleChat(BuildContext context, ProviderJob job) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatPage(
+          args: ChatPageArgs(
+            jobId: job.id,
+            jobTitle: job.serviceName,
+            otherUserId: job.customerId,
+            otherUserName: job.customerName,
+            otherUserRole: chat_models.ChatParticipantRole.customer,
+            currentUserRole: chat_models.ChatParticipantRole.provider,
+            otherUserPhone: job.customerPhone,
+            otherUserAvatar: job.customerPhoto,
+            serviceIcon: job.serviceIconData,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _handleCall(BuildContext context, ProviderJob job) {
+    ActionHelpers.makePhoneCall(context, job.customerPhone);
+  }
+
+  void _handleNavigate(BuildContext context, ProviderJob job) {
+    // improved navigation using address via ActionHelpers
+    ActionHelpers.openMap(context, job.address);
+  }
 }
 
 class _QuickChip extends StatelessWidget {

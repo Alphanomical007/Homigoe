@@ -102,10 +102,13 @@ class PushNotificationService {
           badge: true,
           sound: true,
         );
-        
+
         // SUBSCRIBE TO TOPIC
-        await _messaging.subscribeToTopic('customers');
-        debugPrint('✅ Subscribed to FCM topic: customers');
+        // Note: subscribeToTopic is not supported on web clients.
+        if (!kIsWeb) {
+          await _messaging.subscribeToTopic('customers');
+          debugPrint('✅ Subscribed to FCM topic: customers');
+        }
       }
 
       // 3. Listen for Foreground Messages

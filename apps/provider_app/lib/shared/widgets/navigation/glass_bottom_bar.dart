@@ -61,7 +61,7 @@ class GlassBottomBar extends StatelessWidget {
                       behavior: HitTestBehavior.opaque,
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                         decoration: BoxDecoration(
                           color: isSelected ? activeColor.withValues(alpha: 0.15) : Colors.transparent,
                           borderRadius: BorderRadius.circular(16),

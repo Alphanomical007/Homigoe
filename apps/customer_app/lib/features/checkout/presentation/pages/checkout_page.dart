@@ -314,6 +314,69 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     );
   }
 
+  Widget _buildBillDetailsCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      elevation: 0,
+      color: colorScheme.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(DesignTokens.spacing20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Bill details',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(height: DesignTokens.spacing16),
+            _buildPriceSummaryRow(context, label: 'Subtotal', amount: _subtotal),
+            SizedBox(height: DesignTokens.spacing8),
+            _buildPriceSummaryRow(context, label: 'GST (18%)', amount: _gst),
+            SizedBox(height: DesignTokens.spacing8),
+            _buildPriceSummaryRow(context, label: 'Platform Fee', amount: _platformFee),
+            if (_discount > 0) ...[
+              SizedBox(height: DesignTokens.spacing8),
+              _buildPriceSummaryRow(
+                context,
+                label: 'Discount',
+                amount: -_discount,
+                isDiscounted: true,
+              ),
+            ],
+            SizedBox(height: DesignTokens.spacing16),
+            Divider(color: colorScheme.outline.withValues(alpha: 0.25)),
+            SizedBox(height: DesignTokens.spacing12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Total',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                Text(
+                  '₹${_total.toStringAsFixed(2)}',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -332,7 +395,10 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Checkout'), centerTitle: true),
+      appBar: AppBar(
+        title: Text('Bill total: ₹${_total.toStringAsFixed(0)}'),
+        centerTitle: false,
+      ),
       body: Column(
         children: [
           Padding(
@@ -346,7 +412,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             child: SingleChildScrollView(
               child: Padding(
                 padding: EdgeInsets.all(DesignTokens.spacing24),
-                child: _buildStepContent(context, addresses),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildStepContent(context, addresses),
+                    SizedBox(height: DesignTokens.spacing24),
+                    _buildBillDetailsCard(context),
+                    SizedBox(height: DesignTokens.spacing24),
+                  ],
+                ),
               ),
             ),
           ),
@@ -357,46 +431,43 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 top: Radius.circular(20),
               ),
             ),
-            padding: EdgeInsets.all(DesignTokens.spacing24),
+            padding: EdgeInsets.all(DesignTokens.spacing20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildPriceSummaryRow(context, label: 'Subtotal', amount: _subtotal),
-                SizedBox(height: DesignTokens.spacing8),
-                _buildPriceSummaryRow(context, label: 'GST (18%)', amount: _gst),
-                SizedBox(height: DesignTokens.spacing8),
-                _buildPriceSummaryRow(context, label: 'Platform Fee', amount: _platformFee),
-                if (_discount > 0) ...[
-                  SizedBox(height: DesignTokens.spacing8),
-                  _buildPriceSummaryRow(
-                    context,
-                    label: 'Discount',
-                    amount: -_discount,
-                    isDiscounted: true,
-                  ),
-                ],
-                SizedBox(height: DesignTokens.spacing16),
-                Divider(color: colorScheme.outline.withValues(alpha: 0.3)),
-                SizedBox(height: DesignTokens.spacing16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Total Amount',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'To pay',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colorScheme.onSurface.withValues(alpha: 0.75),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: DesignTokens.spacing4),
+                        Text(
+                          '₹${_total.toStringAsFixed(0)}',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
                     ),
                     Text(
-                      '₹${_total.toStringAsFixed(2)}',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.bold,
+                      'Incl. taxes & fees',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurface.withValues(alpha: 0.6),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: DesignTokens.spacing24),
+                SizedBox(height: DesignTokens.spacing16),
                 Row(
                   children: [
                     if (_currentStep != CheckoutStep.address)
@@ -411,7 +482,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     Expanded(
                       child: PrimaryButton(
                         text: _currentStep == CheckoutStep.confirmation
-                            ? 'Place Order'
+                            ? 'Place order • ₹${_total.toStringAsFixed(0)}'
                             : 'Continue',
                         onPressed: _nextStep,
                         isLoading: _isProcessing,
@@ -865,35 +936,48 @@ class _ConfirmationStep extends StatelessWidget {
     required this.total,
   });
 
-  Widget _buildConfirmationRow(
+  Widget _infoTile(
     BuildContext context, {
     required IconData icon,
-    required String label,
+    required String title,
     required String value,
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: colorScheme.primary, size: 20),
-        SizedBox(width: DesignTokens.spacing16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.6),
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: colorScheme.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: colorScheme.primary, size: 20),
+        ),
+        SizedBox(width: DesignTokens.spacing12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onSurface.withValues(alpha: 0.65),
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            Text(
-              value,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w500,
+              SizedBox(height: DesignTokens.spacing4),
+              Text(
+                value,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -910,39 +994,134 @@ class _ConfirmationStep extends StatelessWidget {
         Text(
           'Confirm Booking',
           style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
           ),
         ),
         SizedBox(height: DesignTokens.spacing24),
-        Container(
-          padding: EdgeInsets.all(DesignTokens.spacing16),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(12),
+        Card(
+          elevation: 0,
+          color: colorScheme.surfaceContainerHighest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-          child: Column(
-            children: [
-              _buildConfirmationRow(
-                context,
-                icon: Icons.location_on,
-                label: 'Address',
-                value: address,
-              ),
-              Divider(height: DesignTokens.spacing24),
-              _buildConfirmationRow(
-                context,
-                icon: Icons.access_time,
-                label: 'Time',
-                value: time,
-              ),
-              Divider(height: DesignTokens.spacing24),
-              _buildConfirmationRow(
-                context,
-                icon: Icons.shopping_bag,
-                label: 'Items',
-                value: '${items.length} items',
-              ),
-            ],
+          child: Padding(
+            padding: EdgeInsets.all(DesignTokens.spacing16),
+            child: Column(
+              children: [
+                _infoTile(
+                  context,
+                  icon: Icons.location_on_rounded,
+                  title: 'Address',
+                  value: address,
+                ),
+                SizedBox(height: DesignTokens.spacing16),
+                Divider(color: colorScheme.outline.withValues(alpha: 0.2)),
+                SizedBox(height: DesignTokens.spacing16),
+                _infoTile(
+                  context,
+                  icon: Icons.schedule_rounded,
+                  title: 'Scheduled slot',
+                  value: time,
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: DesignTokens.spacing16),
+        Card(
+          elevation: 0,
+          color: colorScheme.surfaceContainerHighest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(DesignTokens.spacing16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.shopping_bag_rounded,
+                      color: colorScheme.primary,
+                      size: 18,
+                    ),
+                    SizedBox(width: DesignTokens.spacing8),
+                    Text(
+                      'Items (${items.length})',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: DesignTokens.spacing12),
+                ...items.map((item) {
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: DesignTokens.spacing8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.name,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        SizedBox(width: DesignTokens.spacing12),
+                        Text(
+                          'x${item.quantity}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color:
+                                colorScheme.onSurface.withValues(alpha: 0.7),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(width: DesignTokens.spacing12),
+                        Text(
+                          '₹${item.subtotal.toStringAsFixed(0)}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: DesignTokens.spacing16),
+        Card(
+          elevation: 0,
+          color: colorScheme.surfaceContainerHighest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(DesignTokens.spacing16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Total payable',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  '₹${total.toStringAsFixed(0)}',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
