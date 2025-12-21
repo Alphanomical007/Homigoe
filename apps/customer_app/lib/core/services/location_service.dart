@@ -18,7 +18,8 @@ class LocationService {
   LocationService([this._ref]);
 
   Future<void> ensureAddress() async {
-    if (_ref == null) return;
+    final ref = _ref;
+    if (ref == null) return;
     
     try {
       final position = await getCurrentPosition();
@@ -32,20 +33,20 @@ class LocationService {
            if (placemarks.isNotEmpty) {
              final place = placemarks.first;
              final address = '${place.street}, ${place.subLocality}, ${place.locality}';
-             _ref!.read(currentAddressProvider.notifier).state = address;
+             ref.read(currentAddressProvider.notifier).state = address;
            } else {
-             _ref!.read(currentAddressProvider.notifier).state = 'Unknown Location';
+             ref.read(currentAddressProvider.notifier).state = 'Unknown Location';
            }
            
         } catch (e) {
            // Fallback if geocoding fails (e.g. on web sometimes)
-           _ref!.read(currentAddressProvider.notifier).state = 'Lat: ${position.latitude.toStringAsFixed(4)}';
+           ref.read(currentAddressProvider.notifier).state = 'Lat: ${position.latitude.toStringAsFixed(4)}';
         }
       } else {
-        _ref!.read(currentAddressProvider.notifier).state = 'Location not available';
+        ref.read(currentAddressProvider.notifier).state = 'Location not available';
       }
     } catch (e) {
-      _ref!.read(currentAddressProvider.notifier).state = 'Location error';
+      ref.read(currentAddressProvider.notifier).state = 'Location error';
     }
   }
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/floating_search_button.dart';
-import '../../../../core/constants/app_spacing.dart';
+
 import '../../../../shared/theme/theme.dart'; // For HomigoeHaptics
 
 import '../../../categories/domain/models/main_category.dart';

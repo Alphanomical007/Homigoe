@@ -269,6 +269,7 @@ class ProviderProfileService {
     int? experienceYears,
     String? language,
     bool? notificationsEnabled,
+    bool? isOnline,
     String? workingRadius,
     Map<String, bool>? availability,
     DateTime? dateOfBirth,
@@ -338,6 +339,7 @@ class ProviderProfileService {
       emergencyContactName: emergencyContactName ?? baseline.emergencyContactName,
       emergencyContactPhone: emergencyContactPhone ?? baseline.emergencyContactPhone,
       preferredPaymentMethod: preferredPaymentMethod ?? baseline.preferredPaymentMethod,
+      isOnline: isOnline ?? baseline.isOnline,
       updatedAt: now,
     );
 
@@ -352,6 +354,7 @@ class ProviderProfileService {
           if (businessName != null) 'businessName': businessName,
           if (gstNumber != null) 'gstNumber': gstNumber,
           if (notificationsEnabled != null) 'notificationsEnabled': notificationsEnabled,
+          if (isOnline != null) 'isOnline': isOnline,
           if (hourlyRate != null) 'hourlyRate': hourlyRate,
           if (serviceCatalog != null)
             'serviceCatalog': serviceCatalog

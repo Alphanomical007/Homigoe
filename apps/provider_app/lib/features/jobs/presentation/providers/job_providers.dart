@@ -19,3 +19,19 @@ final jobRequestsStreamProvider = StreamProvider.autoDispose<List<ProviderJob>>(
   return JobFirestoreService().watchJobRequests(providerId);
 });
 
+final activeJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) {
+  final providerId = ref.watch(currentProviderIdProvider);
+  if (providerId.isEmpty) {
+    return const Stream.empty();
+  }
+  return JobFirestoreService().watchActiveJobs(providerId);
+});
+
+final completedJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) {
+  final providerId = ref.watch(currentProviderIdProvider);
+  if (providerId.isEmpty) {
+    return const Stream.empty();
+  }
+  return JobFirestoreService().watchHistoryJobs(providerId);
+});
+

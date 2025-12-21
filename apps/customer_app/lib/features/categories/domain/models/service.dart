@@ -15,6 +15,7 @@ class Service {
   final int reviewCount;
   final bool isPopular;
   final bool isNew;
+  final bool isRemote;
   final List<String> includes;
   final List<String> badges;
   final List<ServiceVariant> variants;
@@ -33,6 +34,7 @@ class Service {
     this.reviewCount = 0,
     this.isPopular = false,
     this.isNew = false,
+    this.isRemote = false,
     this.includes = const [],
     this.badges = const [],
     this.variants = const [],
@@ -116,6 +118,7 @@ class Service {
     int? reviewCount,
     bool? isPopular,
     bool? isNew,
+    bool? isRemote,
     List<String>? includes,
     List<String>? badges,
     List<ServiceVariant>? variants,
@@ -134,6 +137,7 @@ class Service {
       reviewCount: reviewCount ?? this.reviewCount,
       isPopular: isPopular ?? this.isPopular,
       isNew: isNew ?? this.isNew,
+      isRemote: isRemote ?? this.isRemote,
       includes: includes ?? this.includes,
       badges: badges ?? this.badges,
       variants: variants ?? this.variants,

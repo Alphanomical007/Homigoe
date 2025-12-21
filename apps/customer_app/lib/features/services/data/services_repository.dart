@@ -235,7 +235,7 @@ class ServicesRepository {
           
           // Filter by distance if location-based search
           final distance = service.distanceKm;
-          if (center != null && radiusKm > 0 && distance != null) {
+          if (!service.isRemote && center != null && radiusKm > 0 && distance != null) {
             return distance <= radiusKm + 0.1;
           }
 

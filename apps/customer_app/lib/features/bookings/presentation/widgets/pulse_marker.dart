@@ -47,7 +47,7 @@ class _PulseMarkerState extends State<PulseMarker> with SingleTickerProviderStat
               height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: widget.color.withOpacity(0.3),
+                color: widget.color.withValues(alpha: 0.3),
               ),
             ),
           ),
@@ -66,7 +66,7 @@ class _PulseMarkerState extends State<PulseMarker> with SingleTickerProviderStat
               height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: widget.color.withOpacity(0.3),
+                color: widget.color.withValues(alpha: 0.3),
               ),
             ),
           ),

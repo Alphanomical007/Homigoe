@@ -64,6 +64,13 @@ final jobQueueProvider = StreamProvider.autoDispose<List<JobRequest>>((ref) asyn
   yield* repository.watchActiveJobs(providerId);
 });
 
+/// Upcoming/Confirmed jobs provider
+final upcomingJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) async* {
+  final providerId = await ref.watch(providerIdProvider.future);
+  final jobService = ref.watch(jobFirestoreServiceProvider);
+  yield* jobService.watchUpcomingJobs(providerId);
+});
+
 /// Incoming job offers provider (live updates from job_offers subcollection)
 final incomingJobOffersProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) async* {
   final providerId = await ref.watch(providerIdProvider.future);
@@ -73,6 +80,20 @@ final incomingJobOffersProvider = StreamProvider.autoDispose<List<ProviderJob>>(
   }
   final jobService = ref.watch(jobFirestoreServiceProvider);
   yield* jobService.watchIncomingJobOffers(providerId);
+});
+
+/// Open Broadcast Jobs provider (First-Come-First-Serve)
+final openBroadcastJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) async* {
+  final jobService = ref.watch(jobFirestoreServiceProvider);
+  yield* jobService.watchOpenBookingRequests();
+});
+
+/// Active Job Count Provider
+final activeJobCountProvider = FutureProvider.autoDispose<int>((ref) async {
+  final providerId = await ref.watch(providerIdProvider.future);
+  if (providerId.isEmpty) return 0;
+  final jobService = ref.watch(jobFirestoreServiceProvider);
+  return jobService.getActiveJobCount(providerId);
 });
 
 /// Incoming job notifier
@@ -97,8 +118,22 @@ class IncomingJobNotifier extends StateNotifier<ProviderJob?> {
         return;
       }
 
-      // Use the verified Direct Transaction to accept the offer (matches JobRequestsPage)
+      // Check max limit (3)
       final jobService = _ref.read(jobFirestoreServiceProvider);
+      final activeCount = await jobService.getActiveJobCount(providerId);
+      
+      if (activeCount >= 3) {
+        // We can't easily show a Snackbar from here without context, so we throw 
+        // and let the UI handle the error error state (if we had one) or 
+        // we could just return early.
+        // For better UX, we'll assume the UI shows a generic error if this fails, 
+        // or we handle it by not clearing state?
+        // Let's print for now and maybe throw so the Caller can catch it? 
+        // But the caller is usually UI event handler.
+        throw Exception('You have reached the limit of 3 active jobs.');
+      }
+
+      // Use the verified Direct Transaction to accept the offer (matches JobRequestsPage)
       await jobService.acceptJob(jobId: jobId, providerId: providerId);
       state = null;
     } catch (error, stackTrace) {
@@ -145,30 +180,31 @@ final incomingJobProvider =
 final jobAlertListenerProvider = Provider<void>((ref) {
   final Set<String> handledJobIds = <String>{};
 
-  ref.listen<AsyncValue<List<ProviderJob>>>(
-      incomingJobOffersProvider, // Listen to OFFERS stream
-      (
-    AsyncValue<List<ProviderJob>>? previous,
-    AsyncValue<List<ProviderJob>> next,
-  ) {
-    final List<ProviderJob>? jobs = next.valueOrNull;
-    if (jobs == null || jobs.isEmpty) {
-      return;
-    }
+  // Helper to process jobs
+  void processJobs(List<ProviderJob>? jobs) {
+    if (jobs == null || jobs.isEmpty) return;
 
     final bool isOnline = ref.read(providerStatusProvider).isOnline;
-    if (!isOnline) {
-      return;
-    }
+    if (!isOnline) return;
 
     for (final ProviderJob job in jobs) {
-      // Logic: If status is PENDING, show it.
-      // Note: ProviderJob from offers query is already filtered to PENDING by the query.
       if (!handledJobIds.contains(job.id)) {
         handledJobIds.add(job.id);
         ref.read(incomingJobProvider.notifier).setIncomingJob(job);
-        break; // Show one at a time
+        break; // Show one at a time per update tick
       }
     }
-  });
+  }
+
+  // 1. Listen to Direct Offers
+  ref.listen<AsyncValue<List<ProviderJob>>>(
+      incomingJobOffersProvider, 
+      (_, next) => processJobs(next.valueOrNull)
+  );
+  
+  // 2. Listen to Broadcast Jobs
+  ref.listen<AsyncValue<List<ProviderJob>>>(
+      openBroadcastJobsProvider, 
+      (_, next) => processJobs(next.valueOrNull)
+  );
 });

@@ -1,25 +1,23 @@
 
 import 'package:universal_io/io.dart';
-
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'dart:ui';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
-
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/buttons/secondary_button.dart';
 
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_portfolio_item.dart';
 import '../../domain/models/provider_profile.dart';
-import '../../domain/models/provider_service_offering.dart';
+import '../../domain/models/provider_service_offering.dart'; 
+import '../widgets/status_slide_button.dart';
 import '../widgets/provider_profile_edit_sheet.dart';
 import '../widgets/provider_service_offering_sheet.dart';
 import '../../../location/presentation/pages/add_edit_address_screen.dart';
-import '../widgets/status_slide_button.dart';
 
 /// Enhanced provider profile page with trust signals
 class ProviderProfilePage extends StatefulWidget {
@@ -65,6 +63,35 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     }
   }
 
+  void _handleProfileCompletionTap() {
+    if (!(_profile.profileImageUrl?.isNotEmpty ?? false)) {
+      _handlePhotoUpdate();
+      return;
+    }
+    if (!(_profile.bio?.isNotEmpty ?? false)) {
+      _openEditProfileSheet();
+      return;
+    }
+    if (!(_profile.businessName?.isNotEmpty ?? false)) {
+      _showBusinessEditDialog();
+      return;
+    }
+    if (!(_profile.gstNumber?.isNotEmpty ?? false)) {
+      _showBusinessEditDialog();
+      return;
+    }
+    if (_profile.certifications.isEmpty) {
+      _openEditProfileSheet();
+      return;
+    }
+    if (!(_profile.address?.isNotEmpty ?? false)) {
+      _pickLocation();
+      return;
+    }
+    // Default fallback
+    _openEditProfileSheet(); 
+  }
+
   /// Calculate profile completion percentage
   double _calculateCompletion() {
     int completed = 0;
@@ -93,6 +120,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
     return (completed / total) * 100;
   }
+
+
+
 
   /// Handle photo selection from gallery or camera
   Future<void> _handlePhotoUpdate() async {
@@ -620,7 +650,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 15,
                   offset: const Offset(0, 5),
                 ),
@@ -640,7 +670,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 Expanded(
                   child: _buildStatItem(
                     Icons.work_rounded,
-                    _profile.totalJobs.toString(),
+                    _profile.completedJobs.toString(),
                     'Jobs Done',
                     Theme.of(context).colorScheme.primary,
                   ),
@@ -649,7 +679,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 Expanded(
                   child: _buildStatItem(
                     Icons.verified_rounded,
-                    '$_experienceYears',
+                    (_profile.experienceYears > 0) 
+                        ? '${_profile.experienceYears}+' 
+                        : '$_experienceYears',
                     'Years Exp.',
                     Theme.of(context).colorScheme.secondary,
                   ),
@@ -665,7 +697,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             StatusSlideButton(
               isOnline: _profile.isOnline,
               onStatusChanged: _handleStatusChange,
-              isLoading: false, // Could bind to a loading state if needed
+              isLoading: false, 
             ),
             const SizedBox(height: 24),
           ],
@@ -688,10 +720,10 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
             ),
           ),
           child: Row(
@@ -752,13 +784,12 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           onTap: () => _tabController.animateTo(1), // Switch to Services tab
         ),
         _buildActionCard(
-          title: 'Calendar',
+          title: 'Schedule',
           icon: Icons.calendar_month_rounded,
           color: Colors.purple,
           onTap: () {
-             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Calendar management coming soon!')),
-            );
+             // Navigate to Shifts page which has active/upcoming jobs
+             Navigator.of(context).pushNamed('/provider-shifts');
           },
         ),
         _buildActionCard(
@@ -766,20 +797,15 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           icon: Icons.account_balance_wallet_rounded,
           color: Colors.green,
           onTap: () {
-             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Earnings dashboard coming soon!')),
-            );
+             // Navigate to Dashboard which acts as Earnings Hub
+             Navigator.of(context).pushNamed('/provider-dashboard');
           },
         ),
         _buildActionCard(
-          title: 'Settings',
-          icon: Icons.settings_rounded,
-          color: Colors.grey,
-          onTap: () {
-             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Settings coming soon!')),
-            );
-          },
+          title: 'Edit Profile',
+          icon: Icons.edit_note_rounded,
+          color: Colors.orange,
+          onTap: _openEditProfileSheet,
         ),
       ],
     );
@@ -801,8 +827,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           border: Border.all(color: Colors.grey.shade200),
           boxShadow: [
              BoxShadow(
-                color: Colors.black.withOpacity(0.02),
-                blurRadius: 8,
+                color: Colors.black.withValues(alpha: 0.02),              blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
           ],
@@ -813,7 +838,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: color, size: 24),
@@ -869,147 +894,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     }
   }
 
-  // Legacy method placeholder to avoid errors if referenced elsewhere
-  Widget _buildProfileHeader_Legacy() {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      child: Column(
-        children: <Widget>[
-          // Stats Card with Glassmorphism
-          Container(
-             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.3)),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: Theme.of(context).shadowColor.withValues(alpha: 0.08),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _buildStatItem(
-                    Icons.star_rounded,
-                    _profile.rating.toStringAsFixed(1),
-                    '$_reviewCount reviews',
-                    Colors.amber,
-                  ),
-                ),
-                Container(width: 1, height: 40, color: Theme.of(context).colorScheme.outlineVariant),
-                Expanded(
-                  child: _buildStatItem(
-                    Icons.work_rounded,
-                    _profile.totalJobs.toString(),
-                    'Jobs Done',
-                    Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                Container(width: 1, height: 40, color: Theme.of(context).colorScheme.outlineVariant),
-                Expanded(
-                  child: _buildStatItem(
-                    Icons.verified_rounded,
-                    '$_experienceYears',
-                    'Years Exp.',
-                    Theme.of(context).colorScheme.secondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          const SizedBox(height: 16),
-          
-          // Action Buttons / Rate Card
-          GestureDetector(
-            onTap: widget.isOwnProfile ? _showHourlyRateEditDialog : null,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: <Color>[
-                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.02),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.currency_rupee_rounded,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Text(
-                    _hourlyRateText,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  if (widget.isOwnProfile) ...[
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.5),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.edit_rounded,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          
-          if (!widget.isOwnProfile) ...<Widget>[
-            const SizedBox(height: 20),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: PrimaryButton(
-                    label: 'Book Now',
-                    onPressed: _showBookingDialog,
-                    icon: Icons.calendar_today_rounded,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SecondaryButton(
-                  label: 'Message',
-                  onPressed: _showMessageDialog,
-                  icon: Icons.chat_bubble_outline_rounded,
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+
 
   Widget _buildStatItem(IconData icon, String value, String label, Color color) {
     return InkWell(
@@ -1322,10 +1207,6 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               Icons.verified_user,
               'Certified: ${_profile.certifications.join(", ")}',
             ),
-          const SizedBox(height: 32),
-          _buildSectionTitle('Availability Snapshot'),
-          const SizedBox(height: 12),
-          _buildAvailabilityGrid(),
         ],
       ),
     );
@@ -1995,52 +1876,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     );
   }
 
-  Widget _buildAvailabilityGrid() {
-    final Map<String, bool> availability = _profile.availability;
-    final List<String> days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: days.map((day) {
-        final bool isAvailable = availability[day] ?? false;
-        return FilterChip(
-          label: Text(day),
-          selected: isAvailable,
-          onSelected: widget.isOwnProfile
-              ? (bool selected) async {
-                  final Map<String, bool> newAvailability = Map.from(availability);
-                  newAvailability[day] = selected;
-                  await widget.service.updateProfile(
-                    providerId: _profile.id,
-                    availability: newAvailability,
-                  );
-                  _refreshProfile();
-                }
-              : null,
-          selectedColor: Theme.of(context).colorScheme.primary,
-          checkmarkColor: Theme.of(context).colorScheme.onPrimary,
-          labelStyle: TextStyle(
-            color: isAvailable
-                ? Theme.of(context).colorScheme.onPrimary
-                : Theme.of(context).colorScheme.onSurface,
-            fontWeight: isAvailable ? FontWeight.bold : FontWeight.normal,
-          ),
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          showCheckmark: false,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: isAvailable 
-                  ? Colors.transparent 
-                  : Theme.of(context).colorScheme.outlineVariant,
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
 
   Widget _buildServiceCard(ProviderServiceOffering offering) {
     final bool hasPrice = offering.basePrice != null;
@@ -2325,135 +2161,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     );
   }
 
-  Future<void> _showHourlyRateEditDialog() async {
-    final GlobalKey<FormState> formKey = GlobalKey<FormState>();
-    double? newRate = _profile.hourlyRate;
-    
-    final bool? result = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Update Hourly Rate'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            initialValue: newRate?.toStringAsFixed(0),
-            decoration: const InputDecoration(
-              labelText: 'Hourly Rate',
-              prefixText: '₹ ',
-              border: OutlineInputBorder(),
-              helperText: 'Enter your starting price per hour',
-            ),
-            keyboardType: TextInputType.number,
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter a rate';
-              }
-              if (double.tryParse(value) == null) {
-                return 'Please enter a valid number';
-              }
-              return null;
-            },
-            onSaved: (value) {
-              if (value != null) {
-                newRate = double.tryParse(value);
-              }
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (formKey.currentState?.validate() ?? false) {
-                formKey.currentState?.save();
-                await widget.service.updateProfile(
-                  providerId: _profile.id,
-                  hourlyRate: newRate,
-                );
-                if (context.mounted) {
-                  Navigator.pop(context, true);
-                }
-              }
-            },
-            child: const Text('Update'),
-          ),
-        ],
-      ),
-    );
 
-    if (result == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Hourly rate updated successfully'),
-          backgroundColor: Colors.green, // Using standard color for now as DesignTokens might be risky
-        ),
-      );
-      _refreshProfile();
-    }
-  }
-
-  String _formatDate(DateTime date) {
-    final months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
-    ];
-    return '${months[date.month - 1]} ${date.year}';
-  }
-
-  void _showBookingDialog({String? service}) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Book ${_profile.name}'),
-        content: Text('Would you like to book${service != null ? ' for $service' : ''}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // Navigate to booking flow
-            },
-            child: const Text('Book Now'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showMessageDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Message ${_profile.name}'),
-        content: const TextField(
-          decoration: InputDecoration(
-            hintText: 'Type your message...',
-            border: OutlineInputBorder(),
-          ),
-          maxLines: 3,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // Send message
-            },
-            child: const Text('Send'),
-          ),
-        ],
-      ),
-    );
-  }
 
   /// Build profile completion card
   Widget _buildProfileCompletionCard() {
@@ -2474,78 +2182,75 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: progressColor.withValues(alpha: 0.3)),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).shadowColor.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.assessment, color: progressColor, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                'Profile Completion',
-                style: DesignTokens.headlineMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${completion.toInt()}%',
-                style: DesignTokens.headlineMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: progressColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: completion / 100,
-              backgroundColor: progressColor.withValues(alpha: 0.2),
-              valueColor: AlwaysStoppedAnimation<Color>(progressColor),
-              minHeight: 8,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-          if (completion < 100) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: _handleProfileCompletionTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (!(_profile.profileImageUrl?.isNotEmpty ?? false))
-                  _buildSuggestionChip('Add photo', Icons.photo_camera, onTap: _handlePhotoUpdate),
-                if (!(_profile.bio?.isNotEmpty ?? false))
-                  _buildSuggestionChip('Add bio', Icons.description, onTap: _openEditProfileSheet),
-                if (!(_profile.businessName?.isNotEmpty ?? false))
-                  _buildSuggestionChip('Business info', Icons.business, onTap: _showBusinessEditDialog),
-                if (!(_profile.gstNumber?.isNotEmpty ?? false))
-                  _buildSuggestionChip('Tax details', Icons.receipt, onTap: _showBusinessEditDialog),
-                if (_profile.certifications.isEmpty)
-                  _buildSuggestionChip('Certifications', Icons.verified_user, onTap: _openEditProfileSheet),
+                Row(
+                  children: [
+                    Icon(Icons.assessment, color: progressColor, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Profile Completion',
+                      style: DesignTokens.headlineMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${completion.toInt()}%',
+                      style: DesignTokens.headlineMedium.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: progressColor,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: completion / 100,
+                    backgroundColor: progressColor.withValues(alpha: 0.2),
+                    valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+                    minHeight: 8,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+                if (completion < 100) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (!(_profile.profileImageUrl?.isNotEmpty ?? false))
+                        _buildSuggestionChip('Add photo', Icons.photo_camera, onTap: _handlePhotoUpdate),
+                      if (!(_profile.bio?.isNotEmpty ?? false))
+                        _buildSuggestionChip('Add bio', Icons.description, onTap: _openEditProfileSheet),
+                      if (!(_profile.businessName?.isNotEmpty ?? false))
+                        _buildSuggestionChip('Business info', Icons.business, onTap: _showBusinessEditDialog),
+                      if (!(_profile.gstNumber?.isNotEmpty ?? false))
+                        _buildSuggestionChip('Tax details', Icons.receipt, onTap: _showBusinessEditDialog),
+                      if (_profile.certifications.isEmpty)
+                        _buildSuggestionChip('Certifications', Icons.verified_user, onTap: _openEditProfileSheet),
+                    ],
+                  ),
+                ],
               ],
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -2713,5 +2418,62 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       );
       _refreshProfile();
     }
+  }
+
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'Not provided';
+    return DateFormat.yMMMd().format(date);
+  }
+
+  Future<void> _showBookingDialog({String? service}) async {
+    if (!mounted) return;
+    final String title = service?.isNotEmpty == true
+        ? 'Book ${service!}'
+        : 'Book this provider';
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(title),
+          content: Text(
+            _profile.isOnline
+                ? 'We will confirm availability and share booking details.'
+                : 'This provider is currently offline. We will notify them and confirm your booking shortly.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.calendar_today_rounded, size: 18),
+              onPressed: () => Navigator.of(context).pop(),
+              label: const Text('Continue'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _showMessageDialog() async {
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Send a message'),
+          content: Text('Start a conversation with ${_profile.name} to discuss service details.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

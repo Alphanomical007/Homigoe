@@ -297,6 +297,9 @@ class _ServiceDoc {
     final isPopular = data['isPopular'] is bool
         ? data['isPopular'] as bool
         : _stringList(data['tags']).contains('popular');
+    final isRemote = data['isRemote'] is bool
+        ? data['isRemote'] as bool
+        : (_stringList(data['tags']).contains('remote') || _stringList(data['tags']).contains('online'));
     final badges = _stringList(data['badges']);
     final includes = _stringList(data['includes']);
     final imageUrl = _resolveImage(data);
@@ -313,6 +316,7 @@ class _ServiceDoc {
       reviewCount: reviewCount,
       isPopular: isPopular,
       isNew: false,
+      isRemote: isRemote,
       includes: includes,
       badges: badges,
       variants: const [],

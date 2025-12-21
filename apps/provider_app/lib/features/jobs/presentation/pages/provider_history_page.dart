@@ -10,7 +10,7 @@ import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../domain/models/provider_job.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
 import '../../../profile/domain/models/provider_profile.dart';
-import '../../../services/presentation/pages/services_management_page.dart';
+import '../../../shifts/presentation/pages/provider_shifts_page.dart';
 import '../../data/services/job_firestore_service.dart';
 import '../widgets/job_card.dart';
 import 'active_job_details_screen.dart';
@@ -235,7 +235,7 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
         title: 'No Completed Jobs',
         message: 'Jobs you complete will appear here.',
         actionLabel: 'View Services',
-        onAction: () => Navigator.of(context).pushNamed(ServicesManagementPage.routeName),
+        onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderShiftsPage())),
       );
     }
 

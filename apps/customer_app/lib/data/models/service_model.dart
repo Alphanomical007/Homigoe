@@ -39,6 +39,9 @@ class ServiceModel {
   
   /// Whether this service is currently active and bookable
   final bool isActive;
+
+  /// Whether this service can be performed remotely
+  final bool isRemote;
   
   /// Average rating for this service (0.0 to 5.0)
   final double averageRating;
@@ -84,6 +87,7 @@ class ServiceModel {
     required this.icon,
     required this.category,
     this.isActive = true,
+    this.isRemote = false,
     this.averageRating = 0.0,
     this.totalBookings = 0,
     this.estimatedDurationMinutes = 60,
@@ -191,6 +195,7 @@ class ServiceModel {
       icon: _readString(json['icon']) ?? _iconForCategory(category),
       category: category,
       isActive: _readBool(json['isActive']) ?? true,
+      isRemote: _readBool(json['isRemote']) ?? _readStringList(json['searchTokens'])?.contains('remote') ?? false,
       averageRating: averageRating,
       totalBookings: totalBookings,
       estimatedDurationMinutes: estimatedDurationMinutes,
@@ -246,6 +251,7 @@ class ServiceModel {
     String? icon,
     String? category,
     bool? isActive,
+    bool? isRemote,
     double? averageRating,
     int? totalBookings,
     int? estimatedDurationMinutes,
@@ -269,6 +275,7 @@ class ServiceModel {
       icon: icon ?? this.icon,
       category: category ?? this.category,
       isActive: isActive ?? this.isActive,
+      isRemote: isRemote ?? this.isRemote,
       averageRating: averageRating ?? this.averageRating,
       totalBookings: totalBookings ?? this.totalBookings,
       estimatedDurationMinutes: estimatedDurationMinutes ?? this.estimatedDurationMinutes,

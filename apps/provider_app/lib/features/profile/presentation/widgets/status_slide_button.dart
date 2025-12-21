@@ -20,7 +20,7 @@ class StatusSlideButton extends StatefulWidget {
 
 class _StatusSlideButtonState extends State<StatusSlideButton> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _animation;
+
   double _dragValue = 0.0;
   final double _maxWidth = 280.0;
   final double _handleSize = 56.0;
@@ -30,7 +30,7 @@ class _StatusSlideButtonState extends State<StatusSlideButton> with SingleTicker
     super.initState();
     _controller = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 300));
-    _animation = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+
     if (widget.isOnline) {
       _dragValue = 1.0;
       _controller.value = 1.0;
@@ -104,7 +104,7 @@ class _StatusSlideButtonState extends State<StatusSlideButton> with SingleTicker
           height: 64,
           decoration: BoxDecoration(
             color: isOnlineVisual 
-                 ? DesignTokens.success.withOpacity(0.1) 
+                 ? DesignTokens.success.withValues(alpha: 0.1) 
                  : Colors.grey.shade200,
             borderRadius: BorderRadius.circular(32),
              border: Border.all(
@@ -152,7 +152,7 @@ class _StatusSlideButtonState extends State<StatusSlideButton> with SingleTicker
                        shape: BoxShape.circle,
                        boxShadow: [
                          BoxShadow(
-                           color: Colors.black.withOpacity(0.2),
+                           color: Colors.black.withValues(alpha: 0.2),
                            blurRadius: 4,
                            offset: const Offset(0, 2)
                          )

@@ -11,14 +11,14 @@ import 'features/analytics/presentation/pages/analytics_page.dart';
 import 'features/authentication/domain/providers/auth_providers.dart';
 import 'features/authentication/presentation/pages/login_page.dart';
 import 'features/notifications/presentation/pages/provider_notifications_page.dart';
-import 'features/services/presentation/pages/services_management_page.dart';
+
 import 'features/settings/presentation/pages/settings_page.dart';
 import 'features/shell/presentation/pages/provider_app_shell.dart';
 import 'shared/navigation/app_navigator.dart';
 import 'shared/notifications/push_notification_service.dart';
 import 'shared/theme/homigoe_scroll_behavior.dart';
 import 'core/constants/route_constants.dart';
-import 'features/earnings/presentation/pages/earnings_page.dart';
+
 import 'features/jobs/presentation/pages/active_job_details_screen.dart';
 import 'features/profile/presentation/pages/provider_profile_page.dart';
 import 'features/jobs/domain/models/provider_job.dart';
@@ -26,7 +26,7 @@ import 'features/profile/domain/models/provider_profile.dart';
 import 'features/profile/data/services/provider_profile_service.dart';
 
 void main() async {
-  print('DEBUG: Provider App main() started');
+  debugPrint('DEBUG: Provider App main() started');
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -37,26 +37,26 @@ void main() async {
   );
 
   try {
-    print('DEBUG: Initializing Firebase...');
+    debugPrint('DEBUG: Initializing Firebase...');
     // Initialize Firebase before any other SDK usage.
     await Firebase.initializeApp(options: homigoeFirebaseOptions);
-    print('DEBUG: Firebase initialized successfully');
+    debugPrint('DEBUG: Firebase initialized successfully');
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
 
   try {
-    print('DEBUG: Initializing Push Notifications...');
+    debugPrint('DEBUG: Initializing Push Notifications...');
     await PushNotificationService.instance.initialize(
       navigatorKey: AppNavigator.navigatorKey,
     );
-    print('DEBUG: Push Notifications initialized');
+    debugPrint('DEBUG: Push Notifications initialized');
   } catch (error) {
     debugPrint('Failed to initialize push notifications: $error');
   }
 
-  print('DEBUG: Running App');
+  debugPrint('DEBUG: Running App');
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -101,15 +101,14 @@ class MyApp extends StatelessWidget {
       ),
       routes: {
         RouteConstants.login: (context) => const LoginPage(),
-        ServicesManagementPage.routeName: (context) =>
-            const ServicesManagementPage(),
+
         AnalyticsPage.routeName: (context) => const AnalyticsPage(),
         SettingsPage.routeName: (context) => const SettingsPage(),
         ProviderNotificationsPage.routeName: (context) =>
             const ProviderNotificationsPage(),
         '/provider-shell': (context) => const ProviderAppShell(),
         // Added Routes
-        RouteConstants.earnings: (context) => const EarningsPage(),
+
         RouteConstants.activeJobDetails: (context) {
           final args = ModalRoute.of(context)!.settings.arguments as ProviderJob;
           return ActiveJobDetailsScreen(job: args);

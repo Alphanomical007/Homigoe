@@ -138,5 +138,16 @@ service cloud.firestore {
        allow read: if request.auth != null; // Relaxed for Admin Dashboard
        allow write: if isOwner(userId) || isAdmin();
     }
+    // ---------------------------------------------------------
+    // 5. Notifications
+    // ---------------------------------------------------------
+    match /notifications/{notificationId} {
+      allow read: if request.auth != null && (
+        resource.data.userId == request.auth.uid || 
+        isAdmin()
+      );
+      allow create: if request.auth != null; // Providers trigger notifications
+      allow update, delete: if isAdmin();
+    }
   }
 }

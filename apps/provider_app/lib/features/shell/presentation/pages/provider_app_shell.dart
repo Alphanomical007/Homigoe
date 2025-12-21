@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
-import '../../../services/presentation/pages/services_management_page.dart';
-import '../../../profile/presentation/pages/provider_profile_tab.dart';
+import '../../../shifts/presentation/pages/provider_shifts_page.dart';
+import '../../../notifications/presentation/pages/provider_notifications_page.dart';
+import '../../../settings/presentation/pages/provider_more_page.dart';
 import '../controllers/provider_shell_controller.dart';
 
 import '../../../../shared/widgets/glass_bottom_bar.dart';
@@ -33,7 +34,9 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
 
     _pages = const [
       ProviderDashboardPage(),
-      ServicesManagementPage(),
+      ProviderShiftsPage(),
+      ProviderNotificationsPage(),
+      ProviderMorePage(),
     ];
   }
 
@@ -92,9 +95,19 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
             label: 'Home',
           ),
           GlassNavigationDestination(
-            icon: Icons.business_center_outlined,
-            selectedIcon: Icons.business_center_rounded,
-            label: 'Services',
+            icon: Icons.calendar_month_outlined,
+            selectedIcon: Icons.calendar_month_rounded,
+            label: 'Shifts',
+          ),
+          GlassNavigationDestination(
+            icon: Icons.notifications_outlined,
+            selectedIcon: Icons.notifications_rounded,
+            label: 'Alerts',
+          ),
+          GlassNavigationDestination(
+            icon: Icons.grid_view_outlined,
+            selectedIcon: Icons.grid_view_rounded,
+            label: 'More',
           ),
         ],
       ),

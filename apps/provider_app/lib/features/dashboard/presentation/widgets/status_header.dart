@@ -7,20 +7,17 @@ class StatusHeader extends StatelessWidget {
     super.key,
     required this.isOnline,
     required this.onStatusChanged,
-    this.unreadCount,
-    this.onNotificationsTap,
+    this.onEmergencyTap,
     this.onProfileTap,
   });
 
   final bool isOnline;
   final ValueChanged<bool> onStatusChanged;
-  final int? unreadCount;
-  final VoidCallback? onNotificationsTap;
+  final VoidCallback? onEmergencyTap;
   final VoidCallback? onProfileTap;
 
   @override
   Widget build(BuildContext context) {
-    final bool showNotificationsButton = onNotificationsTap != null;
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 60, 20, 24),
       decoration: BoxDecoration(
@@ -117,11 +114,16 @@ class StatusHeader extends StatelessWidget {
             ),
           ),
 
-          if (showNotificationsButton) ...[
-            _NotificationButton(
-              onPressed: onNotificationsTap,
-              badgeCount: unreadCount ?? 0,
-              isLoading: unreadCount == null,
+          if (onEmergencyTap != null) ...[
+             IconButton(
+              onPressed: onEmergencyTap,
+              icon: const Icon(Icons.support_agent),
+              color: DesignTokens.textOnPrimary,
+              style: IconButton.styleFrom(
+                backgroundColor: DesignTokens.error,
+              ),
+              splashRadius: 24,
+              tooltip: 'Emergency SOS',
             ),
             const SizedBox(width: 8),
           ],
@@ -151,71 +153,6 @@ class StatusHeader extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _NotificationButton extends StatelessWidget {
-  const _NotificationButton({
-    this.onPressed,
-    required this.badgeCount,
-    this.isLoading = false,
-  });
-
-  final VoidCallback? onPressed;
-  final int badgeCount;
-  final bool isLoading;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool hasBadge = badgeCount > 0;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        IconButton(
-          onPressed: onPressed,
-          icon: const Icon(Icons.notifications_none_rounded),
-          color: DesignTokens.textOnPrimary,
-          splashRadius: 24,
-          tooltip: 'Open notifications',
-        ),
-        if (isLoading)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Center(
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: const AlwaysStoppedAnimation<Color>(DesignTokens.textOnPrimary),
-                    backgroundColor: DesignTokens.textOnPrimary.withValues(alpha: 0.2),
-                  ),
-                ),
-              ),
-            ),
-          )
-        else if (hasBadge)
-          Positioned(
-            right: 8,
-            top: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-              decoration: BoxDecoration(
-                color: DesignTokens.error,
-                borderRadius: BorderRadius.circular(DesignTokens.radiusFull),
-              ),
-              child: Text(
-                badgeCount > 9 ? '9+' : badgeCount.toString(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

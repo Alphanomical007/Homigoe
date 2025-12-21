@@ -80,12 +80,17 @@ class ProviderServiceOffering {
   }
 
   factory ProviderServiceOffering.fromFirestoreMap(Map<String, dynamic> map) {
+    final num? basePriceValue = map['basePrice'] as num?;
+    final num? basePriceCents = map['basePriceCents'] as num?;
+    final double? resolvedBasePrice =
+        basePriceValue?.toDouble() ?? (basePriceCents != null ? basePriceCents.toDouble() / 100 : null);
+
     return ProviderServiceOffering(
       id: (map['id'] as String?) ?? map['name'] as String? ?? '',
       name: (map['name'] as String?) ?? 'Untitled Service',
       category: (map['category'] as String?) ?? (map['categoryName'] as String?),
       description: (map['description'] as String?) ?? (map['detailedDescription'] as String?),
-      basePrice: (map['basePrice'] as num?)?.toDouble() ?? (map['basePriceCents'] as num?)?.toDouble() != null ? (map['basePriceCents'] as num).toDouble() / 100 : null,
+      basePrice: resolvedBasePrice,
       durationMinutes: (map['durationMinutes'] as num?)?.toInt() ?? (map['estimatedDurationMinutes'] as num?)?.toInt(),
       createdAt: _parseDate(map['createdAt']),
       isPackage: (map['isPackage'] as bool?) ?? false,

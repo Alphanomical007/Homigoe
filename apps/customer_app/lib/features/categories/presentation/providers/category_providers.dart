@@ -50,7 +50,8 @@ final availableCategoriesProvider = FutureProvider<List<MainCategory>>((ref) asy
       final filteredServices = <Service>[];
 
       for (final service in sub.services) {
-        if (availableServices.contains(service.id)) {
+        // Allow if service is available nearby OR is a remote service
+        if (service.isRemote || availableServices.contains(service.id)) {
           filteredServices.add(service);
         }
       }

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../bookings/data/booking_repository.dart';
-import '../../../bookings/models/booking.dart';
+import '../../data/booking_repository.dart';
+import '../../models/booking.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
-import '../../../bookings/presentation/pages/active_order_tracking_page.dart';
+import 'active_order_tracking_page.dart';
 import '../../../../shared/widgets/states/skeleton.dart';
+
 
 /// "Active Orders" List Page.
 /// Used when a user has multiple active orders to choose which one to track.

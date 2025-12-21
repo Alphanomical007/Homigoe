@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -33,85 +34,47 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
 
   @override
   Widget build(BuildContext context) {
-    final bookingAsync = ref.watch(bookingStreamProvider(widget.bookingId));
-
-    return Scaffold(
-      body: bookingAsync.when(
-        data: (booking) => _buildContent(context, booking),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
-      ),
-    );
-  }
-
-  Widget _buildContent(BuildContext context, Booking booking) {
-    // 1. Get Provider Location if available
-    final providerId = booking.providerId;
-    AsyncValue<Map<String, dynamic>?>? locationAsync;
-    
-    if (providerId != null) {
-      locationAsync = ref.watch(providerLocationStreamProvider(providerId));
-    }
-
-    // Determine Provider Position
-    // Default to booking address location or Kolkata if null
-    LatLng providerLatLng = const LatLng(22.5726, 88.3639); 
-    double? providerHeading;
-    
-    // Check if we have live data
-    if (locationAsync != null && locationAsync.value != null) {
-      final loc = locationAsync.value!;
-      if (loc['latitude'] != null && loc['longitude'] != null) {
-        providerLatLng = LatLng(loc['latitude'], loc['longitude']);
-        providerHeading = loc['heading'] != null ? (loc['heading'] as num).toDouble() : 0.0;
-        
-        // Auto-center map on provider once
-        if (!_hasCenteredOnProvider) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-             _mapController.move(providerLatLng, 15.0);
-          });
-          _hasCenteredOnProvider = true;
-        }
-      }
-    }
-
-    // Customer Location
-    final customerLatLng = LatLng(
-      booking.latitude ?? 22.5726, 
-      booking.longitude ?? 88.3639
-    );
-
-  @override
-  Widget build(BuildContext context) {
     if (kIsWeb) {
       // return const Center(child: Text("Map not supported on web yet"));
     }
 
-    final bookingState = ref.watch(bookingStreamProvider(widget.bookingId));
+    final bookingAsync = ref.watch(bookingStreamProvider(widget.bookingId));
 
-    return bookingState.when(
+    return bookingAsync.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (err, stack) => Scaffold(body: Center(child: Text('Error: $err'))),
       data: (booking) {
-        if (booking == null) return const Scaffold(body: Center(child: Text('Booking not found')));
-
-        final customerLocation = booking.customerLocation;
-        final providerLocation = booking.providerLocation;
         
         // Default center if logic fails
         LatLng customerLatLng = const LatLng(22.5726, 88.3639); 
-        if (customerLocation != null) {
-          customerLatLng = LatLng(customerLocation.latitude, customerLocation.longitude);
+        if (booking.latitude != null && booking.longitude != null) {
+          customerLatLng = LatLng(booking.latitude!, booking.longitude!);
         }
 
         LatLng? providerLatLng;
-        if (providerLocation != null) {
-          providerLatLng = LatLng(providerLocation.latitude, providerLocation.longitude);
+        double providerHeading = 0.0;
+        
+        // Live Provider Location tracking
+        if (booking.providerId != null) {
+          final locationAsync = ref.watch(providerLocationStreamProvider(booking.providerId!));
+          final loc = locationAsync.valueOrNull;
+          if (loc != null && loc['latitude'] != null && loc['longitude'] != null) {
+            final currentProviderLatLng = LatLng(loc['latitude'], loc['longitude']);
+            providerLatLng = currentProviderLatLng;
+            providerHeading = (loc['heading'] as num?)?.toDouble() ?? 0.0;
+
+            // Auto-center map on provider once if available
+            if (!_hasCenteredOnProvider) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _mapController.move(currentProviderLatLng, 15.0);
+              });
+              _hasCenteredOnProvider = true;
+            }
+          }
         }
         
-        final double? providerHeading = booking.providerHeading;
         final String? providerId = booking.providerId;
-
+        
         // Dynamic Status Text
         String status = booking.statusText;
         String subStatus = "Your service is in progress";
@@ -166,7 +129,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                           points: [providerLatLng, customerLatLng],
                           color: Colors.blue,
                           strokeWidth: 4.0,
-                          pattern: const StrokePattern.dashed(segments: [10, 5]),
+                          pattern: StrokePattern.dashed(segments: const [10.0, 5.0]),
                         ),
                       ],
                     ),
@@ -219,7 +182,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                             width: 50,
                             height: 50,
                             child: Transform.rotate(
-                              angle: (providerHeading ?? 0) * (3.14159 / 180),
+                              angle: providerHeading * (3.14159 / 180),
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: Colors.white,
@@ -472,7 +435,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(booking.serviceName),
-                                    Text("₹${booking.totalAmount?.toStringAsFixed(0) ?? '0'}"),
+                                    Text("₹${booking.price.toStringAsFixed(0)}"),
                                   ],
                                 ),
                                 const SizedBox(height: 8),
