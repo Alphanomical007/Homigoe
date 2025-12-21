@@ -45,23 +45,22 @@ Future<void> main() async {
   bool disableNetwork = false;
   try {
     await Firebase.initializeApp(options: homigoeFirebaseOptions);
-    
-    // Pass all uncaught "fatal" errors from the framework to Crashlytics
-    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-    // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
-    PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-      return true;
-    };
 
-    // Initialize Performance Monitoring
-    FirebasePerformance.instance.setPerformanceCollectionEnabled(true);
+    // Crashlytics/Performance/Messaging background handlers aren't supported on Web.
+    if (!kIsWeb) {
+      // Pass all uncaught "fatal" errors from the framework to Crashlytics
+      FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+      // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
+      PlatformDispatcher.instance.onError = (error, stack) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+        return true;
+      };
 
+      // Initialize Performance Monitoring
+      FirebasePerformance.instance.setPerformanceCollectionEnabled(true);
 
-
-
-
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    }
   } catch (error, stackTrace) {
     debugPrint('Firebase initialization failed: $error');
     debugPrint('$stackTrace');

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:customer_app/features/checkout/presentation/pages/transaction_history_page.dart';
 import 'package:customer_app/features/checkout/presentation/providers/payment_providers.dart';
 import 'package:customer_app/features/checkout/domain/models/transaction.dart' as app_transaction;
+import 'package:customer_app/core/providers/firebase_providers.dart';
 
 void main() {
   // Mock data

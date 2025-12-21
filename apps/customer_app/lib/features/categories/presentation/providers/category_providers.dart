@@ -27,6 +27,12 @@ final availableCategoriesProvider = FutureProvider<List<MainCategory>>((ref) asy
   final userPos = await ref.watch(userLocationProvider.future);
   final discoveryRepo = ref.read(serviceDiscoveryRepositoryProvider);
 
+  String normalizeKey(String value) {
+    final v = value.trim().toLowerCase();
+    // Keep it forgiving: remove spaces/punctuation so "Fan Installation" matches "fan_installation".
+    return v.replaceAll(RegExp(r'[^a-z0-9]+'), '');
+  }
+
   if (userPos == null) {
     // If location denied or unavailable, maybe show limited services or all (fallback)?
     // Strategy: Show all but warn? Or hide?
@@ -40,6 +46,17 @@ final availableCategoriesProvider = FutureProvider<List<MainCategory>>((ref) asy
     userPos.longitude,
   );
 
+  // Safety fallback: if discovery returns nothing, don't blank the home screen.
+  // This can happen due to provider schema changes, network issues, or no online providers.
+  if (availableServices.isEmpty) {
+    return categories;
+  }
+
+  final normalizedAvailable = availableServices
+      .map(normalizeKey)
+      .where((k) => k.isNotEmpty)
+      .toSet();
+
   // Filter Categories -> SubCategories -> Services
   final filteredCategories = <MainCategory>[];
 
@@ -51,7 +68,9 @@ final availableCategoriesProvider = FutureProvider<List<MainCategory>>((ref) asy
 
       for (final service in sub.services) {
         // Allow if service is available nearby OR is a remote service
-        if (service.isRemote || availableServices.contains(service.id)) {
+        final matchesAvailability = normalizedAvailable.contains(normalizeKey(service.id)) ||
+            normalizedAvailable.contains(normalizeKey(service.name));
+        if (service.isRemote || matchesAvailability) {
           filteredServices.add(service);
         }
       }
@@ -64,6 +83,11 @@ final availableCategoriesProvider = FutureProvider<List<MainCategory>>((ref) asy
     if (filteredSubCategories.isNotEmpty) {
       filteredCategories.add(category.copyWith(subCategories: filteredSubCategories));
     }
+  }
+
+  // Safety fallback: never let the Home screen go blank due to schema/key mismatches.
+  if (filteredCategories.isEmpty) {
+    return categories;
   }
 
   return filteredCategories;

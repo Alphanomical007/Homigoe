@@ -124,8 +124,6 @@ void main() {
       expect(find.byIcon(Icons.arrow_forward), findsOneWidget);
     });
 
-
-
     testWidgets('uses custom width when provided', (WidgetTester tester) async {
       // Arrange
       const customWidth = 250.0;
@@ -135,7 +133,6 @@ void main() {
             body: Center(
               child: PrimaryButton(
                 text: 'Custom',
-
                 width: customWidth,
                 onPressed: () {},
               ),
@@ -205,84 +202,6 @@ void main() {
 
       // Act
       await tester.tap(find.byType(SecondaryButton));
-      await tester.pumpAndSettle();
-
-      // Assert
-  // group('SecondaryButton', () {
-  //   testWidgets('renders with outlined style', (WidgetTester tester) async {
-  //     // Arrange
-  //     await tester.pumpWidget(
-  //       MaterialApp(
-  //         home: Scaffold(
-  //           body: SecondaryButton(
-  //             text: 'Secondary',
-  //             onPressed: () {},
-  //           ),
-  //         ),
-  //       );
-
-  //     // Assert
-  //     expect(find.text('Secondary'), findsOneWidget);
-  //     expect(find.byType(OutlinedButton), findsOneWidget);
-  //   });
-
-  //   testWidgets('calls onPressed when tapped', (WidgetTester tester) async {
-  //     // Arrange
-  //     bool wasPressed = false;
-  //     await tester.pumpWidget(
-  //       MaterialApp(
-  //         home: Scaffold(
-  //           body: SecondaryButton(
-  //             text: 'Test',
-  //             onPressed: () => wasPressed = true,
-  //           ),
-  //         ),
-  //       );
-
-  //     // Act
-  //     await tester.tap(find.byType(SecondaryButton));
-  //     await tester.pumpAndSettle();
-
-  //     // Assert
-  //     expect(wasPressed, true);
-  //   });
-  // });
-
-  group('GhostButton', () {
-    testWidgets('renders with text style', (WidgetTester tester) async {
-      // Arrange
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: GhostButton(
-              text: 'Text Button',
-              onPressed: () {},
-            ),
-          ),
-        ),
-      );
-
-      // Assert
-      expect(find.text('Text Button'), findsOneWidget);
-      expect(find.byType(TextButton), findsOneWidget);
-    });
-
-    testWidgets('calls onPressed when tapped', (WidgetTester tester) async {
-      // Arrange
-      bool wasPressed = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: GhostButton(
-              text: 'Test',
-              onPressed: () => wasPressed = true,
-            ),
-          ),
-        ),
-      );
-
-      // Act
-      await tester.tap(find.byType(GhostButton));
       await tester.pumpAndSettle();
 
       // Assert

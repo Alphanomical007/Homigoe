@@ -1,6 +1,7 @@
 import 'package:universal_io/io.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -15,6 +16,8 @@ import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import '../../../favorites/presentation/pages/favorites_screen.dart';
 import 'package:customer_app/shared/widgets/buttons/secondary_button.dart';
 import 'package:customer_app/features/bookings/presentation/pages/my_bookings_page.dart';
+import '../../../help/presentation/pages/help_center_screen.dart';
+import '../../../notifications/presentation/pages/notification_center_page.dart';
 import '../../../../core/utils/image_compression_util.dart';
 import 'edit_profile_screen.dart';
 import 'manage_addresses_screen.dart';
@@ -228,7 +231,6 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           const SizedBox(height: 16),
           _QuickSummaryStrip(
             completion: completion,
-            completed: profile.completedBookings,
             loyalty: profile.loyaltyPoints,
             totalSpent: profile.totalSpent,
           ),
@@ -244,17 +246,9 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             _ListEntry(
               icon: Icons.account_balance_wallet_outlined,
               label: 'Wallet',
-              value: '₹${NumberFormat('#,##0').format(profile.totalSpent)}',
+              value: 'View',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const WalletScreen()),
-              ),
-            ),
-            _ListEntry(
-              icon: Icons.local_offer_outlined,
-              label: 'Coupons & offers',
-              value: profile.membershipTier ?? 'Available',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ReferralScreen()),
               ),
             ),
             _ListEntry(
@@ -264,22 +258,6 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ReferralScreen()),
               ),
-            ),
-          ]),
-
-          const SizedBox(height: 20),
-          _SectionTitle('Preferences'),
-          _ListCard(items: [
-            _ListEntry(
-              icon: Icons.notifications_none,
-              label: 'Notification settings',
-              onTap: () => _showEditPreferences(context, ref, profile),
-            ),
-            _ListEntry(
-              icon: Icons.language_outlined,
-              label: 'Language',
-              value: profile.language ?? 'English',
-              onTap: () => _showEditPreferences(context, ref, profile),
             ),
           ]),
 
@@ -310,27 +288,33 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             _ListEntry(
               icon: Icons.tune_outlined,
               label: 'Service preferences',
-              onTap: () => _pushPlaceholder(context, 'Service preferences'),
+              onTap: () => _showEditPreferences(context, ref, profile),
             ),
             _ListEntry(
               icon: Icons.home_repair_service_outlined,
               label: 'On-site service request',
-              onTap: () => _pushPlaceholder(context, 'On-site service request'),
+              onTap: () => _showOnSiteServiceRequestSheet(context, profile),
             ),
             _ListEntry(
               icon: Icons.help_center_outlined,
               label: 'Service booking help',
-              onTap: () => _pushPlaceholder(context, 'Service booking help'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
+              ),
             ),
             _ListEntry(
               icon: Icons.visibility_off_outlined,
               label: 'Hidden providers',
-              onTap: () => _pushPlaceholder(context, 'Hidden providers'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => _HiddenProvidersPage(userId: profile.uid)),
+              ),
             ),
             _ListEntry(
               icon: Icons.store_outlined,
               label: 'Provider updates',
-              onTap: () => _pushPlaceholder(context, 'Provider updates'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const NotificationCenterPage()),
+              ),
             ),
           ]),
 
@@ -340,7 +324,9 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             _ListEntry(
               icon: Icons.support_agent,
               label: 'Help & support',
-              onTap: () => _pushPlaceholder(context, 'Help & support'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
+              ),
             ),
             _ListEntry(
               icon: Icons.settings_outlined,
@@ -489,38 +475,36 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           ),
 
           const SizedBox(height: 20),
-          _SectionTitle('Gift cards & credits'),
+          _SectionTitle('Gift cards'),
           _ListCard(items: [
             _ListEntry(
               icon: Icons.card_giftcard,
               label: 'Buy Gift Card',
-              onTap: () => _pushPlaceholder(context, 'Buy Gift Card'),
+              onTap: () => _showBuyGiftCardSheet(context, profile),
             ),
             _ListEntry(
               icon: Icons.redeem_outlined,
               label: 'Claim Gift Card',
-              onTap: () => _pushPlaceholder(context, 'Claim Gift Card'),
-            ),
-            _ListEntry(
-              icon: Icons.account_balance_wallet_outlined,
-              label: 'Credits',
-              value: '₹${NumberFormat('#,##0').format(profile.totalSpent)}',
-              onTap: () => _pushPlaceholder(context, 'Credits'),
+              onTap: () => _showClaimGiftCardSheet(context, profile),
             ),
           ]),
 
           const SizedBox(height: 20),
-          _SectionTitle('For enterprise'),
+          _SectionTitle('Business & enterprise'),
           _ListCard(items: [
             _ListEntry(
               icon: Icons.apartment_outlined,
-              label: 'For employers',
-              onTap: () => _pushPlaceholder(context, 'For employers'),
+              label: 'For businesses',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const _EnterprisePage(type: _EnterpriseType.employer)),
+              ),
             ),
             _ListEntry(
               icon: Icons.badge_outlined,
-              label: 'For employees',
-              onTap: () => _pushPlaceholder(context, 'For employees'),
+              label: 'For team members',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const _EnterprisePage(type: _EnterpriseType.employee)),
+              ),
             ),
           ]),
 
@@ -530,18 +514,20 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             _ListEntry(
               icon: Icons.volunteer_activism_outlined,
               label: 'Your impact',
-              onTap: () => _pushPlaceholder(context, 'Your impact'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => _ImpactPage(profile: profile)),
+              ),
             ),
             _ListEntry(
               icon: Icons.receipt_long_outlined,
               label: 'Get donation receipt',
-              onTap: () => _pushPlaceholder(context, 'Get donation receipt'),
+              onTap: () => _requestDonationReceipt(context, profile),
             ),
             _ListEntry(
               icon: Icons.card_membership_outlined,
               label: 'Memberships & rewards',
               value: profile.membershipTier ?? 'Gold',
-              onTap: () => _pushPlaceholder(context, 'Memberships & rewards'),
+              onTap: () => _showMembershipSheet(context, profile),
             ),
           ]),
           const SizedBox(height: 24),
@@ -746,6 +732,363 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
       },
     );
   }
+
+  static Future<void> _showOnSiteServiceRequestSheet(BuildContext context, CustomerProfile profile) async {
+    final TextEditingController serviceController = TextEditingController();
+    final TextEditingController notesController = TextEditingController();
+    DateTime? preferredDate;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'On-site service request',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: serviceController,
+                    decoration: const InputDecoration(
+                      labelText: 'What service do you need?',
+                      border: OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  const SizedBox(height: 12),
+                  InkWell(
+                    onTap: () async {
+                      final now = DateTime.now();
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: preferredDate ?? now,
+                        firstDate: now,
+                        lastDate: now.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        setState(() => preferredDate = picked);
+                      }
+                    },
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Preferred date',
+                        border: OutlineInputBorder(),
+                      ),
+                      child: Text(
+                        preferredDate == null
+                            ? 'Select'
+                            : DateFormat('dd MMM yyyy').format(preferredDate!),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: notesController,
+                    decoration: const InputDecoration(
+                      labelText: 'Notes (optional)',
+                      border: OutlineInputBorder(),
+                    ),
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SecondaryButton(
+                          text: 'Cancel',
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                      const SizedBox(width: DesignTokens.spacing12),
+                      Expanded(
+                        child: PrimaryButton(
+                          text: 'Submit',
+                          onPressed: () async {
+                            final service = serviceController.text.trim();
+                            if (service.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Please enter a service.')),
+                              );
+                              return;
+                            }
+
+                            try {
+                              await FirebaseFirestore.instance.collection('on_site_service_requests').add({
+                                'userId': profile.uid,
+                                'email': profile.email,
+                                'service': service,
+                                'notes': notesController.text.trim(),
+                                'preferredDate': preferredDate != null ? Timestamp.fromDate(preferredDate!) : null,
+                                'createdAt': FieldValue.serverTimestamp(),
+                                'status': 'pending',
+                              });
+
+                              if (context.mounted) {
+                                Navigator.of(context).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Request submitted.')),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Could not submit request: $e')),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  static Future<void> _showBuyGiftCardSheet(BuildContext context, CustomerProfile profile) async {
+    final TextEditingController recipientController = TextEditingController();
+    final TextEditingController amountController = TextEditingController(text: '500');
+    final TextEditingController messageController = TextEditingController();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Buy Gift Card',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: recipientController,
+                decoration: const InputDecoration(
+                  labelText: 'Recipient (name / phone / email)',
+                  border: OutlineInputBorder(),
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: amountController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Amount',
+                  border: OutlineInputBorder(),
+                  prefixText: '₹',
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: messageController,
+                decoration: const InputDecoration(
+                  labelText: 'Message (optional)',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: SecondaryButton(
+                      text: 'Cancel',
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: DesignTokens.spacing12),
+                  Expanded(
+                    child: PrimaryButton(
+                      text: 'Continue',
+                      onPressed: () async {
+                        final recipient = recipientController.text.trim();
+                        final amount = int.tryParse(amountController.text.trim());
+                        if (recipient.isEmpty || amount == null || amount <= 0) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Enter a valid recipient and amount.')),
+                          );
+                          return;
+                        }
+
+                        try {
+                          await FirebaseFirestore.instance.collection('gift_card_purchases').add({
+                            'userId': profile.uid,
+                            'email': profile.email,
+                            'recipient': recipient,
+                            'amount': amount,
+                            'message': messageController.text.trim(),
+                            'createdAt': FieldValue.serverTimestamp(),
+                            'status': 'pending',
+                          });
+
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Gift card request created.')),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Could not create request: $e')),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static Future<void> _showClaimGiftCardSheet(BuildContext context, CustomerProfile profile) async {
+    final TextEditingController codeController = TextEditingController();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Claim Gift Card',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: codeController,
+                decoration: const InputDecoration(
+                  labelText: 'Gift card code',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: SecondaryButton(
+                      text: 'Cancel',
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: DesignTokens.spacing12),
+                  Expanded(
+                    child: PrimaryButton(
+                      text: 'Submit',
+                      onPressed: () async {
+                        final code = codeController.text.trim();
+                        if (code.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Enter a gift card code.')),
+                          );
+                          return;
+                        }
+
+                        try {
+                          await FirebaseFirestore.instance.collection('gift_card_claim_requests').add({
+                            'userId': profile.uid,
+                            'email': profile.email,
+                            'code': code,
+                            'createdAt': FieldValue.serverTimestamp(),
+                            'status': 'pending',
+                          });
+
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Claim request submitted.')),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Could not submit request: $e')),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static Future<void> _requestDonationReceipt(BuildContext context, CustomerProfile profile) async {
+    try {
+      await FirebaseFirestore.instance.collection('donation_receipt_requests').add({
+        'userId': profile.uid,
+        'email': profile.email,
+        'createdAt': FieldValue.serverTimestamp(),
+        'status': 'pending',
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Receipt request submitted.')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not submit request: $e')),
+        );
+      }
+    }
+  }
 }
 
 
@@ -754,13 +1097,11 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
 class _QuickSummaryStrip extends StatelessWidget {
   const _QuickSummaryStrip({
     required this.completion,
-    required this.completed,
     required this.loyalty,
     required this.totalSpent,
   });
 
   final double completion;
-  final int completed;
   final int loyalty;
   final double totalSpent;
 
@@ -769,13 +1110,6 @@ class _QuickSummaryStrip extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        _SummaryChip(
-          icon: Icons.check_circle_outline,
-          label: 'Completed',
-          value: completed.toString(),
-          color: Colors.green,
-        ),
-        const SizedBox(width: 10),
         _SummaryChip(
           icon: Icons.analytics_outlined,
           label: 'Strength',
@@ -1080,39 +1414,355 @@ class _ListTile extends StatelessWidget {
   }
 }
 
-void _pushPlaceholder(BuildContext context, String title) {
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => _PlaceholderPage(title: title),
-    ),
-  );
+enum _EnterpriseType { employer, employee }
+
+class _EnterprisePage extends StatefulWidget {
+  const _EnterprisePage({required this.type});
+
+  final _EnterpriseType type;
+
+  @override
+  State<_EnterprisePage> createState() => _EnterprisePageState();
 }
 
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage({required this.title});
+class _EnterprisePageState extends State<_EnterprisePage> {
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
+  final TextEditingController orgController = TextEditingController();
+  final TextEditingController messageController = TextEditingController();
 
-  final String title;
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    orgController.dispose();
+    messageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = widget.type == _EnterpriseType.employer ? 'For businesses' : 'For team members';
+
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ModernCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Contact our team',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Share your details and we will reach out with next steps.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: DesignTokens.textMuted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Name', border: OutlineInputBorder()),
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: emailController,
+              decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder()),
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: phoneController,
+              decoration: const InputDecoration(labelText: 'Phone (optional)', border: OutlineInputBorder()),
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: orgController,
+              decoration: const InputDecoration(labelText: 'Organization (optional)', border: OutlineInputBorder()),
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: messageController,
+              decoration: const InputDecoration(labelText: 'Message (optional)', border: OutlineInputBorder()),
+              maxLines: 3,
+            ),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              text: 'Submit',
+              onPressed: () async {
+                final name = nameController.text.trim();
+                final email = emailController.text.trim();
+                if (name.isEmpty || email.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Name and email are required.')),
+                  );
+                  return;
+                }
+                try {
+                  await FirebaseFirestore.instance.collection('enterprise_leads').add({
+                    'type': widget.type.name,
+                    'name': name,
+                    'email': email,
+                    'phone': phoneController.text.trim(),
+                    'organization': orgController.text.trim(),
+                    'message': messageController.text.trim(),
+                    'createdAt': FieldValue.serverTimestamp(),
+                    'status': 'new',
+                  });
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Submitted.')),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Could not submit: $e')),
+                    );
+                  }
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ImpactPage extends StatelessWidget {
+  const _ImpactPage({required this.profile});
+
+  final CustomerProfile profile;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      appBar: AppBar(title: const Text('Your impact')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            const Icon(Icons.hourglass_empty_outlined, size: 48, color: DesignTokens.textMuted),
-            const SizedBox(height: 12),
-            Text(
-              '$title is coming soon',
-              style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w700),
-              textAlign: TextAlign.center,
+            ModernCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Summary',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 10),
+                  _ImpactRow(label: 'Total bookings', value: profile.totalBookings.toString()),
+                  _ImpactRow(label: 'Completed bookings', value: profile.completedBookings.toString()),
+                  _ImpactRow(label: 'Loyalty points', value: profile.loyaltyPoints.toString()),
+                  _ImpactRow(
+                    label: 'Total spent',
+                    value: '₹${NumberFormat('#,##0.00').format(profile.totalSpent)}',
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'We will enable this shortly.',
-              style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
-              textAlign: TextAlign.center,
+            const SizedBox(height: 12),
+            ModernCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Receipts',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'You can request a donation receipt and we will email it to you after verification.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: DesignTokens.textMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  PrimaryButton(
+                    text: 'Request donation receipt',
+                    onPressed: () async {
+                      try {
+                        await FirebaseFirestore.instance.collection('donation_receipt_requests').add({
+                          'userId': profile.uid,
+                          'email': profile.email,
+                          'createdAt': FieldValue.serverTimestamp(),
+                          'status': 'pending',
+                        });
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Receipt request submitted.')),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Could not submit request: $e')),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ImpactRow extends StatelessWidget {
+  const _ImpactRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
+          const SizedBox(width: 12),
+          Text(value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}
+
+class _HiddenProvidersPage extends StatefulWidget {
+  const _HiddenProvidersPage({required this.userId});
+
+  final String userId;
+
+  @override
+  State<_HiddenProvidersPage> createState() => _HiddenProvidersPageState();
+}
+
+class _HiddenProvidersPageState extends State<_HiddenProvidersPage> {
+  final TextEditingController providerIdController = TextEditingController();
+
+  @override
+  void dispose() {
+    providerIdController.dispose();
+    super.dispose();
+  }
+
+  CollectionReference<Map<String, dynamic>> get _collection =>
+      FirebaseFirestore.instance.collection('users').doc(widget.userId).collection('hidden_providers');
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Hidden providers')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: providerIdController,
+                    decoration: const InputDecoration(
+                      labelText: 'Provider ID',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  PrimaryButton(
+                    text: 'Hide provider',
+                    onPressed: () async {
+                      final providerId = providerIdController.text.trim();
+                      if (providerId.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Enter a provider ID.')),
+                        );
+                        return;
+                      }
+                      try {
+                        await _collection.doc(providerId).set({
+                          'providerId': providerId,
+                          'createdAt': FieldValue.serverTimestamp(),
+                        });
+                        providerIdController.clear();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Provider hidden.')),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Could not hide provider: $e')),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: _collection.orderBy('createdAt', descending: true).snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(child: Text('Error: ${snapshot.error}'));
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final docs = snapshot.data!.docs;
+                  if (docs.isEmpty) {
+                    return const Center(child: Text('No hidden providers.'));
+                  }
+
+                  return ListView.separated(
+                    itemCount: docs.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final doc = docs[index];
+                      final providerId = (doc.data()['providerId'] as String?) ?? doc.id;
+                      return ListTile(
+                        title: Text(providerId),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () async {
+                            try {
+                              await _collection.doc(doc.id).delete();
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Could not unhide provider: $e')),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ],
         ),

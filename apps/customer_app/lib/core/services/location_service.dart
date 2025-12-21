@@ -1,5 +1,6 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../shared/providers/location_provider.dart';
 
@@ -9,7 +10,13 @@ final locationServiceProvider = Provider<LocationService>((ref) {
 
 final userLocationProvider = FutureProvider<Position?>((ref) async {
   final service = ref.watch(locationServiceProvider);
-  return await service.getCurrentPosition();
+  try {
+    return await service.getCurrentPosition();
+  } catch (e, stackTrace) {
+    debugPrint('LocationService.getCurrentPosition failed: $e');
+    debugPrint('$stackTrace');
+    return null;
+  }
 });
 
 class LocationService {
@@ -51,39 +58,46 @@ class LocationService {
   }
 
   Future<bool> handlePermission() async {
-    bool serviceEnabled;
-    LocationPermission permission;
-
-    // Test if location services are enabled.
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      return false;
-    }
-
-    permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
+    try {
+      // Some platforms (especially web) can throw here depending on browser settings.
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
         return false;
       }
-    }
-    
-    if (permission == LocationPermission.deniedForever) {
-      return false;
-    } 
 
-    return true;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          return false;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        return false;
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('LocationService.handlePermission failed: $e');
+      return false;
+    }
   }
 
   Future<Position?> getCurrentPosition() async {
     final hasPermission = await handlePermission();
     if (!hasPermission) return null;
 
-    return await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-      ),
-    );
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+    } catch (e) {
+      debugPrint('LocationService.getCurrentPosition() platform error: $e');
+      return null;
+    }
   }
   
   // Calculate distance in KM between two coordinates

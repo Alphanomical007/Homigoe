@@ -17,6 +17,48 @@ class ServiceDiscoveryRepository {
 
   ServiceDiscoveryRepository(this._firestore, /*this._locationService*/);
 
+  Iterable<String> _extractServiceIdsFromProviderData(Map<String, dynamic> data) {
+    final ids = <String>{};
+
+    final dynamic servicesOffered = data['servicesOffered'];
+    if (servicesOffered is List) {
+      for (final e in servicesOffered) {
+        if (e is String && e.trim().isNotEmpty) {
+          ids.add(e.trim());
+        }
+      }
+    }
+
+    final dynamic serviceCatalog = data['serviceCatalog'];
+    if (serviceCatalog is List) {
+      for (final e in serviceCatalog) {
+        if (e is Map) {
+          final dynamic id = e['id'] ?? e['serviceId'];
+          if (id is String && id.trim().isNotEmpty) {
+            ids.add(id.trim());
+          }
+        }
+      }
+    }
+
+    // Provider app schema: list of objects, typically containing serviceId.
+    final dynamic serviceOfferings = data['serviceOfferings'];
+    if (serviceOfferings is List) {
+      for (final e in serviceOfferings) {
+        if (e is String && e.trim().isNotEmpty) {
+          ids.add(e.trim());
+        } else if (e is Map) {
+          final dynamic id = e['serviceId'] ?? e['id'];
+          if (id is String && id.trim().isNotEmpty) {
+            ids.add(id.trim());
+          }
+        }
+      }
+    }
+
+    return ids;
+  }
+
   /// Optimized batch check for all services
   Future<Set<String>> getAvailableServiceIds(double userLat, double userLng) async {
     final availableIds = <String>{};
@@ -75,22 +117,18 @@ class ServiceDiscoveryRepository {
           }
       }
       if (pLat == null && data.containsKey('latitude')) {
-           pLat = data['latitude'];
-           pLng = data['longitude'];
+           final lat = data['latitude'];
+           final lng = data['longitude'];
+           if (lat is num && lng is num) {
+             pLat = lat.toDouble();
+             pLng = lng.toDouble();
+           }
       }
       
       if (pLat != null && pLng != null) {
         final dist = GeoHashUtils.distanceKm(userLat, userLng, pLat, pLng);
         if (dist <= 20.0) { // 20km radius for provider search
-           var services = <String>[];
-           if (data['servicesOffered'] != null) {
-             services = List<String>.from(data['servicesOffered']);
-           } else if (data['serviceCatalog'] != null) {
-             // Fallback: Extract from serviceCatalog objects
-             final catalog = List<dynamic>.from(data['serviceCatalog']);
-             services = catalog.map((e) => e['id'] as String).toList();
-           }
-           nearbyServiceIds.addAll(services);
+           nearbyServiceIds.addAll(_extractServiceIdsFromProviderData(data));
         }
       }
     }

@@ -2,6 +2,7 @@
 class SavedAddress {
   const SavedAddress({
     required this.id,
+    this.receiverName,
     required this.label,
     required this.line1,
     this.line2,
@@ -17,6 +18,7 @@ class SavedAddress {
   });
 
   final String id;
+  final String? receiverName;
   final String label;
   final String line1;
   final String? line2;
@@ -32,6 +34,7 @@ class SavedAddress {
 
   SavedAddress copyWith({
     String? id,
+    String? receiverName,
     String? label,
     String? line1,
     String? line2,
@@ -47,6 +50,7 @@ class SavedAddress {
   }) {
     return SavedAddress(
       id: id ?? this.id,
+      receiverName: receiverName ?? this.receiverName,
       label: label ?? this.label,
       line1: line1 ?? this.line1,
       line2: line2 ?? this.line2,
@@ -65,6 +69,7 @@ class SavedAddress {
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       'id': id,
+      'receiverName': receiverName,
       'label': label,
       'line1': line1,
       'line2': line2,
@@ -83,6 +88,7 @@ class SavedAddress {
   factory SavedAddress.fromMap(Map<String, dynamic> map) {
     return SavedAddress(
       id: map['id'] as String? ?? '',
+      receiverName: map['receiverName'] as String?,
       label: map['label'] as String? ?? 'Home',
       line1: map['line1'] as String? ?? '',
       line2: map['line2'] as String?,
@@ -113,12 +119,13 @@ class SavedAddress {
 
   @override
   String toString() {
-    return 'SavedAddress(id: $id, label: $label, line1: $line1, city: $city, state: $state, postalCode: $postalCode, country: $country, isDefault: $isDefault, latitude: $latitude, longitude: $longitude)';
+    return 'SavedAddress(id: $id, receiverName: $receiverName, label: $label, line1: $line1, city: $city, state: $state, postalCode: $postalCode, country: $country, isDefault: $isDefault, latitude: $latitude, longitude: $longitude)';
   }
 
   @override
   int get hashCode => Object.hash(
         id,
+      receiverName,
         label,
         line1,
         line2,
@@ -137,6 +144,7 @@ class SavedAddress {
   bool operator ==(Object other) {
     return other is SavedAddress &&
         other.id == id &&
+        other.receiverName == receiverName &&
         other.label == label &&
         other.line1 == line1 &&
         other.line2 == line2 &&

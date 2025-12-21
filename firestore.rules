@@ -141,18 +141,60 @@ service cloud.firestore {
     // ---------------------------------------------------------
     // 5. Notifications
     // ---------------------------------------------------------
+    // ---------------------------------------------------------
+    // 5. Notifications
+    // ---------------------------------------------------------
     match /notifications/{notificationId} {
       allow read: if request.auth != null && (
         resource.data.userId == request.auth.uid || 
         isAdmin()
       );
+      // Allow users to update (mark as read) and delete their own notifications
+      allow update, delete: if request.auth != null && (
+        resource.data.userId == request.auth.uid || 
+        isAdmin()
+      );
       allow create: if request.auth != null; // Providers trigger notifications
-      allow update, delete: if isAdmin();
     }
 
     match /admin_notifications/{notificationId} {
       allow read: if request.auth != null;
       allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 6. Finances (Earnings & Withdrawals)
+    // ---------------------------------------------------------
+    // Root level earnings collection (used by EarningsService)
+    match /provider_earnings/{providerId} {
+      allow read: if isOwner(providerId);
+      allow write: if isOwner(providerId); // Client-side calculation (Note: Secure via Backend in prod)
+    }
+
+    // Root level withdrawals collection
+    match /withdrawal_requests/{requestId} {
+      allow read: if request.auth != null && (
+        resource.data.providerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if request.auth != null && request.resource.data.providerId == request.auth.uid;
+      allow update: if isAdmin(); // Only admin updates status
+    }
+    
+    // ---------------------------------------------------------
+    // 7. Legacy / Other Collections
+    // ---------------------------------------------------------
+    match /jobs/{jobId} {
+       allow read: if request.auth != null && (
+         resource.data.providerId == request.auth.uid ||
+         isAdmin()
+       );
+    }
+    
+    match /reviews/{reviewId} {
+       allow read: if true;
+       allow create: if request.auth != null;
+       allow update: if isAdmin();
     }
   }
 }

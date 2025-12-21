@@ -130,66 +130,80 @@ class _ChristmasHeroBannerState extends State<ChristmasHeroBanner>
                     right: 12,
                     child: _glowIcon(Icons.ac_unit_rounded, t),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 56, 20, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Get ready to celebrate',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: Colors.white70,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Christmas',
-                          style: theme.textTheme.displaySmall?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Secret Santa deals, festive bundles, and lightning deliveries.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.white70,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          children: const [
-                            _PerkChip(icon: Icons.cookie_outlined, label: 'Free cookie box'),
-                            _PerkChip(icon: Icons.card_giftcard, label: 'Secret Santa picks'),
-                            _PerkChip(icon: Icons.flash_on, label: '8 min delivery'),
-                          ],
-                        ),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            ElevatedButton(
-                              onPressed: _playConfetti,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: Colors.redAccent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                  vertical: 12,
-                                ),
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 56, 20, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Get ready to celebrate',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: Colors.white70,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Christmas',
+                                    style: theme.textTheme.displaySmall?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Secret Santa deals, festive bundles, and lightning deliveries.',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: const [
+                                        _PerkChip(icon: Icons.cookie_outlined, label: 'Free cookie box'),
+                                        SizedBox(width: 12),
+                                        _PerkChip(icon: Icons.card_giftcard, label: 'Secret Santa picks'),
+                                        SizedBox(width: 12),
+                                        _PerkChip(icon: Icons.flash_on, label: '8 min delivery'),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                              child: const Text('Play Secret Santa'),
                             ),
-                            const SizedBox(width: 12),
-                            const _FrostedPill(text: 'Festive mode ON'),
-                          ],
-                        ),
-                      ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              ElevatedButton(
+                                onPressed: _playConfetti,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: Colors.redAccent,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 12,
+                                  ),
+                                ),
+                                child: const Text('Play Secret Santa'),
+                              ),
+                              const SizedBox(width: 12),
+                              const _FrostedPill(text: 'Festive mode ON'),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Positioned(
@@ -211,11 +225,13 @@ class _ChristmasHeroBannerState extends State<ChristmasHeroBanner>
                       ),
                     ),
                   ),
-                  IgnorePointer(
-                    child: _ConfettiBurst(
-                      controller: _confettiController,
-                      particles: _confetti,
-                      colorScheme: colorScheme,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: _ConfettiBurst(
+                        controller: _confettiController,
+                        particles: _confetti,
+                        colorScheme: colorScheme,
+                      ),
                     ),
                   ),
                 ],

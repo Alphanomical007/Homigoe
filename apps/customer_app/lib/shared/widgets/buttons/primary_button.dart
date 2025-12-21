@@ -33,10 +33,10 @@ class PrimaryButton extends StatelessWidget {
       width: width,
       height: height,
       child: ElevatedButton(
-        onPressed: isEnabled && !isLoading
+        onPressed: (isEnabled && !isLoading && onPressed != null)
             ? () {
                 HomigoeHaptics.lightImpact();
-                onPressed?.call();
+                onPressed!.call();
               }
             : null,
         style: ElevatedButton.styleFrom(
@@ -99,10 +99,10 @@ class GhostButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextButton(
-      onPressed: isEnabled
+      onPressed: (isEnabled && onPressed != null)
           ? () {
               HomigoeHaptics.lightImpact();
-              onPressed?.call();
+              onPressed!.call();
             }
           : null,
       style: TextButton.styleFrom(

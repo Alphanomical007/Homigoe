@@ -1,4 +1,5 @@
 import 'package:customer_app/features/location/services/location_service.dart';
+import 'package:customer_app/shared/widgets/buttons/primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ class LocationPickerScreen extends ConsumerStatefulWidget {
     this.initialLabel,
     this.initialDetails,
     this.initialType,
+    this.initialReceiverName,
   });
 
   final LatLng? initialCenter;
@@ -22,6 +24,7 @@ class LocationPickerScreen extends ConsumerStatefulWidget {
   final String? initialLabel;
   final String? initialDetails;
   final String? initialType;
+  final String? initialReceiverName;
 
   @override
   ConsumerState<LocationPickerScreen> createState() => _LocationPickerScreenState();
@@ -29,6 +32,10 @@ class LocationPickerScreen extends ConsumerStatefulWidget {
 
 class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   final MapController _mapController = MapController();
+  bool _mapReady = false;
+  bool _pendingMoveScheduled = false;
+  LatLng? _pendingMoveCenter;
+  double? _pendingMoveZoom;
   LatLng? _center;
   String? _address;
   String? _city;
@@ -39,6 +46,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   String? _error;
   final TextEditingController _detailsController = TextEditingController();
   final TextEditingController _labelController = TextEditingController();
+  final TextEditingController _receiverController = TextEditingController();
   String _selectedType = 'Home';
   final TextEditingController _searchController = TextEditingController();
   List<String> _suggestions = <String>[];
@@ -47,6 +55,9 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   @override
   void initState() {
     super.initState();
+    if ((widget.initialReceiverName ?? '').isNotEmpty) {
+      _receiverController.text = widget.initialReceiverName!.trim();
+    }
     if ((widget.initialLabel ?? '').isNotEmpty) {
       _labelController.text = widget.initialLabel!.trim();
     }
@@ -66,7 +77,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_center != null) {
-          _mapController.move(_center!, 17);
+          _moveMap(_center!, 17);
           _reverseGeocode(_center!);
         }
       });
@@ -75,10 +86,50 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
     }
   }
 
+  void _moveMap(LatLng center, double zoom) {
+    _pendingMoveCenter = center;
+    _pendingMoveZoom = zoom;
+    _schedulePendingMove();
+  }
+
+  void _schedulePendingMove() {
+    if (!_mapReady) return;
+    if (_pendingMoveCenter == null) return;
+    if (_pendingMoveScheduled) return;
+
+    _pendingMoveScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pendingMoveScheduled = false;
+      if (!mounted) return;
+      if (!_mapReady) return;
+
+      final center = _pendingMoveCenter;
+      final zoom = _pendingMoveZoom;
+      if (center == null) return;
+
+      try {
+        _mapController.move(center, zoom ?? 16);
+        _pendingMoveCenter = null;
+        _pendingMoveZoom = null;
+      } catch (_) {
+        // flutter_map can throw if MapController is used before the map
+        // has rendered at least once. Keep pending values and retry.
+        _schedulePendingMove();
+      }
+    });
+  }
+
+  void _onMapReady() {
+    if (_mapReady) return;
+    _mapReady = true;
+    _schedulePendingMove();
+  }
+
   @override
   void dispose() {
     _detailsController.dispose();
     _labelController.dispose();
+    _receiverController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -123,7 +174,10 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       });
 
       await _reverseGeocode(initial);
-      _mapController.move(initial, 16);
+      // Defer moving until the map has rendered at least once.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _moveMap(initial, 16);
+      });
     } catch (e) {
       setState(() {
         _error = 'Failed to fetch location: $e';
@@ -210,7 +264,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       if (locations.isEmpty) return;
       final loc = locations.first;
       final target = LatLng(loc.latitude, loc.longitude);
-      _mapController.move(target, 17);
+      _moveMap(target, 17);
       _reverseGeocode(target);
       setState(() {
         _center = target;
@@ -221,13 +275,27 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   }
 
   void _confirmSelection() {
-    if (_center == null) return;
+    final String addressText = (_address ?? '').trim().isNotEmpty
+        ? _address!.trim()
+        : _detailsController.text.trim();
+    if (addressText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter an address.')),
+      );
+      return;
+    }
+
+    final String labelText = _labelController.text.trim().isNotEmpty
+        ? _labelController.text.trim()
+        : _selectedType;
+
     Navigator.of(context).pop(<String, dynamic>{
-      'lat': _center!.latitude,
-      'lng': _center!.longitude,
-      'address': _address ?? _detailsController.text.trim(),
-      'formattedAddress': _address ?? _detailsController.text.trim(),
-      'label': _labelController.text.trim(),
+      if (_center != null) 'lat': _center!.latitude,
+      if (_center != null) 'lng': _center!.longitude,
+      'address': addressText,
+      'formattedAddress': addressText,
+      'receiverName': _receiverController.text.trim(),
+      'label': labelText,
       'details': _detailsController.text.trim(),
       'addressType': _selectedType,
       'city': _city,
@@ -237,14 +305,183 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
     });
   }
 
+  Widget _buildManualEntryBody(ThemeData theme) {
+    final cs = theme.colorScheme;
+    final fieldFill = cs.surfaceContainerHighest;
+    final borderColor = cs.outline.withValues(alpha: 0.35);
+    return Column(
+      children: [
+        if (_error != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            color: cs.error.withValues(alpha: 0.12),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, color: cs.onSurface, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: TextStyle(color: cs.onSurface),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              Text(
+                'Enter address',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: cs.onSurface,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _receiverController,
+                decoration: InputDecoration(
+                  labelText: 'Receiver name',
+                  prefixIcon: const Icon(Icons.person_outline),
+                  filled: true,
+                  fillColor: fieldFill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  labelStyle: TextStyle(color: cs.onSurfaceVariant),
+                ),
+                style: TextStyle(color: cs.onSurface),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+                decoration: InputDecoration(
+                  hintText: 'Search for area, street name...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: fieldFill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                ),
+                style: TextStyle(color: cs.onSurface),
+              ),
+              if (_searching)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: LinearProgressIndicator(minHeight: 2),
+                ),
+              if (_suggestions.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Material(
+                    color: cs.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _suggestions.length,
+                      separatorBuilder: (_, __) => Divider(height: 1, color: cs.outline.withValues(alpha: 0.15)),
+                      itemBuilder: (context, index) {
+                        final item = _suggestions[index];
+                        return ListTile(
+                          title: Text(item, style: TextStyle(color: cs.onSurface)),
+                          onTap: () => _selectSuggestion(item),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _labelController,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.place_outlined),
+                  labelText: 'Area / Landmark',
+                  filled: true,
+                  fillColor: fieldFill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  labelStyle: TextStyle(color: cs.onSurfaceVariant),
+                ),
+                style: TextStyle(color: cs.onSurface),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _detailsController,
+                decoration: InputDecoration(
+                  hintText: 'Full address (house no, street, city...)',
+                  labelText: 'Address details',
+                  filled: true,
+                  fillColor: fieldFill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: borderColor),
+                  ),
+                  hintStyle: TextStyle(color: cs.onSurfaceVariant.withValues(alpha: 0.7)),
+                  labelStyle: TextStyle(color: cs.onSurfaceVariant),
+                ),
+                style: TextStyle(color: cs.onSurface),
+                maxLines: 3,
+              ),
+              const SizedBox(height: 12),
+              if ((_address ?? '').isNotEmpty)
+                Text(
+                  _address!,
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                ),
+              const SizedBox(height: 14),
+              Text(
+                'Save address as',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _typeChip('Home'),
+                  const SizedBox(width: 8),
+                  _typeChip('Work'),
+                  const SizedBox(width: 8),
+                  _typeChip('Other'),
+                ],
+              ),
+              const SizedBox(height: 18),
+              PrimaryButton(
+                text: 'Save address',
+                onPressed: _confirmSelection,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final mapFieldFill = colorScheme.surfaceContainerHighest;
+    final mapFieldBorder = colorScheme.outline.withValues(alpha: 0.35);
+    final mapFieldText = colorScheme.onSurface;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
         title: const Text('Select delivery location'),
         actions: [
           IconButton(
@@ -256,8 +493,8 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? _ErrorState(message: _error!, onRetry: _initLocation)
+          : (_error != null || _center == null)
+              ? _buildManualEntryBody(theme)
               : Column(
                   children: [
                     Padding(
@@ -271,13 +508,13 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                               hintText: 'Search for area, street name...',
                               prefixIcon: const Icon(Icons.search),
                               filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.05),
+                              fillColor: mapFieldFill,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                                borderSide: BorderSide(color: mapFieldBorder),
                               ),
                             ),
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: mapFieldText),
                           ),
                           if (_searching)
                             const Padding(
@@ -295,6 +532,8 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                             options: MapOptions(
                               initialCenter: _center!,
                               initialZoom: 17,
+                              backgroundColor: colorScheme.surface,
+                              onMapReady: _onMapReady,
                               onMapEvent: _onMapMoveEnd,
                             ),
                             children: [
@@ -310,7 +549,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                               left: 20,
                               right: 20,
                               child: Material(
-                                color: Colors.black,
+                                color: colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(12),
                                 elevation: 6,
                                 child: ConstrainedBox(
@@ -320,11 +559,11 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                                   child: ListView.separated(
                                     shrinkWrap: true,
                                     itemCount: _suggestions.length,
-                                    separatorBuilder: (_, __) => const Divider(height: 1, color: Colors.white12),
+                                    separatorBuilder: (_, __) => Divider(height: 1, color: colorScheme.outline.withValues(alpha: 0.2)),
                                     itemBuilder: (context, index) {
                                       final item = _suggestions[index];
                                       return ListTile(
-                                        title: Text(item, style: const TextStyle(color: Colors.white)),
+                                        title: Text(item, style: TextStyle(color: colorScheme.onSurface)),
                                         onTap: () => _selectSuggestion(item),
                                       );
                                     },
@@ -349,18 +588,21 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: colorScheme.surface,
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.2),
+                                      color: colorScheme.shadow.withValues(alpha: 0.2),
                                       blurRadius: 10,
                                     ),
                                   ],
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Move pin to your exact delivery location',
-                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
                             ),
@@ -388,11 +630,11 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.grey[900],
+                        color: colorScheme.surfaceContainerHigh,
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
+                            color: colorScheme.shadow.withValues(alpha: 0.3),
                             blurRadius: 10,
                           ),
                         ],
@@ -404,7 +646,27 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                         children: [
                           Text(
                             'Delivery details',
-                            style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _receiverController,
+                            decoration: InputDecoration(
+                              prefixIcon: const Icon(Icons.person_outline),
+                              labelText: 'Receiver name',
+                              filled: true,
+                              fillColor: mapFieldFill,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: mapFieldBorder),
+                              ),
+                              labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+                            ),
+                            style: TextStyle(color: mapFieldText),
+                            textInputAction: TextInputAction.next,
                           ),
                           const SizedBox(height: 12),
                           TextField(
@@ -413,14 +675,14 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                               prefixIcon: const Icon(Icons.place_outlined),
                               labelText: 'Area / Landmark',
                               filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.05),
+                              fillColor: mapFieldFill,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                                borderSide: BorderSide(color: mapFieldBorder),
                               ),
-                              labelStyle: const TextStyle(color: Colors.white70),
+                              labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
                             ),
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: mapFieldText),
                           ),
                           const SizedBox(height: 12),
                           TextField(
@@ -429,29 +691,32 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                               hintText: 'E.g. Floor, House no.',
                               labelText: 'Address details',
                               filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.05),
+                              fillColor: mapFieldFill,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                                borderSide: BorderSide(color: mapFieldBorder),
                               ),
-                              hintStyle: const TextStyle(color: Colors.white54),
-                              labelStyle: const TextStyle(color: Colors.white70),
+                              hintStyle: TextStyle(color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                              labelStyle: TextStyle(color: colorScheme.onSurfaceVariant),
                             ),
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: mapFieldText),
                             maxLines: 2,
                           ),
                           const SizedBox(height: 12),
                           if (_address != null)
                             Text(
                               _address!,
-                              style: const TextStyle(color: Colors.white70),
+                              style: TextStyle(color: colorScheme.onSurfaceVariant),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           const SizedBox(height: 12),
                           Text(
                             'Save address as',
-                            style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70, fontWeight: FontWeight.w600),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Row(
@@ -486,6 +751,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
 
   Widget _typeChip(String label) {
     final bool selected = _selectedType == label;
+    final cs = Theme.of(context).colorScheme;
     return ChoiceChip(
       label: Text(label),
       selected: selected,
@@ -495,48 +761,14 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
         });
       },
       selectedColor: Colors.redAccent,
-      backgroundColor: Colors.white.withValues(alpha: 0.05),
+      backgroundColor: cs.surfaceContainerHighest,
       labelStyle: TextStyle(
-        color: selected ? Colors.white : Colors.white70,
+        color: selected ? Colors.white : cs.onSurfaceVariant,
         fontWeight: FontWeight.w600,
       ),
       shape: StadiumBorder(
         side: BorderSide(
-          color: selected ? Colors.redAccent : Colors.white.withValues(alpha: 0.15),
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
-            ),
-          ],
+          color: selected ? Colors.redAccent : cs.outline.withValues(alpha: 0.35),
         ),
       ),
     );

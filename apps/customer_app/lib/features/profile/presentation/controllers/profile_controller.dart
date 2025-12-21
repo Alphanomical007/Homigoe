@@ -178,6 +178,7 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
 
   Future<void> saveAddress({
     String? addressId,
+    String? receiverName,
     required String label,
     required String line1,
     String? line2,
@@ -203,6 +204,7 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
 
     final SavedAddress address = SavedAddress(
       id: id,
+      receiverName: receiverName,
       label: label,
       line1: line1,
       line2: line2,

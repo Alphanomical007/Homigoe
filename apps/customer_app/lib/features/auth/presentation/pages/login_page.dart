@@ -5,6 +5,7 @@ import '../../../../shared/theme/design_tokens.dart';
 import '../../domain/app_user.dart';
 import '../auth_controller.dart';
 import 'signup_page.dart';
+import '../../../location/presentation/pages/location_loading_screen.dart';
 
 /// Login page for email/password and Google authentication
 class LoginPage extends ConsumerStatefulWidget {
@@ -29,7 +30,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           if (!mounted) {
             return;
           }
-          Navigator.of(context).pushReplacementNamed('/home');
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => const LocationLoadingScreen(),
+            ),
+          );
         },
         error: (message) {
           _showErrorMessage(message);

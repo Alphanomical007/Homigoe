@@ -155,14 +155,25 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
         ? LatLng(existing!.latitude!, existing.longitude!)
         : null;
 
+    String? trimValue(String? value) {
+      if (value == null) return null;
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    final initialAddress = trimValue(existing?.formattedAddress) ??
+        trimValue(existing?.line2) ??
+        trimValue(existing?.line1);
+
     return Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
         builder: (_) => LocationPickerScreen(
           initialCenter: center,
-          initialAddress: existing?.formattedAddress ?? existing?.line1,
-          initialLabel: existing?.line1,
-          initialDetails: existing?.line2,
+          initialAddress: initialAddress,
+          initialLabel: trimValue(existing?.line1),
+          initialDetails: trimValue(existing?.line2),
           initialType: existing?.label,
+          initialReceiverName: existing?.receiverName,
         ),
       ),
     );
@@ -182,10 +193,11 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
     final formatted = trimValue(data['formattedAddress'] as String?) ??
       trimValue(data['address'] as String?) ??
       trimValue(existing?.formattedAddress) ??
-      trimValue(existing?.line1) ??
+      trimValue(existing?.line2) ??
         '';
 
     final details = trimValue(data['details'] as String?) ?? trimValue(existing?.line2);
+    final receiverName = trimValue(data['receiverName'] as String?) ?? trimValue(existing?.receiverName);
     final labelType = trimValue(data['addressType'] as String?) ?? trimValue(existing?.label) ?? 'Home';
     final labelText = trimValue(data['label'] as String?) ?? trimValue(existing?.line1);
     final city = trimValue(data['city'] as String?) ?? trimValue(existing?.city) ?? '';
@@ -195,9 +207,10 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
 
     return SavedAddress(
       id: existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      receiverName: receiverName,
       label: labelType,
-      line1: formatted.isNotEmpty ? formatted : (labelText ?? 'Saved address'),
-      line2: details,
+      line1: labelText ?? existing?.line1 ?? 'Saved address',
+      line2: details ?? existing?.line2,
       city: city,
       state: state,
       postalCode: postal,
@@ -205,7 +218,7 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
       isDefault: existing?.isDefault ?? isDefault,
       latitude: (data['lat'] as num?)?.toDouble() ?? existing?.latitude,
       longitude: (data['lng'] as num?)?.toDouble() ?? existing?.longitude,
-      formattedAddress: formatted.isNotEmpty ? formatted : labelText,
+      formattedAddress: formatted,
     );
   }
 
@@ -216,7 +229,7 @@ class _ManageAddressesScreenState extends ConsumerState<ManageAddressesScreen> {
 
 
     return Scaffold(
-      backgroundColor: DesignTokens.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: const Text('Manage Addresses'),
         elevation: 0,
@@ -318,6 +331,26 @@ class _AddressCard extends StatelessWidget {
 
 
     final isDefault = address.isDefault;
+    final receiver = (address.receiverName ?? '').trim();
+
+    final primaryLine = address.line1.trim().isNotEmpty
+      ? address.line1.trim()
+      : (address.formattedAddress ?? '').trim();
+    final secondaryLineRaw = (address.line2 ?? '').trim();
+    final formatted = (address.formattedAddress ?? '').trim();
+    final secondaryLine = secondaryLineRaw.isNotEmpty
+      ? secondaryLineRaw
+      : (formatted.isNotEmpty && formatted != primaryLine ? formatted : '');
+
+    final locationLineParts = <String>[
+      address.city.trim(),
+      address.state.trim(),
+    ].where((p) => p.isNotEmpty).toList();
+    final locationLine = locationLineParts.join(', ');
+    final postal = address.postalCode.trim();
+    final locationLineWithPostal = locationLine.isNotEmpty
+        ? (postal.isNotEmpty ? '$locationLine - $postal' : locationLine)
+        : postal;
 
     return ModernCard(
       onTap: onTap,
@@ -444,29 +477,40 @@ class _AddressCard extends StatelessWidget {
           ),
           const SizedBox(height: DesignTokens.spacing12),
           // Address details
+          if (receiver.isNotEmpty) ...[
+            Text(
+              receiver,
+              style: DesignTokens.bodyLarge.copyWith(
+                fontWeight: FontWeight.w700,
+                color: DesignTokens.textHigh,
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
           Text(
-            address.line1,
+            primaryLine,
             style: DesignTokens.bodyLarge.copyWith(
               fontWeight: FontWeight.w600,
               color: DesignTokens.textHigh,
             ),
           ),
-          if (address.line2 != null && address.line2!.isNotEmpty) ...[
+          if (secondaryLine.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
-              address.line2!,
+              secondaryLine,
               style: DesignTokens.bodyMedium.copyWith(
                 color: DesignTokens.textMuted,
               ),
             ),
           ],
           const SizedBox(height: 4),
-          Text(
-            '${address.city}, ${address.state} - ${address.postalCode}',
-            style: DesignTokens.bodyMedium.copyWith(
-              color: DesignTokens.textMuted,
+          if (locationLineWithPostal.isNotEmpty)
+            Text(
+              locationLineWithPostal,
+              style: DesignTokens.bodyMedium.copyWith(
+                color: DesignTokens.textMuted,
+              ),
             ),
-          ),
         ],
       ),
     );

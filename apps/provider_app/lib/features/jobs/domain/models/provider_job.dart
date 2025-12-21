@@ -6,6 +6,7 @@ import '../../../../shared/theme/design_tokens.dart';
 enum JobStatus {
   pending,
   confirmed,
+  enRoute,
   inProgress,
   completed,
   cancelled,
@@ -93,6 +94,9 @@ class ProviderJob {
         return JobStatus.pending;
       case 'confirmed':
         return JobStatus.confirmed;
+      case 'en_route':
+      case 'enRoute':
+        return JobStatus.enRoute;
       case 'in_progress':
       case 'inProgress':
         return JobStatus.inProgress;
@@ -113,6 +117,8 @@ class ProviderJob {
         return DesignTokens.warning;
       case JobStatus.confirmed:
         return DesignTokens.info;
+      case JobStatus.enRoute:
+        return DesignTokens.info;
       case JobStatus.inProgress:
         return DesignTokens.primary;
       case JobStatus.completed:
@@ -128,6 +134,8 @@ class ProviderJob {
         return 'Pending Request';
       case JobStatus.confirmed:
         return 'Confirmed';
+      case JobStatus.enRoute:
+        return 'En Route';
       case JobStatus.inProgress:
         return 'In Progress';
       case JobStatus.completed:
@@ -213,6 +221,8 @@ class ProviderJob {
         return 'pending';
       case JobStatus.confirmed:
         return 'confirmed';
+      case JobStatus.enRoute:
+        return 'en_route';
       case JobStatus.inProgress:
         return 'in_progress';
       case JobStatus.completed:

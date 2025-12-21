@@ -1,8 +1,9 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:customer_app/features/bookings/data/booking_repository.dart';
+import 'package:customer_app/features/bookings/models/booking.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,26 +11,13 @@ void main() {
   group('BookingRepository', () {
     test('creates booking document with provider metadata', () async {
       final FakeFirebaseFirestore firestore = FakeFirebaseFirestore();
-      final MockUser mockUser = MockUser(
+      const _TestUser mockUser = _TestUser(
         uid: 'demo-user-123',
         email: 'demo.customer@app.test',
         displayName: 'Demo Customer',
         phoneNumber: '+1 404 555 0198',
       );
-  final MockFirebaseAuth auth = MockFirebaseAuth(mockUser: mockUser, signedIn: true);
-
-      final Map<String, dynamic> providerData = <String, dynamic>{
-        'name': 'Velocity Cooling Pros',
-        'phone': '+1 404 555 0198',
-        'profileImageUrl': 'https://example.com/provider.png',
-        'services': <String>['AC Service & Repair', 'Home Cleaning'],
-        'serviceCategories': <String>['AC Service & Repair'],
-        'isOnline': true,
-        'rating': 4.8,
-        'primaryService': 'AC Service & Repair',
-      };
-
-      await firestore.collection('providers').doc('provider-123').set(providerData);
+      final FirebaseAuth auth = _TestFirebaseAuth(mockUser);
 
       final BookingRepository repository = BookingRepository(
         firestore: firestore,
@@ -38,6 +26,7 @@ void main() {
 
       final DateTime scheduledAt = DateTime.now().add(const Duration(days: 2));
       final BookingSubmission submission = BookingSubmission(
+        serviceId: 'service-123',
         serviceName: 'AC Service & Repair',
         serviceDescription: 'Deep cleaning and coolant top-up',
         serviceIcon: 'ac-service',
@@ -57,11 +46,50 @@ void main() {
           (await firestore.collection('bookings').doc(result.bookingId).get()).data()!;
 
       expect(data['customerId'], equals(mockUser.uid));
-      expect(data['providerId'], equals('provider-123'));
-      expect(data['providerMatchStrategy'], equals('auto'));
-      expect(data['providerMatchedServiceKey'], equals('ac-service-repair'));
-      expect(data['providerServices'], contains('AC Service & Repair'));
-      expect(data['providerServiceKeys'], contains('ac-service-repair'));
+      expect(data['serviceId'], equals('service-123'));
+      expect(data['serviceName'], equals('AC Service & Repair'));
+      expect(data['status'], equals(BookingStatus.paymentProcessing.firestoreValue));
+      expect(data['dispatch_metadata'], isNotNull);
     });
   });
+}
+
+class _TestFirebaseAuth implements FirebaseAuth {
+  _TestFirebaseAuth(this._user);
+
+  final User _user;
+
+  @override
+  User? get currentUser => _user;
+
+  @override
+  noSuchMethod(Invocation invocation) => null;
+}
+
+class _TestUser implements User {
+  const _TestUser({
+    required this.uid,
+    this.email,
+    this.displayName,
+    this.phoneNumber,
+    this.photoURL,
+  });
+
+  @override
+  final String uid;
+
+  @override
+  final String? email;
+
+  @override
+  final String? displayName;
+
+  @override
+  final String? phoneNumber;
+
+  @override
+  final String? photoURL;
+
+  @override
+  noSuchMethod(Invocation invocation) => null;
 }

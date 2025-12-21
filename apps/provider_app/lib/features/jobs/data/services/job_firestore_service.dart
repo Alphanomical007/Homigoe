@@ -317,7 +317,7 @@ class JobFirestoreService {
   Stream<List<ProviderJob>> watchActiveJobs(String providerId) {
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
-        .where('status', whereIn: ['in_progress', 'arrived', 'started'])
+        .where('status', whereIn: ['en_route', 'in_progress', 'arrived', 'started'])
         .orderBy('scheduledDate', descending: false)
         .snapshots()
         .map((snapshot) {
@@ -499,6 +499,8 @@ class JobFirestoreService {
         return 'pending';
       case JobStatus.confirmed:
         return 'confirmed';
+      case JobStatus.enRoute:
+        return 'en_route';
       case JobStatus.inProgress:
         return 'in_progress';
       case JobStatus.completed:

@@ -1,8 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:customer_app/features/checkout/presentation/pages/checkout_page.dart';
 import 'package:customer_app/features/checkout/domain/models/checkout_models.dart';
+import 'package:customer_app/features/auth/presentation/auth_providers.dart';
+import 'package:customer_app/features/bookings/data/booking_repository.dart';
+import 'package:customer_app/features/auth/domain/app_user.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+class _TestFirebaseAuth implements FirebaseAuth {
+  @override
+  User? get currentUser => null;
+
+  @override
+  noSuchMethod(Invocation invocation) => null;
+}
+
+class _ImmediateSlotsBookingRepository extends BookingRepository {
+  _ImmediateSlotsBookingRepository({
+    required FakeFirebaseFirestore firestore,
+    required FirebaseAuth auth,
+  }) : super(firestore: firestore, auth: auth);
+
+  @override
+  Future<List<TimeSlot>> getAvailableTimeSlots(DateTime date) async {
+    return const <TimeSlot>[];
+  }
+}
 
 void main() {
   group('CheckoutPage Widget Tests', () {
@@ -15,9 +40,26 @@ void main() {
       ),
     ];
 
+    List<Override> _testOverrides() {
+      return <Override>[
+        // Avoid FirebaseAuth.instance / Firebase.initializeApp in widget tests.
+        currentUserProvider.overrideWithValue(null),
+        authStateChangesProvider.overrideWith((ref) => const Stream<AppUser?>.empty()),
+
+        // Avoid FirebaseFirestore.instance usage.
+        bookingRepositoryProvider.overrideWithValue(
+          _ImmediateSlotsBookingRepository(
+            firestore: FakeFirebaseFirestore(),
+            auth: _TestFirebaseAuth(),
+          ),
+        ),
+      ];
+    }
+
     testWidgets('CheckoutPage renders correctly', (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: _testOverrides(),
           child: MaterialApp(
             home: CheckoutPage(
               items: testItems,
@@ -37,6 +79,7 @@ void main() {
     testWidgets('CheckoutPage displays item details', (WidgetTester tester) async {
       await tester.pumpWidget(
         ProviderScope(
+          overrides: _testOverrides(),
           child: MaterialApp(
             home: CheckoutPage(
               items: testItems,

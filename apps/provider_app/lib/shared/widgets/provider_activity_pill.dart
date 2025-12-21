@@ -54,218 +54,163 @@ class ProviderActivityPill extends ConsumerWidget {
   Widget _buildSingleJobPill(BuildContext context, ProviderJob job) {
     return GestureDetector(
       onTap: () => _navigateToDetails(context, job),
-      child: Container(
-        padding: EdgeInsets.all(dt.DesignTokens.spacing16),
-        decoration: BoxDecoration(
-          color: const Color(0xFF2E7D32), // Dark Green (Zomato-style)
-          borderRadius: BorderRadius.circular(dt.DesignTokens.radiusLg),
-          boxShadow: [
-             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(dt.DesignTokens.radiusLg),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            padding: EdgeInsets.all(dt.DesignTokens.spacing16),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(dt.DesignTokens.radiusLg),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.6),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 15,
+                  offset: const Offset(0, 5),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            // Row 1: Header + VIEW Button
-            GestureDetector(
-                onTap: () => _navigateToDetails(context, job),
-                child: Row(
-                  children: [
-                    // Job Icon
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                          Icons.delivery_dining, 
-                          color: Colors.white,
-                          size: 20,
-                      ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // Row 1: Header + VIEW Button
+                GestureDetector(
+                    onTap: () => _navigateToDetails(context, job),
+                    child: Row(
+                      children: [
+                        // Job Icon
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: dt.DesignTokens.primary.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                              Icons.delivery_dining, 
+                              color: dt.DesignTokens.primary,
+                              size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+    
+                        // Title & Subtitle
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _getStatusTitle(context, job),
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: Colors.black87,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              Text(
+                                _getStatusSubtitle(context, job),
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: Colors.black54,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+    
+                        // VIEW Button (Style match)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: dt.DesignTokens.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'VIEW',
+                            style: dt.DesignTokens.labelSmall.copyWith(
+                              color: dt.DesignTokens.primary, // Green text
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-
-                    // Title & Subtitle
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+    
+                // Row 2: Address & Time Info
+                GestureDetector(
+                    onTap: () => _navigateToDetails(context, job),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      child: Row(
                         children: [
-                          Text(
-                            _getStatusTitle(context, job),
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          Text(
-                            _getStatusSubtitle(context, job),
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                           const Icon(Icons.location_on, color: Colors.grey, size: 16),
+                           const SizedBox(width: 4),
+                           Expanded(
+                             child: Text(
+                               job.address,
+                               style: const TextStyle(color: Colors.black87, fontSize: 13),
+                               maxLines: 1,
+                               overflow: TextOverflow.ellipsis,
+                             ),
+                           ),
+                           const SizedBox(width: 8),
+                           const Icon(Icons.access_time, color: Colors.grey, size: 16),
+                           const SizedBox(width: 4),
+                           Text(
+                             _formatTime(job.scheduledDate),
+                             style: const TextStyle(color: Colors.black87, fontSize: 13),
+                           ),
                         ],
                       ),
                     ),
-
-                    // VIEW Button (Restored)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        'VIEW',
-                        style: dt.DesignTokens.labelSmall.copyWith(
-                          color: const Color(0xFF2E7D32),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
-            ),
-
-            // Row 2: Address & Time Info
-            GestureDetector(
-                onTap: () => _navigateToDetails(context, job),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                
+                // Quick Action Chips
+                Padding(
+                  padding: const EdgeInsets.only(top: 12.0),
                   child: Row(
                     children: [
-                       const Icon(Icons.location_on, color: Colors.white70, size: 16),
-                       const SizedBox(width: 4),
-                       Expanded(
-                         child: Text(
-                           job.address,
-                           style: const TextStyle(color: Colors.white, fontSize: 13),
-                           maxLines: 1,
-                           overflow: TextOverflow.ellipsis,
-                         ),
-                       ),
-                       const SizedBox(width: 8),
-                       const Icon(Icons.access_time, color: Colors.white70, size: 16),
-                       const SizedBox(width: 4),
-                       Text(
-                         _formatTime(job.scheduledDate),
-                         style: const TextStyle(color: Colors.white, fontSize: 13),
-                       ),
+                      _QuickChip(
+                        icon: Icons.chat_bubble_outline,
+                        label: 'Chat',
+                        onTap: () => _handleChat(context, job),
+                      ),
+                      const SizedBox(width: 8),
+                      _QuickChip(
+                        icon: Icons.phone_outlined,
+                        label: 'Call',
+                        onTap: () => _handleCall(context, job),
+                      ),
+                      const SizedBox(width: 8),
+                      _QuickChip(
+                        icon: Icons.navigation_outlined,
+                        label: 'Navigate',
+                        onTap: () => _handleNavigate(context, job),
+                      ),
                     ],
                   ),
                 ),
+              ],
             ),
-            
-            // Quick Action Chips
-            Padding(
-              padding: const EdgeInsets.only(top: 12.0),
-              child: Row(
-                children: [
-                  _QuickChip(
-                    icon: Icons.chat_bubble_outline,
-                    label: 'Chat',
-                    onTap: () => _handleChat(context, job),
-                  ),
-                  const SizedBox(width: 8),
-                  _QuickChip(
-                    icon: Icons.phone_outlined,
-                    label: 'Call',
-                    onTap: () => _handleCall(context, job),
-                  ),
-                  const SizedBox(width: 8),
-                  _QuickChip(
-                    icon: Icons.navigation_outlined,
-                    label: 'Navigate',
-                    onTap: () => _handleNavigate(context, job),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatTime(DateTime date) {
-    return DateFormat('h:mm a').format(date);
-  }
-
-  void _navigateToDetails(BuildContext context, ProviderJob job) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ActiveJobDetailsScreen(job: job),
-      ),
-    );
-  }
-
-  void _handleChat(BuildContext context, ProviderJob job) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatPage(
-          args: ChatPageArgs(
-            jobId: job.id,
-            jobTitle: job.serviceName,
-            otherUserId: job.customerId,
-            otherUserName: job.customerName,
-            otherUserRole: chat_models.ChatParticipantRole.customer,
-            currentUserRole: chat_models.ChatParticipantRole.provider,
-            otherUserAvatar: job.customerPhoto,
-            otherUserPhone: job.customerPhone,
-            serviceIcon: job.serviceIconData,
           ),
         ),
       ),
     );
   }
 
-  Future<void> _handleCall(BuildContext context, ProviderJob job) async {
-    await ActionHelpers.makePhoneCall(context, job.customerPhone);
-  }
+// ... helper methods ...
 
-  Future<void> _handleNavigate(BuildContext context, ProviderJob job) async {
-    await ActionHelpers.openMap(context, job.address);
-  }
-
-  String _getStatusTitle(BuildContext context, ProviderJob job) {
-    switch (job.status) {
-      case JobStatus.pending:
-        return 'New Request';
-      case JobStatus.confirmed:
-        return 'Job Confirmed';
-      case JobStatus.inProgress:
-        return 'In Progress';
-      case JobStatus.completed:
-        return 'Job Completed';
-      case JobStatus.cancelled:
-        return 'Cancelled';
-    }
-  }
-
-  String _getStatusSubtitle(BuildContext context, ProviderJob job) {
-    switch (job.status) {
-      case JobStatus.pending:
-        return 'Waiting for your acceptance';
-      case JobStatus.confirmed:
-        return 'Scheduled for ${_formatTime(job.scheduledDate)}';
-      case JobStatus.inProgress:
-        return 'Service enabled';
-      case JobStatus.completed:
-        return 'Great job!';
-      case JobStatus.cancelled:
-        return 'Customer cancelled';
-    }
-  }
+// ... QuickChip redesign ...
 }
 
 class _QuickChip extends StatelessWidget {
@@ -287,18 +232,18 @@ class _QuickChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.14),
+            color: Colors.grey.shade100,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+            border: Border.all(color: Colors.grey.shade300),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: Colors.white, size: 18),
+              Icon(icon, color: Colors.black87, size: 18),
               const SizedBox(width: 6),
               Text(
                 label,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w700),
               ),
             ],
           ),

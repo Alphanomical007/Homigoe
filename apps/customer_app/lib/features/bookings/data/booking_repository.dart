@@ -481,3 +481,51 @@ final bookingStreamProvider = StreamProvider.family<Booking?, String>((ref, book
   final repository = ref.watch(bookingRepositoryProvider);
   return repository.watchBooking(bookingId);
 });
+
+final activeOngoingBookingProvider = Provider<Booking?>((ref) {
+  final bookingsAsync = ref.watch(userBookingsProvider);
+  final bookings = bookingsAsync.valueOrNull;
+  if (bookings == null || bookings.isEmpty) return null;
+
+  bool isOngoing(Booking b) {
+    return b.status == BookingStatus.inProgress ||
+        b.status == BookingStatus.confirmed ||
+        b.status == BookingStatus.searching ||
+        b.status == BookingStatus.pending ||
+        b.status == BookingStatus.paymentProcessing ||
+        b.status == BookingStatus.rescheduled;
+  }
+
+  int priority(BookingStatus status) {
+    switch (status) {
+      case BookingStatus.inProgress:
+        return 0;
+      case BookingStatus.confirmed:
+        return 1;
+      case BookingStatus.searching:
+        return 2;
+      case BookingStatus.pending:
+        return 3;
+      case BookingStatus.paymentProcessing:
+        return 4;
+      case BookingStatus.rescheduled:
+        return 5;
+      case BookingStatus.completed:
+      case BookingStatus.cancelled:
+      case BookingStatus.paymentFailed:
+        return 99;
+    }
+  }
+
+  final ongoing = bookings.where(isOngoing).toList(growable: false);
+  if (ongoing.isEmpty) return null;
+
+  final sorted = [...ongoing]
+    ..sort((a, b) {
+      final p = priority(a.status).compareTo(priority(b.status));
+      if (p != 0) return p;
+      return b.scheduledDate.compareTo(a.scheduledDate);
+    });
+
+  return sorted.first;
+});

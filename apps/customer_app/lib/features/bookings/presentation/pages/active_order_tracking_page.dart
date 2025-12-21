@@ -31,6 +31,41 @@ class ActiveOrderTrackingPage extends ConsumerStatefulWidget {
 class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPage> {
   final MapController _mapController = MapController();
   bool _hasCenteredOnProvider = false;
+  bool _mapReady = false;
+  LatLng? _pendingMoveCenter;
+  double? _pendingMoveZoom;
+  bool _pendingMoveScheduled = false;
+
+  void _moveMapSafe(LatLng center, double zoom) {
+    _pendingMoveCenter = center;
+    _pendingMoveZoom = zoom;
+    _schedulePendingMove();
+  }
+
+  void _schedulePendingMove() {
+    if (!_mapReady) return;
+    if (_pendingMoveCenter == null) return;
+    if (_pendingMoveScheduled) return;
+
+    _pendingMoveScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _pendingMoveScheduled = false;
+      if (!mounted) return;
+      if (!_mapReady) return;
+
+      final center = _pendingMoveCenter;
+      final zoom = _pendingMoveZoom;
+      if (center == null) return;
+
+      try {
+        _mapController.move(center, zoom ?? 15);
+        _pendingMoveCenter = null;
+        _pendingMoveZoom = null;
+      } catch (_) {
+        _schedulePendingMove();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +101,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
             // Auto-center map on provider once if available
             if (!_hasCenteredOnProvider) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                _mapController.move(currentProviderLatLng, 15.0);
+                _moveMapSafe(currentProviderLatLng, 15.0);
               });
               _hasCenteredOnProvider = true;
             }
@@ -106,6 +141,49 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
               child: const BackButton(color: Colors.black),
             ),
           ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                border: Border(
+                  top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: (booking.providerId != null)
+                          ? () => _handleChat(booking)
+                          : null,
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      label: const Text('Chat'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: (booking.providerPhone != null)
+                          ? () => _handleCall(booking.providerPhone!)
+                          : null,
+                      icon: const Icon(Icons.call),
+                      label: const Text('Call'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.pushNamed(context, RouteConstants.help),
+                      icon: const Icon(Icons.support_agent),
+                      label: const Text('Support'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           body: Stack(
             children: [
               // 1. Full Screen Map
@@ -114,6 +192,11 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                 options: MapOptions(
                   initialCenter: customerLatLng,
                   initialZoom: 15.0,
+                  onMapReady: () {
+                    if (_mapReady) return;
+                    _mapReady = true;
+                    _schedulePendingMove();
+                  },
                 ),
                 children: [
                   TileLayer(
@@ -216,93 +299,64 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                 ],
               ),
 
-              // 1b. On-map overlays (status + quick actions)
+              // 1b. On-map overlay (status)
               Positioned(
                 top: MediaQuery.of(context).padding.top + 12,
                 left: 16,
                 right: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: Colors.white,
-                        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: Colors.white,
+                    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              status,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              subStatus,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: Colors.grey[700]),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(status, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 4),
-                                Text(
-                                  subStatus,
-                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.timer_outlined, size: 16, color: Colors.green),
+                            const SizedBox(width: 6),
+                            Text(
+                              booking.status == BookingStatus.inProgress ? 'In progress' : 'Arriving soon',
+                              style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.w600),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.timer_outlined, size: 16, color: Colors.green),
-                                const SizedBox(width: 6),
-                                Text(
-                                  booking.status == BookingStatus.inProgress ? 'In progress' : 'Arriving soon',
-                                  style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        _QuickPill(
-                          icon: Icons.chat_bubble_outline,
-                          label: 'Chat',
-                          onTap: () => _handleChat(booking),
-                          enabled: booking.providerId != null,
-                        ),
-                        const SizedBox(width: 10),
-                        _QuickPill(
-                          icon: Icons.call,
-                          label: 'Call',
-                          onTap: booking.providerPhone != null ? () => _handleCall(booking.providerPhone!) : null,
-                          enabled: booking.providerPhone != null,
-                        ),
-                        const SizedBox(width: 10),
-                        _QuickPill(
-                          icon: Icons.support_agent,
-                          label: 'Support',
-                          onTap: () => Navigator.pushNamed(context, RouteConstants.help),
-                        ),
-                        const Spacer(),
-                        IconButton.filled(
-                          style: IconButton.styleFrom(backgroundColor: Colors.white, shadowColor: Colors.black12, elevation: 2),
-                          onPressed: () {
-                            final target = providerLatLng ?? customerLatLng;
-                            _mapController.move(target, 15);
-                          },
-                          icon: const Icon(Icons.my_location, color: Colors.black87),
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
@@ -413,49 +467,9 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                           ],
                                         ),
                                       ),
-                                      // Call Button
-                                      if (booking.providerPhone != null)
-                                        IconButton.filled(
-                                          style: IconButton.styleFrom(backgroundColor: Colors.green.shade50),
-                                          icon: const Icon(Icons.call, color: Colors.green),
-                                          onPressed: () => _handleCall(booking.providerPhone!),
-                                        ),
                                     ],
                                   ),
                                   const SizedBox(height: 24),
-                                  
-                                  // Action Grid
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: OutlinedButton.icon(
-                                          onPressed: () => _handleChat(booking),
-                                          icon: const Icon(Icons.chat_bubble_outline),
-                                          label: const Text('Chat'),
-                                          style: OutlinedButton.styleFrom(
-                                            padding: const EdgeInsets.symmetric(vertical: 12),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: ElevatedButton.icon(
-                                          onPressed: () {
-                                            Navigator.pushNamed(context, RouteConstants.help);
-                                          },
-                                          icon: const Icon(Icons.support_agent),
-                                          label: const Text('Support'),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.black,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(vertical: 12),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                                 ],
                               ),
                             )
@@ -665,45 +679,3 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
   }
 }
 
-class _QuickPill extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final bool enabled;
-
-  const _QuickPill({
-    required this.icon,
-    required this.label,
-    this.onTap,
-    this.enabled = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final effectiveOnTap = enabled ? onTap : null;
-
-    return GestureDetector(
-      onTap: effectiveOnTap,
-      child: Opacity(
-        opacity: enabled ? 1.0 : 0.4,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.grey.shade200),
-            boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2))],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 18, color: Colors.black87),
-              const SizedBox(width: 6),
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

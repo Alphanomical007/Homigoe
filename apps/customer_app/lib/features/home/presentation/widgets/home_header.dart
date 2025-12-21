@@ -29,9 +29,35 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
     return Consumer(
       builder: (context, ref, child) {
         final themeConfig = ref.watch(seasonalConfigProvider);
-        final address = ref.watch(currentAddressProvider);
+        final currentAddress = ref.watch(currentAddressProvider);
         final user = ref.watch(currentUserProvider);
-        final userName = user?.displayName ?? user?.email ?? 'Guest';
+        final profile = ref.watch(profileControllerProvider).valueOrNull;
+
+        bool looksLikeEmail(String value) {
+          final v = value.trim();
+          return v.contains('@') && v.contains('.');
+        }
+
+        final profileName = (profile?.displayName ?? '').trim();
+        final authName = (user?.displayName ?? '').trim();
+        final userName = profileName.isNotEmpty && !looksLikeEmail(profileName)
+            ? profileName
+          : (authName.isNotEmpty && !looksLikeEmail(authName) ? authName : 'Guest');
+
+        String address = currentAddress.trim();
+        if (address.isEmpty || address == 'Location not available') {
+          final defaultAddress = profile?.defaultAddress;
+          if (defaultAddress != null) {
+            final parts = <String>[
+              defaultAddress.line1,
+              if ((defaultAddress.line2 ?? '').trim().isNotEmpty) defaultAddress.line2!.trim(),
+              defaultAddress.city,
+              defaultAddress.state,
+              defaultAddress.postalCode,
+            ].where((part) => part.trim().isNotEmpty).toList();
+            address = (defaultAddress.formattedAddress ?? parts.join(', ')).trim();
+          }
+        }
         
         // --- THEME COLORS ---
         final isChristmas = themeConfig.theme == SeasonalTheme.christmas;
@@ -44,8 +70,13 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                 Theme.of(context).colorScheme.surface,
                 Theme.of(context).colorScheme.surface
               ];
-        
-        final textColor = isChristmas ? Colors.white : Colors.black;
+
+        final colorScheme = Theme.of(context).colorScheme;
+        final textColor = isChristmas ? Colors.white : colorScheme.onSurface;
+        final searchBg = isChristmas ? Colors.white : colorScheme.surfaceContainerHighest;
+        final searchFg = isChristmas ? Colors.grey[500] : colorScheme.onSurfaceVariant;
+        final searchIcon = isChristmas ? Colors.grey[400] : colorScheme.onSurfaceVariant.withValues(alpha: 0.8);
+        final searchDivider = isChristmas ? Colors.grey[200] : colorScheme.outline.withValues(alpha: 0.2);
 
         return Stack(
           fit: StackFit.expand,
@@ -194,11 +225,11 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                 child: Container(
                   height: 48,
                   decoration: BoxDecoration(
-                    color: Colors.white, // Always white for contrast
+                    color: searchBg,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.1),
+                        color: colorScheme.shadow.withValues(alpha: 0.12),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -207,13 +238,13 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      Icon(Icons.search, color: Colors.grey[400]),
+                      Icon(Icons.search, color: searchIcon),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           "Search 'plumber'...",
                           style: TextStyle(
-                            color: Colors.grey[500],
+                            color: searchFg,
                             fontSize: 15,
                             fontWeight: FontWeight.w400,
                           ),
@@ -222,10 +253,10 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
                       Container(
                         width: 1,
                         height: 24,
-                        color: Colors.grey[200],
+                        color: searchDivider,
                       ),
                       const SizedBox(width: 12),
-                      Icon(Icons.mic_none_rounded, color: Colors.grey[400]),
+                      Icon(Icons.mic_none_rounded, color: searchIcon),
                     ],
                   ),
                 ),

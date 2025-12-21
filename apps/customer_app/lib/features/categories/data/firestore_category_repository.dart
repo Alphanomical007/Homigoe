@@ -59,7 +59,7 @@ class FirestoreCategoryRepository {
           final icons = _IconPalette();
 
           var categoryIndex = 0;
-          return categorySnapshot.docs
+          final categories = categorySnapshot.docs
               .map((doc) {
                 final data = doc.data();
                 final categoryId = doc.id;
@@ -195,6 +195,8 @@ class FirestoreCategoryRepository {
               .whereType<MainCategory>()
               .toList(growable: false)
             ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+          return categories;
         })
         .onErrorReturnWith((error, stackTrace) {
           debugPrint('⚠️ Failed to stream categories from Firestore: $error');

@@ -13,6 +13,9 @@ import '../../../categories/presentation/pages/visual_subcategory_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../referral/presentation/pages/referral_screen.dart';
+import '../../../bookings/data/booking_repository.dart';
+import '../../../bookings/models/booking.dart';
+import '../../../bookings/presentation/pages/active_order_tracking_page.dart';
 
 import '../widgets/home_header.dart';
 import '../../domain/models/promotional_banner.dart';
@@ -55,70 +58,55 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
 
+    final activeBooking = ref.watch(activeOngoingBookingProvider);
+
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: SafeArea(
-        top: false,
-        child: CustomScrollView(
-          controller: _scrollController,
-          physics: const BouncingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics(),
+      body: Stack(
+        children: [
+          SafeArea(
+            top: false,
+            child: CustomScrollView(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              slivers: <Widget>[
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: HomeHeaderDelegate(),
+                ),
+                SliverToBoxAdapter(
+                  child: ChristmasHeroBanner(animation: _sparkleAnimation),
+                ),
+                // JOB ALERTS (Moved to Global Floating Pill)
+                // (Previous Section Removed)
+
+                CategoryGridSection(
+                  onCategoryTap: _openCategory,
+                ),
+                SliverToBoxAdapter(
+                  child: ParallaxBannerCarousel(
+                    onBannerTap: _handleBannerTap,
+                  ),
+                ),
+                const HomigoeSafetyPledge(),
+                SliverPadding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(context).padding.bottom + 120,
+                  ),
+                ),
+              ],
+            ),
           ),
-          slivers: <Widget>[
-            // LOCATION HEADER APP BAR
-            // BLINKIT-STYLE HEADER
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: HomeHeaderDelegate(),
+          if (activeBooking != null)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: MediaQuery.of(context).padding.bottom + 92,
+              child: _ActiveBookingPill(booking: activeBooking),
             ),
-
-            // CHRISTMAS HERO (festive animated section)
-            SliverToBoxAdapter(
-              child: ChristmasHeroBanner(animation: _sparkleAnimation),
-            ),
-
-            // JOB ALERTS (Moved to Global Floating Pill)
-            // (Previous Section Removed)
-
-            // PROMOTIONAL BANNER CAROUSEL
-
-
-            // SERVICE GRID
-            // SERVICE GRID (Restored)
-            CategoryGridSection(
-              onCategoryTap: _openCategory,
-            ),
-
-            // PROMOTIONAL BANNER CAROUSEL (Parallax)
-            SliverToBoxAdapter(
-              child: ParallaxBannerCarousel(
-                onBannerTap: _handleBannerTap,
-              ),
-            ),
-
-            // HOMIGOE SAFETY PLEDGE
-            const HomigoeSafetyPledge(),
-
-            // SERVICE GRID (Legacy - Keeping commented out or re-purposed later if needed, but removing for now to be clean)
-            // If user wants "All Services" grid below, we can add it back later as a secondary view.
-            
-            // POPULAR SERVICES
-
-            // POPULAR SERVICES
-            // POPULAR SERVICES
-            // HomePopularSection(
-            //   onServiceTap: _handlePopularServiceTap,
-            //   onViewAllTap: () => _openPopularServices(context),
-            // ),
-
-            // BOTTOM PADDING
-            SliverPadding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).padding.bottom + 120,
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
       floatingActionButton: FloatingSearchButton(
         onSearchPressed: () => _openSearch(context),
@@ -275,4 +263,80 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     messenger.showSnackBar(SnackBar(content: Text('Opening: ${banner.title}')));
   }
 
+}
+
+class _ActiveBookingPill extends StatelessWidget {
+  const _ActiveBookingPill({required this.booking});
+
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    return Material(
+      color: cs.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ActiveOrderTrackingPage(bookingId: booking.id),
+            ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: booking.statusColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Ongoing order · ${booking.statusText}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      booking.serviceName,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: cs.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

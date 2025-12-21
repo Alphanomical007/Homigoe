@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:provider_app/features/dashboard/presentation/providers/dashboard_providers.dart';
-import 'package:provider_app/features/dashboard/presentation/widgets/earnings_chart.dart';
 import 'package:provider_app/shared/theme/design_tokens.dart';
 import 'package:provider_app/shared/widgets/cards/modern_card.dart';
 import 'package:provider_app/shared/widgets/buttons/primary_button.dart';
