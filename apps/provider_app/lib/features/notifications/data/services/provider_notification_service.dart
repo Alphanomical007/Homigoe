@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:rxdart/rxdart.dart';
 
 
 import '../../domain/models/notification_inbox_summary.dart';
@@ -29,24 +30,47 @@ class ProviderNotificationService {
       return const Stream<List<ProviderNotification>>.empty();
     }
 
-    final Query<Map<String, dynamic>> baseQuery = _firestore
-        .collection('notificationFeeds')
-        .doc(providerId)
-        .collection('items')
+    // 1. Personal Notifications
+    final Stream<List<ProviderNotification>> personalStream = _firestore
+        .collection('notifications')
+        .where('userId', isEqualTo: providerId)
         .orderBy('createdAt', descending: true)
-        .limit(limit.clamp(1, 50));
+        .limit(limit)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) {
+              try {
+                return ProviderNotification.fromFeedSnapshot(doc);
+              } catch (e) {
+                return null;
+              }
+            }).whereType<ProviderNotification>().toList());
 
-    return baseQuery.snapshots().map((QuerySnapshot<Map<String, dynamic>> snapshot) {
-      return snapshot.docs.map((QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-        try {
-          return ProviderNotification.fromFeedSnapshot(doc);
-        } catch (error, stackTrace) {
-          debugPrint('ProviderNotificationService: failed to parse feed item ${doc.id} - $error');
-          debugPrintStack(stackTrace: stackTrace);
-          return null;
-        }
-      }).whereType<ProviderNotification>().toList(growable: false);
-    });
+    // 2. Broadcast Notifications (Admin)
+    final Stream<List<ProviderNotification>> broadcastStream = _firestore
+        .collection('admin_notifications')
+        .where('target', arrayContainsAny: ['providers', 'all'])
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) {
+              try {
+                // Force isRead=true for broadcasts as providers can't write to this collection
+                return ProviderNotification.fromFeedSnapshot(doc).copyWith(isRead: true);
+              } catch (e) {
+                return null;
+              }
+            }).whereType<ProviderNotification>().toList());
+
+    // 3. Merge and Sort
+    return Rx.combineLatest2<List<ProviderNotification>, List<ProviderNotification>, List<ProviderNotification>>(
+      personalStream,
+      broadcastStream,
+      (personal, broadcast) {
+        final combined = [...personal, ...broadcast];
+        combined.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        return combined.take(limit).toList();
+      },
+    );
   }
 
   /// Stream notification inbox summary document.
@@ -133,9 +157,8 @@ class ProviderNotificationService {
 
     try {
       await _firestore
-          .collection('notificationFeeds')
-          .doc(providerId)
-          .collection('items')
+          .collection('notifications')
+          .where('userId', isEqualTo: providerId)
           .orderBy('createdAt', descending: true)
           .limit(1)
           .get();

@@ -18,7 +18,7 @@ class LocationLoadingScreen extends ConsumerStatefulWidget {
 }
 
 class _LocationLoadingScreenState extends ConsumerState<LocationLoadingScreen>
-    with SingleTickerProviderStateMixin {
+  with TickerProviderStateMixin {
   late AnimationController _controller;
   late AnimationController _burstController;
   String _statusMessage = 'Fetching your location...';

@@ -27,6 +27,8 @@ import 'package:provider_app/features/emergency/presentation/pages/emergency_pag
 import '../widgets/earnings_chart.dart';
 import '../widgets/status_header.dart';
 import 'package:provider_app/shared/widgets/provider_activity_pill.dart';
+import 'incentives_page.dart';
+import 'rate_card_page.dart';
 
 enum _EarningsRange { today, week, month, allTime }
 
@@ -381,6 +383,18 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                },
                              ),
                            ),
+                           Expanded(
+                             child: _QuickStatButton(
+                               icon: Icons.percent_rounded,
+                               label: 'Incentives',
+                               color: Colors.orange,
+                               onTap: () {
+                                 Navigator.of(context).push(
+                                   MaterialPageRoute(builder: (_) => const IncentivesPage()),
+                                 );
+                               },
+                             ),
+                           ),
                            const SizedBox(width: 12),
                            Expanded(
                              child: _QuickStatButton(
@@ -388,7 +402,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                label: 'Rate Card',
                                color: Colors.purple,
                                onTap: () {
-                                 // Navigate to Rate Card
+                                  Navigator.of(context).push(
+                                   MaterialPageRoute(builder: (_) => const RateCardPage()),
+                                 );
                                },
                              ),
                            ),

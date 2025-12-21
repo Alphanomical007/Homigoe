@@ -63,18 +63,25 @@ const logAuditRecord = async (
 
 export const AdminNotificationService = {
   async sendBroadcast(payload: AdminBroadcastPayload): Promise<AdminBroadcastResult> {
-    const targets = normalizeAudience(payload.target);
+    const response = await fetch('/api/notifications/broadcast', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
 
-    if (targets.length === 0) {
-      throw new Error('Please select at least one audience before sending a notification.');
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || 'Failed to send broadcast');
     }
 
-    const firestore = ensureDb();
-
-    // We only create the audit record (trigger), and let the Cloud Function handle the fan-out.
-    // This prevents double notifications and offloads heavy lifting to the server.
-    await logAuditRecord(firestore, 0, payload, targets);
-
-    return { audience: targets, delivered: 0 }; // Delivered count is unknown/async now
+    const data = await response.json();
+    return {
+      audience: payload.target as AdminNotificationAudience[], // Simplification for UI
+      delivered: data.delivered,
+    };
   },
 };
+
+

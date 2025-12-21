@@ -24,6 +24,7 @@ class DesignTokens {
   static const Color surface = Colors.white;
   static const Color surfaceElevated = Color(0xFFFFFFFF);
   static const Color surfaceMuted = Color(0xFFF3F4F6); // Added
+  static const Color cardBackground = Colors.white;
   
   /// Text colors
   static const Color textHigh = Color(0xFF111827);
@@ -42,6 +43,7 @@ class DesignTokens {
   
   /// Border colors
   static const Color borderSubtle = Color(0xFFE5E7EB);
+  static const Color outline = Color(0xFFE5E7EB);
   
   // ============================================
   // GRADIENTS

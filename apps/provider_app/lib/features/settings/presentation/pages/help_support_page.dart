@@ -35,10 +35,18 @@ class HelpSupportPage extends StatelessWidget {
             title: 'Email Us',
             subtitle: 'Send us your queries or feedback',
             actionLabel: 'Send Email',
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Email: support@homigoe.com')),
-              );
+            onTap: () async {
+              const String email = 'support@homigoe.com';
+              final String uri = 'mailto:$email';
+               if (await canLaunchUrlString(uri)) {
+                await launchUrlString(uri);
+              } else {
+                 if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Email: $email')),
+                  );
+                 }
+              }
             },
           ),
           const SizedBox(height: 24),

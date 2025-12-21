@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
+import '../../../earnings/presentation/pages/provider_earnings_page.dart';
 import '../../../shifts/presentation/pages/provider_shifts_page.dart';
 import '../../../notifications/presentation/pages/provider_notifications_page.dart';
 import '../../../settings/presentation/pages/provider_more_page.dart';
@@ -34,6 +35,7 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
 
     _pages = const [
       ProviderDashboardPage(),
+      ProviderEarningsPage(),
       ProviderShiftsPage(),
       ProviderNotificationsPage(),
       ProviderMorePage(),
@@ -93,6 +95,11 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
             icon: Icons.home_outlined,
             selectedIcon: Icons.home_rounded,
             label: 'Home',
+          ),
+           GlassNavigationDestination(
+            icon: Icons.account_balance_wallet_outlined,
+            selectedIcon: Icons.account_balance_wallet_rounded,
+            label: 'Earnings',
           ),
           GlassNavigationDestination(
             icon: Icons.calendar_month_outlined,

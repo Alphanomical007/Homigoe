@@ -141,6 +141,9 @@ class PushNotificationService {
 
     if (settings.authorizationStatus == AuthorizationStatus.denied) {
       debugPrint('PushNotificationService: FCM permissions denied by user');
+    } else {
+      await _messaging.subscribeToTopic('providers');
+      debugPrint('PushNotificationService: Subscribed to topic "providers"');
     }
   }
 

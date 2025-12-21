@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
@@ -1297,10 +1298,22 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           _buildInfoItem(
             Icons.phone,
             _profile.phone,
+            onTap: () async {
+              final Uri uri = Uri.parse('tel:${_profile.phone}');
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri);
+              }
+            },
           ),
           _buildInfoItem(
             Icons.email,
             _profile.email,
+            onTap: () async {
+              final Uri uri = Uri.parse('mailto:${_profile.email}');
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri);
+              }
+            },
           ),
           const SizedBox(height: 32),
               _buildSectionTitle('Business Information', onEdit: widget.isOwnProfile ? _showBusinessEditDialog : null),
@@ -2160,6 +2173,8 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       ),
     );
   }
+
+
 
   Widget _buildServiceMetaChip({required IconData icon, required String label}) {
     return Container(
