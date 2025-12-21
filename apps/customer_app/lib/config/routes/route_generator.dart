@@ -15,7 +15,6 @@ import '../../features/checkout/presentation/pages/payment_success_page.dart';
 import '../../features/checkout/presentation/pages/payment_failure_page.dart';
 import '../../features/checkout/presentation/pages/transaction_history_page.dart';
 import '../../features/checkout/domain/models/transaction.dart';
-import '../../features/checkout/presentation/pages/checkout_page.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
 import '../../features/wallet/screens/wallet_screen.dart';
 import '../../features/referral/presentation/pages/referral_screen.dart';
@@ -160,7 +159,7 @@ class RouteGenerator {
       // Payment Routes
       case RouteConstants.checkout:
         return MaterialPageRoute(
-          builder: (_) => const CheckoutPage(),
+          builder: (_) => const CartPage(),
           settings: settings,
         );
 

@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_spacing.dart';
 import '../../features/notifications/services/job_alert_service.dart';
 
 import '../../features/bookings/presentation/pages/active_order_tracking_page.dart';
@@ -19,23 +18,22 @@ class GlobalActivityPill extends ConsumerWidget {
       data: (alerts) {
         if (alerts.isEmpty) return const SizedBox.shrink();
 
-        return Positioned(
-          left: AppSpacing.md,
-          right: AppSpacing.md,
-          bottom: 80 + MediaQuery.of(context).padding.bottom + AppSpacing.md,
-          child: SizedBox(
-            height: 72, // Fixed height for consistency
-            child: PageView.builder(
-              controller: PageController(viewportFraction: 0.95),
-              itemCount: alerts.length,
-              itemBuilder: (context, index) {
-                final alert = alerts[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                  child: _buildAlertCard(context, ref, alert),
-                );
-              },
-            ),
+        return SizedBox(
+          height: 72, // Fixed height for consistency
+          child: PageView.builder(
+            // No side peeking: keeps the lane clean when swiping.
+            controller: PageController(viewportFraction: 1.0),
+            itemCount: alerts.length,
+            itemBuilder: (context, index) {
+              final alert = alerts[index];
+              return _buildAlertCard(
+                context,
+                ref,
+                alert,
+                index: index,
+                total: alerts.length,
+              );
+            },
           ),
         );
       },
@@ -44,32 +42,43 @@ class GlobalActivityPill extends ConsumerWidget {
     );
   }
 
-  Widget _buildAlertCard(BuildContext context, WidgetRef ref, JobAlert alert) {
+  Widget _buildAlertCard(
+    BuildContext context,
+    WidgetRef ref,
+    JobAlert alert, {
+    required int index,
+    required int total,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return GestureDetector(
       onTap: () => _openBooking(context, ref, alert),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.7), // Semi-transparent white
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.5),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 15,
-                  offset: const Offset(0, 5),
+          child: Stack(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.5),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: Row(
-              children: [
+                child: Row(
+                  children: [
                 // Service Icon / Animation
                 // Service Icon / Provider Photo
                 if (alert.providerPhoto != null)
@@ -140,7 +149,7 @@ class GlobalActivityPill extends ConsumerWidget {
                   child: TextButton(
                     onPressed: () => _openBooking(context, ref, alert),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFE23744), // Zomato Red/Pink
+                      foregroundColor: colorScheme.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -158,8 +167,31 @@ class GlobalActivityPill extends ConsumerWidget {
                     ),
                   ),
                 ),
-              ],
-            ),
+                  ],
+                ),
+              ),
+              if (total > 1)
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      '${index + 1}/$total',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

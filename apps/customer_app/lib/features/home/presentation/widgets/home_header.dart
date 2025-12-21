@@ -8,6 +8,7 @@ import '../../../auth/presentation/auth_providers.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
+import '../../../profile/domain/models/saved_address.dart';
 import '../../../profile/presentation/pages/manage_addresses_screen.dart';
 import 'santa_sleigh_animation.dart';
 
@@ -331,13 +332,14 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
     );
 
     final profile = ref.read(profileControllerProvider).value;
-    final addresses = profile?.addresses ?? [];
+    final List<SavedAddress> addresses =
+        profile?.addresses ?? const <SavedAddress>[];
     if (addresses.isEmpty) {
       return;
     }
 
     final defaultAddress = addresses.firstWhere(
-      (a) => a.isDefault,
+      (SavedAddress a) => a.isDefault,
       orElse: () => addresses.first,
     );
 

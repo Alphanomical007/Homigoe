@@ -13,9 +13,6 @@ import '../../../categories/presentation/pages/visual_subcategory_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../referral/presentation/pages/referral_screen.dart';
-import '../../../bookings/data/booking_repository.dart';
-import '../../../bookings/models/booking.dart';
-import '../../../bookings/presentation/pages/active_order_tracking_page.dart';
 
 import '../widgets/home_header.dart';
 import '../../domain/models/promotional_banner.dart';
@@ -58,8 +55,6 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
 
-    final activeBooking = ref.watch(activeOngoingBookingProvider);
-
     return Scaffold(
       backgroundColor: colorScheme.surface,
       body: Stack(
@@ -99,13 +94,6 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
               ],
             ),
           ),
-          if (activeBooking != null)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: MediaQuery.of(context).padding.bottom + 92,
-              child: _ActiveBookingPill(booking: activeBooking),
-            ),
         ],
       ),
       floatingActionButton: FloatingSearchButton(
@@ -263,80 +251,4 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     messenger.showSnackBar(SnackBar(content: Text('Opening: ${banner.title}')));
   }
 
-}
-
-class _ActiveBookingPill extends StatelessWidget {
-  const _ActiveBookingPill({required this.booking});
-
-  final Booking booking;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    return Material(
-      color: cs.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ActiveOrderTrackingPage(bookingId: booking.id),
-            ),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: booking.statusColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Ongoing order · ${booking.statusText}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      booking.serviceName,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: cs.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 
@@ -6,9 +7,8 @@ import '../../../home/presentation/pages/home_page.dart';
 import '../../../bookings/presentation/pages/my_bookings_page.dart';
 
 
-import '../../../../shared/widgets/global_activity_pill.dart';
 import '../../../../shared/widgets/glass_bottom_bar.dart';
-import '../../../../shared/widgets/global_cart_pill.dart';
+import '../../../../shared/widgets/global_overlay_lane.dart';
 
 import '../../../location/services/location_service.dart';
 import '../../../../shared/providers/location_provider.dart';
@@ -57,6 +57,8 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   int _currentIndex = 0;
   ProviderSubscription<AuthState>? _authSubscription;
+
+  bool _showFloatingUi = true;
 
   List<Widget> get _pages => <Widget>[
         HomePage(key: PageStorageKey<String>('home')),
@@ -114,6 +116,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     final bool useRail = MediaQuery.of(context).size.width > 600;
     final double bottomInset = MediaQuery.of(context).padding.bottom;
+    final bool showBottomNav = !useRail;
+
+    final bool showLanePill = _showFloatingUi;
+
     final double cartBottomOffset = useRail
         ? bottomInset + 16
         : bottomInset + 16 + 70 + 12; // above GlassBottomBar (70) + bottom padding
@@ -134,41 +140,65 @@ class _AppShellState extends ConsumerState<AppShell> {
             children: [
               SafeArea(
                 top: false,
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: <Widget>[
-                          if (useRail) _buildRail(colorScheme),
-                          Expanded(
-                            child: PageStorage(
-                              bucket: _pageStorageBucket,
-                              child: IndexedStack(
-                                index: _currentIndex,
-                                children: _pages,
+                child: NotificationListener<UserScrollNotification>(
+                  onNotification: (notification) {
+                    // Hide on scroll-down, show on scroll-up.
+                    final shouldShow =
+                        notification.direction != ScrollDirection.reverse;
+                    if (shouldShow != _showFloatingUi) {
+                      setState(() => _showFloatingUi = shouldShow);
+                    }
+                    return false;
+                  },
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: <Widget>[
+                            if (useRail) _buildRail(colorScheme),
+                            Expanded(
+                              child: PageStorage(
+                                bucket: _pageStorageBucket,
+                                child: IndexedStack(
+                                  index: _currentIndex,
+                                  children: _pages,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
-              // Global alerts pill (job/booking alert) - Handles multiple active orders via PageView
-              const GlobalActivityPill(),
+              // Shared pill lane: show either Activity OR Cart (activity wins).
+              if (showLanePill)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: cartBottomOffset,
+                  child: _FloatingVisibility(
+                    visible: _showFloatingUi,
+                    child: const GlobalOverlayLane(),
+                  ),
+                ),
 
-              // Global floating cart pill (appears when cart has items)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: cartBottomOffset,
-                child: const GlobalCartPill(),
-              ),
+              // Floating glass bottom navigation (no fixed strip).
+              if (showBottomNav)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _FloatingVisibility(
+                    visible: _showFloatingUi,
+                    child: _buildBottomBar(colorScheme),
+                  ),
+                ),
             ],
           ),
-          bottomNavigationBar: useRail ? null : _buildBottomBar(colorScheme),
+          bottomNavigationBar: null,
         ),
       ),
     );
@@ -215,6 +245,34 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
     HomigoeHaptics.selectionChanged();
     setState(() => _currentIndex = index);
+  }
+}
+
+class _FloatingVisibility extends StatelessWidget {
+  const _FloatingVisibility({
+    required this.visible,
+    required this.child,
+  });
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedSlide(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        offset: visible ? Offset.zero : const Offset(0, 0.18),
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          opacity: visible ? 1 : 0,
+          child: child,
+        ),
+      ),
+    );
   }
 }
 

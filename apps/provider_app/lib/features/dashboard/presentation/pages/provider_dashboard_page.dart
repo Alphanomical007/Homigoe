@@ -27,8 +27,7 @@ import 'package:provider_app/features/emergency/presentation/pages/emergency_pag
 import '../widgets/earnings_chart.dart';
 import '../widgets/status_header.dart';
 import 'package:provider_app/shared/widgets/provider_activity_pill.dart';
-import 'incentives_page.dart';
-import 'rate_card_page.dart';
+
 
 enum _EarningsRange { today, week, month, allTime }
 
@@ -164,7 +163,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     );
 
     return Scaffold(
-      backgroundColor: DesignTokens.background,
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           CustomScrollView(

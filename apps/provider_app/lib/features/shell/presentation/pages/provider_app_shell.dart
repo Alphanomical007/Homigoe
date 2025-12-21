@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
+import '../../../../shared/theme/design_tokens.dart';
 
 import '../../../dashboard/presentation/pages/provider_dashboard_page.dart';
 import '../../../earnings/presentation/pages/provider_earnings_page.dart';
@@ -76,6 +77,7 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
     final colorScheme = theme.colorScheme;
     
     return Scaffold(
+      backgroundColor: DesignTokens.background,
       extendBody: true,
       body: Stack(
         children: [
