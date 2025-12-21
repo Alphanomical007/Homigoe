@@ -144,7 +144,7 @@ export default function ServiceLocationsPage() {
                                                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                                                         <Typography variant="h6" color="text.secondary">No service rules yet</Typography>
                                                         <Typography variant="body2" color="text.secondary">
-                                                            Click "Add Location" to define where services are active.
+                                                            Click &quot;Add Location&quot; to define where services are active.
                                                         </Typography>
                                                     </Box>
                                                 </TableCell>

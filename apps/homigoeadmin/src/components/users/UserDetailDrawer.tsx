@@ -19,6 +19,7 @@ import {
   Tabs,
   CircularProgress,
   useTheme,
+  ChipProps,
 } from '@mui/material';
 import {
   Timeline,
@@ -87,7 +88,7 @@ function TabPanel(props: TabPanelProps) {
 }
 
 // Helper to safely render strings that might be objects
-const safeRender = (value: any, fallback: string = '') => {
+const safeRender = (value: unknown, fallback: string = '') => {
   if (value === null || value === undefined) return fallback;
   if (typeof value === 'string') return value;
   if (typeof value === 'number') return String(value);
@@ -231,11 +232,11 @@ export default function UserDetailDrawer({
     }
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): ChipProps['color'] => {
     return status === 'Active' ? 'success' : 'error';
   };
 
-  const getBookingStatusColor = (status: string) => {
+  const getBookingStatusColor = (status: string): ChipProps['color'] => {
     switch (status) {
       case 'Completed':
         return 'success';
@@ -482,7 +483,7 @@ export default function UserDetailDrawer({
                         <Stack alignItems="flex-end" spacing={0.5}>
                           <Chip
                             label={booking.status}
-                            color={getBookingStatusColor(booking.status) as any}
+                            color={getBookingStatusColor(booking.status)}
                             size="small"
                           />
                           <Typography variant="h6" color="primary">

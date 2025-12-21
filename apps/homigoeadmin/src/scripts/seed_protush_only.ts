@@ -28,6 +28,14 @@ try {
 
 const db = admin.firestore();
 
+type FirebaseAuthErrorLike = { code?: unknown };
+
+const getErrorCode = (err: unknown): string | undefined => {
+    if (!err || typeof err !== 'object') return undefined;
+    const code = (err as FirebaseAuthErrorLike).code;
+    return typeof code === 'string' ? code : undefined;
+};
+
 async function seedProtushOnly() {
     console.log("🚀 Seeding ONLY Protush Provider...");
 
@@ -38,8 +46,8 @@ async function seedProtushOnly() {
         const u = await admin.auth().getUserByEmail(email);
         uid = u.uid;
         console.log(`   ✅ Found existing Auth User: ${uid}`);
-    } catch (e: any) {
-        if (e.code === 'auth/user-not-found') {
+    } catch (e: unknown) {
+        if (getErrorCode(e) === 'auth/user-not-found') {
             const u = await admin.auth().createUser({
                 email: email,
                 password: "password123",
@@ -57,7 +65,7 @@ async function seedProtushOnly() {
     // 1. Fetch relevant services from Firestore to ensure IDs are correct
     console.log("   📦 Fetching 'cleaning' and 'pest_control' services...");
     const relevantCategories = ["cleaning", "pest_control"];
-    const serviceCatalog: any[] = [];
+    const serviceCatalog: Array<{ id?: string; [key: string]: unknown }> = [];
 
     // We need to query services that belong to these categories
     // Assuming 'services' collection has 'categoryId' field
@@ -89,7 +97,9 @@ async function seedProtushOnly() {
 
         // The Critical Part: Embedding the service objects
         serviceCatalog: serviceCatalog,
-        servicesOffered: serviceCatalog.map(s => s.id), // List<String>
+        servicesOffered: serviceCatalog
+            .map(s => s.id)
+            .filter((id): id is string => typeof id === 'string'), // List<String>
         services: relevantCategories, // Legacy List<String> of categories or service names
 
         rating: 4.8,

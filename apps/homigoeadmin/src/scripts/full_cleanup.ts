@@ -28,7 +28,11 @@ async function deleteCollection(collectionPath: string, batchSize: number) {
     });
 }
 
-async function deleteQueryBatch(db: FirebaseFirestore.Firestore, query: FirebaseFirestore.Query, resolve: any) {
+async function deleteQueryBatch(
+    db: FirebaseFirestore.Firestore,
+    query: FirebaseFirestore.Query,
+    resolve: () => void
+) {
     const snapshot = await query.get();
 
     const batchSize = snapshot.size;

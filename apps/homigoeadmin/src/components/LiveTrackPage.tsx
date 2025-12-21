@@ -29,17 +29,19 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { AdminRepository, AdminLiveJob, ProviderLocation } from '@/services/admin_repository';
 import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 
+const LiveMapLoading: React.FC = () => {
+  const theme = useTheme();
+  return (
+    <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: theme.palette.background.default, borderRadius: 3 }}>
+      <CircularProgress />
+    </Box>
+  );
+};
+
 // Dynamic import for Leaflet map to avoid SSR issues
 const LiveMap = dynamic(() => import('./LiveMap'), {
   ssr: false,
-  loading: () => {
-    const theme = useTheme(); // Use theme here to access palette
-    return (
-      <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: theme.palette.background.default, borderRadius: 3 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
+  loading: () => <LiveMapLoading />,
 });
 
 interface DashboardJob extends AdminLiveJob {

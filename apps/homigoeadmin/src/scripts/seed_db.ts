@@ -268,8 +268,55 @@ const BOOKING_NOTES = [
     "Emergency repair, please hurry."
 ];
 
+type ProviderSeed = {
+    name: string;
+    host: string;
+    email: string;
+    categories: string[];
+    city: string;
+    exp: number;
+    rating: number;
+    description: string;
+    documents: Record<string, string>;
+    bio?: string;
+    status?: string;
+};
+
+type SeedService = {
+    id: string;
+    name: string;
+    categoryId: string;
+    categoryName: string;
+    basePrice: number;
+    [key: string]: unknown;
+};
+
+type SeedProviderDoc = {
+    uid: string;
+    businessName: string;
+    categories: string[];
+    [key: string]: unknown;
+};
+
+type SeedCustomerDoc = {
+    uid: string;
+    email: string;
+    displayName: string;
+    city: string;
+    savedAddresses: Array<{ addressLine1: string; [key: string]: unknown }>;
+    [key: string]: unknown;
+};
+
+type FirebaseAuthErrorLike = { code?: unknown };
+
+const getErrorCode = (err: unknown): string | undefined => {
+    if (!err || typeof err !== 'object') return undefined;
+    const code = (err as FirebaseAuthErrorLike).code;
+    return typeof code === 'string' ? code : undefined;
+};
+
 // Updated PROVIDERS with multiple categories support
-const PROVIDERS = [
+const PROVIDERS: ProviderSeed[] = [
     {
         name: "ProClean Services", host: "Protush Provider", email: "protush@homigoe.com",
         categories: ["cleaning", "pest_control"],
@@ -388,7 +435,7 @@ KOLKATA_CATALOG_IDS.forEach((catId, idx) => {
             description: `Professional ${catId} services provided by ${realName}. Verified expert in Kolkata.`,
             bio: `I am ${realName}, a dedicated ${catId} professional with over ${5 + i} years of experience serving households in Kolkata.`,
             documents: { "License": "https://via.placeholder.com/150" }
-        } as any);
+        });
     }
 });
 
@@ -417,8 +464,8 @@ async function safeCreateUser(email: string, pass: string) {
         const u = await admin.auth().getUserByEmail(email);
         console.log(`      ⚠️ User existed: ${email} -> ${u.uid}`);
         return u.uid;
-    } catch (e: any) {
-        if (e.code === 'auth/user-not-found') {
+    } catch (e: unknown) {
+        if (getErrorCode(e) === 'auth/user-not-found') {
             try {
                 const u = await admin.auth().createUser({
                     email: email,
@@ -427,7 +474,7 @@ async function safeCreateUser(email: string, pass: string) {
                 });
                 console.log(`      ✅ Created user: ${email} -> ${u.uid}`);
                 return u.uid;
-            } catch (createErr: any) {
+            } catch (createErr: unknown) {
                 console.error(`      ❌ Failed to create user ${email}:`, createErr);
                 return null;
             }
@@ -657,7 +704,7 @@ async function seedVastQuality() {
 
     // 1. Categories & Services (The "Vast" part)
     console.log("   📦 Seeding Catalog...");
-    const allServices: any[] = [];
+    const allServices: SeedService[] = [];
     let targetServiceId = ""; // To capture "Deep Home Cleaning (2 BHK)" ID for demo booking
 
     let catIndex = 0;
@@ -735,7 +782,7 @@ async function seedVastQuality() {
                     targetServiceId = sId;
                 }
 
-                allServices.push({ ...sData, categoryId: cat.id });
+                allServices.push({ ...sData, categoryId: cat.id } as SeedService);
             }
         }
     }
@@ -743,7 +790,7 @@ async function seedVastQuality() {
 
     // 2. Providers (The Experts)
     console.log("   👷 Seeding Providers...");
-    const provDocs: any[] = [];
+    const provDocs: SeedProviderDoc[] = [];
     for (const p of PROVIDERS) {
         await sleep(2500); // Increased Rate limit protection
         const uid = await safeCreateUser(p.email, 'password123');
@@ -835,13 +882,13 @@ async function seedVastQuality() {
         };
         batch.set(db.collection('users').doc(uid), pData, { merge: true });
         batch.set(db.collection('providers').doc(uid), pData, { merge: true });
-        provDocs.push(pData);
+        provDocs.push(pData as SeedProviderDoc);
     }
     await batch.commit(); batch = db.batch();
 
     // 3. Customers (The Users)
     console.log("   👤 Seeding Customers...");
-    const custDocs: any[] = [];
+    const custDocs: SeedCustomerDoc[] = [];
     for (const c of CUSTOMERS) {
         await sleep(1000); // Rate limit protection
         const uid = await safeCreateUser(c.email, 'password123');
@@ -857,7 +904,7 @@ async function seedVastQuality() {
         };
         batch.set(db.collection('users').doc(uid), cData, { merge: true });
         batch.set(db.collection('wallets').doc(uid), { id: uid, balance: 2000 }, { merge: true });
-        custDocs.push(cData);
+        custDocs.push(cData as SeedCustomerDoc);
     }
     await batch.commit(); batch = db.batch();
 

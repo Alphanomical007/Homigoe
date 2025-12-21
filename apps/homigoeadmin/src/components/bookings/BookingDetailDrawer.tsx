@@ -42,6 +42,7 @@ import {
 import { format } from 'date-fns';
 import dynamic from 'next/dynamic';
 import { BookingService, Booking, UserService, ProviderService, User, Provider } from '@/services/userService';
+import { Timestamp } from 'firebase/firestore';
 
 const SingleLocationMap = dynamic(() => import('@/components/maps/SingleLocationMap'), {
   ssr: false,
@@ -60,12 +61,12 @@ interface BookingNote {
   id: string;
   adminName?: string;
   note: string;
-  timestamp?: any;
+  timestamp?: Date | Timestamp;
 }
 
 interface TimelineEvent {
   id: string;
-  timestamp?: any;
+  timestamp?: Date | Timestamp;
   actor?: string;
   status: string;
   description: string;
@@ -90,6 +91,15 @@ export default function BookingDetailDrawer({
   const [notes, setNotes] = useState<BookingNote[]>([]);
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
 
+  const toDisplayDate = (value?: Date | Timestamp): Date | undefined => {
+    if (!value) return undefined;
+    if (value instanceof Date) return value;
+    if (typeof value === 'object' && 'toDate' in value && typeof (value as { toDate?: () => Date }).toDate === 'function') {
+      return (value as { toDate: () => Date }).toDate();
+    }
+    return undefined;
+  };
+
   // Detailed State
   const [customer, setCustomer] = useState<User | null>(null);
   const [provider, setProvider] = useState<Provider | null>(null);
@@ -113,8 +123,16 @@ export default function BookingDetailDrawer({
             booking.customerId ? UserService.getUser(booking.customerId) : Promise.resolve(null),
             booking.providerId ? ProviderService.getProvider(booking.providerId) : Promise.resolve(null)
           ]);
-          setNotes(fetchedNotes);
-          setTimeline(fetchedTimeline);
+          const normalizedNotes = fetchedNotes.map((note) => ({
+            ...note,
+            timestamp: toDisplayDate(note.timestamp) ?? new Date(),
+          }));
+          const normalizedTimeline = fetchedTimeline.map((event) => ({
+            ...event,
+            timestamp: toDisplayDate(event.timestamp) ?? new Date(),
+          }));
+          setNotes(normalizedNotes);
+          setTimeline(normalizedTimeline);
           setCustomer(fetchedCustomer);
           setProvider(fetchedProvider);
         } catch (err) {
@@ -144,7 +162,11 @@ export default function BookingDetailDrawer({
       setNewNote('');
       // Refresh notes
       const updatedNotes = await BookingService.getBookingNotes(booking.id);
-      setNotes(updatedNotes);
+      const normalizedNotes = updatedNotes.map((note) => ({
+        ...note,
+        timestamp: toDisplayDate(note.timestamp) ?? new Date(),
+      }));
+      setNotes(normalizedNotes);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add note');
     } finally {
@@ -467,7 +489,7 @@ export default function BookingDetailDrawer({
                     <StepLabel
                       optional={
                         <Typography variant="caption">
-                          {event.timestamp ? format(new Date(event.timestamp), 'MMM dd, yyyy hh:mm a') : ''}
+                          {toDisplayDate(event.timestamp) ? format(toDisplayDate(event.timestamp) as Date, 'MMM dd, yyyy hh:mm a') : ''}
                           {event.actor && ` • By: ${event.actor}`}
                         </Typography>
                       }
@@ -517,7 +539,7 @@ export default function BookingDetailDrawer({
                               {note.note}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                              {note.timestamp ? format(new Date(note.timestamp), 'MMM dd, yyyy hh:mm a') : ''}
+                              {toDisplayDate(note.timestamp) ? format(toDisplayDate(note.timestamp) as Date, 'MMM dd, yyyy hh:mm a') : ''}
                             </Typography>
                           </>
                         }

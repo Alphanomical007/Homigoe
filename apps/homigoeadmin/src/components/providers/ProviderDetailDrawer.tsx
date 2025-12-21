@@ -1,3 +1,4 @@
+import React from 'react';
 import {
     Drawer,
     Box,
@@ -14,7 +15,8 @@ import {
     Card,
     CardContent,
     useTheme,
-    Grid
+    Grid,
+    ChipProps
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { Provider } from '@/services/userService';
@@ -79,7 +81,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
         setTabValue(newValue);
     };
 
-    const getStatusColor = (status: string) => {
+    const getStatusColor = (status: string): ChipProps['color'] => {
         switch (status) {
             case 'Active': return 'success';
             case 'Pending Approval': return 'warning';
@@ -90,7 +92,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
     };
 
     // Helper to render detail row
-    const DetailRow = ({ icon: Icon, label, value }: { icon: any, label: string, value?: string | number }) => (
+    const DetailRow = ({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value?: string | number }) => (
         <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 2 }}>
             <Avatar sx={{ bgcolor: 'action.selected', color: 'primary.main', width: 32, height: 32 }}>
                 <Icon sx={{ fontSize: 18 }} />
@@ -150,7 +152,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                         </Stack>
                         <Chip
                             label={provider.status}
-                            color={getStatusColor(provider.status) as any}
+                            color={getStatusColor(provider.status)}
                             size="small"
                         />
                     </Box>

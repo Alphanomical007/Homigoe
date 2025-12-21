@@ -1,71 +1,10 @@
-import { createTheme, alpha, ThemeOptions } from '@mui/material/styles';
+import { createTheme, alpha, ThemeOptions, Shadows } from '@mui/material/styles';
 
 // Premium "Interstellar" Theme
 // Focus: High contrast, rich typography, smooth shadows, and modern "glass" feel.
 
-const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
-  palette: {
-    mode,
-    primary: {
-      main: '#6366f1', // Indigo-500
-      light: '#818cf8',
-      dark: '#4f46e5',
-      contrastText: '#ffffff',
-    },
-    secondary: {
-      main: '#ec4899', // Pink-500
-      light: '#f472b6',
-      dark: '#db2777',
-      contrastText: '#ffffff',
-    },
-    background: {
-      default: mode === 'light' ? '#f8fafc' : '#0f0f10', // Slate-50 vs Custom Dark
-      paper: mode === 'light' ? '#ffffff' : '#1c1c1e',
-    },
-    text: {
-      primary: mode === 'light' ? '#0f172a' : '#f8fafc',
-      secondary: mode === 'light' ? '#475569' : '#94a3b8',
-    },
-    success: {
-      main: '#10b981',
-      light: '#34d399',
-      dark: '#059669',
-    },
-    warning: {
-      main: '#f59e0b',
-      light: '#fbbf24',
-      dark: '#d97706',
-    },
-    error: {
-      main: '#ef4444',
-      light: '#f87171',
-      dark: '#dc2626',
-    },
-    divider: mode === 'light' ? alpha('#cbd5e1', 0.6) : alpha('#545458', 0.65),
-    action: {
-      hover: mode === 'light' ? alpha('#6366f1', 0.04) : alpha('#6366f1', 0.08),
-      selected: mode === 'light' ? alpha('#6366f1', 0.08) : alpha('#6366f1', 0.16),
-    },
-  },
-  typography: {
-    fontFamily: '"Outfit", "Inter", "Roboto", sans-serif',
-    h1: { fontSize: '2.5rem', fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.2 },
-    h2: { fontSize: '2rem', fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.3 },
-    h3: { fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.3 },
-    h4: { fontSize: '1.5rem', fontWeight: 600, letterSpacing: '-0.025em', lineHeight: 1.4 },
-    h5: { fontSize: '1.25rem', fontWeight: 600, letterSpacing: '-0.015em', lineHeight: 1.4 },
-    h6: { fontSize: '1rem', fontWeight: 600, letterSpacing: '-0.015em', lineHeight: 1.4 },
-    subtitle1: { fontSize: '1rem', fontWeight: 500, lineHeight: 1.5 },
-    subtitle2: { fontSize: '0.875rem', fontWeight: 500, lineHeight: 1.57 },
-    body1: { fontSize: '1rem', lineHeight: 1.6 },
-    body2: { fontSize: '0.875rem', lineHeight: 1.5 },
-    button: { fontWeight: 600, letterSpacing: '0.01em', textTransform: 'none' },
-    caption: { fontSize: '0.75rem', fontWeight: 500 },
-  },
-  shape: {
-    borderRadius: 12,
-  },
-  shadows: [
+const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => {
+  const customShadows: Shadows = [
     'none',
     mode === 'light' ? '0px 1px 2px rgba(15, 23, 42, 0.05)' : '0px 1px 2px rgba(0, 0, 0, 0.3)',
     mode === 'light' ? '0px 4px 6px -1px rgba(15, 23, 42, 0.1), 0px 2px 4px -1px rgba(15, 23, 42, 0.06)' : '0px 4px 6px -1px rgba(0, 0, 0, 0.5)',
@@ -73,8 +12,77 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
     mode === 'light' ? '0px 20px 25px -5px rgba(15, 23, 42, 0.1), 0px 10px 10px -5px rgba(15, 23, 42, 0.04)' : '0px 20px 25px -5px rgba(0, 0, 0, 0.6)',
     mode === 'light' ? '0px 25px 50px -12px rgba(15, 23, 42, 0.25)' : '0px 25px 50px -12px rgba(0, 0, 0, 0.7)',
     'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none'
-  ] as any,
-  components: {
+  ];
+
+  return {
+    palette: {
+      mode,
+      primary: {
+        main: '#6366f1', // Indigo-500
+        light: '#818cf8',
+        dark: '#4f46e5',
+        contrastText: '#ffffff',
+      },
+      secondary: {
+        main: '#ec4899', // Pink-500
+        light: '#f472b6',
+        dark: '#db2777',
+        contrastText: '#ffffff',
+      },
+      background: {
+        default: mode === 'light' ? '#f8fafc' : '#0f0f10', // Slate-50 vs Custom Dark
+        paper: mode === 'light' ? '#ffffff' : '#1c1c1e',
+      },
+      text: {
+        primary: mode === 'light' ? '#0f172a' : '#f8fafc',
+        secondary: mode === 'light' ? '#475569' : '#94a3b8',
+      },
+      success: {
+        main: '#10b981',
+        light: '#34d399',
+        dark: '#059669',
+        contrastText: '#ffffff',
+      },
+      warning: {
+        main: '#f59e0b',
+        light: '#fbbf24',
+        dark: '#d97706',
+        contrastText: '#0f172a',
+      },
+      error: {
+        main: '#ef4444',
+        light: '#f87171',
+        dark: '#dc2626',
+        contrastText: '#ffffff',
+      },
+      info: {
+        main: '#0ea5e9',
+        light: '#38bdf8',
+        dark: '#0284c7',
+        contrastText: '#ffffff',
+      },
+      divider: mode === 'light' ? 'rgba(148, 163, 184, 0.4)' : 'rgba(148, 163, 184, 0.2)'
+    },
+    typography: {
+      fontFamily: '"Inter", "Inter var", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+      h1: { fontSize: '3rem', fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.1 },
+      h2: { fontSize: '2.25rem', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.2 },
+      h3: { fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.3 },
+      h4: { fontSize: '1.5rem', fontWeight: 700 },
+      h5: { fontSize: '1.25rem', fontWeight: 700 },
+      h6: { fontSize: '1.125rem', fontWeight: 700 },
+      subtitle1: { fontSize: '1rem', fontWeight: 600 },
+      subtitle2: { fontSize: '0.9375rem', fontWeight: 600 },
+      body1: { fontSize: '1rem', lineHeight: 1.6 },
+      body2: { fontSize: '0.875rem', lineHeight: 1.5 },
+      button: { fontWeight: 600, letterSpacing: '0.01em', textTransform: 'none' },
+      caption: { fontSize: '0.75rem', fontWeight: 500 },
+    },
+    shape: {
+      borderRadius: 12,
+    },
+    shadows: customShadows,
+    components: {
     MuiCssBaseline: {
       styleOverrides: {
         body: {
@@ -198,8 +206,9 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
         }
       }
     }
-  },
-});
+    },
+  };
+};
 
 export const getTheme = (mode: 'light' | 'dark') => createTheme(getDesignTokens(mode));
 

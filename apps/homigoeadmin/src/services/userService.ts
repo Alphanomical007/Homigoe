@@ -477,55 +477,93 @@ const bookingStatusToApiStatus: Record<BookingStatus, string> = {
   Canceled: 'cancelled',
 };
 
-export const formatAddress = (address?: any): string => {
+export const formatAddress = (address?: unknown): string => {
   if (!address) return '';
   if (typeof address === 'string') return address;
-  const parts = [address.street, address.area, address.city, address.state, address.zipCode, address.country]
-    .map((part) => (part ?? '').trim())
-    .filter(Boolean);
-  return parts.join(', ');
-};
-
-const safeDate = (val: any): Date => {
-  if (!val) return new Date();
-  if (val.toDate && typeof val.toDate === 'function') {
-    return val.toDate();
+  if (typeof address === 'object' && address !== null) {
+    const addr = address as { street?: string; area?: string; city?: string; state?: string; zipCode?: string; country?: string };
+    const parts = [addr.street, addr.area, addr.city, addr.state, addr.zipCode, addr.country]
+      .map((part) => (part ?? '').trim())
+      .filter(Boolean);
+    return parts.join(', ');
   }
-  return new Date(val);
+  return '';
 };
 
-const mapBookingRecord = (record: any): Booking => ({
-  id: record.id,
-  customerId: record.customerId,
-  customerName: record.customerName,
-  providerId: record.providerId || undefined,
-  providerName: record.providerName || undefined,
-  service: record.serviceName,
-  serviceCategory: record.serviceCategory,
+const safeDate = (val: unknown): Date => {
+  if (!val) return new Date();
+  if (typeof val === 'object' && val !== null && 'toDate' in val && typeof (val as { toDate?: () => Date }).toDate === 'function') {
+    return (val as { toDate: () => Date }).toDate();
+  }
+  return new Date(val as string | number | Date);
+};
+
+const toLocation = (value: unknown): { latitude: number; longitude: number } | undefined => {
+  if (value && typeof value === 'object') {
+    const loc = value as { latitude?: unknown; longitude?: unknown };
+    const latitude = typeof loc.latitude === 'number' ? loc.latitude : Number(loc.latitude);
+    const longitude = typeof loc.longitude === 'number' ? loc.longitude : Number(loc.longitude);
+    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      return { latitude, longitude };
+    }
+  }
+  return undefined;
+};
+
+const toPricing = (value: unknown): { total: number; subtotal: number; tax: number; currency: string } | undefined => {
+  if (value && typeof value === 'object') {
+    const pricing = value as { total?: unknown; subtotal?: unknown; tax?: unknown; currency?: unknown };
+    return {
+      total: Number(pricing.total) || 0,
+      subtotal: Number(pricing.subtotal) || 0,
+      tax: Number(pricing.tax) || 0,
+      currency: typeof pricing.currency === 'string' ? pricing.currency : 'INR',
+    };
+  }
+  return undefined;
+};
+
+const toDispute = (value: unknown): Booking['dispute'] => {
+  if (value && typeof value === 'object') {
+    const dispute = value as { status?: unknown; description?: unknown; resolution?: unknown; resolvedAt?: unknown; resolvedBy?: unknown };
+    return {
+      status: typeof dispute.status === 'string' ? dispute.status : 'Pending',
+      description: typeof dispute.description === 'string' ? dispute.description : undefined,
+      resolution: typeof dispute.resolution === 'string' ? dispute.resolution : undefined,
+      resolvedAt: dispute.resolvedAt ? safeDate(dispute.resolvedAt) : undefined,
+      resolvedBy: typeof dispute.resolvedBy === 'string' ? dispute.resolvedBy : undefined,
+    };
+  }
+  return undefined;
+};
+
+const mapBookingRecord = (record: Record<string, unknown>): Booking => ({
+  id: String(record.id ?? ''),
+  customerId: String(record.customerId ?? ''),
+  customerName: typeof record.customerName === 'string' ? record.customerName : '',
+  providerId: record.providerId ? String(record.providerId) : undefined,
+  providerName: record.providerName ? String(record.providerName) : undefined,
+  service: typeof record.serviceName === 'string' ? record.serviceName : '',
+  serviceCategory: typeof record.serviceCategory === 'string' ? record.serviceCategory : '',
   scheduledDate: safeDate(record.scheduledDate),
-  status: apiStatusToBookingStatus[record.status] ?? 'Pending',
-  description: record.requirements || record.specialInstructions || undefined,
+  status: apiStatusToBookingStatus[record.status as BookingStatus] ?? 'Pending',
+  description: typeof record.requirements === 'string'
+    ? record.requirements
+    : typeof record.specialInstructions === 'string'
+      ? record.specialInstructions
+      : undefined,
   address: formatAddress(record.address),
-  location: record.location && record.location.latitude && record.location.longitude ? {
-    latitude: record.location.latitude,
-    longitude: record.location.longitude
-  } : undefined,
-  price: record.pricing?.total ?? record.pricing?.subtotal ?? record.price ?? undefined,
-  pricing: record.pricing ? {
-    total: Number(record.pricing.total) || 0,
-    subtotal: Number(record.pricing.subtotal) || 0,
-    tax: Number(record.pricing.tax) || 0,
-    currency: record.pricing.currency || 'INR'
-  } : undefined,
+  location: toLocation(record.location),
+  price: (() => {
+    const pricingTotal = toPricing(record.pricing)?.total;
+    if (typeof pricingTotal === 'number') return pricingTotal;
+    const maybeNumber = typeof record.price === 'number' ? record.price : Number(record.price);
+    return Number.isFinite(maybeNumber) ? maybeNumber : undefined;
+  })(),
+  pricing: toPricing(record.pricing),
   createdAt: safeDate(record.createdAt),
   updatedAt: record.updatedAt ? safeDate(record.updatedAt) : undefined,
-  dispute: record.dispute ? {
-    status: record.dispute.status,
-    description: record.dispute.description,
-    resolution: record.dispute.resolution,
-    resolvedAt: record.dispute.resolvedAt ? safeDate(record.dispute.resolvedAt) : undefined,
-    resolvedBy: record.dispute.resolvedBy,
-  } : undefined,
+  dispute: toDispute(record.dispute),
 });
 
 export const BookingService = {
@@ -668,29 +706,52 @@ export const BookingService = {
     });
   },
 
-  async getBookingNotes(bookingId: string): Promise<any[]> {
+  async getBookingNotes(bookingId: string): Promise<Array<{ id: string; adminName?: string; note: string; timestamp: Date }>> {
     if (!db) return [];
     try {
       const q = query(collection(db, 'bookings', bookingId, 'adminNotes'), orderBy('timestamp', 'desc'));
       const snapshot = await getDocs(q);
-      return snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        timestamp: doc.data().timestamp?.toDate() || new Date(),
-      }));
+      return snapshot.docs.map(docSnap => {
+        const data = docSnap.data();
+        const note = typeof data.note === 'string' ? data.note : '';
+        const adminName = typeof data.adminName === 'string' ? data.adminName : undefined;
+        const ts = data.timestamp && typeof data.timestamp === 'object' && 'toDate' in data.timestamp
+          ? (data.timestamp as { toDate: () => Date }).toDate()
+          : new Date();
+        return {
+          id: docSnap.id,
+          adminName,
+          note,
+          timestamp: ts,
+        };
+      });
     } catch (e) {
       console.warn('Failed to fetch booking notes', e);
       return [];
     }
   },
 
-  async getBookingTimeline(bookingId: string): Promise<any[]> {
+  async getBookingTimeline(bookingId: string): Promise<Array<{ id: string; status: string; description: string; timestamp: Date; actor?: string }>> {
     if (!db) return [];
     try {
       // 1. Try fetching dedicated timeline collection if it exists
       const timelineRef = collection(db, 'bookings', bookingId, 'timeline');
       const snapshot = await getDocs(query(timelineRef, orderBy('timestamp', 'desc')));
-      if (!snapshot.empty) return snapshot.docs.map(d => d.data());
+      if (!snapshot.empty) {
+        return snapshot.docs.map(d => {
+          const data = d.data();
+          const timestamp = data.timestamp && typeof data.timestamp === 'object' && 'toDate' in data.timestamp
+            ? (data.timestamp as { toDate: () => Date }).toDate()
+            : new Date();
+          return {
+            id: String(data.id ?? d.id),
+            status: typeof data.status === 'string' ? data.status : 'Unknown',
+            description: typeof data.description === 'string' ? data.description : '',
+            actor: typeof data.actor === 'string' ? data.actor : undefined,
+            timestamp,
+          };
+        });
+      }
 
       // 2. Fallback: Infer from booking document (simplified)
       const docRef = doc(db, 'bookings', bookingId);
@@ -698,7 +759,7 @@ export const BookingService = {
       if (!snapshotDoc.exists()) return [];
 
       const data = snapshotDoc.data();
-      const events: any[] = [];
+      const events: Array<{ id: string; status: string; description: string; timestamp: Date; actor?: string }> = [];
 
       // Created
       if (data.createdAt) {
@@ -706,7 +767,7 @@ export const BookingService = {
           id: 'evt_created',
           status: 'Created',
           description: 'Booking request created',
-          timestamp: data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt),
+          timestamp: data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt as string | number | Date),
           actor: data.customerName || 'Customer'
         });
       }
@@ -734,11 +795,12 @@ export const BookingService = {
 
       // Ensure at least one event exists if we have data
       if (events.length === 0 && data.createdAt) {
+        const createdAtDate = data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt as string | number | Date);
         events.push({
           id: 'evt_created_fallback',
           status: 'Created',
           description: 'Booking initialized',
-          timestamp: new Date(data.createdAt.toDate ? data.createdAt.toDate() : data.createdAt),
+          timestamp: createdAtDate,
           actor: 'System'
         });
       }

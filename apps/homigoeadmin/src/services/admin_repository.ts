@@ -70,7 +70,7 @@ export const AdminRepository = {
                 const data = doc.data();
                 // Extract lat/lng from address map if available, or top-level if migrated
                 // We need this for the map visualization of demand
-                const addressMap = data.address as any;
+                const addressMap = data.address as { latitude?: number; longitude?: number } | undefined;
                 const lat = (addressMap && addressMap.latitude) ? addressMap.latitude : data.latitude;
                 const lng = (addressMap && addressMap.longitude) ? addressMap.longitude : data.longitude;
 
@@ -135,7 +135,7 @@ export const AdminRepository = {
     },
 
     // Log admin actions for security/audit
-    logAuditEvent: async (action: string, entity: string, details: any, adminEmail: string) => {
+    logAuditEvent: async (action: string, entity: string, details: unknown, adminEmail: string) => {
         try {
             await addDoc(collection(db, 'admin_audit_logs'), {
                 action,

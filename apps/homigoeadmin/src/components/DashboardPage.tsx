@@ -910,7 +910,7 @@ const DashboardPageContent = () => {
               <Stack direction="row" spacing={1} alignItems="center">
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>Live Velocity</Typography>
               </Stack>
-              <Typography variant="caption" color="text.secondary">Today's Activity</Typography>
+              <Typography variant="caption" color="text.secondary">Today&apos;s Activity</Typography>
             </Stack>
             <Stack spacing={2}>
               <AnimatedStat label="Bookings today" value={stats.bookingsToday} suffix="" color="success.main" />
