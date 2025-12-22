@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
+import '../domain/models/completed_earning_entry.dart';
 import '../domain/models/dashboard_stats.dart';
 import '../domain/models/job_request.dart';
+import '../domain/models/provider_incentive.dart';
+import '../domain/models/provider_rate_card.dart';
 
 /// Abstraction layer for reading dashboard-centric provider data from Firestore.
 class DashboardRepository {
@@ -12,6 +15,47 @@ class DashboardRepository {
       : _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _firestore;
+
+  /// Read active incentives. This is intentionally global (not provider-scoped)
+  /// until we introduce city/category/provider targeting.
+  Stream<List<ProviderIncentive>> watchActiveIncentives() async* {
+    await for (final QuerySnapshot<Map<String, dynamic>> snapshot in _firestore
+        .collection('provider_incentives')
+        .where('isActive', isEqualTo: true)
+        .snapshots()) {
+      try {
+        final List<ProviderIncentive> incentives = snapshot.docs
+            .map((doc) => ProviderIncentive.fromDoc(doc))
+            .toList(growable: false);
+
+        final List<ProviderIncentive> sorted = incentives.toList(growable: true)
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+        yield List<ProviderIncentive>.unmodifiable(sorted);
+      } catch (error, stackTrace) {
+        debugPrint('DashboardRepository.watchActiveIncentives: $error\n$stackTrace');
+        yield const <ProviderIncentive>[];
+      }
+    }
+  }
+
+  /// Read the current rate card configuration.
+  Stream<ProviderRateCard?> watchRateCard() async* {
+    await for (final DocumentSnapshot<Map<String, dynamic>> snapshot in _firestore
+        .collection('provider_rate_cards')
+        .doc('current')
+        .snapshots()) {
+      try {
+        if (!snapshot.exists) {
+          yield null;
+          continue;
+        }
+        yield ProviderRateCard.fromDoc(snapshot);
+      } catch (error, stackTrace) {
+        debugPrint('DashboardRepository.watchRateCard: $error\n$stackTrace');
+        yield null;
+      }
+    }
+  }
 
   /// Listen to aggregate statistics for a provider in near real-time.
   Stream<DashboardStats> watchDashboardStats(String providerId) async* {
@@ -32,6 +76,60 @@ class DashboardRepository {
           'DashboardRepository.watchDashboardStats: $error\n$stackTrace',
         );
         yield DashboardStats.empty();
+      }
+    }
+  }
+
+  /// Streams completed booking earnings entries for a provider.
+  ///
+  /// This intentionally reuses the same bookings query as dashboard stats and
+  /// filters in memory to avoid introducing new composite index requirements.
+  Stream<List<CompletedEarningEntry>> watchCompletedEarnings(
+    String providerId,
+  ) async* {
+    if (providerId.isEmpty) {
+      yield const <CompletedEarningEntry>[];
+      return;
+    }
+
+    await for (final QuerySnapshot<Map<String, dynamic>> snapshot in _firestore
+        .collection('bookings')
+        .where('providerId', isEqualTo: providerId)
+        .snapshots()) {
+      try {
+        final DateTime now = DateTime.now();
+        final List<CompletedEarningEntry> entries = <CompletedEarningEntry>[];
+
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snapshot.docs) {
+          final Map<String, dynamic> data = doc.data();
+          final String status = (data['status'] as String? ?? '').toLowerCase();
+          if (status != 'completed') {
+            continue;
+          }
+
+          final DateTime completedAt = _parseTimestamp(
+            data['completedAt'] ?? data['scheduledDate'] ?? data['updatedAt'],
+            fallback: now,
+          );
+          final double amount = _parsePrice(data['pricing']);
+          final int durationMinutes = _inferWorkDurationMinutes(
+            data,
+            completedAt: completedAt,
+          );
+
+          entries.add(
+            CompletedEarningEntry(
+              completedAt: completedAt,
+              amount: amount,
+              durationMinutes: durationMinutes,
+            ),
+          );
+        }
+
+        yield List<CompletedEarningEntry>.unmodifiable(entries);
+      } catch (error, stackTrace) {
+        debugPrint('DashboardRepository.watchCompletedEarnings: $error\n$stackTrace');
+        yield const <CompletedEarningEntry>[];
       }
     }
   }
@@ -77,7 +175,9 @@ class DashboardRepository {
     final DateTime now = DateTime.now();
     final DateTime startOfToday = DateTime(now.year, now.month, now.day);
     final DateTime endOfToday = startOfToday.add(const Duration(days: 1));
-    final DateTime startOfWeek = startOfToday.subtract(const Duration(days: 6));
+    final DateTime startOfWeek = startOfToday.subtract(
+      Duration(days: startOfToday.weekday - DateTime.monday),
+    );
     final DateTime startOfPreviousWeek = startOfWeek.subtract(const Duration(days: 7));
     final DateTime startOfMonth = startOfToday.subtract(const Duration(days: 29));
 
@@ -94,9 +194,26 @@ class DashboardRepository {
     double ratingAccumulator = 0;
     int ratingCount = 0;
 
+    int totalRequests = 0;
+    int respondedRequests = 0;
+
     for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in docs) {
       final Map<String, dynamic> data = doc.data();
       final String status = (data['status'] as String? ?? '').toLowerCase();
+
+      // Response-rate is computed across all bookings for the provider.
+      // Treat clearly "unresponded" states as pending; everything else is a response.
+      totalRequests++;
+      final String statusKey = status.replaceAll('_', '').replaceAll(' ', '');
+      final bool isPending = statusKey.isEmpty ||
+          statusKey == 'pending' ||
+          statusKey == 'requested' ||
+          statusKey == 'open' ||
+          statusKey == 'new';
+      if (!isPending) {
+        respondedRequests++;
+      }
+
       if (status != 'completed') {
         continue;
       }
@@ -145,6 +262,10 @@ class DashboardRepository {
       previousWeeklyJobs.toDouble(),
     );
 
+    final double responseRate = totalRequests == 0
+        ? 0
+        : (respondedRequests / totalRequests).clamp(0.0, 1.0);
+
     return DashboardStats(
       weeklyEarnings: weeklyTotal,
       weeklyGrowth: weeklyGrowth,
@@ -158,7 +279,7 @@ class DashboardRepository {
       earningsTrend: weeklyGrowth,
       jobsTrend: jobGrowth,
       jobsCompletedToday: todayJobs,
-      responseRate: 0.95, // Mocked for now
+      responseRate: responseRate,
     );
   }
 
@@ -254,6 +375,57 @@ class DashboardRepository {
     if (value is String) {
       return double.tryParse(value) ?? 0;
     }
+    return 0;
+  }
+
+  int _parseInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim()) ?? 0;
+    return 0;
+  }
+
+  int _inferWorkDurationMinutes(
+    Map<String, dynamic> data, {
+    required DateTime completedAt,
+  }) {
+    // Prefer explicit job timing if present.
+    final dynamic startedRaw = data['startedAt'] ??
+        data['jobStartedAt'] ??
+        data['startAt'] ??
+        data['startTime'];
+    if (startedRaw != null) {
+      final DateTime startedAt = _parseTimestamp(
+        startedRaw,
+        fallback: completedAt,
+      );
+      final int minutes = completedAt.difference(startedAt).inMinutes;
+      if (minutes > 0 && minutes <= 24 * 60) {
+        return minutes;
+      }
+    }
+
+    // Fall back to estimated/service duration fields.
+    final List<dynamic> candidates = <dynamic>[
+      data['durationMinutes'],
+      data['estimatedDurationMinutes'],
+      data['serviceDurationMinutes'],
+      (data['service'] is Map ? (data['service']['durationMinutes']) : null),
+      (data['service'] is Map
+          ? (data['service']['estimatedDurationMinutes'])
+          : null),
+      (data['serviceOffering'] is Map
+          ? (data['serviceOffering']['durationMinutes'])
+          : null),
+    ];
+
+    for (final dynamic raw in candidates) {
+      final int minutes = _parseInt(raw);
+      if (minutes > 0 && minutes <= 24 * 60) {
+        return minutes;
+      }
+    }
+
     return 0;
   }
 

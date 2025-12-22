@@ -1,29 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider_app/shared/theme/design_tokens.dart';
 
-class ProviderReferralPage extends StatelessWidget {
+import '../../../authentication/domain/providers/auth_providers.dart';
+
+class ProviderReferralPage extends ConsumerWidget {
   const ProviderReferralPage({super.key});
 
-  static const String _referralCode = 'HOMIGOE-PRO';
-  static const String _referralLink = 'https://homigoe.app/r/pro';
-
   void _copyCode(BuildContext context) {
-    Clipboard.setData(const ClipboardData(text: _referralCode));
+    final providerId = ProviderScope.containerOf(context, listen: false)
+        .read(currentProviderIdProvider);
+    final code = _referralCodeFor(providerId);
+    Clipboard.setData(ClipboardData(text: code));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Referral code copied')),
     );
   }
 
   void _copyLink(BuildContext context) {
-    Clipboard.setData(const ClipboardData(text: _referralLink));
+    final providerId = ProviderScope.containerOf(context, listen: false)
+        .read(currentProviderIdProvider);
+    final link = _referralLinkFor(providerId);
+    Clipboard.setData(ClipboardData(text: link));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Referral link copied')),
     );
   }
 
+  static String _referralCodeFor(String providerId) {
+    if (providerId.isEmpty) return 'HOMIGOE-PRO';
+    final short = providerId.length >= 6 ? providerId.substring(0, 6) : providerId;
+    return 'HOMIGOE-$short'.toUpperCase();
+  }
+
+  static String _referralLinkFor(String providerId) {
+    final code = _referralCodeFor(providerId);
+    return 'https://homigoe.app/r/${Uri.encodeComponent(code)}';
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _referralsStream(String providerId) {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(providerId)
+        .collection('referrals')
+        .orderBy('createdAt', descending: true)
+        .limit(50)
+        .snapshots();
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final providerId = ref.watch(currentProviderIdProvider);
+    final referralCode = _referralCodeFor(providerId);
+    final referralLink = _referralLinkFor(providerId);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Refer & Earn'),
@@ -72,13 +104,13 @@ class ProviderReferralPage extends StatelessWidget {
                 const SizedBox(height: 16),
                 _CodeRow(
                   label: 'Referral code',
-                  value: _referralCode,
+                  value: referralCode,
                   onCopy: () => _copyCode(context),
                 ),
                 const SizedBox(height: 12),
                 _CodeRow(
                   label: 'Referral link',
-                  value: _referralLink,
+                  value: referralLink,
                   onCopy: () => _copyLink(context),
                 ),
                 const SizedBox(height: 16),
@@ -93,6 +125,168 @@ class ProviderReferralPage extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          Text(
+            'Referral history',
+            style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          if (providerId.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: DesignTokens.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: DesignTokens.borderSubtle),
+              ),
+              child: Text(
+                'Please sign in again to view referral history.',
+                style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textHigh),
+              ),
+            )
+          else
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: _referralsStream(providerId),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: DesignTokens.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: DesignTokens.borderSubtle),
+                    ),
+                    child: Text(
+                      'Failed to load referral history: ${snapshot.error}',
+                      style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textHigh),
+                    ),
+                  );
+                }
+
+                if (!snapshot.hasData) {
+                  return const LinearProgressIndicator(minHeight: 2);
+                }
+
+                final docs = snapshot.data!.docs;
+                if (docs.isEmpty) {
+                  return Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: DesignTokens.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: DesignTokens.borderSubtle),
+                    ),
+                    child: Text(
+                      'No referrals yet. Share your code to start earning rewards.',
+                      style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textHigh),
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: [
+                    for (final doc in docs) ...[
+                      _ReferralHistoryTile(data: doc.data()),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReferralHistoryTile extends StatelessWidget {
+  const _ReferralHistoryTile({required this.data});
+
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final String name = (data['name'] as String?)?.trim().isNotEmpty == true
+        ? (data['name'] as String).trim()
+        : 'Referred provider';
+    final String status = (data['status'] as String?) ?? 'pending';
+    final num reward = (data['rewardAmount'] as num?) ?? 0;
+    final dynamic createdAt = data['createdAt'];
+    DateTime? when;
+    if (createdAt is Timestamp) {
+      when = createdAt.toDate();
+    }
+
+    final Color badgeBg;
+    final Color badgeFg;
+    switch (status.toLowerCase()) {
+      case 'rewarded':
+      case 'paid':
+      case 'completed':
+        badgeBg = theme.colorScheme.tertiaryContainer;
+        badgeFg = theme.colorScheme.onTertiaryContainer;
+        break;
+      case 'rejected':
+      case 'invalid':
+        badgeBg = theme.colorScheme.errorContainer;
+        badgeFg = theme.colorScheme.onErrorContainer;
+        break;
+      case 'pending':
+      default:
+        badgeBg = theme.colorScheme.secondaryContainer;
+        badgeFg = theme.colorScheme.onSecondaryContainer;
+        break;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: DesignTokens.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: DesignTokens.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: badgeBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.person_add_alt_1_rounded, color: badgeFg),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: DesignTokens.titleMedium.copyWith(
+                    color: DesignTokens.textHigh,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  when == null
+                      ? status.toUpperCase()
+                      : '${status.toUpperCase()} · ${when.day}/${when.month}/${when.year}',
+                  style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
+                ),
+              ],
+            ),
+          ),
+          if (reward > 0)
+            Text(
+              '₹${reward.toStringAsFixed(0)}',
+              style: DesignTokens.titleMedium.copyWith(
+                color: DesignTokens.textHigh,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
         ],
       ),
     );

@@ -17,7 +17,7 @@ class GlassBottomBar extends StatelessWidget {
     required this.onDestinationSelected,
     required this.destinations,
     this.height = 70.0,
-    this.blur = 10.0,
+    this.blur = 8.0,
     this.borderRadius = 32.0,
     this.backgroundColor = const Color(0x33FFFFFF), // Translucent white by default
   });
@@ -26,85 +26,93 @@ class GlassBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final double bottomPadding = MediaQuery.of(context).padding.bottom;
     
     // Glassmorphism effect
     return Align(
       alignment: Alignment.bottomCenter,
-      child: SafeArea( // Ensure it respects safe area padding (e.g. iPhone home indicator)
-        child: Container(
-          // width: MediaQuery.of(context).size.width * 0.9, // REMOVED: Floating pill width
-          // height: height, // REMOVED: Let height be determined by content + padding
-          constraints: const BoxConstraints(maxWidth: 320), // Constrain width for a compact look
-          margin: const EdgeInsets.only(bottom: 16), // Lower position (was 32)
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(
-              color: isDark 
-                  ? Colors.white.withValues(alpha: 0.1) 
-                  : Colors.white.withValues(alpha: 0.5),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.15),
-                blurRadius: 25,
-                offset: const Offset(0, 8),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Container(
+            constraints: BoxConstraints(minHeight: height + bottomPadding),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : Colors.white.withValues(alpha: 0.40),
+                width: 1.5,
               ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(borderRadius),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-              child: Container(
-                color: backgroundColor,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), // Tighter padding
-                child: Row(
-                  mainAxisSize: MainAxisSize.min, // Wrap content
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: destinations.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final item = entry.value;
-                    final isSelected = index == selectedIndex;
-                    
-                    return GestureDetector(
-                      onTap: () => onDestinationSelected(index),
-                      behavior: HitTestBehavior.opaque,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: isSelected
-                          ? BoxDecoration(
-                              color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                            )
-                          : null,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isSelected ? item.selectedIcon : item.icon,
-                              color: isSelected 
-                                  ? theme.colorScheme.primary 
-                                  : theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                              size: 24,
-                            ),
-                            if (isSelected) ...[
-                              const SizedBox(width: 8),
-                              Text(
-                                item.label,
-                                style: TextStyle(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 14,
-                                ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.15),
+                  blurRadius: 25,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(borderRadius),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: Container(
+                  color: backgroundColor,
+                  padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + bottomPadding),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.max,
+                    children: destinations.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final item = entry.value;
+                      final bool isSelected = index == selectedIndex;
+
+                      return Expanded(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => onDestinationSelected(index),
+                            borderRadius: BorderRadius.circular(20),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                              decoration: isSelected
+                                  ? BoxDecoration(
+                                      color: theme.colorScheme.primary.withValues(alpha: 0.10),
+                                      borderRadius: BorderRadius.circular(20),
+                                    )
+                                  : null,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isSelected ? item.selectedIcon : item.icon,
+                                    color: isSelected
+                                        ? theme.colorScheme.primary
+                                        : theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                                    size: 24,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                      letterSpacing: 0.2,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ]
-                          ],
+                            ),
+                          ),
                         ),
-                      ),
-                    );
-                  }).toList(),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ),
             ),

@@ -24,6 +24,12 @@ class _ProviderNotificationsPageState
   bool _isMarkingAllRead = false;
   bool _isOpeningTarget = false;
 
+  double _bottomObstructionPadding(BuildContext context) {
+    // Keep content clear of the global ProviderActivityPill + GlassBottomBar.
+    final bottomSafe = MediaQuery.of(context).padding.bottom;
+    return bottomSafe + 70 + 16 + DesignTokens.spacing12 + 200 + 24;
+  }
+
   Future<void> _refresh() async {
     final String providerId = await ref.read(providerIdProvider.future);
     await ref
@@ -215,15 +221,22 @@ class _ProviderNotificationsPageState
           onRefresh: _refresh,
           child: notifications.isEmpty
               ? ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 64,
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    64,
+                    24,
+                    64 + _bottomObstructionPadding(context),
                   ),
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: const [_EmptyState()],
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    20,
+                    20,
+                    _bottomObstructionPadding(context),
+                  ),
                   physics: const AlwaysScrollableScrollPhysics(),
                   itemCount: notifications.length,
                   itemBuilder: (BuildContext context, int index) {
@@ -249,7 +262,12 @@ class _ProviderNotificationsPageState
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 64),
+              padding: EdgeInsets.fromLTRB(
+                24,
+                64,
+                24,
+                64 + _bottomObstructionPadding(context),
+              ),
               children: const [_ErrorState()],
             ),
           );

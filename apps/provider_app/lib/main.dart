@@ -24,6 +24,7 @@ import 'features/profile/presentation/pages/provider_profile_page.dart';
 import 'features/jobs/domain/models/provider_job.dart';
 import 'features/profile/domain/models/provider_profile.dart';
 import 'features/profile/data/services/provider_profile_service.dart';
+import 'features/onboarding/presentation/pages/provider_entry_gate.dart';
 
 void main() async {
   debugPrint('DEBUG: Provider App main() started');
@@ -95,7 +96,9 @@ class MyApp extends StatelessWidget {
               return;
             }
 
-            navigator.pushReplacementNamed('/provider-shell');
+            navigator.pushReplacement(
+              MaterialPageRoute<void>(builder: (_) => const ProviderEntryGate()),
+            );
           },
         ),
       ),

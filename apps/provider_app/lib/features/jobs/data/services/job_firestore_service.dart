@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:math';
 
 import '../../../../features/jobs/domain/models/provider_job.dart';
 
@@ -55,6 +56,10 @@ class JobFirestoreService {
       final DocumentReference<Map<String, dynamic>> docRef = _bookingsCollection
           .doc(jobId);
 
+      // If any flow marks a job as confirmed, ensure a valid 4-digit OTP exists
+      // for the customer to share before the provider starts.
+      final String generatedOtp = (Random().nextInt(9000) + 1000).toString();
+
       final bool shouldNotifyCustomer = await _firestore.runTransaction<bool>((
         transaction,
       ) async {
@@ -77,6 +82,11 @@ class JobFirestoreService {
 
         if (status == JobStatus.confirmed) {
           updateData['providerAcceptedAt'] = FieldValue.serverTimestamp();
+
+          final String existingOtp = (data['otp'] as String?)?.trim() ?? '';
+          if (existingOtp.isEmpty || !RegExp(r'^\d{4}$').hasMatch(existingOtp)) {
+            updateData['otp'] = generatedOtp;
+          }
         }
 
         if (status == JobStatus.completed) {
@@ -99,6 +109,75 @@ class JobFirestoreService {
     }
   }
 
+  /// Starts a job (moves it to `in_progress`) only if the provider supplies
+  /// the correct Start OTP that the customer sees in their tracking screen.
+  ///
+  /// This is intentionally enforced inside a Firestore transaction to avoid
+  /// race conditions and to keep error handling deterministic.
+  Future<void> startJobWithOtp({
+    required String jobId,
+    required String providerId,
+    required String otp,
+  }) async {
+    final String normalizedOtp = otp.trim();
+    if (normalizedOtp.isEmpty) {
+      throw Exception('Please enter the Start OTP.');
+    }
+    if (!RegExp(r'^\d{4}$').hasMatch(normalizedOtp)) {
+      throw Exception('Start OTP must be a 4-digit code.');
+    }
+    if (providerId.trim().isEmpty) {
+      throw Exception('Provider not signed in.');
+    }
+
+    final DocumentReference<Map<String, dynamic>> docRef =
+        _bookingsCollection.doc(jobId);
+
+    try {
+      await _firestore.runTransaction<void>((transaction) async {
+        final DocumentSnapshot<Map<String, dynamic>> snapshot =
+            await transaction.get(docRef);
+        if (!snapshot.exists) {
+          throw Exception('Job not found');
+        }
+
+        final Map<String, dynamic> data = snapshot.data() ?? <String, dynamic>{};
+        final String? assignedProviderId = data['providerId'] as String?;
+        if (assignedProviderId == null || assignedProviderId.isEmpty) {
+          throw Exception('Job is not assigned to a provider yet.');
+        }
+        if (assignedProviderId != providerId) {
+          throw Exception('You do not have permission to start this job.');
+        }
+
+        final String currentStatus = (data['status'] as String? ?? '').toLowerCase();
+        if (currentStatus == _statusToString(JobStatus.inProgress)) {
+          // Idempotent: already started.
+          return;
+        }
+        if (currentStatus != _statusToString(JobStatus.confirmed)) {
+          throw Exception('Job cannot be started (Status: $currentStatus)');
+        }
+
+        final String? storedOtp = (data['otp'] as String?)?.trim();
+        if (storedOtp == null || storedOtp.isEmpty) {
+          throw Exception('Start OTP not available yet. Please ask customer to refresh.');
+        }
+        if (storedOtp != normalizedOtp) {
+          throw Exception('Incorrect Start OTP.');
+        }
+
+        transaction.update(docRef, <String, dynamic>{
+          'status': _statusToString(JobStatus.inProgress),
+          'startedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      });
+    } catch (e) {
+      throw Exception('Failed to start job: $e');
+    }
+  }
+
   /// Accept a job assignment for the current provider
   /// Enforces "First-Come-First-Serve" and "Max 3 Active Jobs" rule
   Future<void> acceptJob({
@@ -108,6 +187,9 @@ class JobFirestoreService {
     try {
       final DocumentReference<Map<String, dynamic>> docRef =
           _bookingsCollection.doc(jobId);
+
+      // Generate once outside transaction so retries keep the same OTP.
+      final String generatedOtp = (Random().nextInt(9000) + 1000).toString();
 
       await _firestore.runTransaction<void>((transaction) async {
         // 1. Check current job state
@@ -120,6 +202,7 @@ class JobFirestoreService {
         final Map<String, dynamic> data = snapshot.data() ?? <String, dynamic>{};
         final String currentStatus = data['status'] as String? ?? '';
         final String? assignedProviderId = data['providerId'] as String?;
+        final String existingOtp = (data['otp'] as String?)?.trim() ?? '';
 
         // 2. Validate "First-Come-First-Serve"
         // Allow if status is 'searching' OR 'pending' (and unassigned)
@@ -149,12 +232,19 @@ class JobFirestoreService {
         // efficiently without knowing IDs, we will proceed.
         
         final FieldValue now = FieldValue.serverTimestamp();
-        transaction.update(docRef, <String, dynamic>{
+        final Map<String, dynamic> updateData = <String, dynamic>{
           'status': _statusToString(JobStatus.confirmed),
           'providerId': providerId, // claiming the job
           'updatedAt': now,
           'providerAcceptedAt': now,
-        });
+        };
+
+        // Ensure customer always has a 4-digit OTP to share before start.
+        if (existingOtp.isEmpty || !RegExp(r'^\d{4}$').hasMatch(existingOtp)) {
+          updateData['otp'] = generatedOtp;
+        }
+
+        transaction.update(docRef, updateData);
       });
     } catch (e) {
       throw Exception('Failed to accept job: $e');
@@ -343,13 +433,14 @@ class JobFirestoreService {
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
         .where('status', whereIn: ['completed', 'cancelled', 'rejected'])
-        .orderBy('scheduledDate', descending: true)
-        .limit(20) // Limit to recent history
+        // Avoid composite index requirements by not ordering in Firestore.
         .snapshots()
         .map((snapshot) {
-          return snapshot.docs.map((doc) {
-            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
-          }).toList();
+          final jobs = snapshot.docs
+              .map((doc) => ProviderJob.fromJson(_processJobData(doc.id, doc.data())))
+              .toList();
+          jobs.sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
+          return jobs.length <= 20 ? jobs : jobs.take(20).toList(growable: false);
         });
   }
 
@@ -358,12 +449,24 @@ class JobFirestoreService {
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
         .where('status', isEqualTo: 'completed')
-        .orderBy('completedAt', descending: true)
+        // Avoid composite index requirements by not ordering in Firestore.
         .snapshots()
         .map((snapshot) {
-          return snapshot.docs.map((doc) {
-            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
-          }).toList();
+          final jobs = snapshot.docs
+              .map((doc) => ProviderJob.fromJson(_processJobData(doc.id, doc.data())))
+              .toList();
+
+          int compareCompleted(ProviderJob a, ProviderJob b) {
+            final aCompleted = a.completedAt ?? a.scheduledDate;
+            final bCompleted = b.completedAt ?? b.scheduledDate;
+            return bCompleted.compareTo(aCompleted);
+          }
+
+          jobs.sort(compareCompleted);
+          // Keep list bounded for UI/perf.
+          return jobs.length <= 100
+              ? jobs
+              : jobs.take(100).toList(growable: false);
         });
   }
 

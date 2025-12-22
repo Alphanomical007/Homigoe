@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -142,6 +143,12 @@ class PushNotificationService {
     if (settings.authorizationStatus == AuthorizationStatus.denied) {
       debugPrint('PushNotificationService: FCM permissions denied by user');
     } else {
+      if (kIsWeb) {
+        // Topic messaging (and the default service worker flow) is not supported
+        // in the flutterfire messaging plugin for web.
+        debugPrint('PushNotificationService: Skipping topic subscription on web');
+        return;
+      }
       await _messaging.subscribeToTopic('providers');
       debugPrint('PushNotificationService: Subscribed to topic "providers"');
     }
@@ -279,6 +286,9 @@ class PushNotificationService {
   }
 
   Future<void> _syncFcmToken() async {
+    if (kIsWeb) {
+      return;
+    }
     try {
       final String? token = await _messaging.getToken();
       if (token == null) {

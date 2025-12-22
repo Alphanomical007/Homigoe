@@ -31,35 +31,77 @@ class ProviderNotificationService {
     }
 
     // 1. Personal Notifications
+    // NOTE: Avoid Firestore composite-index requirements by not combining
+    // `where(userId==)` with `orderBy(createdAt)`.
+    // We sort client-side instead.
     final Stream<List<ProviderNotification>> personalStream = _firestore
         .collection('notifications')
         .where('userId', isEqualTo: providerId)
-        .orderBy('createdAt', descending: true)
         .limit(limit)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) {
+        .map((snapshot) {
+          final List<ProviderNotification> items = snapshot.docs
+              .map((doc) {
               try {
                 return ProviderNotification.fromFeedSnapshot(doc);
               } catch (e) {
                 return null;
               }
-            }).whereType<ProviderNotification>().toList());
+            })
+              .whereType<ProviderNotification>()
+              .toList();
+
+          items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return items;
+        })
+        .doOnError((Object error, StackTrace stackTrace) {
+          debugPrint('ProviderNotificationService: personal feed stream error: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        })
+        // Keep the UI functional even when Firestore errors.
+        .onErrorReturn(const <ProviderNotification>[]);
 
     // 2. Broadcast Notifications (Admin)
+    // NOTE: Avoid composite indexes by querying only by `createdAt` and filtering
+    // client-side.
     final Stream<List<ProviderNotification>> broadcastStream = _firestore
         .collection('admin_notifications')
-        .where('target', arrayContainsAny: ['providers', 'all'])
         .orderBy('createdAt', descending: true)
-        .limit(limit)
+        .limit(50)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) {
+        .map((snapshot) {
+          final List<ProviderNotification> items = snapshot.docs
+              .map((doc) {
               try {
                 // Force isRead=true for broadcasts as providers can't write to this collection
                 return ProviderNotification.fromFeedSnapshot(doc).copyWith(isRead: true);
               } catch (e) {
                 return null;
               }
-            }).whereType<ProviderNotification>().toList());
+            })
+              .whereType<ProviderNotification>()
+              .where((n) {
+                final dynamic rawTarget = n.metadata['target'] ?? n.metadata['audience'] ?? n.metadata['to'];
+                if (rawTarget is List) {
+                  return rawTarget.contains('providers') || rawTarget.contains('all');
+                }
+                if (rawTarget is String) {
+                  return rawTarget == 'providers' || rawTarget == 'all';
+                }
+                // If older payloads don't specify target cleanly, still show them.
+                return true;
+              })
+              .toList();
+
+          items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return items;
+        })
+        .doOnError((Object error, StackTrace stackTrace) {
+          debugPrint('ProviderNotificationService: broadcast stream error: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        })
+        // Keep the UI functional even when Firestore errors.
+        .onErrorReturn(const <ProviderNotification>[]);
 
     // 3. Merge and Sort
     return Rx.combineLatest2<List<ProviderNotification>, List<ProviderNotification>, List<ProviderNotification>>(
@@ -81,13 +123,26 @@ class ProviderNotificationService {
       return const Stream<NotificationInboxSummary?>.empty();
     }
 
-    final DocumentReference<Map<String, dynamic>> docRef =
-        _firestore.collection('notificationInbox').doc(providerId);
+    // Use a per-user subcollection path that is typically already permitted by
+    // existing `users/{uid}/{document=**}` rules.
+    final DocumentReference<Map<String, dynamic>> docRef = _firestore
+        .collection('users')
+        .doc(providerId)
+        .collection('notificationInbox')
+        .doc('summary');
 
-    return docRef.snapshots().map(
-      (DocumentSnapshot<Map<String, dynamic>> snapshot) =>
-          snapshot.exists ? NotificationInboxSummary.fromDocument(snapshot) : null,
-    );
+    return docRef
+        .snapshots()
+        .map(
+          (DocumentSnapshot<Map<String, dynamic>> snapshot) => snapshot.exists
+              ? NotificationInboxSummary.fromDocument(snapshot)
+              : null,
+        )
+        .doOnError((Object error, StackTrace stackTrace) {
+          debugPrint('ProviderNotificationService: inbox summary stream error: $error');
+          debugPrintStack(stackTrace: stackTrace);
+        })
+        .onErrorReturn(null);
   }
 
   /// Mark a single notification as read.
@@ -159,7 +214,8 @@ class ProviderNotificationService {
       await _firestore
           .collection('notifications')
           .where('userId', isEqualTo: providerId)
-          .orderBy('createdAt', descending: true)
+          // Avoid composite-index requirements in debug/dev environments.
+          // The real-time feed already sorts client-side.
           .limit(1)
           .get();
     } catch (error, stackTrace) {

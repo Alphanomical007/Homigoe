@@ -316,6 +316,21 @@ class ProviderProfile {
 
   /// Convert to Firestore map
   Map<String, dynamic> toFirestoreMap({bool includeTimestamps = true}) {
+    // Guardrail: avoid accidentally storing huge payloads (e.g. data URIs/base64)
+    // inside the provider profile root document.
+    final List<ProviderPortfolioItem> sanitizedPortfolio = portfolio
+        .where((ProviderPortfolioItem item) {
+          final String value = item.url ?? item.storagePath ?? '';
+          if (value.isEmpty) return false;
+          if (value.startsWith('data:')) return false;
+          // Keep URLs/paths reasonably small. Oversized strings can exceed the
+          // Firestore 1MB document limit when combined with other fields.
+          if (value.length > 2048) return false;
+          return true;
+        })
+        .take(20)
+        .toList();
+
     return {
       'name': name,
       'profileImageUrl': profileImageUrl,
@@ -328,13 +343,13 @@ class ProviderProfile {
                 e.toFirestoreMap(includeTimestamp: includeTimestamps),
           )
           .toList(),
-      if (portfolio.isNotEmpty)
-        'portfolio': portfolio
+      // Store work samples only once to avoid duplicating large lists.
+      // We standardize on `workSamples` as the persisted field, and the model
+      // reader supports both `portfolio` and `workSamples`.
+      if (sanitizedPortfolio.isNotEmpty)
+        'workSamples': sanitizedPortfolio
             .map((ProviderPortfolioItem e) => e.toFirestoreMap())
-            .toList(),
-      if (portfolio.isNotEmpty)
-        'workSamples': portfolio
-            .map((ProviderPortfolioItem e) => e.toFirestoreMap())
+            .where((Map<String, dynamic> map) => map.isNotEmpty)
             .toList(),
       'bio': bio,
       if (hourlyRate != null) 'hourlyRate': hourlyRate,

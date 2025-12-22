@@ -10,5 +10,8 @@ final providerProfileServiceProvider = Provider<ProviderProfileService>((ref) {
 final providerProfileStreamProvider = StreamProvider<ProviderProfile?>((ref) {
   final service = ref.watch(providerProfileServiceProvider);
   final providerId = ref.watch(currentProviderIdProvider);
+  if (providerId.isEmpty) {
+    return Stream<ProviderProfile?>.value(null);
+  }
   return service.watchProfile(providerId: providerId);
 });

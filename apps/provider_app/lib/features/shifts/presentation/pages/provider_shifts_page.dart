@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../profile/domain/models/provider_profile.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
+
+import '../../domain/models/shift_slot.dart';
+import '../../domain/models/shift_booking.dart';
+import '../providers/shift_providers.dart';
 
 // Imports for Job Queue Logic
 import '../../../jobs/data/services/job_firestore_service.dart';
@@ -11,6 +16,7 @@ import '../../../jobs/domain/models/provider_job.dart';
 import '../../../jobs/presentation/providers/job_providers.dart';
 import '../../../jobs/presentation/widgets/job_card.dart';
 import '../../../jobs/presentation/pages/active_job_details_screen.dart';
+import '../../../jobs/presentation/pages/provider_history_page.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../../shared/widgets/states/job_card_skeleton.dart';
 
@@ -25,11 +31,21 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
   int _selectedDayIndex = 0;
   final List<String> _weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+  static const Map<String, String> _fullWeekDayNames = <String, String>{
+    'Mon': 'Monday',
+    'Tue': 'Tuesday',
+    'Wed': 'Wednesday',
+    'Thu': 'Thursday',
+    'Fri': 'Friday',
+    'Sat': 'Saturday',
+    'Sun': 'Sunday',
+  };
+
   // Identify today's index (0=Mon, 6=Sun) based on current date
   int get _todayIndex => DateTime.now().weekday - 1;
 
   // Job Queue State
-  int _selectedJobTab = 1; // Default to Active (0=Requests, 1=Active, 2=History/Upcoming)
+  int _selectedJobTab = 0; // 0=Shifts, 1=Jobs
 
   @override
   void initState() {
@@ -37,13 +53,25 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     _selectedDayIndex = _todayIndex;
   }
 
+  double _queueListBottomPadding(BuildContext context) {
+    // Lift list content above the floating activity pill and glass bottom bar.
+    // ProviderActivityPill is ~200px tall, and the GlassBottomBar visually consumes
+    // ~70px height + 16px margin + safe-area.
+    final bottomSafe = MediaQuery.of(context).padding.bottom;
+    return bottomSafe + 70 + 16 + DesignTokens.spacing12 + 200 + 24;
+  }
+
   Future<void> _toggleAvailability(
     ProviderProfile profile,
     String day,
-    bool currentStatus,
+    bool newValue,
   ) async {
     final Map<String, bool> newAvailability = Map.from(profile.availability);
-    newAvailability[day] = !currentStatus;
+
+    // Support both seeded key styles (Mon/Tue/...) and (Monday/Tuesday/...).
+    final String full = _fullWeekDayNames[day] ?? day;
+    newAvailability[day] = newValue;
+    newAvailability[full] = newValue;
 
     try {
       await ref.read(providerProfileServiceProvider).updateProfile(
@@ -65,6 +93,10 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     
+    final String selectedDate = _dateForIndex(_selectedDayIndex);
+    final slotsAsync = ref.watch(shiftSlotsForDateProvider(selectedDate));
+    final bookingsAsync = ref.watch(shiftBookingsForDateProvider(selectedDate));
+
     // Providers for Job Queue
     final activeJobs = ref.watch(activeJobsProvider);
     final upcomingJobs = ref.watch(upcomingJobsProvider);
@@ -72,100 +104,359 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: AppBar(
-        title: const Text('My Shifts & Jobs'),
+        title: const Text('My Shifts'),
         backgroundColor: DesignTokens.surface,
         scrolledUnderElevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.history),
             onPressed: () {
-               // Temporary: Just show a snackbar or navigate if route exists
-               // Navigator.of(context).pushNamed('/history'); 
-               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Full History coming soon')));
+              Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute(builder: (_) => const ProviderHistoryPage()),
+              );
             },
             tooltip: 'History',
           ),
         ],
       ),
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          SliverToBoxAdapter(
-            child: profileAsync.when(
-              data: (profile) {
-                if (profile == null) return const SizedBox.shrink();
-                return Column(
-                  children: [
-                    _buildDaySelector(colorScheme),
-                    const SizedBox(height: 16),
-                    _buildShiftAvailabilityCard(profile, theme),
-                    const SizedBox(height: 16),
-                    const Divider(height: 1), 
-                    const SizedBox(height: 16),
-                  ],
-                );
-              },
-              loading: () => const LinearProgressIndicator(minHeight: 2),
-              error: (_, __) => const SizedBox.shrink(),
-            ),
-          ),
-          
-          // Job Queue Tabs - Pinned
-          SliverPersistentHeader(
-            delegate: _StickyTabBarDelegate(
-              child: Container(
-                color: DesignTokens.background,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Container(
+      body: Column(
+        children: [
+          _buildDaySelector(colorScheme),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     padding: const EdgeInsets.all(4),
                     child: Row(
                       children: [
                         Expanded(
-                          child: _buildQueueTab(
+                          child: _topTab(
                             context,
-                            index: 0,
-                            label: 'Requests',
-                            isSelected: _selectedJobTab == 0,
-                            count: ref.watch(jobRequestsStreamProvider).valueOrNull?.length,
+                            label: 'Shifts',
+                            selected: _selectedJobTab == 0,
+                            onTap: () => setState(() => _selectedJobTab = 0),
                           ),
                         ),
                         Expanded(
-                          child: _buildQueueTab(
+                          child: _topTab(
                             context,
-                            index: 1,
-                            label: 'Active',
-                            isSelected: _selectedJobTab == 1,
-                          ),
-                        ),
-                        Expanded(
-                          child: _buildQueueTab(
-                            context,
-                            index: 2,
-                            label: 'Upcoming',
-                            isSelected: _selectedJobTab == 2,
-                          ),
-                        ),
-                        Expanded(
-                          child: _buildQueueTab(
-                            context,
-                            index: 3,
-                            label: 'History',
-                            isSelected: _selectedJobTab == 3,
+                            label: 'Jobs',
+                            selected: _selectedJobTab == 1,
+                            onTap: () => setState(() => _selectedJobTab = 1),
                           ),
                         ),
                       ],
                     ),
                   ),
-              ),
+                ),
+              ],
             ),
-            pinned: true,
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: _selectedJobTab == 0
+                ? _buildShiftSlots(
+                    context: context,
+                    selectedDate: selectedDate,
+                    profileAsync: profileAsync,
+                    slotsAsync: slotsAsync,
+                    bookingsAsync: bookingsAsync,
+                  )
+                : _buildJobsQueue(activeJobs, upcomingJobs),
           ),
         ],
-        body: _buildJobQueueList(activeJobs, upcomingJobs, ref.watch(completedJobsProvider)),
       ),
+    );
+  }
+
+  Widget _topTab(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? theme.colorScheme.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: theme.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w800,
+            color: selected
+                ? theme.colorScheme.onSurface
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShiftSlots({
+    required BuildContext context,
+    required String selectedDate,
+    required AsyncValue<ProviderProfile?> profileAsync,
+    required AsyncValue<List<ShiftSlot>> slotsAsync,
+    required AsyncValue<List<ShiftBooking>> bookingsAsync,
+  }) {
+    final theme = Theme.of(context);
+    final userId = ref.watch(currentProviderIdProvider);
+
+    final bottomPad = _queueListBottomPadding(context);
+    final bookings = bookingsAsync.valueOrNull ?? const <ShiftBooking>[];
+    final Set<String> bookedSlotIds =
+      bookings.map((b) => b.slotId).where((s) => s.isNotEmpty).toSet();
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
+      children: [
+        profileAsync.when(
+          data: (profile) {
+            if (profile == null) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildShiftAvailabilityCard(profile, theme),
+            );
+          },
+          loading: () => const SizedBox(height: 2, child: LinearProgressIndicator()),
+          error: (_, __) => const SizedBox.shrink(),
+        ),
+        slotsAsync.when(
+          data: (slots) {
+            if (slots.isEmpty) {
+              return const EmptyStateCard(
+                title: 'No shifts available',
+                message: 'No shifts are available right now.',
+                icon: Icons.calendar_month_rounded,
+              );
+            }
+
+            final Map<String, List<ShiftSlot>> grouped = <String, List<ShiftSlot>>{};
+            for (final slot in slots) {
+              grouped.putIfAbsent(slot.category, () => <ShiftSlot>[]).add(slot);
+            }
+
+            final categories = grouped.keys.toList(growable: false);
+
+            return Column(
+              children: [
+                for (final cat in categories) ...[
+                  _sectionHeader(context, cat),
+                  const SizedBox(height: 10),
+                  ...grouped[cat]!.map((slot) {
+                    final bool booked = bookedSlotIds.contains(slot.id);
+                    final bool disabled = slot.isFull && !booked;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _shiftRow(
+                        context: context,
+                        slot: slot,
+                        booked: booked,
+                        disabled: disabled,
+                        onChanged: disabled || userId.isEmpty
+                            ? null
+                            : (value) async {
+                                try {
+                                  await ref.read(providerShiftServiceProvider).toggleBooking(
+                                        providerId: userId,
+                                        slot: slot,
+                                        shouldBook: value == true,
+                                      );
+                                } catch (e) {
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('$e')),
+                                  );
+                                }
+                              },
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            );
+          },
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: 32),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (e, _) => Padding(
+            padding: const EdgeInsets.only(top: 32),
+            child: EmptyStateCard(
+              title: 'Unable to load shifts',
+              message: '$e',
+              icon: Icons.error_outline_rounded,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionHeader(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Text(
+        title,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
+  }
+
+  Widget _shiftRow({
+    required BuildContext context,
+    required ShiftSlot slot,
+    required bool booked,
+    required bool disabled,
+    required ValueChanged<bool?>? onChanged,
+  }) {
+    final theme = Theme.of(context);
+    final time = _formatMinutesRange(slot.startMinutes, slot.endMinutes);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: disabled
+              ? theme.colorScheme.outlineVariant.withValues(alpha: 0.25)
+              : theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  time,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (slot.demand != null && slot.demand!.isNotEmpty)
+                      _badge(
+                        context,
+                        label: slot.demand!.toUpperCase(),
+                        tone: theme.colorScheme.primaryContainer,
+                        text: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    if (slot.isPeak)
+                      _badge(
+                        context,
+                        label: 'PEAK',
+                        tone: theme.colorScheme.tertiaryContainer,
+                        text: theme.colorScheme.onTertiaryContainer,
+                      ),
+                    if (slot.capacity > 0)
+                      _badge(
+                        context,
+                        label: '${slot.bookedCount}/${slot.capacity}',
+                        tone: theme.colorScheme.surfaceContainerHighest,
+                        text: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    if (disabled)
+                      _badge(
+                        context,
+                        label: 'FULL',
+                        tone: theme.colorScheme.errorContainer,
+                        text: theme.colorScheme.onErrorContainer,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Checkbox(
+            value: booked,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(
+    BuildContext context, {
+    required String label,
+    required Color tone,
+    required Color text,
+  }) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: tone,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.w900,
+          color: text,
+        ),
+      ),
+    );
+  }
+
+  String _dateForIndex(int index) {
+    final today = DateTime.now();
+    final delta = index - _todayIndex;
+    final date = DateTime(today.year, today.month, today.day).add(Duration(days: delta));
+    return DateFormat('yyyy-MM-dd').format(date);
+  }
+
+  String _formatMinutesRange(int startMinutes, int endMinutes) {
+    String fmt(int minutes) {
+      final h = minutes ~/ 60;
+      final m = minutes % 60;
+      return DateFormat('h:mm a').format(DateTime(2000, 1, 1, h, m));
+    }
+
+    return '${fmt(startMinutes)} – ${fmt(endMinutes)}';
+  }
+
+  Widget _buildJobsQueue(
+    AsyncValue<List<ProviderJob>> activeJobs,
+    AsyncValue<List<ProviderJob>> upcomingJobs,
+  ) {
+    return _buildJobQueueList(
+      activeJobs,
+      upcomingJobs,
+      ref.watch(completedJobsProvider),
     );
   }
 
@@ -179,7 +470,6 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final isSelected = _selectedDayIndex == index;
-          // Just for demo, assuming next days. In real app, map to actual dates.
           final dateNum = DateTime.now().add(Duration(days: index - _todayIndex)).day;
           
           return GestureDetector(
@@ -237,7 +527,9 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
 
   Widget _buildShiftAvailabilityCard(ProviderProfile profile, ThemeData theme) {
     final currentDay = _weekDays[_selectedDayIndex];
-    final isAvailable = profile.availability[currentDay] ?? false;
+    final String full = _fullWeekDayNames[currentDay] ?? currentDay;
+    final isAvailable =
+        profile.availability[currentDay] ?? profile.availability[full] ?? false;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -298,66 +590,6 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     );
   }
 
-  Widget _buildQueueTab(BuildContext context, {required int index, required String label, required bool isSelected, int? count}) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    
-    return GestureDetector(
-      onTap: () => setState(() => _selectedJobTab = index),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: isSelected ? [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            )
-          ] : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min, // Keep tight
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
-                fontSize: 13,
-              ),
-            ),
-            if (count != null && count > 0) ...[
-              const SizedBox(width: 4),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: DesignTokens.error,
-                  shape: BoxShape.circle,
-                ),
-                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                child: Center(
-                  child: Text(
-                    '$count',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ]
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildJobQueueList(
     AsyncValue<List<ProviderJob>> activeJobs,
     AsyncValue<List<ProviderJob>> upcomingJobs,
@@ -368,11 +600,16 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
         return ref.watch(jobRequestsStreamProvider).when(
             data: (requests) {
                 if (requests.isEmpty) {
-                    return _buildEmptyState('No new requests', 'New jobs assigned to you will appear here.');
+                    return _buildEmptyState('No new requests', 'No new job requests right now.');
                 }
                 final providerId = ref.read(currentProviderIdProvider);
                 return ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 80),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      0,
+                      20,
+                      _queueListBottomPadding(context),
+                    ),
                     itemCount: requests.length,
                     itemBuilder: (itemContext, index) {
                          final job = requests[index];
@@ -409,10 +646,15 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
           return activeJobs.when(
             data: (jobs) {
                 if (jobs.isEmpty) {
-                    return _buildEmptyState('No Active Jobs', 'Active jobs in progress will appear here.');
+                    return _buildEmptyState('No Active Jobs', 'No active jobs in progress.');
                 }
                 return ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 80),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      0,
+                      20,
+                      _queueListBottomPadding(context),
+                    ),
                     itemCount: jobs.length,
                     itemBuilder: (itemContext, index) {
                          final job = jobs[index];
@@ -438,10 +680,15 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
           return upcomingJobs.when(
                data: (jobs) {
                  if (jobs.isEmpty) {
-                    return _buildEmptyState('No Upcoming Jobs', 'Jobs scheduled for the future will appear here.');
+                    return _buildEmptyState('No Upcoming Jobs', 'No upcoming scheduled jobs.');
                  }
                  return ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 80),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      0,
+                      20,
+                      _queueListBottomPadding(context),
+                    ),
                     itemCount: jobs.length,
                     itemBuilder: (itemContext, index) {
                          final job = jobs[index];
@@ -466,10 +713,15 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
         return historyJobs.when(
           data: (jobs) {
             if (jobs.isEmpty) {
-              return _buildEmptyState('No Job History', 'Completed jobs will appear here.');
+              return _buildEmptyState('No Job History', 'No completed jobs yet.');
             }
             return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 80),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                0,
+                20,
+                _queueListBottomPadding(context),
+              ),
               itemCount: jobs.length,
               itemBuilder: (itemContext, index) {
                 final job = jobs[index];
@@ -512,26 +764,4 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     );
   }
 
-}
-
-class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
-  final Widget child;
-
-  _StickyTabBarDelegate({required this.child});
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return child;
-  }
-
-  @override
-  double get maxExtent => 72; // Appx height
-
-  @override
-  double get minExtent => 72;
-
-  @override
-  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
-    return true;
-  }
 }

@@ -7,12 +7,14 @@ class StatusHeader extends StatelessWidget {
     super.key,
     required this.isOnline,
     required this.onStatusChanged,
+    this.greetingLine,
     this.onEmergencyTap,
     this.onProfileTap,
   });
 
   final bool isOnline;
   final ValueChanged<bool> onStatusChanged;
+  final String? greetingLine;
   final VoidCallback? onEmergencyTap;
   final VoidCallback? onProfileTap;
 
@@ -94,6 +96,14 @@ class StatusHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (greetingLine != null && greetingLine!.trim().isNotEmpty)
+                  Text(
+                    greetingLine!,
+                    style: DesignTokens.titleLarge.copyWith(
+                      color: DesignTokens.textOnPrimary,
+                    ),
+                  )
+                else
                 Text(
                   isOnline ? 'You are Online' : 'You are Offline',
                   style: DesignTokens.titleLarge.copyWith(
@@ -101,6 +111,17 @@ class StatusHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
+                if (greetingLine != null && greetingLine!.trim().isNotEmpty) ...[
+                  Text(
+                    isOnline ? 'You are Online' : 'You are Offline',
+                    style: TextStyle(
+                      color: DesignTokens.textOnPrimary.withValues(alpha: 0.92),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 Text(
                   isOnline
                       ? 'Ready to receive job requests'

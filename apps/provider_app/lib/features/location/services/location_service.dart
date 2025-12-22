@@ -51,7 +51,7 @@ class LocationService {
     );
 
     // Mark as online immediately
-    await _firestore.collection('providers').doc(user.uid).set({
+    await _firestore.collection('users').doc(user.uid).set({
       'isOnline': true,
       'lastActive': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
@@ -72,7 +72,7 @@ class LocationService {
     
     final user = _auth.currentUser;
     if (user != null) {
-      await _firestore.collection('providers').doc(user.uid).set({
+      await _firestore.collection('users').doc(user.uid).set({
         'isOnline': false,
         'lastActive': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -81,7 +81,7 @@ class LocationService {
 
   Future<void> _updateLocationInFirestore(String uid, Position position) async {
     try {
-      await _firestore.collection('providers').doc(uid).set({
+      await _firestore.collection('users').doc(uid).set({
         'location': GeoPoint(position.latitude, position.longitude),
         'lastLocationUpdate': FieldValue.serverTimestamp(),
         'isOnline': true, // Reinforce online status

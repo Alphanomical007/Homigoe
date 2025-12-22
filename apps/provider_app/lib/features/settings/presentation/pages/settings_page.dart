@@ -1,15 +1,31 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher_string.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../authentication/presentation/pages/login_page.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
 import '../../../profile/domain/models/provider_profile.dart';
+import '../../../profile/presentation/pages/provider_profile_tab.dart';
+import 'help_support_page.dart';
 
 class SettingsPage extends ConsumerWidget {
   static const routeName = '/settings';
   const SettingsPage({super.key});
+
+  Future<void> _openExternalLink(BuildContext context, String url) async {
+    final bool launched = await launchUrlString(
+      url,
+      mode: LaunchMode.externalApplication,
+    );
+
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Open in browser: $url')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,10 +63,8 @@ class SettingsPage extends ConsumerWidget {
                           title: 'Edit Profile',
                           subtitle: 'Manage your personal information',
                           onTap: () {
-                            // Navigate to profile edit or profile tab
-                            // For now, just show a snackbar or pop back to profile tab if accessible
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Go to Profile tab to edit your profile')),
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(builder: (_) => const ProviderProfileTab()),
                             );
                           },
                         ),
@@ -94,14 +108,18 @@ class SettingsPage extends ConsumerWidget {
                           context,
                           icon: CupertinoIcons.question_circle,
                           title: 'Help Center',
-                          onTap: () {},
+                          onTap: () {
+                            Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute(builder: (_) => const HelpSupportPage()),
+                            );
+                          },
                         ),
                         const SizedBox(height: 12),
                         _buildSettingsTile(
                           context,
                           icon: CupertinoIcons.doc_text,
                           title: 'Terms of Service',
-                          onTap: () {},
+                          onTap: () => _openExternalLink(context, 'https://homigoe.com/terms'),
                         ),
                         
                         const SizedBox(height: 32),

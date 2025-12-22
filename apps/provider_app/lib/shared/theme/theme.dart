@@ -79,9 +79,15 @@ class HomigoeTheme {
       typography: Typography.material2021(platform: TargetPlatform.iOS),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
+          // iOS-style transitions where appropriate.
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+
+          // Material transitions everywhere else (incl. web defaultTargetPlatform=android).
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
         },
       ),
       cardTheme: CardThemeData(

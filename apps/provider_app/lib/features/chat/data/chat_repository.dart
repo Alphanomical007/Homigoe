@@ -238,6 +238,12 @@ class ChatRepository {
     required ChatParticipant recipient,
     required String body,
   }) async {
+    // On web, callable Cloud Functions frequently fail in local/dev setups (CORS/auth/appcheck),
+    // and push notification delivery is handled separately for mobile.
+    if (kIsWeb) {
+      return;
+    }
+
     try {
       final callable = _functions.httpsCallable('sendChatNotification');
       await callable.call(<String, dynamic>{

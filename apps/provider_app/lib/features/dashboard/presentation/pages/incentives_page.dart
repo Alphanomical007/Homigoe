@@ -1,13 +1,24 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/cards/modern_card.dart';
+import '../providers/dashboard_providers.dart';
+import '../../domain/models/provider_incentive.dart';
 
-class IncentivesPage extends StatelessWidget {
+class IncentivesPage extends ConsumerWidget {
   const IncentivesPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final incentivesAsync = ref.watch(providerIncentivesProvider);
+    final dashboardStatsAsync = ref.watch(dashboardStatsProvider);
+
+    final List<ProviderIncentive> firestoreIncentives =
+        incentivesAsync.valueOrNull ?? const <ProviderIncentive>[];
+    final double earningsToday = dashboardStatsAsync.valueOrNull?.earningsToday ?? 0;
+    final double earningsWeek = dashboardStatsAsync.valueOrNull?.weeklyEarnings ?? 0;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Incentives'),
@@ -19,7 +30,11 @@ class IncentivesPage extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            _buildSummaryCard(context),
+            _buildSummaryCard(
+              context,
+              earningsToday: earningsToday,
+              earningsWeek: earningsWeek,
+            ),
             const SizedBox(height: 24),
             Row(
               children: [
@@ -30,51 +45,93 @@ class IncentivesPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            _buildIncentiveCard(
-              context,
-              title: 'Rain Bonus',
-              amount: '₹20 - ₹64',
-              description: 'Earn extra during heavy rain conditions.',
-              icon: Icons.thunderstorm,
-              color: Colors.blue,
-              isActive: true,
-            ),
-             const SizedBox(height: 16),
-            _buildIncentiveCard(
-              context,
-              title: 'Peak Hour Target',
-              amount: '+ ₹150',
-              description: 'Complete 5 orders between 7 PM - 10 PM.',
-              icon: Icons.access_time_filled,
-               color: Colors.orange,
-               progress: 0.6, // 3/5
-               progressLabel: '3/5 Orders',
-            ),
-            const SizedBox(height: 16),
-            _buildIncentiveCard(
-              context,
-              title: 'Late Night Bonus',
-              amount: '₹50 / order',
-              description: 'Orders delivered after 11 PM.',
-              icon: Icons.nights_stay,
-               color: Colors.indigo,
-            ),
-            const SizedBox(height: 16),
-             _buildIncentiveCard(
-              context,
-              title: 'Weekend Surge',
-              amount: '1.5x Fees',
-              description: 'All orders on Saturday and Sunday.',
-              icon: Icons.calendar_today,
-               color: Colors.purple,
-            ),
+            if (incentivesAsync.isLoading && firestoreIncentives.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (incentivesAsync.hasError)
+              ModernCard(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline, color: DesignTokens.error),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Failed to load incentives. Please try again.',
+                        style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textHigh),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (firestoreIncentives.isEmpty)
+              ModernCard(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(Icons.local_offer_outlined, color: DesignTokens.textMuted),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'No incentives configured yet.',
+                        style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textHigh),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              for (int i = 0; i < firestoreIncentives.length; i++) ...[
+                _buildFirestoreIncentiveCard(context, firestoreIncentives[i]),
+                if (i != firestoreIncentives.length - 1) const SizedBox(height: 16),
+              ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context) {
+  Widget _buildFirestoreIncentiveCard(
+    BuildContext context,
+    ProviderIncentive incentive,
+  ) {
+    final String type = incentive.type.toLowerCase();
+
+    IconData icon = Icons.local_offer;
+    Color color = Theme.of(context).colorScheme.primary;
+
+    if (type.contains('rain')) {
+      icon = Icons.thunderstorm;
+      color = Colors.blue;
+    } else if (type.contains('peak') || type.contains('target')) {
+      icon = Icons.access_time_filled;
+      color = Colors.orange;
+    } else if (type.contains('night')) {
+      icon = Icons.nights_stay;
+      color = Colors.indigo;
+    } else if (type.contains('weekend') || type.contains('surge')) {
+      icon = Icons.calendar_today;
+      color = Colors.purple;
+    }
+
+    return _buildIncentiveCard(
+      context,
+      title: incentive.title.isNotEmpty ? incentive.title : 'Incentive',
+      amount: incentive.rewardText.isNotEmpty ? incentive.rewardText : '-',
+      description: incentive.description,
+      icon: icon,
+      color: color,
+      isActive: incentive.isActive,
+    );
+  }
+
+  Widget _buildSummaryCard(
+    BuildContext context, {
+    required double earningsToday,
+    required double earningsWeek,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -104,7 +161,7 @@ class IncentivesPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '₹85.00',
+            _money('INR', earningsToday),
             style: DesignTokens.headlineLarge.copyWith(
               color: Colors.white,
               fontWeight: FontWeight.bold,
@@ -120,10 +177,10 @@ class IncentivesPage extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.trending_up, color: Colors.white, size: 16),
+                const Icon(Icons.calendar_today, color: Colors.white, size: 16),
                 const SizedBox(width: 4),
                 Text(
-                  '₹20 pending approval',
+                  'This week: ${_money('INR', earningsWeek)}',
                   style: DesignTokens.bodySmall.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -135,6 +192,12 @@ class IncentivesPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _money(String currency, double amount) {
+    final String symbol = currency == 'INR' ? '₹' : currency;
+    if (amount % 1 == 0) return '$symbol${amount.toStringAsFixed(0)}';
+    return '$symbol${amount.toStringAsFixed(2)}';
   }
 
   Widget _buildIncentiveCard(

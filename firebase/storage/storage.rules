@@ -51,6 +51,15 @@ service firebase.storage {
       let chat = firestore.get(/databases/(default)/documents/chats/$(chatId)).data;
       return request.auth.uid in chat.participants;
     }
+
+    function isBookingParticipant(bookingId) {
+      let booking = firestore.get(/databases/(default)/documents/bookings/$(bookingId)).data;
+      return isAuthenticated() && (
+        booking.customerId == request.auth.uid ||
+        booking.userId == request.auth.uid ||
+        booking.providerId == request.auth.uid
+      );
+    }
     
     // ============================================================================
     // PROFILE IMAGES
@@ -149,6 +158,13 @@ service firebase.storage {
       allow write: if isAuthenticated() && isChatParticipant(chatId) && 
                       isValidFileSize(10);
       allow delete: if isAuthenticated() && isChatParticipant(chatId);
+    }
+
+    // Job chat attachments used by the apps (provider/customer)
+    match /job_chats/{bookingId}/{fileName} {
+      allow read: if isBookingParticipant(bookingId) || isAdmin();
+      allow write: if isBookingParticipant(bookingId) && isValidFileSize(10);
+      allow delete: if isBookingParticipant(bookingId) || isAdmin();
     }
     
     // ============================================================================

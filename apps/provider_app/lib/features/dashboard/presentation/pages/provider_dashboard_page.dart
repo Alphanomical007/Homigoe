@@ -13,23 +13,29 @@ import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../jobs/domain/models/provider_job.dart';
 
 import '../../../jobs/presentation/pages/active_job_details_screen.dart';
+import '../../../jobs/presentation/pages/provider_history_page.dart';
 import '../../../jobs/presentation/widgets/job_offer_alert.dart';
 import '../../../notifications/domain/models/provider_notification.dart';
 import '../../../notifications/presentation/pages/provider_notifications_page.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart';
 import '../../../notifications/presentation/widgets/provider_notification_alert.dart';
-import '../../../profile/presentation/pages/provider_profile_tab.dart';
+import '../../../shell/presentation/controllers/provider_shell_controller.dart';
 
 import '../../domain/models/dashboard_stats.dart';
 import '../../domain/models/job_request.dart' as request_model;
 import '../providers/dashboard_providers.dart';
 import 'package:provider_app/features/emergency/presentation/pages/emergency_page.dart';
-import '../widgets/earnings_chart.dart';
 import '../widgets/status_header.dart';
-import 'package:provider_app/shared/widgets/provider_activity_pill.dart';
+
+import '../../../profile/presentation/providers/profile_providers.dart';
+
+import '../../../payouts/presentation/providers/payout_providers.dart';
+import '../../../payouts/domain/models/provider_payout_request.dart';
+import '../../../payouts/presentation/widgets/provider_withdraw_sheet.dart';
 
 
 enum _EarningsRange { today, week, month, allTime }
+enum _ProgressRange { today, week }
 
 /// Modern provider dashboard with earnings chart and job queue
 class ProviderDashboardPage extends ConsumerStatefulWidget {
@@ -46,6 +52,8 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
   final Set<String> _handledNotificationIds = <String>{};
   bool _hasHydratedNotifications = false;
   bool _notificationAlertVisible = false;
+
+  _ProgressRange _progressRange = _ProgressRange.today;
 
   @override
   void initState() {
@@ -113,13 +121,98 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     super.dispose();
   }
 
+  Widget _buildMiniMetric(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required IconData icon,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: colorScheme.onPrimaryContainer,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final providerStatus = ref.watch(providerStatusProvider);
     final dashboardStats = ref.watch(dashboardStatsProvider);
-  ref.watch(providerNotificationInboxProvider);
-  ref.watch(providerNotificationsProvider);
+    final completedEarningsAsync = ref.watch(providerCompletedEarningsProvider);
+    final profileAsync = ref.watch(providerProfileStreamProvider);
+    ref.watch(providerNotificationInboxProvider);
+    ref.watch(providerNotificationsProvider);
 
+    String greetingForNow() {
+      final hour = DateTime.now().hour;
+      if (hour < 12) return 'Good morning';
+      if (hour < 17) return 'Good afternoon';
+      return 'Good evening';
+    }
+
+    String providerDisplayName() {
+      final name = profileAsync.valueOrNull?.name.trim() ?? '';
+      if (name.isEmpty) return '';
+      final parts = name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+      return parts.isEmpty ? name : parts.first;
+    }
+
+    String formatWorked(int minutes) {
+      if (minutes <= 0) return '0m';
+      final h = minutes ~/ 60;
+      final m = minutes % 60;
+      if (h <= 0) return '${m}m';
+      if (m == 0) return '${h}h';
+      return '${h}h ${m}m';
+    }
 
     // Listen for provider status changes to toggle location tracking
     ref.listen(providerStatusProvider, (previous, next) async {
@@ -130,7 +223,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(
+                content: const Text(
                   'Failed to start location tracking. Please enable GPS.',
                 ),
                 backgroundColor: Theme.of(context).colorScheme.error,
@@ -150,13 +243,10 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
       incomingJobProvider,
       (previous, next) {
         if (next != null && (previous == null || previous.id != next.id)) {
-          // Verify we haven't already shown this one in this session
-          // Note: handledJobIds in the service prevents stream re-emits, 
-          // but this checks if screen is already showing something.
           WidgetsBinding.instance.addPostFrameCallback((_) {
-             if (mounted) {
-               _showJobOfferAlert(context, next);
-             }
+            if (mounted) {
+              _showJobOfferAlert(context, next);
+            }
           });
         }
       },
@@ -166,6 +256,8 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
+          // Global activity pill is rendered by ProviderAppShell.
+          // This page only renders its own scroll content.
           CustomScrollView(
             slivers: [
     
@@ -176,98 +268,174 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                   onStatusChanged: (value) {
                     ref.read(providerStatusProvider.notifier).toggleStatus(value);
                   },
+                  greetingLine: (() {
+                    final displayName = providerDisplayName();
+                    final base = greetingForNow();
+                    return displayName.isNotEmpty ? '$base, $displayName' : base;
+                  })(),
                   onEmergencyTap: () {
                      Navigator.of(context).push(
                        MaterialPageRoute(builder: (_) => const EmergencyPage()),
                      );
                   },
-                  onProfileTap: () {
-                   Navigator.of(context).push(
-                     MaterialPageRoute(
-                       builder: (context) => const ProviderProfileTab(),
-                     ),
-                   );
-                },
                 ),
               ),
-    
-              // Earnings Chart Section
+
+              // My Progress (no chart here; chart lives in Earnings page)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                   child: modern.ModernCard(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(20),
                     margin: EdgeInsets.zero,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                        Text(
+                          'My Progress',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                        const SizedBox(height: 12),
+                        SegmentedButton<_ProgressRange>(
+                          segments: const [
+                            ButtonSegment<_ProgressRange>(
+                              value: _ProgressRange.today,
+                              label: Text('Today'),
+                              icon: Icon(Icons.today_rounded),
+                            ),
+                            ButtonSegment<_ProgressRange>(
+                              value: _ProgressRange.week,
+                              label: Text('This Week'),
+                              icon: Icon(Icons.date_range_rounded),
+                            ),
+                          ],
+                          selected: <_ProgressRange>{_progressRange},
+                          onSelectionChanged: (selection) {
+                            if (selection.isEmpty) return;
+                            setState(() => _progressRange = selection.first);
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        dashboardStats.when(
+                          data: (stats) {
+                            final bool isToday = _progressRange == _ProgressRange.today;
+                            final String earnings = isToday
+                                ? '₹${stats.earningsToday.toStringAsFixed(0)}'
+                                : '₹${stats.weeklyEarnings.toStringAsFixed(0)}';
+                            final String jobs = isToday
+                                ? stats.jobsCompletedToday.toString()
+                                : stats.jobsCompleted.toString();
+
+                            return Row(
                               children: [
-                                Text(
-                                  'Weekly Earnings',
-                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w500,
+                                Expanded(
+                                  child: _buildMiniMetric(
+                                    context,
+                                    label: isToday ? 'Earnings today' : 'Earnings this week',
+                                    value: earnings,
+                                    icon: Icons.account_balance_wallet_outlined,
                                   ),
                                 ),
-                                const SizedBox(height: 8),
-                                dashboardStats.when(
-                                  data: (stats) => Text(
-                                    '₹${stats.weeklyEarnings.toStringAsFixed(0)}',
-                                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: Theme.of(context).colorScheme.primary,
-                                    ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _buildMiniMetric(
+                                    context,
+                                    label: isToday ? 'Jobs today' : 'Jobs done',
+                                    value: jobs,
+                                    icon: Icons.task_alt_rounded,
                                   ),
-                                  loading: () =>
-                                      const CircularProgressIndicator(),
-                                  error: (_, __) => const Text('--'),
                                 ),
                               ],
+                            );
+                          },
+                          loading: () => const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                          error: (_, __) => const Text('Failed to load progress'),
+                        ),
+                        const SizedBox(height: 12),
+                        completedEarningsAsync.when(
+                          data: (_) {
+                            // The worked-minutes computation happens in the stats builder above; this
+                            // widget ensures a stable layout while entries stream is loading.
+                            // We still show a single metric row here so the user can see Time Worked.
+                            final entries = completedEarningsAsync.valueOrNull ?? const [];
+                            final now = DateTime.now();
+                            final startOfToday = DateTime(now.year, now.month, now.day);
+                            final startOfWeek = startOfToday.subtract(
+                              Duration(days: startOfToday.weekday - DateTime.monday),
+                            );
+
+                            int minutesWorked = 0;
+                            for (final e in entries) {
+                              final d = DateTime(
+                                e.completedAt.year,
+                                e.completedAt.month,
+                                e.completedAt.day,
+                              );
+                              if (_progressRange == _ProgressRange.today) {
+                                if (d == startOfToday) minutesWorked += e.durationMinutes;
+                              } else {
+                                if (!d.isBefore(startOfWeek)) minutesWorked += e.durationMinutes;
+                              }
+                            }
+
+                            return _buildMiniMetric(
+                              context,
+                              label: _progressRange == _ProgressRange.today
+                                  ? 'Time worked today'
+                                  : 'Time worked this week',
+                              value: formatWorked(minutesWorked),
+                              icon: Icons.schedule_rounded,
+                            );
+                          },
+                          loading: () => _buildMiniMetric(
+                            context,
+                            label: _progressRange == _ProgressRange.today
+                                ? 'Time worked today'
+                                : 'Time worked this week',
+                            value: '--',
+                            icon: Icons.schedule_rounded,
+                          ),
+                          error: (_, __) => _buildMiniMetric(
+                            context,
+                            label: _progressRange == _ProgressRange.today
+                                ? 'Time worked today'
+                                : 'Time worked this week',
+                            value: '--',
+                            icon: Icons.schedule_rounded,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  ProviderShellController.tabIndex.value = 1;
+                                },
+                                icon: const Icon(Icons.show_chart_rounded),
+                                label: const Text('View earnings'),
+                              ),
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.secondary.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: dashboardStats.when(
-                                data: (stats) => Text(
-                                  '+${stats.weeklyGrowth.toStringAsFixed(1)}%',
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.secondary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                loading: () => const SizedBox(width: 40),
-                                error: (_, __) => const Text('--'),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  Navigator.of(context, rootNavigator: true).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const ProviderHistoryPage(),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.history_rounded),
+                                label: const Text('Job history'),
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 24),
-                        dashboardStats.when(
-                          data: (stats) => EarningsChart(
-                            earningsData: stats.dailyEarnings,
-                            onTap: () => _showEarningsBreakdown(context, stats),
-                          ),
-                          loading: () => const SizedBox(
-                            height: 200,
-                            child: Center(child: CircularProgressIndicator()),
-                          ),
-                          error: (_, __) => const SizedBox(
-                            height: 200,
-                            child: Center(child: Text('Failed to load chart')),
-                          ),
                         ),
                       ],
                     ),
@@ -282,9 +450,10 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                   data: (stats) => SliverToBoxAdapter(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        // Ensure the card width is constrained
-    
-                          
+                        final double spacing = 20;
+                        final double maxWidth = constraints.maxWidth;
+                        final double cardWidth =
+                            maxWidth > spacing ? (maxWidth - spacing) / 2 : maxWidth;
                         return Wrap(
                           spacing: 20,
                           runSpacing: 20,
@@ -294,12 +463,26 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                               value: '₹${stats.earningsToday.toStringAsFixed(0)}',
                               icon: Icons.today,
                               color: Theme.of(context).colorScheme.tertiary,
+                              onTap: () => _showEarningsBreakdown(
+                                context,
+                                stats,
+                                initialRange: _EarningsRange.today,
+                              ),
+                              cardWidth: cardWidth,
                             ),
                             _buildStatCard(
                               label: 'Jobs Done',
                               value: stats.jobsCompletedToday.toString(),
                               icon: Icons.check_circle_outline,
                               color: Theme.of(context).colorScheme.secondary,
+                              onTap: () {
+                                Navigator.of(context, rootNavigator: true).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const ProviderHistoryPage(),
+                                  ),
+                                );
+                              },
+                              cardWidth: cardWidth,
                             ),
                             _buildStatCard(
                               label: 'Rating',
@@ -307,12 +490,18 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                               icon: Icons.star_outline,
                               color: DesignTokens.warning,
                               onTap: () => _showRatingInfo(context, stats),
+                              cardWidth: cardWidth,
                             ),
                             _buildStatCard(
                               label: 'Response',
                               value: '${(stats.responseRate * 100).toStringAsFixed(0)}%',
                               icon: Icons.timer_outlined,
                               color: Theme.of(context).colorScheme.primary,
+                              onTap: () {
+                                // Response rate is impacted by how quickly you react to alerts & job offers.
+                                ProviderShellController.tabIndex.value = 3;
+                              },
+                              cardWidth: cardWidth,
                             ),
                           ],
                         );
@@ -347,7 +536,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                              const SizedBox(height: 8),
                              dashboardStats.when(
                                 data: (stats) => Text(
-                                  '₹${stats.earningsToday.toStringAsFixed(0)}', // Using today as balance proxy for demo
+                                  '₹${stats.earningsToday.toStringAsFixed(0)}',
                                   style: Theme.of(context).textTheme.displaySmall?.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: Theme.of(context).colorScheme.primary,
@@ -359,13 +548,100 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                              const SizedBox(height: 16),
                              PrimaryButton(
                                label: 'Withdraw', 
-                               onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Withdrawal initiated!')));
-                                  // In real app, navigate to Withdrawal Page
-                               },
                                icon: Icons.account_balance_wallet_outlined,
+                               onPressed: () async {
+                                  debugPrint('DEBUG: Dashboard Withdraw pressed');
+                                  try {
+                                    final stats = dashboardStats.valueOrNull ?? DashboardStats.empty();
+
+                                    final List<ProviderPayoutRequest> payouts =
+                                      ref.read(providerPayoutRequestsProvider).valueOrNull ??
+                                        const <ProviderPayoutRequest>[];
+                                  final now = DateTime.now();
+                                  final weekStart = DateTime(now.year, now.month, now.day)
+                                      .subtract(Duration(days: now.weekday - DateTime.monday));
+                                  final weekEnd = weekStart.add(const Duration(days: 6));
+                                    final reserved = payouts
+                                      .where((ProviderPayoutRequest p) =>
+                                          p.periodStart.isAtSameMomentAs(weekStart) &&
+                                          p.periodEnd.isAtSameMomentAs(weekEnd) &&
+                                          (p.status == ProviderPayoutStatus.pending ||
+                                              p.status == ProviderPayoutStatus.approved ||
+                                              p.status == ProviderPayoutStatus.paid))
+                                      .fold<double>(0, (sum, p) => sum + p.amount);
+
+                                    final alreadyRequested = payouts.any((ProviderPayoutRequest p) =>
+                                      p.periodStart.isAtSameMomentAs(weekStart) &&
+                                      p.periodEnd.isAtSameMomentAs(weekEnd) &&
+                                      (p.status == ProviderPayoutStatus.pending ||
+                                          p.status == ProviderPayoutStatus.approved ||
+                                          p.status == ProviderPayoutStatus.paid));
+
+                                    final double computedAvailable =
+                                      (stats.weeklyEarnings - reserved)
+                                        .clamp(0.0, double.infinity)
+                                        .toDouble();
+
+                                    // Always open the sheet so the provider can see details/payout accounts.
+                                    // If already requested, disable request by passing available=0.
+                                    final double available = alreadyRequested ? 0.0 : computedAvailable;
+
+                                    if (alreadyRequested) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('This week payout is already requested'),
+                                        ),
+                                      );
+                                    } else if (available <= 0) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('No withdrawable amount for this week'),
+                                        ),
+                                      );
+                                    }
+
+                                    debugPrint('DEBUG: Dashboard Withdraw modal opening (available=$available)');
+                                    final bool? requested = await showModalBottomSheet<bool>(
+                                      context: context,
+                                      useRootNavigator: true,
+                                      isScrollControlled: true,
+                                      useSafeArea: true,
+                                      showDragHandle: true,
+                                      backgroundColor: Theme.of(context).colorScheme.surface,
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.vertical(
+                                          top: Radius.circular(24),
+                                        ),
+                                      ),
+                                      builder: (_) => ProviderWithdrawSheet(
+                                        availableAmount: available,
+                                        periodStart: weekStart,
+                                        periodEnd: weekEnd,
+                                      ),
+                                    );
+
+                                    if (!context.mounted) return;
+                                    if (requested == true) {
+                                      ref.invalidate(providerPayoutRequestsProvider);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Payout request submitted'),
+                                        ),
+                                      );
+                                    }
+                                  } catch (e, st) {
+                                    debugPrint('ERROR: Dashboard Withdraw failed: $e\n$st');
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Withdraw failed: $e'),
+                                        ),
+                                      );
+                                    }
+                                  }
+                               },
                              ),
-                           ],
+                             ],
                          ),
                        ),
                     ],
@@ -381,10 +657,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: GestureDetector(
                     onTap: () {
-                      // Navigate to Shifts tab - assuming it's index 1 in the main bottom nav
-                      // This depends on how the main navigation is set up. 
-                      // If we can't switch tabs easily from here, we can just leave a hint or button.
-                      // For now, I'll add a simple banner "View your Schedule" that might point to the shifts page.
+                      ProviderShellController.tabIndex.value = 2;
                     }, 
                     child: Container(
                       padding: const EdgeInsets.all(16),
@@ -414,15 +687,17 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                 ),
               ),
               
-              const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: MediaQuery.of(context).padding.bottom +
+                      70 +
+                      16 +
+                      DesignTokens.spacing12 +
+                      200 +
+                      24,
+                ),
+              ),
             ],
-          ),
-          
-          const Positioned(
-            bottom: 16,
-            left: 0,
-            right: 0,
-            child: ProviderActivityPill(),
           ),
         ],
       ),
@@ -863,15 +1138,14 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     required IconData icon,
     required Color color,
     VoidCallback? onTap,
+    double? cardWidth,
   }) {
-    // Determine card width based on available space (approx half width minus spacing)
-    // Mobile grid is usually 2 items per row
-    final double cardWidth = (MediaQuery.of(context).size.width - 60) / 2;
+    final double resolvedWidth = cardWidth ?? (MediaQuery.of(context).size.width - 60) / 2;
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: cardWidth,
+        width: resolvedWidth,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
@@ -919,50 +1193,5 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     );
   }
 }
-
-class _QuickStatButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QuickStatButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 
 

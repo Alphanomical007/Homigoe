@@ -49,7 +49,7 @@ class LocationRepository {
 
   Future<void> updateLiveLocation(String providerId, Position position) async {
     await _firestore
-        .collection('providers')
+        .collection('users')
         .doc(providerId)
         .collection('liveLocation')
         .doc('current')

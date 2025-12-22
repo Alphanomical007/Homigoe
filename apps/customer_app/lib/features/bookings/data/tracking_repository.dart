@@ -9,7 +9,7 @@ class TrackingRepository {
 
   Stream<Map<String, dynamic>?> trackProviderLocation(String providerId) {
     return _firestore
-        .collection('providers')
+        .collection('users')
         .doc(providerId)
         .collection('liveLocation')
         .doc('current')

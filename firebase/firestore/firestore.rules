@@ -77,6 +77,41 @@ service cloud.firestore {
       match /favorites/{favoriteId} {
         allow read, write: if isAuthenticated() && isOwner(userId);
       }
+
+      // Live location subcollection (customer tracking reads this, providers write their own)
+      match /liveLocation/{docId} {
+        allow read: if isAuthenticated();
+        allow write: if isOwner(userId) || isAdmin();
+      }
+
+      // Provider payout accounts
+      match /payoutAccounts/{accountId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      // Provider reusable bags summary
+      match /reusableBags/{docId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      // Provider referrals
+      match /referrals/{docId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    // ============================================================================
+    // PROVIDER INCENTIVES & RATE CARDS (read for authenticated users)
+    // ============================================================================
+
+    match /provider_incentives/{incentiveId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /provider_rate_cards/{rateCardId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
     
     // ============================================================================
@@ -189,7 +224,12 @@ service cloud.firestore {
                      resource.data.providerId == request.auth.uid ||
                      isAdmin());
 
-      allow create: if isAdmin();
+      // Customer app creates bookings client-side.
+      // Allow authenticated users to create a booking for themselves.
+      allow create: if isAuthenticated() && (
+        request.resource.data.customerId == request.auth.uid ||
+        request.resource.data.userId == request.auth.uid
+      );
 
       allow update: if isAuthenticated() &&
                        (resource.data.customerId == request.auth.uid ||
@@ -204,10 +244,96 @@ service cloud.firestore {
                        (
                          !request.resource.data.keys().hasAny(['status']) ||
                          isValidStatus(request.resource.data.status,
-                           ['pending', 'scheduled', 'confirmed', 'in_progress', 'inProgress', 'en_route', 'completed', 'cancelled', 'declined'])
+                           [
+                             'pending',
+                             'searching',
+                             'scheduled',
+                             'confirmed',
+                             'accepted',
+                             'en_route',
+                             'enroute',
+                             'on_way',
+                             'onway',
+                             'started',
+                             'in_progress',
+                             'inProgress',
+                             'payment_processing',
+                             'payment_failed',
+                             'rescheduled',
+                             'completed',
+                             'cancelled',
+                             'declined'
+                           ])
                        );
 
       allow delete: if isAdmin();
+
+      // Chat messages stored under bookings/{bookingId}/messages
+      match /messages/{messageId} {
+        allow read, write: if isAuthenticated() && (
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerId == request.auth.uid ||
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.providerId == request.auth.uid ||
+          // Some legacy docs may use userId instead of customerId
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.userId == request.auth.uid ||
+          isAdmin()
+        );
+      }
+    }
+
+    // ============================================================================
+    // FINANCES (Provider app)
+    // ============================================================================
+
+    // Root-level earnings document (providerId == auth uid)
+    match /provider_earnings/{providerId} {
+      allow read: if isOwner(providerId) || isAdmin();
+      allow write: if isOwner(providerId) || isAdmin();
+    }
+
+    // Legacy withdrawals collection used by EarningsService
+    match /withdrawals/{withdrawalId} {
+      allow read: if isAuthenticated() && (resource.data.providerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.providerId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Provider payout requests (weekly payouts)
+    match /provider_payout_requests/{requestId} {
+      allow read: if isAuthenticated() && (resource.data.providerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.providerId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Admin-managed withdrawal requests collection
+    match /withdrawal_requests/{requestId} {
+      allow read: if isAuthenticated() && (resource.data.providerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.providerId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================================
+    // SHIFTS (Provider app)
+    // ============================================================================
+
+    match /shift_slots/{slotId} {
+      allow read: if isAuthenticated();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookedCount']) &&
+        (
+          request.resource.data.bookedCount == resource.data.bookedCount + 1 ||
+          request.resource.data.bookedCount == resource.data.bookedCount - 1
+        )
+      );
+    }
+
+    match /shift_bookings/{bookingId} {
+      allow read: if isAuthenticated() && resource.data.providerId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.providerId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.providerId == request.auth.uid;
+      allow update: if isAdmin();
     }
     
     // ============================================================================

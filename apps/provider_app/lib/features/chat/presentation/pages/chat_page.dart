@@ -50,6 +50,7 @@ class ChatPage extends ConsumerStatefulWidget {
 class _ChatPageState extends ConsumerState<ChatPage> {
   final ScrollController _scrollController = ScrollController();
   bool _isSending = false;
+  ProviderSubscription<AsyncValue<List<ChatMessage>>>? _messagesSub;
 
   @override
   void initState() {
@@ -61,13 +62,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       }
     });
 
-    ref.listen<AsyncValue<List<ChatMessage>>>(
+    // Riverpod: use listenManual in initState (ref.listen is build-only).
+    _messagesSub = ref.listenManual<AsyncValue<List<ChatMessage>>>(
       jobChatMessagesProvider(widget.args.jobId),
       (previous, next) {
         next.whenData((messages) {
-          if (messages.isEmpty) {
-            return;
-          }
+          if (messages.isEmpty) return;
           _scrollToBottom();
           final currentUser = ref.read(currentUserProvider);
           if (currentUser != null) {
@@ -80,6 +80,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   @override
   void dispose() {
+    _messagesSub?.close();
     _scrollController.dispose();
     super.dispose();
   }

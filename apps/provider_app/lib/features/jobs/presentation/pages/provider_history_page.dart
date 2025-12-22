@@ -116,24 +116,16 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
 
     try {
       final String authProviderUid = ref.read(currentProviderIdProvider);
-      ProviderProfile? profile;
+      // bookings.providerId is expected to be the authenticated provider uid.
+      // Using the profile document id here can cause mismatches and empty/failed queries.
+      _providerId = authProviderUid.isNotEmpty ? authProviderUid : null;
 
-      if (authProviderUid.isNotEmpty) {
-        profile = await _profileService.getProfileByUserId(authProviderUid);
-        profile ??= await _profileService.getCurrentProfile(
-          providerId: authProviderUid,
-          userId: authProviderUid,
-        );
-      } else {
-        profile = await _profileService.getCurrentProfile();
+      // Fallback: if auth isn't ready, try to resolve via profile.
+      if ((_providerId == null || _providerId!.isEmpty)) {
+        final ProviderProfile? profile = await _profileService.getCurrentProfile();
+        if (!mounted) return;
+        _providerId = (profile?.id.isNotEmpty ?? false) ? profile!.id : null;
       }
-
-      if (!mounted) return;
-
-      final String? resolvedProfileId =
-          (profile?.id.isNotEmpty ?? false) ? profile!.id : null;
-      _providerId = resolvedProfileId ??
-          (authProviderUid.isNotEmpty ? authProviderUid : null);
 
       if (_providerId == null || _providerId!.isEmpty) {
         setState(() => _isLoading = false);
@@ -158,7 +150,7 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
         });
         // Keep the snackbar for transient feedback too
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to stream completed jobs')),
+          SnackBar(content: Text('Failed to stream completed jobs: $error')),
         );
       });
     } catch (e) {
@@ -168,7 +160,7 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
         _hasError = true;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to load jobs')),
+        SnackBar(content: Text('Failed to load jobs: $e')),
       );
     }
   }

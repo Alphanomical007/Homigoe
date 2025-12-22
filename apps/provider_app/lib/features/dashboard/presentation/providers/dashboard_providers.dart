@@ -2,7 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/dashboard_repository.dart';
+import '../../domain/models/completed_earning_entry.dart';
 import '../../domain/models/dashboard_stats.dart';
+import '../../domain/models/provider_incentive.dart';
+import '../../domain/models/provider_rate_card.dart';
 import 'package:provider_app/features/dashboard/domain/models/job_request.dart';
 import 'package:provider_app/features/jobs/domain/models/provider_job.dart';
 import '../../../notifications/presentation/providers/notification_providers.dart'
@@ -57,12 +60,36 @@ final dashboardStatsProvider =
   yield* repository.watchDashboardStats(providerId);
 });
 
+/// Completed earnings entries (used for week navigation in Earnings page).
+final providerCompletedEarningsProvider =
+    StreamProvider.autoDispose<List<CompletedEarningEntry>>((ref) async* {
+  final DashboardRepository repository = ref.watch(dashboardRepositoryProvider);
+  final String providerId = await ref.watch(providerIdProvider.future);
+  yield* repository.watchCompletedEarnings(providerId);
+});
+
 /// Job queue provider (live updates from Firestore)
 final jobQueueProvider = StreamProvider.autoDispose<List<JobRequest>>((ref) async* {
   final DashboardRepository repository = ref.watch(dashboardRepositoryProvider);
   final String providerId = await ref.watch(providerIdProvider.future);
   yield* repository.watchActiveJobs(providerId);
 });
+
+/// Incentives (global, Firestore-driven)
+final providerIncentivesProvider = StreamProvider.autoDispose<List<ProviderIncentive>>(
+  (ref) async* {
+    final DashboardRepository repository = ref.watch(dashboardRepositoryProvider);
+    yield* repository.watchActiveIncentives();
+  },
+);
+
+/// Rate card (global config)
+final providerRateCardProvider = StreamProvider.autoDispose<ProviderRateCard?>(
+  (ref) async* {
+    final DashboardRepository repository = ref.watch(dashboardRepositoryProvider);
+    yield* repository.watchRateCard();
+  },
+);
 
 /// Upcoming/Confirmed jobs provider
 final upcomingJobsProvider = StreamProvider.autoDispose<List<ProviderJob>>((ref) async* {

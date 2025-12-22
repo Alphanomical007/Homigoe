@@ -17,6 +17,8 @@ import '../../../chat/domain/models/chat_message.dart';
 import '../../../chat/presentation/pages/chat_page.dart';
 import 'package:provider_app/features/location/presentation/providers/location_provider.dart';
 
+import 'provider_live_tracking_page.dart';
+
 /// Active job details screen with mark as complete functionality
 class ActiveJobDetailsScreen extends ConsumerStatefulWidget {
   final ProviderJob job;
@@ -237,6 +239,7 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
 
   /// Build customer information section
   Widget _buildCustomerInfo() {
+    final photoUrl = (_currentJob.customerPhoto ?? '').trim();
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -261,10 +264,10 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
               CircleAvatar(
                 radius: 28,
                 backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
-        backgroundImage: _currentJob.customerPhoto != null
-          ? NetworkImage(_currentJob.customerPhoto!)
+                backgroundImage: photoUrl.isNotEmpty
+                    ? NetworkImage(photoUrl)
                     : null,
-        child: _currentJob.customerPhoto == null
+                child: photoUrl.isEmpty
                     ? Icon(
                         Icons.person,
                         color: DesignTokens.primary,
@@ -645,51 +648,39 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
       child: SafeArea(
         child: _currentJob.status == JobStatus.confirmed
             ? PrimaryButton(
-                label: 'Start Job',
-                onPressed: _handleStartJob,
+                label: 'Live Tracking',
+                onPressed: _openLiveTracking,
                 loading: _isUpdatingStatus,
               )
-            : PrimaryButton(
-                label: 'Mark Job as Complete',
-                onPressed: _handleMarkAsComplete,
-                loading: _isUpdatingStatus,
+            : Row(
+                children: [
+                  Expanded(
+                    child: SecondaryButton(
+                      label: 'Live Tracking',
+                      icon: Icons.location_searching,
+                      onPressed: _openLiveTracking,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: PrimaryButton(
+                      label: 'Mark Job as Complete',
+                      onPressed: _handleMarkAsComplete,
+                      loading: _isUpdatingStatus,
+                    ),
+                  ),
+                ],
               ),
       ),
     );
   }
 
-  /// Handle start job action
-  Future<void> _handleStartJob() async {
-    // Optional: Date check warning if too early?
-    // For MVP, just allow starting.
-    setState(() => _isUpdatingStatus = true);
-
-    try {
-      await _jobService.updateJobStatus(
-        _currentJob.id,
-        JobStatus.inProgress,
-      );
-      
-      // Start location tracking
-      ref.read(locationProvider.notifier).startTracking();
-
-      if (mounted) {
-        setState(() => _isUpdatingStatus = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Job started! Location tracking is active.'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isUpdatingStatus = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error starting job: $e')),
-        );
-      }
-    }
+  void _openLiveTracking() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProviderLiveTrackingPage(jobId: _currentJob.id),
+      ),
+    );
   }
 
   /// Handle mark as complete action  /// Handle mark as complete

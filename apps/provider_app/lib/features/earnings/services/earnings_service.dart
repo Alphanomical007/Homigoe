@@ -232,18 +232,26 @@ class EarningsService {
 
   /// Get withdrawal history
   Stream<List<WithdrawalRequest>> getWithdrawalHistory(String providerId, {int limit = 20}) {
+    // Avoid Firestore composite-index requirements by not combining
+    // `where(providerId==)` with `orderBy(requestDate)`.
+    // Sort client-side instead.
     return _firestore
         .collection(_withdrawalsCollection)
         .where('providerId', isEqualTo: providerId)
-        .orderBy('requestDate', descending: true)
-        .limit(limit)
+        .limit(50)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => WithdrawalRequest.fromMap({
-                  'id': doc.id,
-                  ...doc.data(),
-                }))
-            .toList());
+        .map((snapshot) {
+          final items = snapshot.docs
+              .map((doc) => WithdrawalRequest.fromMap({
+                    'id': doc.id,
+                    ...doc.data(),
+                  }))
+              .toList(growable: false);
+
+          final sorted = items.toList(growable: true);
+          sorted.sort((a, b) => b.requestDate.compareTo(a.requestDate));
+          return sorted.take(limit).toList(growable: false);
+        });
   }
 
   /// Get earnings summary with statistics

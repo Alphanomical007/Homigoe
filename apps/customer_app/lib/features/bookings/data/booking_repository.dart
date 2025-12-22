@@ -501,6 +501,7 @@ final activeOngoingBookingProvider = Provider<Booking?>((ref) {
 
   bool isOngoing(Booking b) {
     return b.status == BookingStatus.inProgress ||
+      b.status == BookingStatus.enRoute ||
         b.status == BookingStatus.confirmed ||
         b.status == BookingStatus.searching ||
         b.status == BookingStatus.pending ||
@@ -512,16 +513,18 @@ final activeOngoingBookingProvider = Provider<Booking?>((ref) {
     switch (status) {
       case BookingStatus.inProgress:
         return 0;
-      case BookingStatus.confirmed:
+      case BookingStatus.enRoute:
         return 1;
-      case BookingStatus.searching:
+      case BookingStatus.confirmed:
         return 2;
-      case BookingStatus.pending:
+      case BookingStatus.searching:
         return 3;
-      case BookingStatus.paymentProcessing:
+      case BookingStatus.pending:
         return 4;
-      case BookingStatus.rescheduled:
+      case BookingStatus.paymentProcessing:
         return 5;
+      case BookingStatus.rescheduled:
+        return 6;
       case BookingStatus.completed:
       case BookingStatus.cancelled:
       case BookingStatus.paymentFailed:

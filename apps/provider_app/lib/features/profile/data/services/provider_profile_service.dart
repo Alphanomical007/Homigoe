@@ -164,25 +164,6 @@ class ProviderProfileService {
           userCacheKey: userId,
         );
       }
-
-      // Fallback: query by role=provider if direct lookup fails
-      final query = await _firestore
-          .collection('users')
-          .where('role', isEqualTo: 'provider')
-          .limit(1)
-          .get()
-          .timeout(_operationTimeout);
-
-      if (query.docs.isNotEmpty) {
-        final doc = query.docs.first;
-        final profile = ProviderProfile.fromFirestore(doc);
-        return _storeAndReturn(
-          doc.id,
-          profile,
-          userCacheKey: userId,
-        );
-      }
-
     } on TimeoutException catch (e) {
       debugPrint(
         '⚠️  Firebase operation timed out resolving profile for user $userId: $e',
@@ -192,7 +173,9 @@ class ProviderProfileService {
       debugPrintStack(stackTrace: stack);
     }
 
-    return _cachedProfile;
+    // If we can't resolve the specific user's profile, do not fall back to some other
+    // provider's doc (that can make pages appear empty or show the wrong user's data).
+    return null;
   }
 
   /// Stream profile updates, emitting cached data immediately followed by Firestore changes.
@@ -278,10 +261,26 @@ class ProviderProfileService {
     String? emergencyContactName,
     String? emergencyContactPhone,
     String? preferredPaymentMethod,
+    bool? onboardingCompleted,
   }) async {
 
 
     final now = DateTime.now();
+
+    // Normalize common "empty string" inputs so we don't overwrite existing values.
+    final String? normalizedBankAccountNumber =
+      (bankAccountNumber != null && bankAccountNumber.trim().isNotEmpty)
+        ? bankAccountNumber.trim()
+        : null;
+    final String? normalizedIfscCode =
+      (ifscCode != null && ifscCode.trim().isNotEmpty)
+        ? ifscCode.trim().toUpperCase()
+        : null;
+    final String? normalizedBankAccountHolderName =
+      (bankAccountHolderName != null &&
+          bankAccountHolderName.trim().isNotEmpty)
+        ? bankAccountHolderName.trim()
+        : null;
     final existing = await getCurrentProfile(providerId: providerId);
 
     final baseline =
@@ -324,9 +323,10 @@ class ProviderProfileService {
       businessRegistrationNumber: businessRegistrationNumber ?? baseline.businessRegistrationNumber,
       gstNumber: gstNumber ?? baseline.gstNumber,
       panNumber: panNumber ?? baseline.panNumber,
-      bankAccountNumber: bankAccountNumber ?? baseline.bankAccountNumber,
-      ifscCode: ifscCode ?? baseline.ifscCode,
-      bankAccountHolderName: bankAccountHolderName ?? baseline.bankAccountHolderName,
+      bankAccountNumber: normalizedBankAccountNumber ?? baseline.bankAccountNumber,
+      ifscCode: normalizedIfscCode ?? baseline.ifscCode,
+      bankAccountHolderName:
+          normalizedBankAccountHolderName ?? baseline.bankAccountHolderName,
       certifications: certifications ?? baseline.certifications,
       experienceYears: experienceYears ?? baseline.experienceYears,
       language: language ?? baseline.language,
@@ -347,8 +347,11 @@ class ProviderProfileService {
       final data = updated.toFirestoreMap(includeTimestamps: false)
         ..addAll({
           'id': providerId,
+          'role': 'provider',
           'updatedAt': FieldValue.serverTimestamp(),
           if (existing == null) 'createdAt': FieldValue.serverTimestamp(),
+          if (onboardingCompleted != null)
+            'onboardingCompleted': onboardingCompleted,
           if (services != null) 'services': services,
           if (bio != null) 'bio': bio,
           if (businessName != null) 'businessName': businessName,
@@ -356,6 +359,11 @@ class ProviderProfileService {
           if (notificationsEnabled != null) 'notificationsEnabled': notificationsEnabled,
           if (isOnline != null) 'isOnline': isOnline,
           if (hourlyRate != null) 'hourlyRate': hourlyRate,
+          if (normalizedBankAccountNumber != null)
+            'bankAccountNumber': normalizedBankAccountNumber,
+          if (normalizedIfscCode != null) 'ifscCode': normalizedIfscCode,
+          if (normalizedBankAccountHolderName != null)
+            'bankAccountHolderName': normalizedBankAccountHolderName,
           if (serviceCatalog != null)
             'serviceCatalog': serviceCatalog
                 .map((ProviderServiceOffering e) {

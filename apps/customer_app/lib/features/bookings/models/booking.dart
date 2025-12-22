@@ -9,6 +9,7 @@ enum BookingStatus {
   paymentProcessing,
   paymentFailed,
   confirmed,
+  enRoute,
   inProgress,
   completed,
   cancelled,
@@ -28,6 +29,8 @@ extension BookingStatusMapper on BookingStatus {
         return 'PAYMENT FAILED';
       case BookingStatus.confirmed:
         return 'CONFIRMED';
+      case BookingStatus.enRoute:
+        return 'PROVIDER EN ROUTE';
       case BookingStatus.inProgress:
         return 'IN PROGRESS';
       case BookingStatus.completed:
@@ -51,6 +54,8 @@ extension BookingStatusMapper on BookingStatus {
         return const Color(0xFFF44336); // Red
       case BookingStatus.confirmed:
         return const Color(0xFF4CAF50); // Green
+      case BookingStatus.enRoute:
+        return const Color(0xFF2196F3); // Blue
       case BookingStatus.inProgress:
         return const Color(0xFF3F51B5); // Indigo
       case BookingStatus.completed:
@@ -75,7 +80,11 @@ extension BookingStatusMapper on BookingStatus {
         return BookingStatus.paymentFailed;
       case 'confirmed':
         return BookingStatus.confirmed;
+      case 'en_route':
+      case 'enRoute':
+        return BookingStatus.enRoute;
       case 'in_progress':
+      case 'inProgress':
         return BookingStatus.inProgress;
       case 'completed':
         return BookingStatus.completed;
@@ -100,6 +109,8 @@ extension BookingStatusMapper on BookingStatus {
         return 'payment_failed';
       case BookingStatus.confirmed:
         return 'confirmed';
+      case BookingStatus.enRoute:
+        return 'en_route';
       case BookingStatus.inProgress:
         return 'in_progress';
       case BookingStatus.completed:
@@ -185,6 +196,7 @@ class Booking {
            status == BookingStatus.searching ||
            status == BookingStatus.paymentProcessing ||
            status == BookingStatus.confirmed ||
+           status == BookingStatus.enRoute ||
            status == BookingStatus.rescheduled ||
            status == BookingStatus.inProgress;
   }

@@ -8,6 +8,16 @@ service firebase.storage {
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
+
+    // Booking participant check (used for chat attachments)
+    function isBookingParticipant(bookingId) {
+      let booking = firestore.get(/databases/(default)/documents/bookings/$(bookingId)).data;
+      return isAuthenticated() && (
+        booking.customerId == request.auth.uid ||
+        booking.userId == request.auth.uid ||
+        booking.providerId == request.auth.uid
+      );
+    }
     
     // Provider Profiles: Public read (for customers to see), Owner write
     match /provider_profiles/{userId}/{allPaths=**} {
@@ -31,6 +41,11 @@ service firebase.storage {
     // Ideally should be restricted to booking participants, but requires Firestore lookup
     match /disputes/{bookingId}/{allPaths=**} {
       allow read, write: if isAuthenticated();
+    }
+
+    // Job chat attachments (images, etc.) stored under job_chats/{bookingId}/...
+    match /job_chats/{bookingId}/{allPaths=**} {
+      allow read, write: if isBookingParticipant(bookingId);
     }
     
     // Default deny all other access

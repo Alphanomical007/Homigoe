@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 
@@ -104,7 +105,7 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> _handleAuthenticated(ProviderUser user) async {
-    final String? guardError = await _verifyProviderAccess(user.uid);
+    final String? guardError = await _verifyProviderAccess(user);
     if (guardError != null) {
       await _repository.signOut();
       PushNotificationService.instance.updateActiveProvider('');
@@ -128,47 +129,69 @@ class AuthController extends StateNotifier<AuthState> {
 
 
 
-  Future<String?> _verifyProviderAccess(String uid) async {
+  Future<String?> _verifyProviderAccess(ProviderUser user) async {
+    final String uid = user.uid;
     if (_verifiedProviderIds.contains(uid)) {
       return null;
     }
 
     try {
-      final DocumentSnapshot<Map<String, dynamic>> userDoc =
-          await _firestore.collection('users').doc(uid).get();
+      final DocumentReference<Map<String, dynamic>> userRef =
+          _firestore.collection('users').doc(uid);
+      final DocumentSnapshot<Map<String, dynamic>> userDoc = await userRef.get();
 
+      // Current provider app data model stores provider profiles in `users/{uid}`.
+      // For a brand-new signup, create a minimal doc so onboarding can proceed.
       if (!userDoc.exists) {
-        return 'No provider profile found for this account.';
+        await userRef.set(
+          <String, dynamic>{
+            'id': uid,
+            'uid': uid,
+            'email': user.email,
+            if (user.displayName != null && user.displayName!.trim().isNotEmpty)
+              'name': user.displayName!.trim(),
+            if (user.phoneNumber != null && user.phoneNumber!.trim().isNotEmpty)
+              'phone': user.phoneNumber!.trim(),
+            'role': 'provider',
+            'onboardingCompleted': false,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+
+        _verifiedProviderIds.add(uid);
+        return null;
       }
 
       final Map<String, dynamic>? data = userDoc.data();
       final String? role = (data?['role'] as String?)?.toLowerCase();
 
-      if (role != 'provider' && role != 'provider_admin') {
+      // If there's already a user doc with a non-provider role, block access.
+      if (role != null && role.isNotEmpty && role != 'provider' && role != 'provider_admin') {
         return 'This account does not have provider access.';
       }
 
-      final Map<String, dynamic>? providerDetails =
-          data?['providerDetails'] as Map<String, dynamic>?;
-      final String? profileId = providerDetails?['profileId'] as String?;
-
-      final DocumentSnapshot<Map<String, dynamic>> providerDoc =
-          await _firestore.collection('providers').doc(uid).get();
-      if (!providerDoc.exists) {
-        return 'Provider profile is still being prepared. Please try again shortly.';
-      }
-
-      if (profileId != null && profileId.isNotEmpty) {
-        final Map<String, dynamic>? providerData = providerDoc.data();
-        final String? providerProfileId =
-            (providerData?['profileId'] as String?) ?? providerData?['id'] as String?;
-        if (providerProfileId != null && providerProfileId != profileId) {
-          return 'Provider profile is out of sync. Please contact support.';
-        }
+      // If role is missing (legacy docs), upgrade it for provider app usage.
+      if (role == null || role.isEmpty) {
+        await userRef.set(
+          <String, dynamic>{
+            'role': 'provider',
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
       }
 
       _verifiedProviderIds.add(uid);
       return null;
+    } on FirebaseException catch (error) {
+      debugPrint(
+        'AuthController._verifyProviderAccess FirebaseException: ${error.code} -> ${error.message}',
+      );
+      return error.code == 'permission-denied'
+          ? 'Provider profile permissions denied. Please check Firestore rules.'
+          : 'Unable to verify provider access. Please try again.';
     } catch (error) {
       return 'Unable to verify provider access. Please try again.';
     }

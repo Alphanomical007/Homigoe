@@ -319,7 +319,7 @@ const getErrorCode = (err: unknown): string | undefined => {
 const PROVIDERS: ProviderSeed[] = [
     {
         name: "ProClean Services", host: "Protush Provider", email: "protush@homigoe.com",
-        categories: ["cleaning", "pest_control"],
+        categories: ["cleaning"],
         city: "Kolkata", exp: 7, rating: 4.8,
         description: "Expert in home deep cleaning and pest control services with 7 years of experience utilizing eco-friendly chemicals.",
         documents: { "Business Proof": "https://via.placeholder.com/150", "ID Card": "https://via.placeholder.com/150" },
@@ -327,7 +327,7 @@ const PROVIDERS: ProviderSeed[] = [
     },
     {
         name: "Rajesh Electricals", host: "Rajesh Kumar", email: "rajesh@homigoe.com",
-        categories: ["electrician", "smart_home"],
+        categories: ["electrician"],
         city: "Kolkata", exp: 12, rating: 4.8,
         description: "Certified electrician specializing in smart home installations and complex wiring repairs.",
         documents: { "License": "https://via.placeholder.com/150" },
@@ -359,7 +359,7 @@ const PROVIDERS: ProviderSeed[] = [
     },
     {
         name: "CoolBreeze AC", host: "Mohd. Salman", email: "salman@homigoe.com",
-        categories: ["appliance", "ac_appliance"],
+        categories: ["appliance"],
         city: "Kolkata", exp: 6, rating: 4.5,
         description: "Specialist in AC and refrigerator repairs.",
         documents: { "Course Cert": "https://via.placeholder.com/150" },
@@ -367,7 +367,7 @@ const PROVIDERS: ProviderSeed[] = [
     },
     {
         name: "TechFix IoT", host: "Karthik R", email: "karthik@homigoe.com",
-        categories: ["smart_home", "electrician"],
+        categories: ["electrician"],
         city: "Kolkata", exp: 3, rating: 5.0,
         description: "Modern IoT solutions for smart living.",
         documents: { "Degree": "https://via.placeholder.com/150" },
@@ -489,7 +489,26 @@ async function clearData() {
     console.log("⏳ Cooling down after Auth Clear...");
     await sleep(5000); // Cool down
     console.log("🧹 Clearing old data...");
-    const collections = ['services', 'categories', 'serviceCategories', 'bookings', 'wallets', 'providers', 'users', 'promotions', 'config'];
+    const collections = [
+        'services',
+        'categories',
+        'serviceCategories',
+        'bookings',
+        'wallets',
+        'providers',
+        'users',
+        'promotions',
+        'config',
+        // Provider financial + notification ecosystems
+        'provider_earnings',
+        'withdrawals',
+        'provider_payout_requests',
+        'notifications',
+        'admin_notifications',
+        // Optional (used by earnings service calculations)
+        'jobs',
+        'reviews'
+    ];
 
     for (const col of collections) {
         // Special handling for bookings to catch phantom documents
@@ -551,6 +570,8 @@ async function seedVastQuality() {
     await clearData();
     console.log("🌌 Starting VAST & RICH QUALITY Seeding...");
     let batch = db.batch();
+
+    let protushRichProfile: Record<string, unknown> | null = null;
 
     // 0. ADMIN ACCOUNT (PRIORITY 1)
     console.log("   🛡️ Seeding Admin & Critical Accounts FIRST...");
@@ -617,7 +638,7 @@ async function seedVastQuality() {
             uid: protushUID, email: protushEmail, displayName: "Protush Provider", businessName: "ProClean Services",
             role: 'provider', photoURL: `https://ui-avatars.com/api/?name=Protush+Provider&background=random`,
             isVerified: true, isOnline: true, status: 'Active',
-            categories: ["cleaning", "pest_control"],
+            categories: ["cleaning"],
             // We will link catalog later when services are seeded, but set basics now
             rating: 4.8, reviewCount: 120, experienceYears: 7,
             bio: "Dedicated to providing a spotless and pest-free environment for my clients.",
@@ -697,6 +718,7 @@ async function seedVastQuality() {
         };
         await db.collection('users').doc(protushUID).set(pData, { merge: true });
         await db.collection('providers').doc(protushUID).set(pData, { merge: true });
+        protushRichProfile = pData as Record<string, unknown>;
         console.log("   ✅ Protush Provider Verified (Rich Data).");
     }
     await sleep(2000);
@@ -796,25 +818,31 @@ async function seedVastQuality() {
         const uid = await safeCreateUser(p.email, 'password123');
         if (!uid) continue;
 
-        // Assign catalog based on multiple categories
-        const myCatServices = allServices.filter(s => p.categories.includes(s.categoryId));
+        const nowTs = Timestamp.now();
+        const isProtush = p.email.toLowerCase() === protushEmail.toLowerCase();
 
-        // Use the first category as the primary one for logic that needs single cat, or just store the array
-        const primaryCat = p.categories[0];
+        const resolvedCategories = (isProtush ? ['cleaning'] : p.categories)
+            .filter(Boolean)
+            .map(String);
+        const uniqueCategories = Array.from(new Set(resolvedCategories));
 
-        const pData = {
-            uid, email: p.email, displayName: p.host, businessName: p.name,
-            role: 'provider', photoURL: `https://ui-avatars.com/api/?name=${p.host.replace(' ', '+')}&background=random`,
-            isVerified: p.status !== 'Pending Approval', isOnline: true, status: p.status || 'Active',
-            categories: p.categories, // Storing array
-            serviceCatalog: myCatServices,
-            servicesOffered: myCatServices.map(s => s.id), // Added for Client App Discovery
-            rating: p.rating, reviewCount: Math.floor(Math.random() * 200),
-            experienceYears: p.exp, bio: `Professional ${p.categories.join(' & ')} expert.`,
-            city: p.city, createdAt: Timestamp.now(),
-            latitude: CITY_COORDS[p.city]?.lat || 12.9716,
-            longitude: CITY_COORDS[p.city]?.lng || 77.5946,
-            address: `123, Somewhere in ${p.city}, West Bengal 700001`,
+        // Assign catalog based on categories
+        const myCatServices = allServices.filter(s => uniqueCategories.includes(s.categoryId));
+        const primaryCat = uniqueCategories[0];
+
+        const baseProviderData = isProtush && protushRichProfile
+            ? { ...protushRichProfile, categories: uniqueCategories, updatedAt: nowTs }
+            : {
+                uid, email: p.email, displayName: p.host, businessName: p.name,
+                role: 'provider', photoURL: `https://ui-avatars.com/api/?name=${p.host.replace(' ', '+')}&background=random`,
+                isVerified: p.status !== 'Pending Approval', isOnline: true, status: p.status || 'Active',
+                categories: uniqueCategories,
+                rating: p.rating, reviewCount: Math.floor(Math.random() * 200),
+                experienceYears: p.exp, bio: `Professional ${uniqueCategories.join(' & ')} expert.`,
+                city: p.city, createdAt: nowTs, updatedAt: nowTs,
+                latitude: CITY_COORDS[p.city]?.lat || 12.9716,
+                longitude: CITY_COORDS[p.city]?.lng || 77.5946,
+                address: `123, Somewhere in ${p.city}, West Bengal 700001`,
 
             // Superset: Address Object for Admin
             addressDetails: {
@@ -880,9 +908,189 @@ async function seedVastQuality() {
             workingRadius: "15",
             notificationsEnabled: true
         };
+
+        const pData = {
+            ...baseProviderData,
+            primaryCategory: primaryCat,
+            serviceCatalog: myCatServices,
+            servicesOffered: myCatServices.map(s => s.id), // Added for Client App Discovery
+            lastActiveAt: nowTs
+        };
         batch.set(db.collection('users').doc(uid), pData, { merge: true });
         batch.set(db.collection('providers').doc(uid), pData, { merge: true });
         provDocs.push(pData as SeedProviderDoc);
+    }
+    await batch.commit(); batch = db.batch();
+
+    // 2.5 Provider finance + notifications (avoid empty docs & improve demo readiness)
+    console.log("   💸 Seeding Provider Finance & Notifications...");
+    const adminBroadcastRef = db.collection('admin_notifications').doc('broadcast_providers_welcome');
+    batch.set(adminBroadcastRef, {
+        type: 'system_alert',
+        title: 'Welcome to Homigoe Partner Club',
+        body: 'New bonuses available this week. Keep your app online to receive jobs faster.',
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+        metadata: { target: ['providers'], deepLink: 'provider://dashboard' },
+        channels: { inApp: true, push: true },
+        isRead: true
+    }, { merge: true });
+
+    for (const p of provDocs) {
+        const providerId = p.uid;
+        const now = Timestamp.now();
+
+        // Payout Accounts (subcollection)
+        const bankAccountRef = db.collection('users').doc(providerId).collection('payoutAccounts').doc('bank_default');
+        batch.set(bankAccountRef, {
+            type: 'bank',
+            bankName: 'State Bank of India',
+            accountHolderName: (p as any).displayName ?? (p as any).businessName ?? 'Provider',
+            accountLast4: '4321',
+            ifsc: 'SBIN0001234',
+            upiId: null,
+            isDefault: true,
+            createdAt: now
+        }, { merge: true });
+
+        const upiAccountRef = db.collection('users').doc(providerId).collection('payoutAccounts').doc('upi_secondary');
+        batch.set(upiAccountRef, {
+            type: 'upi',
+            bankName: null,
+            accountHolderName: (p as any).displayName ?? (p as any).businessName ?? 'Provider',
+            accountLast4: null,
+            ifsc: null,
+            upiId: `provider.${providerId.substring(0, 6)}@okaxis`,
+            isDefault: false,
+            createdAt: now
+        }, { merge: true });
+
+        // Provider Earnings (top-level doc)
+        const exampleMonthlyAmount = 35000 + Math.floor(Math.random() * 15000);
+        const exampleService = ((p as any).serviceCatalog?.[0] as any) ?? null;
+        batch.set(db.collection('provider_earnings').doc(providerId), {
+            providerId,
+            totalEarnings: exampleMonthlyAmount * 4,
+            thisMonthEarnings: exampleMonthlyAmount,
+            thisWeekEarnings: Math.round(exampleMonthlyAmount / 4),
+            todayEarnings: Math.round(exampleMonthlyAmount / 30),
+            pendingAmount: 4200.0,
+            withdrawnAmount: 12000.0,
+            totalJobs: 120,
+            completedJobs: 112,
+            cancelledJobs: 8,
+            averageRating: 4.7,
+            totalReviews: 98,
+            lastUpdated: now,
+            monthlyBreakdown: [
+                {
+                    year: new Date().getFullYear(),
+                    month: new Date().getMonth() + 1,
+                    amount: exampleMonthlyAmount,
+                    jobsCompleted: 28,
+                    averageEarningPerJob: Math.round(exampleMonthlyAmount / 28)
+                }
+            ],
+            serviceBreakdown: [
+                {
+                    serviceId: exampleService?.id ?? 'seed_service',
+                    serviceName: exampleService?.name ?? 'Seed Service',
+                    totalEarnings: Math.round(exampleMonthlyAmount / 2),
+                    jobsCompleted: 14,
+                    averageRating: 4.8,
+                    averageEarningPerJob: Math.round(exampleMonthlyAmount / 28)
+                }
+            ],
+            paymentInfo: {
+                bankAccountNumber: '987654321012',
+                ifscCode: 'SBIN0001234',
+                accountHolderName: (p as any).displayName ?? (p as any).businessName ?? 'Provider',
+                upiId: `provider.${providerId.substring(0, 6)}@okaxis`,
+                isVerified: true,
+                lastWithdrawal: now,
+                minimumWithdrawAmount: 100.0
+            }
+        }, { merge: true });
+
+        // Withdrawal history (top-level collection)
+        const withdrawalRef = db.collection('withdrawals').doc();
+        batch.set(withdrawalRef, {
+            id: withdrawalRef.id,
+            providerId,
+            amount: 1500.0,
+            status: 'completed',
+            requestDate: now,
+            processedDate: now,
+            transactionId: `TXN_${providerId.substring(0, 6)}_${Date.now()}`,
+            notes: 'Weekly payout processed successfully',
+            paymentMethod: 'bank'
+        }, { merge: true });
+
+        // Weekly payout request (top-level)
+        const start = new Date();
+        start.setDate(start.getDate() - 7);
+        const end = new Date();
+        const payoutReqRef = db.collection('provider_payout_requests').doc();
+        batch.set(payoutReqRef, {
+            providerId,
+            amount: 2200.0,
+            currency: 'INR',
+            periodStart: Timestamp.fromDate(start),
+            periodEnd: Timestamp.fromDate(end),
+            status: 'pending',
+            createdAt: now,
+            processedAt: null,
+            payoutReference: null,
+            notes: 'Requested weekly payout via bank transfer',
+            payoutAccountId: 'bank_default',
+            payoutAccount: {
+                id: 'bank_default',
+                type: 'bank',
+                bankName: 'State Bank of India',
+                accountHolderName: (p as any).displayName ?? (p as any).businessName ?? 'Provider',
+                accountLast4: '4321',
+                ifsc: 'SBIN0001234',
+                upiId: null
+            },
+            payoutMethod: 'bank_transfer'
+        }, { merge: true });
+
+        // Personal notifications (feed)
+        const notif1Ref = db.collection('notifications').doc();
+        batch.set(notif1Ref, {
+            userId: providerId,
+            type: 'payout_update',
+            title: 'Payout account verified',
+            body: 'Your default payout account is ready. You can request withdrawals anytime.',
+            createdAt: now,
+            updatedAt: now,
+            isRead: false,
+            readAt: null,
+            metadata: { deepLink: 'provider://payouts', providerId },
+            channels: { inApp: true, push: false }
+        }, { merge: true });
+
+        const notif2Ref = db.collection('notifications').doc();
+        batch.set(notif2Ref, {
+            userId: providerId,
+            type: 'job_tips',
+            title: 'Pro tip: arrive on time',
+            body: 'Customers love punctuality. Keep your ETA accurate for better ratings.',
+            createdAt: now,
+            updatedAt: now,
+            isRead: false,
+            readAt: null,
+            metadata: { deepLink: 'provider://dashboard', providerId },
+            channels: { inApp: true, push: true }
+        }, { merge: true });
+
+        // Inbox summary (subcollection)
+        const inboxSummaryRef = db.collection('users').doc(providerId).collection('notificationInbox').doc('summary');
+        batch.set(inboxSummaryRef, {
+            unreadCount: 2,
+            updatedAt: now,
+            lastNotification: { notificationId: notif2Ref.id, title: 'Pro tip: arrive on time', createdAt: now }
+        }, { merge: true });
     }
     await batch.commit(); batch = db.batch();
 

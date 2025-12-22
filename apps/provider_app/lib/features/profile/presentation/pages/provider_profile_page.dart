@@ -1,5 +1,6 @@
 
 import 'package:universal_io/io.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,25 @@ import '../widgets/status_slide_button.dart';
 import '../widgets/provider_profile_edit_sheet.dart';
 import '../widgets/provider_service_offering_sheet.dart';
 import '../../../location/presentation/pages/add_edit_address_screen.dart';
+import '../../../shell/presentation/controllers/provider_shell_controller.dart';
+
+class _ProviderReview {
+  const _ProviderReview({
+    required this.id,
+    required this.customerName,
+    required this.rating,
+    required this.comment,
+    required this.serviceName,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String customerName;
+  final int rating;
+  final String comment;
+  final String serviceName;
+  final DateTime? createdAt;
+}
 
 /// Enhanced provider profile page with trust signals
 class ProviderProfilePage extends StatefulWidget {
@@ -41,6 +61,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late ProviderProfile _profile;
+  late Stream<List<_ProviderReview>> _reviewsStream;
   final Map<String, String> _resolvedPortfolioUrls = <String, String>{};
   final Set<String> _pendingPortfolioKeys = <String>{};
   final Set<String> _failedPortfolioKeys = <String>{};
@@ -52,6 +73,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     super.initState();
     _profile = widget.profile;
     _tabController = TabController(length: 4, vsync: this);
+    _reviewsStream = _buildReviewsStream(_profile.id);
     _primePortfolioResolution();
   }
 
@@ -60,8 +82,78 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.profile != widget.profile) {
       _profile = widget.profile;
+      _reviewsStream = _buildReviewsStream(_profile.id);
       _primePortfolioResolution();
     }
+  }
+
+  Stream<List<_ProviderReview>> _buildReviewsStream(String providerId) {
+    if (providerId.isEmpty) {
+      return Stream<List<_ProviderReview>>.value(const <_ProviderReview>[]);
+    }
+
+    return FirebaseFirestore.instance
+        .collection('reviews')
+        .where('providerId', isEqualTo: providerId)
+        .limit(50)
+        .snapshots()
+        .map((snapshot) {
+      final List<_ProviderReview> reviews = snapshot.docs.map((doc) {
+        final data = doc.data();
+
+        final String customerName =
+            (data['customerName'] ?? data['name'] ?? 'Customer').toString();
+        final Object? ratingRaw = data['rating'];
+        final int rating = (ratingRaw is num)
+            ? ratingRaw.clamp(1, 5).round()
+            : int.tryParse(ratingRaw?.toString() ?? '')?.clamp(1, 5) ?? 5;
+
+        final String comment = (data['comment'] ?? data['review'] ?? '').toString();
+        final String serviceName =
+            (data['serviceName'] ?? data['service'] ?? '').toString();
+
+        DateTime? createdAt;
+        final Object? createdAtRaw = data['createdAt'] ?? data['timestamp'] ?? data['date'];
+        if (createdAtRaw is Timestamp) {
+          createdAt = createdAtRaw.toDate();
+        } else if (createdAtRaw is DateTime) {
+          createdAt = createdAtRaw;
+        } else if (createdAtRaw is String && createdAtRaw.isNotEmpty) {
+          createdAt = DateTime.tryParse(createdAtRaw);
+        }
+
+        return _ProviderReview(
+          id: doc.id,
+          customerName: customerName,
+          rating: rating,
+          comment: comment,
+          serviceName: serviceName,
+          createdAt: createdAt,
+        );
+      }).toList(growable: false);
+
+      reviews.sort((a, b) {
+        final DateTime? aDate = a.createdAt;
+        final DateTime? bDate = b.createdAt;
+        if (aDate == null && bDate == null) return 0;
+        if (aDate == null) return 1;
+        if (bDate == null) return -1;
+        return bDate.compareTo(aDate);
+      });
+
+      return reviews;
+    });
+  }
+
+  String _formatReviewDate(DateTime? date) {
+    if (date == null) return '';
+    final Duration delta = DateTime.now().difference(date);
+    if (delta.inDays >= 365) return DateFormat('MMM yyyy').format(date);
+    if (delta.inDays >= 30) return '${(delta.inDays / 30).floor()} mo ago';
+    if (delta.inDays >= 7) return '${(delta.inDays / 7).floor()} wk ago';
+    if (delta.inDays >= 1) return '${delta.inDays} d ago';
+    if (delta.inHours >= 1) return '${delta.inHours} h ago';
+    return 'Just now';
   }
 
   void _handleProfileCompletionTap() {
@@ -376,8 +468,6 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     return years < 0 ? 0 : years;
   }
 
-  int get _reviewCount => _profile.totalJobs;
-
   String get _hourlyRateText {
     if (_profile.hourlyRate == null) {
       return widget.isOwnProfile ? 'Set your rate' : 'Contact for pricing';
@@ -486,6 +576,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildHeroStrip(double completion) {
     final Color accent = Theme.of(context).colorScheme.primary;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final String availability = _profile.isOnline ? 'Online' : 'Offline';
 
     return Padding(
@@ -497,8 +588,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                color: Colors.white,
-                boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
+                color: scheme.surface,
+                boxShadow: [
+                  BoxShadow(
+                    color: scheme.shadow.withValues(alpha: 0.12),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
@@ -522,7 +619,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                           child: LinearProgressIndicator(
                             value: (completion / 100).clamp(0.0, 1.0),
                             minHeight: 6,
-                            backgroundColor: Colors.grey.shade200,
+                            backgroundColor: scheme.surfaceContainerHighest,
                             valueColor: AlwaysStoppedAnimation<Color>(accent),
                           ),
                         ),
@@ -554,8 +651,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white,
-                      boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2))],
+                      color: scheme.surface,
+                      boxShadow: [
+                        BoxShadow(
+                          color: scheme.shadow.withValues(alpha: 0.12),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: Icon(_profile.isOnline ? Icons.wifi_tethering : Icons.wifi_off, color: accent),
                   ),
@@ -573,7 +676,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   if (widget.isOwnProfile)
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: scheme.surface,
                         foregroundColor: accent,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         elevation: 0,
@@ -592,19 +695,21 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   SliverAppBar _buildSliverAppBar() {
     final String? imageUrl = _profile.profileImageUrl;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return SliverAppBar(
       expandedHeight: 280,
       floating: false,
       pinned: true,
-      backgroundColor: Theme.of(context).colorScheme.primary,
+      backgroundColor: scheme.primaryContainer,
+      surfaceTintColor: Colors.transparent,
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,
           children: [
             // Rich gradient background
             Container(
-              color: Colors.white,
+              color: scheme.surface,
             ),
             // Pattern overlay (optional, keeping it simple for now)
             
@@ -623,10 +728,10 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                           height: 110,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.grey.shade200, width: 4),
+                            border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6), width: 4),
                             boxShadow: <BoxShadow>[
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.3),
+                                  color: scheme.shadow.withValues(alpha: 0.25),
                                 blurRadius: 15,
                                 offset: const Offset(0, 4),
                               ),
@@ -655,20 +760,20 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                             child: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.primary,
+                                color: scheme.primary,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2),
+                                border: Border.all(color: scheme.surface, width: 2),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.1),
+                                    color: scheme.shadow.withValues(alpha: 0.12),
                                     blurRadius: 4,
                                     offset: const Offset(0, 1),
                                   ),
                                 ],
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.camera_alt,
-                                color: Colors.white,
+                                color: scheme.onPrimary,
                                 size: 18,
                               ),
                             ),
@@ -683,17 +788,17 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                             decoration: BoxDecoration(
                               color: DesignTokens.success,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(color: scheme.surface, width: 2),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.1),
+                                  color: scheme.shadow.withValues(alpha: 0.12),
                                   blurRadius: 4,
                                 ),
                               ],
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.verified,
-                              color: Colors.white,
+                              color: scheme.onPrimary,
                               size: 16,
                             ),
                           ),
@@ -704,7 +809,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   Text(
                     _profile.name,
                     style: DesignTokens.headlineLarge.copyWith(
-                      color: Colors.black87,
+                      color: scheme.onSurface,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -712,13 +817,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: scheme.surfaceContainerHighest.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       _servicesHeadline,
                       style: DesignTokens.bodyMedium.copyWith(
-                        color: Colors.black54,
+                        color: scheme.onSurfaceVariant,
                         fontWeight: FontWeight.w500,
                       ),
                       textAlign: TextAlign.center,
@@ -735,7 +840,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           const SizedBox.shrink(),
         if (!widget.isOwnProfile)
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.black87),
+            icon: Icon(Icons.more_vert, color: scheme.onPrimaryContainer),
             itemBuilder: (BuildContext context) => const <PopupMenuEntry<String>>[
               PopupMenuItem<String>(
                 value: 'report',
@@ -752,12 +857,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   }
 
   Widget _buildFallbackAvatar() {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
-      color: Colors.grey[300],
-      child: const Icon(
+      color: scheme.surfaceContainerHighest,
+      child: Icon(
         Icons.person,
         size: 50,
-        color: Colors.grey,
+        color: scheme.onSurfaceVariant,
       ),
     );
   }
@@ -775,7 +881,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
+                  color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.08),
                   blurRadius: 15,
                   offset: const Offset(0, 5),
                 ),
@@ -784,14 +890,24 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             child: Row(
               children: <Widget>[
                 Expanded(
-                  child: _buildStatItem(
-                    Icons.star_rounded,
-                    _profile.rating.toStringAsFixed(1),
-                    '$_reviewCount reviews',
-                    Colors.amber,
+                  child: StreamBuilder<List<_ProviderReview>>(
+                    stream: _reviewsStream,
+                    builder: (context, snapshot) {
+                      final int reviewCount = snapshot.data?.length ?? 0;
+                      return _buildStatItem(
+                        Icons.star_rounded,
+                        _profile.rating.toStringAsFixed(1),
+                        '$reviewCount reviews',
+                        DesignTokens.warning,
+                      );
+                    },
                   ),
                 ),
-                Container(width: 1, height: 40, color: Colors.grey.shade200),
+                Container(
+                  width: 1,
+                  height: 40,
+                  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
+                ),
                 Expanded(
                   child: _buildStatItem(
                     Icons.work_rounded,
@@ -800,7 +916,11 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                     Theme.of(context).colorScheme.primary,
                   ),
                 ),
-                Container(width: 1, height: 40, color: Colors.grey.shade200),
+                Container(
+                  width: 1,
+                  height: 40,
+                  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
+                ),
                 Expanded(
                   child: _buildStatItem(
                     Icons.verified_rounded,
@@ -894,6 +1014,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   }
 
   Widget _buildActionGrid() {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -905,31 +1026,31 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         _buildActionCard(
           title: 'My Services',
           icon: Icons.category_rounded,
-          color: Colors.blue,
+          color: scheme.primary,
           onTap: () => _tabController.animateTo(1), // Switch to Services tab
         ),
         _buildActionCard(
           title: 'Schedule',
           icon: Icons.calendar_month_rounded,
-          color: Colors.purple,
+          color: scheme.secondary,
           onTap: () {
-             // Navigate to Shifts page which has active/upcoming jobs
-             Navigator.of(context).pushNamed('/provider-shifts');
+             // Switch to Shifts tab.
+             ProviderShellController.tabIndex.value = 2;
           },
         ),
         _buildActionCard(
           title: 'Earnings',
           icon: Icons.account_balance_wallet_rounded,
-          color: Colors.green,
+          color: DesignTokens.success,
           onTap: () {
-             // Navigate to Dashboard which acts as Earnings Hub
-             Navigator.of(context).pushNamed('/provider-dashboard');
+             // Switch to Earnings tab.
+             ProviderShellController.tabIndex.value = 1;
           },
         ),
         _buildActionCard(
           title: 'Edit Profile',
           icon: Icons.edit_note_rounded,
-          color: Colors.orange,
+          color: DesignTokens.warning,
           onTap: _openEditProfileSheet,
         ),
       ],
@@ -942,17 +1063,19 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     required Color color,
     required VoidCallback onTap,
   }) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: scheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
           boxShadow: [
              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),              blurRadius: 8,
+                color: scheme.shadow.withValues(alpha: 0.06),
+                blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
           ],
@@ -971,9 +1094,10 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             const SizedBox(height: 8),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
+                color: scheme.onSurface,
               ),
             ),
           ],
@@ -1001,7 +1125,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         ScaffoldMessenger.of(context).showSnackBar(
            SnackBar(
             content: Text(isOnline ? 'You are now Online!' : 'You are now Offline'),
-            backgroundColor: isOnline ? DesignTokens.success : Colors.grey[800],
+            backgroundColor: isOnline ? DesignTokens.success : Theme.of(context).colorScheme.inverseSurface,
             duration: const Duration(seconds: 2),
           ),
         );
@@ -1211,7 +1335,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             ),
           ],
         ),
-        labelColor: Colors.white,
+        labelColor: Theme.of(context).colorScheme.onPrimary,
         unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
         labelStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
         unselectedLabelStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
@@ -1408,101 +1532,182 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   }
 
   Widget _buildReviewsTab() {
-    final bool hasReviews = _reviewCount > 0;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionTitle('Customer Reviews ($_reviewCount)'),
-          const SizedBox(height: 16),
-          if (!hasReviews)
-            Container(
+    return StreamBuilder<List<_ProviderReview>>(
+      stream: _reviewsStream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    widget.isOwnProfile
-                        ? 'Collect your first review'
-                        : 'No reviews yet',
-                    style: DesignTokens.titleLarge.copyWith(color: DesignTokens.textHigh),
+                    'Unable to load reviews',
+                    style: DesignTokens.titleLarge.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    widget.isOwnProfile
-                        ? 'Finish jobs through Homigoe to collect verified customer reviews.'
-                        : 'Customers have not left any reviews for this provider yet.',
-                    style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
-                  ),
-                ],
-              ),
-            )
-          else ...<Widget>[
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: DesignTokens.borderSubtle),
-              ),
-              child: Row(
-                children: [
-                  Column(
-                    children: [
-                      Text(
-                        _profile.rating.toStringAsFixed(1),
-                        style: DesignTokens.headlineLarge.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Row(
-                        children: List.generate(5, (int index) {
-                          return Icon(
-                            index < _profile.rating.round()
-                                ? Icons.star
-                                : Icons.star_border,
-                            color: Theme.of(context).colorScheme.tertiary,
-                            size: 20,
-                          );
-                        }),
-                      ),
-                      Text(
-                        '$_reviewCount reviews',
-                        style: DesignTokens.bodySmall.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 32),
-                  Expanded(
-                    child: Column(
-                      children: const <Widget>[
-                        // Placeholder distribution until real analytics available.
-                        SizedBox(height: 4),
-                      ],
+                    'Please try again later.',
+                    style: DesignTokens.bodyMedium.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            ...List.generate(3, (int index) => _buildReviewItem(index)),
-          ],
-        ],
-      ),
+          );
+        }
+
+        final List<_ProviderReview> reviews = snapshot.data ?? const <_ProviderReview>[];
+        final int reviewCount = reviews.length;
+        final bool hasReviews = reviewCount > 0;
+
+        final Map<int, int> starCounts = <int, int>{1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
+        for (final r in reviews) {
+          final int star = r.rating.clamp(1, 5);
+          starCounts[star] = (starCounts[star] ?? 0) + 1;
+        }
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionTitle('Customer Reviews ($reviewCount)'),
+              const SizedBox(height: 16),
+              if (!hasReviews)
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        widget.isOwnProfile
+                            ? 'Collect your first review'
+                            : 'No reviews yet',
+                        style: DesignTokens.titleLarge.copyWith(
+                          color: DesignTokens.textHigh,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.isOwnProfile
+                            ? 'Finish jobs through Homigoe to collect verified customer reviews.'
+                            : 'Customers have not left any reviews for this provider yet.',
+                        style: DesignTokens.bodyMedium.copyWith(
+                          color: DesignTokens.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else ...<Widget>[
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: DesignTokens.borderSubtle),
+                  ),
+                  child: Row(
+                    children: [
+                      Column(
+                        children: [
+                          Text(
+                            _profile.rating.toStringAsFixed(1),
+                            style: DesignTokens.headlineLarge.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Row(
+                            children: List.generate(5, (int index) {
+                              return Icon(
+                                index < _profile.rating.round()
+                                    ? Icons.star
+                                    : Icons.star_border,
+                                color: Theme.of(context).colorScheme.tertiary,
+                                size: 20,
+                              );
+                            }),
+                          ),
+                          Text(
+                            '$reviewCount reviews',
+                            style: DesignTokens.bodySmall.copyWith(
+                              color:
+                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _buildRatingBar(
+                              '5★',
+                              reviewCount == 0
+                                  ? 0
+                                  : (starCounts[5] ?? 0) / reviewCount,
+                            ),
+                            _buildRatingBar(
+                              '4★',
+                              reviewCount == 0
+                                  ? 0
+                                  : (starCounts[4] ?? 0) / reviewCount,
+                            ),
+                            _buildRatingBar(
+                              '3★',
+                              reviewCount == 0
+                                  ? 0
+                                  : (starCounts[3] ?? 0) / reviewCount,
+                            ),
+                            _buildRatingBar(
+                              '2★',
+                              reviewCount == 0
+                                  ? 0
+                                  : (starCounts[2] ?? 0) / reviewCount,
+                            ),
+                            _buildRatingBar(
+                              '1★',
+                              reviewCount == 0
+                                  ? 0
+                                  : (starCounts[1] ?? 0) / reviewCount,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                for (final r in reviews.take(12)) _buildReviewItem(r),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 
-  // ignore: unused_element
   Widget _buildRatingBar(String label, double percentage) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -1537,33 +1742,12 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     );
   }
 
-  Widget _buildReviewItem(int index) {
-    final reviews = [
-      {
-        'name': 'Sarah Johnson',
-        'rating': 5,
-        'date': '2 weeks ago',
-        'comment': 'Excellent work! Very professional and completed the job on time. Highly recommend!',
-        'service': 'House Cleaning',
-      },
-      {
-        'name': 'Mike Chen',
-        'rating': 4,
-        'date': '1 month ago',
-        'comment': 'Good quality work. Arrived on time and was very courteous. Will hire again.',
-        'service': 'Plumbing',
-      },
-      {
-        'name': 'Emma Davis',
-        'rating': 5,
-        'date': '2 months ago',
-        'comment': 'Outstanding service! Fixed all our electrical issues quickly and efficiently.',
-        'service': 'Electrical Work',
-      },
-    ];
+  Widget _buildReviewItem(_ProviderReview review) {
+    final String initials = review.customerName.isNotEmpty
+        ? review.customerName.substring(0, 1).toUpperCase()
+        : 'C';
+    final String dateLabel = _formatReviewDate(review.createdAt);
 
-    final review = reviews[index];
-    
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -1579,9 +1763,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: DesignTokens.primary.withValues(alpha: 0.1),
+                backgroundColor: const Color.fromARGB(255, 141, 193, 244).withValues(alpha: 0.1),
                 child: Text(
-                  review['name'].toString().substring(0, 1),
+                  initials,
                   style: DesignTokens.bodyMedium.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w600,
@@ -1596,7 +1780,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      review['name'].toString(),
+                      review.customerName,
                       style: DesignTokens.bodyMedium.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
@@ -1606,7 +1790,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                       children: [
                         ...List.generate(5, (starIndex) {
                           return Icon(
-                            starIndex < (review['rating'] as int)
+                            starIndex < review.rating
                                 ? Icons.star
                                 : Icons.star_border,
                             color: Theme.of(context).colorScheme.tertiary,
@@ -1615,7 +1799,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                         }),
                         const SizedBox(width: 8),
                         Text(
-                          review['date'].toString(),
+                          dateLabel,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
@@ -1631,7 +1815,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
           const SizedBox(height: 12),
           
           Text(
-            review['comment'].toString(),
+            review.comment.isNotEmpty ? review.comment : 'No comment provided.',
             style: DesignTokens.bodyMedium.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
@@ -1647,7 +1831,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              review['service'].toString(),
+              review.serviceName.isNotEmpty ? review.serviceName : 'Service',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w500,
@@ -1720,6 +1904,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              SecondaryButton(
+                label: 'Open Dashboard',
+                icon: Icons.home_rounded,
+                onPressed: () {
+                  ProviderShellController.tabIndex.value = 0;
+                },
               ),
             ],
           ],
@@ -1794,7 +1986,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             if (isWaitingForStorageUrl)
               Positioned.fill(
                 child: Container(
-                  color: Colors.black.withValues(alpha: 0.2),
+                  color: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.2),
                   child: const Center(
                     child: CircularProgressIndicator(strokeWidth: 2.4),
                   ),
@@ -1880,15 +2072,15 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: <Color>[
-              Colors.black.withValues(alpha: 0.0),
-              Colors.black.withValues(alpha: 0.65),
+              Theme.of(context).colorScheme.scrim.withValues(alpha: 0.0),
+              Theme.of(context).colorScheme.scrim.withValues(alpha: 0.65),
             ],
           ),
         ),
         child: Text(
           description,
           style: DesignTokens.bodySmall.copyWith(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
             fontWeight: FontWeight.w600,
           ),
           maxLines: 2,
@@ -2165,7 +2357,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               label: const Text('Add a service'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
             ),
           ],
@@ -2206,9 +2398,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
       shape: const CircleBorder(),
       child: Transform.translate(
         offset: const Offset(0, -2),
-        child: const Icon(
+        child: Icon(
           Icons.add,
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.onPrimary,
           size: 28,
         ),
       ),
@@ -2219,7 +2411,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     final ProviderProfile? updated = await showModalBottomSheet<ProviderProfile>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -2242,7 +2434,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
     final ProviderProfile? updated = await showModalBottomSheet<ProviderProfile>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -2550,9 +2742,9 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
     if (result == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Business information saved.'),
-          backgroundColor: Colors.blue,
+        SnackBar(
+          content: const Text('Business information saved.'),
+          backgroundColor: Theme.of(context).colorScheme.primary,
         ),
       );
       _refreshProfile();

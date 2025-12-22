@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/services.dart';
 
 
 import '../../../../core/constants/route_constants.dart';
@@ -35,6 +36,203 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
   LatLng? _pendingMoveCenter;
   double? _pendingMoveZoom;
   bool _pendingMoveScheduled = false;
+
+  bool _isProbablyHttpUrl(String? value) {
+    if (value == null) return false;
+    final v = value.trim();
+    return v.startsWith('http://') || v.startsWith('https://');
+  }
+
+  String _normalizePhoneNumber(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+
+    final buf = StringBuffer();
+    for (var i = 0; i < trimmed.length; i++) {
+      final ch = trimmed[i];
+      if (ch == '+' && buf.isEmpty) {
+        buf.write(ch);
+        continue;
+      }
+      if (RegExp(r'[0-9]').hasMatch(ch)) {
+        buf.write(ch);
+      }
+    }
+    return buf.toString();
+  }
+
+  Future<void> _showCopyPhoneDialog(String phoneNumber) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Call provider'),
+          content: Text(phoneNumber),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+            TextButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: phoneNumber));
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Number copied')),
+                  );
+                }
+              },
+              child: const Text('Copy'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildTopTrackingCard({
+    required Booking booking,
+    required String status,
+    required String subStatus,
+  }) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
+    final providerName = (booking.providerName ?? '').trim();
+    final hasProvider = (booking.providerId ?? '').trim().isNotEmpty;
+    final showOtp = booking.otp != null &&
+      (booking.status == BookingStatus.confirmed ||
+        booking.status == BookingStatus.enRoute ||
+        booking.status == BookingStatus.inProgress);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: cs.surface,
+        boxShadow: const [
+          BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4)),
+        ],
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cs.surfaceContainerHighest,
+              border: Border.all(
+                color: booking.statusColor.withValues(alpha: 0.35),
+                width: 2,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: _isProbablyHttpUrl(booking.providerPhoto)
+                ? Image.network(
+                    booking.providerPhoto!.trim(),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Icon(
+                      Icons.person,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  )
+                : Icon(
+                    hasProvider ? Icons.person : Icons.support_agent,
+                    color: cs.onSurfaceVariant,
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        hasProvider
+                            ? (providerName.isNotEmpty ? providerName : 'Your provider')
+                            : 'Finding provider',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: booking.statusColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        booking.statusText,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: booking.statusColor,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  booking.serviceName,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subStatus,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (showOtp) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(Icons.lock_outline, size: 16, color: cs.onSurfaceVariant),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Start OTP:',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: cs.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        booking.otp!,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _moveMapSafe(LatLng center, double zoom) {
     _pendingMoveCenter = center;
@@ -121,6 +319,9 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
         } else if (booking.status == BookingStatus.confirmed) {
           status = "Provider assigned";
           subStatus = "Provider will arrive at scheduled time";
+        } else if (booking.status == BookingStatus.enRoute) {
+          status = "Provider en route";
+          subStatus = "Provider is on the way to your location";
         } else if (booking.status == BookingStatus.searching) {
           status = "Finding nearby providers...";
           subStatus = "We are looking for the best provider for you";
@@ -165,7 +366,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton.tonalIcon(
-                      onPressed: (booking.providerPhone != null)
+                      onPressed: ((booking.providerPhone ?? '').trim().isNotEmpty)
                           ? () => _handleCall(booking.providerPhone!)
                           : null,
                       icon: const Icon(Icons.call),
@@ -304,59 +505,10 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                 top: MediaQuery.of(context).padding.top + 12,
                 left: 16,
                 right: 16,
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: Colors.white,
-                    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 4))],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              status,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              subStatus,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: Colors.grey[700]),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.timer_outlined, size: 16, color: Colors.green),
-                            const SizedBox(width: 6),
-                            Text(
-                              booking.status == BookingStatus.inProgress ? 'In progress' : 'Arriving soon',
-                              style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                child: _buildTopTrackingCard(
+                  booking: booking,
+                  status: status,
+                  subStatus: subStatus,
                 ),
               ),
 
@@ -421,10 +573,10 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                         child: CircleAvatar(
                                           radius: 28,
                                           backgroundColor: Colors.grey.shade200,
-                                          backgroundImage: booking.providerPhoto != null 
-                                              ? NetworkImage(booking.providerPhoto!) 
+                                          backgroundImage: _isProbablyHttpUrl(booking.providerPhoto)
+                                              ? NetworkImage(booking.providerPhoto!.trim())
                                               : null,
-                                          child: booking.providerPhoto == null 
+                                          child: !_isProbablyHttpUrl(booking.providerPhoto)
                                               ? const Icon(Icons.person, color: Colors.grey)
                                               : null,
                                         ),
@@ -467,6 +619,24 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                           ],
                                         ),
                                       ),
+                                      const SizedBox(width: 12),
+                                      Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            onPressed: () => _handleChat(booking),
+                                            icon: const Icon(Icons.chat_bubble_outline),
+                                            tooltip: 'Chat',
+                                          ),
+                                          IconButton(
+                                            onPressed: ((booking.providerPhone ?? '').trim().isNotEmpty)
+                                                ? () => _handleCall(booking.providerPhone!)
+                                                : null,
+                                            icon: const Icon(Icons.call),
+                                            tooltip: 'Call',
+                                          ),
+                                        ],
+                                      ),
                                     ],
                                   ),
                                   const SizedBox(height: 24),
@@ -506,7 +676,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                 ],
 
                                 // OTP Display
-                                if (booking.otp != null && (booking.status == BookingStatus.confirmed || booking.status == BookingStatus.inProgress)) ...[
+                                if (booking.otp != null && (booking.status == BookingStatus.confirmed || booking.status == BookingStatus.enRoute || booking.status == BookingStatus.inProgress)) ...[
                                   const SizedBox(height: 16),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -568,25 +738,37 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
   }
 
   Future<void> _handleCall(String phoneNumber) async {
-    final Uri launchUri = Uri(
-      scheme: 'tel',
-      path: phoneNumber,
-    );
-    if (await canLaunchUrl(launchUri)) {
-      await launchUrl(launchUri);
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not launch phone dialer')),
-        );
-      }
+    final normalized = _normalizePhoneNumber(phoneNumber);
+    if (normalized.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Phone number not available')),
+      );
+      return;
+    }
+
+    if (kIsWeb) {
+      await _showCopyPhoneDialog(normalized);
+      return;
+    }
+
+    final Uri launchUri = Uri(scheme: 'tel', path: normalized);
+    final canLaunch = await canLaunchUrl(launchUri);
+    if (canLaunch) {
+      await launchUrl(launchUri, mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    if (mounted) {
+      await _showCopyPhoneDialog(normalized);
     }
   }
 
   void _handleChat(Booking booking) {
-    if (booking.providerId == null || booking.providerName == null) {
+    final providerId = booking.providerId?.trim();
+    if (providerId == null || providerId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Provider information missing')),
+        const SnackBar(content: Text('Provider not assigned yet')),
       );
       return;
     }
@@ -594,8 +776,10 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
     final args = ChatRoomPageArgs(
       jobId: booking.id,
       jobTitle: booking.serviceName,
-      otherUserId: booking.providerId!,
-      otherUserName: booking.providerName!,
+      otherUserId: providerId,
+      otherUserName: (booking.providerName?.trim().isNotEmpty ?? false)
+          ? booking.providerName!.trim()
+          : 'Provider',
       otherUserRole: ChatParticipantRole.provider,
       otherUserAvatar: booking.providerPhoto,
       otherUserPhone: booking.providerPhone,
@@ -629,8 +813,12 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                 children: [
                   CircleAvatar(
                     radius: 30,
-                    backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
-                    child: photoUrl == null ? const Icon(Icons.person, size: 30) : null,
+                    backgroundImage: _isProbablyHttpUrl(photoUrl)
+                        ? NetworkImage(photoUrl!.trim())
+                        : null,
+                    child: !_isProbablyHttpUrl(photoUrl)
+                        ? const Icon(Icons.person, size: 30)
+                        : null,
                   ),
                   const SizedBox(width: 16),
                   Expanded(

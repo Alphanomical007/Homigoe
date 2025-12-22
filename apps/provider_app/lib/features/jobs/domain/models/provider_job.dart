@@ -53,27 +53,94 @@ class ProviderJob {
     this.requiresRating = false,
   });
 
+  static String _asString(dynamic value, {String fallback = ''}) {
+    if (value == null) return fallback;
+    if (value is String) return value;
+    if (value is num || value is bool) return value.toString();
+
+    // Some backends store nested objects for name/phone/address.
+    if (value is Map) {
+      dynamic pick(Map map, List<String> keys) {
+        for (final k in keys) {
+          if (map.containsKey(k) && map[k] != null) return map[k];
+        }
+        return null;
+      }
+
+      final dynamic picked = pick(value, const <String>[
+        'value',
+        'text',
+        'name',
+        'fullName',
+        'displayName',
+        'phone',
+        'phoneNumber',
+        'number',
+        'formatted',
+        'formattedAddress',
+        'address',
+      ]);
+
+      if (picked != null) return _asString(picked, fallback: fallback);
+      return fallback;
+    }
+
+    return fallback;
+  }
+
+  static double _asDouble(dynamic value, {double fallback = 0.0}) {
+    if (value == null) return fallback;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
   factory ProviderJob.fromJson(Map<String, dynamic> json) {
     return ProviderJob(
-      id: json['id'] as String? ?? '',
-      providerId: json['providerId'] as String? ?? '',
-      customerId: json['customerId'] as String? ?? '',
-      customerName: json['customerName'] as String? ?? 'Unknown Customer',
-      customerPhoto: json['customerPhoto'] as String?,
-      customerPhone: json['customerPhone'] as String? ?? '',
-      serviceId: json['serviceId'] as String? ?? '',
-      serviceName: json['serviceName'] as String? ?? 'Service',
-      serviceDescription: json['serviceDescription'] as String? ?? '',
-      status: _parseStatus(json['status'] as String?),
+      id: _asString(json['id']),
+      providerId: _asString(json['providerId']),
+      customerId: _asString(json['customerId']),
+      customerName: _asString(
+        json['customerName'],
+        fallback: 'Unknown Customer',
+      ),
+      customerPhoto: (() {
+        final v = _asString(json['customerPhoto']);
+        return v.trim().isEmpty ? null : v;
+      })(),
+      customerPhone: _asString(json['customerPhone']),
+      serviceId: _asString(json['serviceId']),
+      serviceName: _asString(json['serviceName'], fallback: 'Service'),
+      serviceDescription: _asString(json['serviceDescription']),
+        status: _parseStatus(_asString(json['status'])),
       scheduledDate: _parseDateTime(json['scheduledDate']),
-      completedAt: _parseDateTime(json['completedAt']),
-      timeSlot: json['timeSlot'] as String? ?? 'Any time',
-      price: (json['price'] as num?)?.toDouble() ?? 0.0,
-      address: json['address'] as String? ?? '',
-      location: json['location'] as Map<String, dynamic>? ?? {},
-      instructions: json['instructions'] as String?,
+        completedAt: _parseNullableDateTime(json['completedAt']),
+      timeSlot: _asString(json['timeSlot'], fallback: 'Any time'),
+        price: _asDouble(json['price']),
+      address: _asString(json['address']),
+      location: (json['location'] is Map)
+          ? Map<String, dynamic>.from(json['location'] as Map)
+          : <String, dynamic>{},
+      instructions: (() {
+        final v = _asString(json['instructions']);
+        return v.trim().isEmpty ? null : v;
+      })(),
       requiresRating: json['requiresRating'] as bool? ?? false,
     );
+  }
+
+  static DateTime? _parseNullableDateTime(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    if (value is String) return DateTime.tryParse(value);
+
+    try {
+      final dynamic dt = (value as dynamic).toDate();
+      if (dt is DateTime) return dt;
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   static DateTime _parseDateTime(dynamic value) {

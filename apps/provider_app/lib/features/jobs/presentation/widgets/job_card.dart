@@ -243,6 +243,7 @@ class JobCard extends StatelessWidget {
   }
 
   Widget _buildCustomerInfo() {
+    final photoUrl = (job.customerPhoto ?? '').trim();
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: DesignTokens.spacing16),
       child: Container(
@@ -265,27 +266,29 @@ class JobCard extends StatelessWidget {
                   color: DesignTokens.primary.withValues(alpha: 0.15),
                   width: 2,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: DesignTokens.primary.withValues(alpha: 0.1),
-                    blurRadius: 8,
-                  ),
-                ],
               ),
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: DesignTokens.primary.withValues(alpha: 0.08),
-                backgroundImage: job.customerPhoto != null
-                    ? CachedNetworkImageProvider(job.customerPhoto!)
-                    : null,
-                child: job.customerPhoto == null
-                    ? Icon(
-                        Icons.person,
-                        color: DesignTokens.primaryDark,
-                        size: 22,
-                      )
-                    : null,
-              ),
+              child: photoUrl.isNotEmpty
+                  ? ClipOval(
+                      child: CachedNetworkImage(
+                        imageUrl: photoUrl,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => const Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                        errorWidget: (_, __, ___) => Icon(
+                          Icons.person,
+                          color: DesignTokens.primary,
+                        ),
+                      ),
+                    )
+                  : Icon(
+                      Icons.person,
+                      color: DesignTokens.primary,
+                    ),
             ),
             SizedBox(width: DesignTokens.spacing12),
             Expanded(

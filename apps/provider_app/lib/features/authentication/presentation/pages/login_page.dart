@@ -7,6 +7,7 @@ import '../../../../shared/widgets/widgets.dart';
 import '../../domain/provider_user.dart';
 import '../../domain/providers/auth_providers.dart';
 import 'sign_up_page.dart';
+import '../../../onboarding/presentation/pages/provider_entry_gate.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -34,7 +35,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           if (!mounted) {
             return;
           }
-          Navigator.of(context).pushReplacementNamed('/provider-shell');
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(builder: (_) => const ProviderEntryGate()),
+          );
         },
         error: (message) {
           _showSnackBar(message, isError: true);
