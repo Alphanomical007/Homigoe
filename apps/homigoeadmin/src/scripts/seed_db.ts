@@ -484,7 +484,21 @@ async function seedDB() {
 
     // 6. EXTRAS
     console.log("   🎄 Seeding Extras...");
-    batch.set(db.collection('config').doc('global'), { themeMode: 'system', maintenanceMode: false }, { merge: true });
+    // 6. EXTRAS
+    console.log("   🎄 Seeding Extras...");
+    // Force Christmas theme for consistency
+    const seasonalConfig = { themeMode: 'christmas', snowEnabled: true };
+    batch.set(db.collection('config').doc('global'), { ...seasonalConfig, maintenanceMode: false, updatedAt: Timestamp.now() }, { merge: true });
+
+    // Sync Admin Settings so the UI reflects the true state
+    batch.set(db.collection('settings').doc('system'), {
+        seasonal: seasonalConfig,
+        company: { name: 'Homigoe', email: 'admin@homigoe.com', phone: '', address: '', businessHours: '' },
+        platform: { serviceCommission: 15, minBookingAmount: 100, cancellationCharge: 10, maxServiceRadius: 25 },
+        notifications: { email: true, sms: true, push: true, bookingAlerts: true },
+        security: { twoFactorAuth: false, sessionTimeout: 30 },
+        localization: { language: 'English', timeZone: 'IST', currency: 'INR', dateFormat: 'DD/MM/YYYY' }
+    }, { merge: true });
     for (const p of PROMOTIONS) {
         batch.set(db.collection('promotions').doc(p.id), { ...p, createdAt: Timestamp.now() }, { merge: true });
     }
