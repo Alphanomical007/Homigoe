@@ -1,8 +1,11 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class EmergencyPage extends StatelessWidget {
+import '../../../profile/presentation/providers/profile_providers.dart';
+
+class EmergencyPage extends ConsumerWidget {
   const EmergencyPage({super.key});
 
   Future<void> _makePhoneCall(String phoneNumber) async {
@@ -16,7 +19,9 @@ class EmergencyPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileAsync = ref.watch(providerProfileStreamProvider);
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -61,6 +66,85 @@ class EmergencyPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              profileAsync.when(
+                data: (profile) {
+                  if (profile == null) return const SizedBox.shrink();
+
+                  final String contactName = (profile.emergencyContactName ?? '').trim();
+                  final String contactPhone = (profile.emergencyContactPhone ?? '').trim();
+                  final bool hasContact = contactName.isNotEmpty || contactPhone.isNotEmpty;
+
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F5F5),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.contact_emergency, color: Colors.black87, size: 22),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Emergency Contact',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              if (!hasContact)
+                                Text(
+                                  'Not set in your profile yet.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.black.withValues(alpha: 0.65),
+                                  ),
+                                )
+                              else ...[
+                                if (contactName.isNotEmpty)
+                                  Text(
+                                    contactName,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                if (contactPhone.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      contactPhone,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.black.withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (contactPhone.isNotEmpty)
+                          IconButton(
+                            tooltip: 'Call emergency contact',
+                            icon: const Icon(Icons.call, color: Colors.black87),
+                            onPressed: () => _makePhoneCall(contactPhone),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+                loading: () => const SizedBox(height: 8),
+                error: (_, __) => const SizedBox.shrink(),
+              ),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(

@@ -714,7 +714,38 @@ async function seedVastQuality() {
             // Other fields
             workingRadius: "10", // km
             notificationsEnabled: true,
-            language: "English, Bengali, Hindi"
+            language: "English, Bengali, Hindi",
+
+            // Extra rich profile fields (non-empty)
+            phoneNumber: "+919876543211",
+            alternatePhoneNumber: "+919876543212",
+            gender: "male",
+            dateOfBirth: "1991-08-12",
+            emergencyContact: {
+                name: "Ria Provider",
+                phone: "+919812345678",
+                relation: "Spouse"
+            },
+            kycStatus: "verified",
+            panNumber: "ABCDE1234F",
+            gstNumber: "19ABCDE1234F1Z5",
+            serviceAreas: ["Park Street", "Salt Lake", "New Town", "Ballygunge"],
+            skills: [
+                "Deep Cleaning",
+                "Kitchen Degreasing",
+                "Bathroom Descaling",
+                "Cockroach Control",
+                "Sofa Shampooing"
+            ],
+            certifications: ["Urban Hygiene Certified", "PestSafe Level-1"],
+            preferredPayoutMethod: "bank_transfer",
+            upiId: "protush.provider@okaxis",
+            operatingHours: {
+                start: "09:00",
+                end: "19:30",
+                timezone: "Asia/Kolkata"
+            },
+            languagesSpoken: ["English", "Bengali", "Hindi"]
         };
         await db.collection('users').doc(protushUID).set(pData, { merge: true });
         await db.collection('providers').doc(protushUID).set(pData, { merge: true });
@@ -936,16 +967,24 @@ async function seedVastQuality() {
         isRead: true
     }, { merge: true });
 
+    type ProviderRuntimeDoc = SeedProviderDoc & {
+        displayName?: string;
+        businessName?: string;
+        serviceCatalog?: Array<{ id?: string; name?: string }>;
+    };
+
     for (const p of provDocs) {
+        const pRuntime = p as unknown as ProviderRuntimeDoc;
         const providerId = p.uid;
         const now = Timestamp.now();
+        const providerName = pRuntime.displayName ?? pRuntime.businessName ?? 'Provider';
 
         // Payout Accounts (subcollection)
         const bankAccountRef = db.collection('users').doc(providerId).collection('payoutAccounts').doc('bank_default');
         batch.set(bankAccountRef, {
             type: 'bank',
             bankName: 'State Bank of India',
-            accountHolderName: (p as any).displayName ?? (p as any).businessName ?? 'Provider',
+            accountHolderName: providerName,
             accountLast4: '4321',
             ifsc: 'SBIN0001234',
             upiId: null,
@@ -957,7 +996,7 @@ async function seedVastQuality() {
         batch.set(upiAccountRef, {
             type: 'upi',
             bankName: null,
-            accountHolderName: (p as any).displayName ?? (p as any).businessName ?? 'Provider',
+            accountHolderName: providerName,
             accountLast4: null,
             ifsc: null,
             upiId: `provider.${providerId.substring(0, 6)}@okaxis`,
@@ -967,7 +1006,7 @@ async function seedVastQuality() {
 
         // Provider Earnings (top-level doc)
         const exampleMonthlyAmount = 35000 + Math.floor(Math.random() * 15000);
-        const exampleService = ((p as any).serviceCatalog?.[0] as any) ?? null;
+        const exampleService = pRuntime.serviceCatalog?.[0] ?? null;
         batch.set(db.collection('provider_earnings').doc(providerId), {
             providerId,
             totalEarnings: exampleMonthlyAmount * 4,
@@ -1004,7 +1043,7 @@ async function seedVastQuality() {
             paymentInfo: {
                 bankAccountNumber: '987654321012',
                 ifscCode: 'SBIN0001234',
-                accountHolderName: (p as any).displayName ?? (p as any).businessName ?? 'Provider',
+                accountHolderName: providerName,
                 upiId: `provider.${providerId.substring(0, 6)}@okaxis`,
                 isVerified: true,
                 lastWithdrawal: now,
@@ -1047,7 +1086,7 @@ async function seedVastQuality() {
                 id: 'bank_default',
                 type: 'bank',
                 bankName: 'State Bank of India',
-                accountHolderName: (p as any).displayName ?? (p as any).businessName ?? 'Provider',
+                accountHolderName: providerName,
                 accountLast4: '4321',
                 ifsc: 'SBIN0001234',
                 upiId: null
@@ -1226,6 +1265,57 @@ async function seedVastQuality() {
     }
     await batch.commit();
 
+    // 6.1 Provider Incentives + Rate Card (for Provider Dashboard widgets)
+    console.log("   💸 Seeding Provider Incentives + Rate Card...");
+    batch = db.batch();
+    const now = Timestamp.now();
+
+    // Global incentives (provider_incentives)
+    const incentive1Ref = db.collection('provider_incentives').doc('seed_peak_bonus');
+    batch.set(incentive1Ref, {
+        title: 'Peak Hour Bonus',
+        description: 'Complete more jobs during peak hours to earn extra.',
+        rewardText: '+ ₹150',
+        type: 'peak_bonus',
+        isActive: true,
+        sortOrder: 1,
+        startAt: now,
+        endAt: null,
+        updatedAt: now,
+    }, { merge: true });
+
+    const incentive2Ref = db.collection('provider_incentives').doc('seed_rain_bonus');
+    batch.set(incentive2Ref, {
+        title: 'Rain Bonus',
+        description: 'Stay online during rain to earn additional rewards.',
+        rewardText: '₹50 / job',
+        type: 'rain_bonus',
+        isActive: true,
+        sortOrder: 2,
+        startAt: now,
+        endAt: null,
+        updatedAt: now,
+    }, { merge: true });
+
+    // Current rate card (provider_rate_cards/current)
+    const rateCardRef = db.collection('provider_rate_cards').doc('current');
+    batch.set(rateCardRef, {
+        minimumFare: 49,
+        includedKm: 2,
+        perKmCharge: 12,
+        waitFreeMinutes: 5,
+        waitPerMinCharge: 2,
+        customerCancelFee: 29,
+        noShowFee: 49,
+        surgeActive: true,
+        surgeMultiplier: 1.2,
+        surgeMessage: 'Demand is High',
+        currency: 'INR',
+        updatedAt: now,
+    }, { merge: true });
+
+    await batch.commit();
+
 
     // 7. SEED ACTIVE BOOKING FOR ANIKET (for UI Testing)
     console.log("   🎫 Seeding Active Booking...");
@@ -1236,23 +1326,40 @@ async function seedVastQuality() {
         const activeBookingData = {
             id: bookingId,
             userId: aniketUID,
+            customerId: aniketUID,
             providerId: protushUID,
             serviceId: targetServiceId || 'svc_cleaning_home_2bhk', // Use captured ID or fallback
             serviceName: "Deep Home Cleaning (2 BHK)",
-            status: "on_way", // CRITICAL for banner
+            serviceDescription: "Deep cleaning for a 2 BHK home.",
+            status: "confirmed", // Use supported provider statuses for OTP start flow
+            otp: "1234",
             totalAmount: 2999.0,
+            price: 2999.0,
+            pricing: {
+                currency: "INR",
+                subtotal: 2700.0,
+                tax: 299.0,
+                total: 2999.0
+            },
+            createdAt: Timestamp.now(),
             scheduledAt: Timestamp.now(),
-            address: {
+            scheduledDate: Timestamp.now(),
+            timeSlot: "Any time",
+            address: "123, Salt Lake, Sector V, Kolkata",
+            addressDetails: {
                 addressLine1: "123, Salt Lake, Sector V",
                 city: "Kolkata"
             },
+            location: { latitude: 22.5726, longitude: 88.3639 },
             customerName: "Aniket Saha",
+            customerPhone: "+919999999999",
+            customerPhoto: "https://ui-avatars.com/api/?name=Aniket+Saha&background=random",
             providerName: "Protush Provider",
             providerPhoto: "https://ui-avatars.com/api/?name=Protush+Provider&background=random",
             timeline: [
                 { status: 'booked', timestamp: Timestamp.now(), title: "Booking Confirmed" },
                 { status: 'confirmed', timestamp: Timestamp.now(), title: "Provider Assigned" },
-                { status: 'on_way', timestamp: Timestamp.now(), title: "Provider On The Way" }
+                { status: 'confirmed', timestamp: Timestamp.now(), title: "Ready to Start (OTP Required)" }
             ]
         };
         batch.set(db.collection('bookings').doc(bookingId), activeBookingData, { merge: true });
@@ -1261,9 +1368,9 @@ async function seedVastQuality() {
         const alertData = {
             id: bookingId,
             bookingId: bookingId,
-            title: "Provider is on the way",
-            message: "Protush is arriving in 15 mins",
-            type: "on_way",
+            title: "Booking confirmed",
+            message: "Protush is assigned. Share OTP to start.",
+            type: "confirmed",
             createdAt: Timestamp.now(),
             isRead: false
         };
@@ -1275,41 +1382,111 @@ async function seedVastQuality() {
         const pendingJobData = {
             id: pendingJobId,
             userId: aniketUID,
+            customerId: aniketUID,
             providerId: protushUID, // Assigned to Protush
             serviceId: targetServiceId || 'svc_cleaning_home_2bhk',
             serviceName: "Deep Home Cleaning (2 BHK)",
             status: "pending", // Waiting for acceptance
+            serviceDescription: "Deep cleaning for a 2 BHK home.",
             totalAmount: 2999.0,
+            price: 2999.0,
+            pricing: {
+                currency: "INR",
+                subtotal: 2700.0,
+                tax: 299.0,
+                total: 2999.0
+            },
+            createdAt: Timestamp.now(),
             scheduledAt: Timestamp.fromDate(new Date(Date.now() + 86400000)), // Tomorrow
-            address: {
+            scheduledDate: Timestamp.fromDate(new Date(Date.now() + 86400000)),
+            timeSlot: "Any time",
+            address: "123, Salt Lake, Sector V, Kolkata",
+            addressDetails: {
                 addressLine1: "123, Salt Lake, Sector V",
                 city: "Kolkata"
             },
+            location: { latitude: 22.5726, longitude: 88.3639 },
             customerName: "Aniket Saha",
+            customerPhone: "+919999999999",
             providerName: "Protush Provider",
             description: "Please bring extra sanitizers.",
+            instructions: "Please bring extra sanitizers.",
             timeline: [
                 { status: 'booked', timestamp: Timestamp.now(), title: "Booking Requested" }
             ]
         };
         batch.set(db.collection('bookings').doc(pendingJobId), pendingJobData, { merge: true });
 
+        // 8.1 SEED IN-PROGRESS JOB (so Active tab is non-empty)
+        const inProgressJobId = "booking_demo_in_progress_555";
+        const inProgressJobData = {
+            id: inProgressJobId,
+            userId: aniketUID,
+            customerId: aniketUID,
+            providerId: protushUID,
+            serviceId: targetServiceId || 'svc_cleaning_home_2bhk',
+            serviceName: "Deep Home Cleaning (2 BHK)",
+            serviceDescription: "Deep cleaning for a 2 BHK home.",
+            status: "in_progress",
+            totalAmount: 2999.0,
+            price: 2999.0,
+            pricing: {
+                currency: "INR",
+                subtotal: 2700.0,
+                tax: 299.0,
+                total: 2999.0
+            },
+            createdAt: Timestamp.now(),
+            scheduledAt: Timestamp.now(),
+            scheduledDate: Timestamp.now(),
+            startedAt: Timestamp.now(),
+            timeSlot: "Any time",
+            address: "123, Salt Lake, Sector V, Kolkata",
+            addressDetails: {
+                addressLine1: "123, Salt Lake, Sector V",
+                city: "Kolkata"
+            },
+            location: { latitude: 22.5726, longitude: 88.3639 },
+            customerName: "Aniket Saha",
+            customerPhone: "+919999999999",
+            providerName: "Protush Provider",
+            instructions: "Please bring extra sanitizers.",
+            timeline: [
+                { status: 'confirmed', timestamp: Timestamp.now(), title: "Provider Assigned" },
+                { status: 'in_progress', timestamp: Timestamp.now(), title: "Job Started" }
+            ]
+        };
+        batch.set(db.collection('bookings').doc(inProgressJobId), inProgressJobData, { merge: true });
+
         // Add a Past Order for History Tab
         const pastBookingId = "booking_past_456";
         const pastBookingData = {
             id: pastBookingId,
             userId: aniketUID,
+            customerId: aniketUID,
             providerId: protushUID,
             serviceId: 'svc_appliance_ac_repair',
             serviceName: "AC Gas Refill",
             status: "completed",
             totalAmount: 2499.0,
             scheduledAt: Timestamp.fromDate(new Date("2023-12-01")),
-            address: {
+            scheduledDate: Timestamp.fromDate(new Date("2023-12-01")),
+            completedAt: Timestamp.fromDate(new Date("2023-12-01")),
+            price: 2499.0,
+            pricing: {
+                currency: "INR",
+                subtotal: 2300.0,
+                tax: 199.0,
+                total: 2499.0
+            },
+            address: "123, Salt Lake, Sector V, Kolkata",
+            addressDetails: {
                 addressLine1: "123, Salt Lake, Sector V",
                 city: "Kolkata"
             },
+            location: { latitude: 22.5726, longitude: 88.3639 },
             customerName: "Aniket Saha",
+            customerPhone: "+919999999999",
             providerName: "Protush Provider",
             timeline: [
                 { status: 'completed', timestamp: Timestamp.fromDate(new Date("2023-12-01")), title: "Job Completed" }

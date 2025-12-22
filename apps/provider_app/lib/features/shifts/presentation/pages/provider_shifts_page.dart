@@ -16,7 +16,6 @@ import '../../../jobs/domain/models/provider_job.dart';
 import '../../../jobs/presentation/providers/job_providers.dart';
 import '../../../jobs/presentation/widgets/job_card.dart';
 import '../../../jobs/presentation/pages/active_job_details_screen.dart';
-import '../../../jobs/presentation/pages/provider_history_page.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../../shared/widgets/states/job_card_skeleton.dart';
 
@@ -45,7 +44,8 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
   int get _todayIndex => DateTime.now().weekday - 1;
 
   // Job Queue State
-  int _selectedJobTab = 0; // 0=Shifts, 1=Jobs
+  int _selectedMainTab = 0; // 0=Shifts, 1=Jobs
+  int _selectedJobsSubTab = 1; // 0=Requests, 1=Active, 2=Upcoming, 3=History
 
   @override
   void initState() {
@@ -97,27 +97,12 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     final slotsAsync = ref.watch(shiftSlotsForDateProvider(selectedDate));
     final bookingsAsync = ref.watch(shiftBookingsForDateProvider(selectedDate));
 
-    // Providers for Job Queue
-    final activeJobs = ref.watch(activeJobsProvider);
-    final upcomingJobs = ref.watch(upcomingJobsProvider);
-
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: AppBar(
         title: const Text('My Shifts'),
         backgroundColor: DesignTokens.surface,
         scrolledUnderElevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.history),
-            onPressed: () {
-              Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const ProviderHistoryPage()),
-              );
-            },
-            tooltip: 'History',
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -139,16 +124,16 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
                           child: _topTab(
                             context,
                             label: 'Shifts',
-                            selected: _selectedJobTab == 0,
-                            onTap: () => setState(() => _selectedJobTab = 0),
+                            selected: _selectedMainTab == 0,
+                            onTap: () => setState(() => _selectedMainTab = 0),
                           ),
                         ),
                         Expanded(
                           child: _topTab(
                             context,
                             label: 'Jobs',
-                            selected: _selectedJobTab == 1,
-                            onTap: () => setState(() => _selectedJobTab = 1),
+                            selected: _selectedMainTab == 1,
+                            onTap: () => setState(() => _selectedMainTab = 1),
                           ),
                         ),
                       ],
@@ -160,7 +145,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: _selectedJobTab == 0
+            child: _selectedMainTab == 0
                 ? _buildShiftSlots(
                     context: context,
                     selectedDate: selectedDate,
@@ -168,7 +153,72 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
                     slotsAsync: slotsAsync,
                     bookingsAsync: bookingsAsync,
                   )
-                : _buildJobsQueue(activeJobs, upcomingJobs),
+                : _buildJobsSection(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildJobsSection(BuildContext context) {
+    final activeJobs = ref.watch(activeJobsProvider);
+    final upcomingJobs = ref.watch(upcomingJobsProvider);
+    final historyJobs = ref.watch(completedJobsProvider);
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: _buildJobsSubTabBar(context),
+        ),
+        Expanded(
+          child: _buildJobQueueList(activeJobs, upcomingJobs, historyJobs),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildJobsSubTabBar(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          Expanded(
+            child: _topTab(
+              context,
+              label: 'Requests',
+              selected: _selectedJobsSubTab == 0,
+              onTap: () => setState(() => _selectedJobsSubTab = 0),
+            ),
+          ),
+          Expanded(
+            child: _topTab(
+              context,
+              label: 'Active',
+              selected: _selectedJobsSubTab == 1,
+              onTap: () => setState(() => _selectedJobsSubTab = 1),
+            ),
+          ),
+          Expanded(
+            child: _topTab(
+              context,
+              label: 'Upcoming',
+              selected: _selectedJobsSubTab == 2,
+              onTap: () => setState(() => _selectedJobsSubTab = 2),
+            ),
+          ),
+          Expanded(
+            child: _topTab(
+              context,
+              label: 'History',
+              selected: _selectedJobsSubTab == 3,
+              onTap: () => setState(() => _selectedJobsSubTab = 3),
+            ),
           ),
         ],
       ),
@@ -449,17 +499,6 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     return '${fmt(startMinutes)} – ${fmt(endMinutes)}';
   }
 
-  Widget _buildJobsQueue(
-    AsyncValue<List<ProviderJob>> activeJobs,
-    AsyncValue<List<ProviderJob>> upcomingJobs,
-  ) {
-    return _buildJobQueueList(
-      activeJobs,
-      upcomingJobs,
-      ref.watch(completedJobsProvider),
-    );
-  }
-
   Widget _buildDaySelector(ColorScheme colorScheme) {
     return SizedBox(
       height: 80,
@@ -595,7 +634,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     AsyncValue<List<ProviderJob>> upcomingJobs,
     AsyncValue<List<ProviderJob>> historyJobs,
   ) {
-      if (_selectedJobTab == 0) {
+      if (_selectedJobsSubTab == 0) {
         // Requests
         return ref.watch(jobRequestsStreamProvider).when(
             data: (requests) {
@@ -641,7 +680,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text('Error: $e')),
         );
-      } else if (_selectedJobTab == 1) {
+      } else if (_selectedJobsSubTab == 1) {
           // Active Jobs
           return activeJobs.when(
             data: (jobs) {
@@ -675,7 +714,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
             ),
              error: (e, _) => Center(child: Text('Error: $e')),
           );
-      } else if (_selectedJobTab == 2) {
+      } else if (_selectedJobsSubTab == 2) {
           // Upcoming 
           return upcomingJobs.when(
                data: (jobs) {
