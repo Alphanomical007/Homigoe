@@ -1,108 +1,77 @@
 import { initAdminOrThrow } from './_init_admin';
 
-const { db, auth, projectId, serviceAccountPath } = initAdminOrThrow();
-console.log(`✅ Admin Initialized (projectId: ${projectId})`);
-console.log(`   Using service account: ${serviceAccountPath}`);
+const { db, auth } = initAdminOrThrow();
 
-async function cleanupData() {
-    console.log("🧹 Starting Cleanup...");
+/**
+ * Legacy cleanup: removes users with '@homigeo.com' (typo) domain.
+ * And cleans up empty bookings.
+ */
+async function cleanup() {
+    console.log("🧹 Starting Soft Cleanup (Legacy Data)...");
 
-    // 1. DELETE LEGACY USERS (@homigeo.com)
-    console.log("\n--- Checking for Legacy Users (@homigeo.com) ---");
-    let nextPageToken;
-    const legacyUsers: string[] = [];
-    let usersChecked = 0;
+    try {
+        // 1. Auth Cleanup for typo domain
+        console.log("   - Scanning Auth for @homigeo.com users...");
+        let listUsersResult;
+        let uidsToDelete: string[] = [];
 
-    do {
-        const result = await auth.listUsers(1000, nextPageToken);
-        result.users.forEach((user) => {
-            usersChecked++;
-            if (user.email && user.email.includes('@homigeo.com')) {
-                legacyUsers.push(user.uid);
-                console.log(`FOUND Legacy Auth User: ${user.email} (${user.uid})`);
+        // Simple scan
+        do {
+            listUsersResult = await auth.listUsers(1000, listUsersResult?.pageToken);
+            listUsersResult.users.forEach(u => {
+                if (u.email?.endsWith('@homigeo.com')) {
+                    uidsToDelete.push(u.uid);
+                }
+            });
+        } while (listUsersResult.pageToken);
+
+        if (uidsToDelete.length > 0) {
+            console.log(`     Found ${uidsToDelete.length} legacy users. Deleting...`);
+            // Batch delete auth
+            // (Max 1000)
+            for (let i = 0; i < uidsToDelete.length; i += 1000) {
+                await auth.deleteUsers(uidsToDelete.slice(i, i + 1000));
             }
-        });
-        nextPageToken = result.pageToken;
-    } while (nextPageToken);
 
-    console.log(`> Scanned ${usersChecked} auth users.`);
-
-    if (legacyUsers.length > 0) {
-        console.log(`> Deleting ${legacyUsers.length} legacy users from Auth...`);
-        const batchDelete = await auth.deleteUsers(legacyUsers);
-        console.log(`✅ Deleted ${batchDelete.successCount} users.`);
-        if (batchDelete.failureCount > 0) {
-            console.error(`❌ Failed to delete ${batchDelete.failureCount} users.`, batchDelete.errors);
-        }
-    } else {
-        console.log("> No legacy Auth users found.");
-    }
-
-    // 1b. Delete from Firestore 'users' and 'providers' and 'customers'
-    const collections = ['users', 'providers', 'customers'];
-    for (const colName of collections) {
-        console.log(`\n--- Cleaning up Firestore Collection: ${colName} ---`);
-        const snapshot = await db.collection(colName).get();
-        let deletedCount = 0;
-        const batch = db.batch();
-        let batchCount = 0;
-
-        snapshot.docs.forEach((doc) => {
-            const data = doc.data();
-            if (data.email && data.email.includes('@homigeo.com')) {
-                console.log(`Marking delete for doc: ${doc.id} (${data.email})`);
-                batch.delete(doc.ref);
-                batchCount++;
-                deletedCount++;
+            // Cleanup Firestore for these users
+            console.log("     Cleaning up Firestore profiles for deleted users...");
+            const batch = db.batch();
+            for (const uid of uidsToDelete) {
+                batch.delete(db.collection('users').doc(uid));
+                batch.delete(db.collection('providers').doc(uid));
+                batch.delete(db.collection('customers').doc(uid));
             }
-        });
-
-        if (batchCount > 0) {
             await batch.commit();
-            console.log(`✅ Deleted ${deletedCount} docs from ${colName}.`);
+            console.log("     ✅ Legacy users removed.");
         } else {
-            console.log(`> No legacy docs found in ${colName}.`);
+            console.log("     ✅ No legacy users found.");
         }
-    }
 
+        // 2. Booking Cleanup (Empty/Invalid)
+        console.log("   - Scanning for invalid bookings...");
+        const snapshot = await db.collection('bookings').get();
+        let deletedBookings = 0;
+        const bBatch = db.batch();
 
-    // 2. DELETE EMPTY BOOKINGS
-    console.log("\n--- Checking for Empty/Invalid Bookings ---");
-    const bookingsSnapshot = await db.collection('bookings').get();
-    const bookingBatch = db.batch();
-    let bookingDeleteCount = 0;
-    let bookingBatchCount = 0;
+        snapshot.docs.forEach(doc => {
+            const d = doc.data();
+            // Delete if missing critical fields or is "empty"
+            if (!d.serviceId || !d.customerId || !d.providerId) {
+                bBatch.delete(doc.ref);
+                deletedBookings++;
+            }
+        });
 
-    bookingsSnapshot.docs.forEach((doc) => {
-        const data = doc.data();
-        const keys = Object.keys(data);
-
-        // Criteria for "Empty"
-        const isBasicallyEmpty = keys.length <= 1; // Just 'id' or nothing
-        const missingCriticalFields = !data.serviceName && !data.price && !data.categoryId;
-        const isBlankFolder = keys.length === 0;
-
-        if (isBasicallyEmpty || missingCriticalFields || isBlankFolder) {
-            console.log(`Found INVALID booking: ${doc.id} (Keys: ${keys.length})`);
-            bookingBatch.delete(doc.ref);
-            bookingDeleteCount++;
-            bookingBatchCount++;
+        if (deletedBookings > 0) {
+            await bBatch.commit();
+            console.log(`     ✅ Removed ${deletedBookings} invalid bookings.`);
+        } else {
+            console.log("     ✅ No invalid bookings found.");
         }
-    });
 
-    if (bookingBatchCount > 0) {
-        await bookingBatch.commit();
-        console.log(`✅ Deleted ${bookingDeleteCount} empty/invalid bookings.`);
-    } else {
-        console.log("> No empty bookings found.");
+    } catch (error) {
+        console.error("❌ Cleanup failed:", error);
     }
-
-    console.log("\n✨ Cleanup Complete!");
 }
 
-cleanupData()
-    .then(() => process.exit(0))
-    .catch((err) => {
-        console.error("Cleanup Failed:", err);
-        process.exit(1);
-    });
+cleanup();

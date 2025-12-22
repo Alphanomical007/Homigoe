@@ -1,99 +1,45 @@
-
 import { initAdminOrThrow } from './_init_admin';
-
-if (process.env.CONFIRM_FULL_WIPE !== '1') {
-    console.error('❌ Refusing to run full wipe. Set CONFIRM_FULL_WIPE=1 to proceed.');
-    process.exit(1);
-}
+import { clearAuthUsers, recursiveDeleteCollection, sleep } from '../utils/firestore_utils';
 
 const { db, auth, projectId } = initAdminOrThrow();
-console.log(`🔥 Full wipe armed (projectId: ${projectId})`);
 
-async function deleteCollection(collectionPath: string, batchSize: number) {
-    const collectionRef = db.collection(collectionPath);
-    const query = collectionRef.orderBy('__name__').limit(batchSize);
-
-    return new Promise((resolve, reject) => {
-        deleteQueryBatch(db, query, resolve).catch(reject);
-    });
-}
-
-async function deleteQueryBatch(
-    db: FirebaseFirestore.Firestore,
-    query: FirebaseFirestore.Query,
-    resolve: () => void
-) {
-    const snapshot = await query.get();
-
-    const batchSize = snapshot.size;
-    if (batchSize === 0) {
-        resolve();
-        return;
-    }
-
-    const batch = db.batch();
-    snapshot.docs.forEach((doc) => {
-        batch.delete(doc.ref);
-    });
-    await batch.commit();
-
-    process.nextTick(() => {
-        deleteQueryBatch(db, query, resolve);
-    });
-}
-
-async function clearData() {
-    console.log('🔥 Starting FINAL RETRY System Wipe (Auth + Database)...');
-
-    // 1. Delete ALL Auth Users
-    console.log('\n🧹 Clearing Authentication Users...');
-    let nextPageToken;
-    let deletedCount = 0;
-    try {
-        do {
-            const listUsersResult = await auth.listUsers(1000, nextPageToken);
-            const userIds = listUsersResult.users.map((user) => user.uid);
-
-            if (userIds.length > 0) {
-                await auth.deleteUsers(userIds);
-                deletedCount += userIds.length;
-                console.log(`   - Deleted ${userIds.length} users...`);
-            }
-
-            nextPageToken = listUsersResult.pageToken;
-        } while (nextPageToken);
-        console.log(`✅ Successfully deleted ${deletedCount} Auth Users.`);
-    } catch (error) {
-        console.error('❌ Error deleting Auth users (API might still be propagating?):', error);
-    }
-
-    // 2. Delete ALL Firestore Collections
-    console.log('\n🧹 Clearing Firestore Collections...');
-    const collections = [
-        'users', 'providers', 'provider_onboarding', 'services', 'serviceCategories',
-        'bookings', 'jobs', 'notifications', 'admin_notifications', 'notificationInbox',
-        'notificationFeeds', 'reviews', 'chats', 'wallets', 'transactions',
-        'disputes', 'refundRequests', 'adminProfiles', 'meta'
-    ];
-
-    for (const collection of collections) {
-        console.log(`   - Deleting ${collection}...`);
-        await deleteCollection(collection, 100);
-    }
-
-    // 3. Subcollections (Simplified for speed)
-    console.log('\n🧹 Cleaning Subcollections...');
-    try {
-        const chats = await db.collection('chats').listDocuments();
-        for (const chat of chats) await deleteCollection(`chats/${chat.id}/messages`, 50);
-    } catch (e) { }
-
-    console.log('✅ System Wipe Complete.');
-}
-
-clearData()
-    .then(() => process.exit(0))
-    .catch((error) => {
-        console.error('Fatal Error:', error);
+async function fullCleanup() {
+    if (process.env.CONFIRM_FULL_WIPE !== '1') {
+        console.error("❌ SAFETY CHECK FAIL: You must set CONFIRM_FULL_WIPE=1 to run this script.");
+        console.error("   This script will DELETE ALL DATA in the project.");
         process.exit(1);
-    });
+    }
+
+    console.log(`🚨 STARTING FULL WIPE FOR PROJECT: ${projectId} 🚨`);
+    console.log("   Waiting 5 seconds... cancel now if this is a mistake.");
+    await sleep(5000);
+
+    try {
+        // 1. Clear Auth
+        // Pass empty list to delete everyone
+        await clearAuthUsers(auth, { emailAllowList: [] });
+
+        // 2. Clear Firestore Collections
+        const collections = [
+            'users', 'providers', 'customers', 'admins', 'adminProfiles',
+            'services', 'categories', 'serviceCategories',
+            'bookings', 'jobs', 'chats', 'reviews',
+            'promotions', 'config',
+            'wallets', 'provider_earnings', 'withdrawals', 'provider_payout_requests',
+            'notifications', 'admin_notifications'
+        ];
+
+        console.log("🔥 Recursively deleting collections...");
+        for (const col of collections) {
+            await recursiveDeleteCollection(db, col);
+        }
+
+        console.log("✅ FULL WIPE COMPLETE.");
+
+    } catch (error) {
+        console.error("❌ Wipe failed:", error);
+        process.exit(1);
+    }
+}
+
+fullCleanup();
