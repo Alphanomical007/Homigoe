@@ -27,14 +27,16 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
     final progress = (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0);
     // final isCollapsed = progress > 0.6; // Unused for now
 
-    // Important: using only Opacity still performs layout. When the header is
-    // collapsed, the available height becomes too small and the expanded
-    // Column overflows. We stop building the expanded content once we're
-    // mostly collapsed.
-    final bool showExpandedContent = progress < 0.55;
-
     return Consumer(
       builder: (context, ref, child) {
+        // Important: using only Opacity still performs layout. During scroll
+        // and pinned-header layout, the actual header height can be small even
+        // if shrinkOffset/progress values haven't fully reflected it yet.
+        // Gate the expanded Column using the real constraints to avoid
+        // RenderFlex overflow.
+        final topInset = MediaQuery.of(context).padding.top + 10;
+        const bottomInset = 80.0; // Space to clear search bar
+
         final themeConfig = ref.watch(seasonalConfigProvider);
         final currentAddress = ref.watch(currentAddressProvider);
         final user = ref.watch(currentUserProvider);
@@ -85,71 +87,76 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
         final searchIcon = isChristmas ? Colors.grey[400] : colorScheme.onSurfaceVariant.withValues(alpha: 0.8);
         final searchDivider = isChristmas ? Colors.grey[200] : colorScheme.outline.withValues(alpha: 0.2);
 
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            // 1. BACKGROUND
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: gradientColors,
-                ),
-              ),
-            ),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final expandedContentHeight = constraints.maxHeight - topInset - bottomInset;
+            final bool showExpandedContent = expandedContentHeight >= 140;
 
-            // 2. SNOWFALL (Christmas Only)
-            if (isChristmas && themeConfig.enableSnow) 
-              Opacity(
-                opacity: (1.0 - progress).clamp(0.0, 1.0),
-                child: const RepaintBoundary(
-                  child: SnowfallWidget(),
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                // 1. BACKGROUND
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: gradientColors,
+                    ),
+                  ),
                 ),
-              ),
-            
-            // 3. MAIN CONTENT (Expanded State)
-            if (showExpandedContent)
-              Positioned(
-                 top: MediaQuery.of(context).padding.top + 10,
-                 left: 16,
-                 right: 60, // Space for profile icon
-                 bottom: 80, // Padding to clear search bar (48 + 12 + buffer)
-                 child: Opacity(
-                   opacity: (1.0 - (progress * 2)).clamp(0.0, 1.0), // Fade out faster
-                   child: Column(
-                     crossAxisAlignment: CrossAxisAlignment.start,
-                     children: [
-                       // HEADER: HOME · Name, Location
-                       _buildLocationHeader(context, ref, address, textColor, userName: userName),
-                       
-                       const SizedBox(height: 16),
-                       
-                       // HERO TEXT
-                       Text(
-                         "Services in",
-                         style: AppTextStyles.heroLabel.copyWith(
-                           color: textColor.withValues(alpha: 0.9),
-                         ),
-                       ),
-                       // ANIMATED MINUTES
-                       // For now static, Phase 8 will hook up real logic
-                       Row(
-                         children: [
-                           Text(
-                             "8 minutes",
-                             style: AppTextStyles.heroDeliveryTime.copyWith(
-                               color: textColor,
-                             ),
-                           ),
-                         ],
-                       ),
-                       
-                       const SizedBox(height: 20),
-                     ],
-                   ),
-                 ),
-              ),
+
+                // 2. SNOWFALL (Christmas Only)
+                if (isChristmas && themeConfig.enableSnow)
+                  Opacity(
+                    opacity: (1.0 - progress).clamp(0.0, 1.0),
+                    child: const RepaintBoundary(
+                      child: SnowfallWidget(),
+                    ),
+                  ),
+
+                // 3. MAIN CONTENT (Expanded State)
+                if (showExpandedContent)
+                  Positioned(
+                    top: topInset,
+                    left: 16,
+                    right: 60, // Space for profile icon
+                    bottom: bottomInset, // Padding to clear search bar (48 + 12 + buffer)
+                    child: Opacity(
+                      opacity: (1.0 - (progress * 2)).clamp(0.0, 1.0), // Fade out faster
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // HEADER: HOME · Name, Location
+                          _buildLocationHeader(context, ref, address, textColor, userName: userName),
+
+                          const SizedBox(height: 16),
+
+                          // HERO TEXT
+                          Text(
+                            "Services in",
+                            style: AppTextStyles.heroLabel.copyWith(
+                              color: textColor.withValues(alpha: 0.9),
+                            ),
+                          ),
+                          // ANIMATED MINUTES
+                          // For now static, Phase 8 will hook up real logic
+                          Row(
+                            children: [
+                              Text(
+                                "8 minutes",
+                                style: AppTextStyles.heroDeliveryTime.copyWith(
+                                  color: textColor,
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    ),
+                  ),
 
             // SANTA CLAUS (Flying Animation)
             if (isChristmas)
@@ -223,54 +230,56 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
             ),
 
 
-            // 5. SEARCH BAR (Pinned at bottom)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 12, // Always pinned to bottom
-              child: GestureDetector(
-                onTap: () => _openSearch(context),
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: searchBg,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.shadow.withValues(alpha: 0.12),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      Icon(Icons.search, color: searchIcon),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          "Search 'plumber'...",
-                          style: TextStyle(
-                            color: searchFg,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w400,
+                // 5. SEARCH BAR (Pinned at bottom)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 12, // Always pinned to bottom
+                  child: GestureDetector(
+                    onTap: () => _openSearch(context),
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: searchBg,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colorScheme.shadow.withValues(alpha: 0.12),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
-                        ),
+                        ],
                       ),
-                      Container(
-                        width: 1,
-                        height: 24,
-                        color: searchDivider,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Icon(Icons.search, color: searchIcon),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              "Search 'plumber'...",
+                              style: TextStyle(
+                                color: searchFg,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            color: searchDivider,
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(Icons.mic_none_rounded, color: searchIcon),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Icon(Icons.mic_none_rounded, color: searchIcon),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         );
       },
     );
