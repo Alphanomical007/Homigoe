@@ -5,9 +5,9 @@
     "private": true,
     "scripts": {
         "dev": "next dev --turbo",
-        "seed": "cross-env SEED_MODE=demo ts-node src/scripts/seed_db.ts",
-        "seed:full": "cross-env SEED_MODE=full ts-node src/scripts/seed_db.ts",
-        "seed:protush": "cross-env SEED_MODE=protush ts-node src/scripts/seed_db.ts",
+        "seed": "cross-env SEED_MODE=demo ts-node --project tsconfig.seed.json src/scripts/seed_db.ts",
+        "seed:full": "cross-env SEED_MODE=full ts-node --project tsconfig.seed.json src/scripts/seed_db.ts",
+        "seed:protush": "cross-env SEED_MODE=protush ts-node --project tsconfig.seed.json src/scripts/seed_db.ts",
         "postinstall": "echo 'Admin installed'",
         "build": "next build",
         "start": "next start",
