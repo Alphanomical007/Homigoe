@@ -1,42 +1,17 @@
 
-import { initializeApp } from "firebase/app";
-import {
-    getFirestore,
-    collection,
-    getDocs,
-    deleteDoc,
-    doc,
-    writeBatch
-} from "firebase/firestore";
-import { getAuth, signInWithEmailAndPassword } from "firebase/auth";
-import { config } from "dotenv";
+import { initAdminOrThrow } from './_init_admin';
 
-config({ path: '.env.local' });
+// This is a destructive operation.
+// Set CONFIRM_RESET_DB=1 to proceed.
+if (process.env.CONFIRM_RESET_DB !== '1') {
+    console.error('❌ Refusing to reset database. Set CONFIRM_RESET_DB=1 to proceed.');
+    process.exit(1);
+}
 
-const firebaseConfig = {
-    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-    storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-    appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
+const { db, projectId } = initAdminOrThrow();
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
-
-async function cleanup() {
-    console.log("🔥 STARTING DATABASE RESET...");
-
-    try {
-        // Authenticate first!
-        await signInWithEmailAndPassword(auth, "admin@homigoe.com", "Admin123!");
-        console.log("✅ Authenticated as Admin for Cleanup");
-    } catch (e) {
-        console.error("❌ Authentication Failed:", e);
-        console.log("⚠️ Proceeding anyway (might fail if rules require auth)...");
-    }
+async function resetDatabase() {
+    console.log(`🔥 STARTING DATABASE RESET (Firestore only) - projectId: ${projectId}`);
 
     const collections = [
         'users',
@@ -44,49 +19,56 @@ async function cleanup() {
         'bookings',
         'services',
         'serviceCategories',
+        'categories',
         'notifications',
         'admin_notifications',
         'jobs',
         'chats',
         'notificationFeeds',
-        'notificationInbox'
+        'notificationInbox',
+        'wallets'
     ];
 
     let totalDeleted = 0;
 
     for (const colName of collections) {
         console.log(`Scanning ${colName}...`);
-        const snapshot = await getDocs(collection(db, colName));
+        const snapshot = await db.collection(colName).get();
         if (snapshot.empty) {
-            console.log(`   - 0 docs found.`);
+            console.log('   - 0 docs found.');
             continue;
         }
 
-        const batchSize = 400;
-        let batch = writeBatch(db);
-        let count = 0;
+        // Firestore batch limit is 500 ops.
+        // Delete in chunks to be safe.
+        let batch = db.batch();
+        let batchCount = 0;
 
         for (const docSnap of snapshot.docs) {
-            batch.delete(doc(db, colName, docSnap.id));
-            count++;
+            batch.delete(docSnap.ref);
+            batchCount++;
             totalDeleted++;
 
-            if (count >= batchSize) {
+            if (batchCount >= 450) {
                 await batch.commit();
-                console.log(`   - Deleted batch of ${count}`);
-                batch = writeBatch(db);
-                count = 0;
+                console.log(`   - Deleted batch of ${batchCount}`);
+                batch = db.batch();
+                batchCount = 0;
             }
         }
-        if (count > 0) {
+
+        if (batchCount > 0) {
             await batch.commit();
-            console.log(`   - Deleted final batch of ${count}`);
+            console.log(`   - Deleted final batch of ${batchCount}`);
         }
     }
 
     console.log(`\n✨ FIRESTORE RESET COMPLETE. Deleted ${totalDeleted} documents.`);
-    console.log("Now run: npx ts-node src/scripts/seed_detailed.ts");
+    console.log('Next: run seed with `SEED_MODE=demo npm run seed`');
     process.exit(0);
 }
 
-cleanup().catch(console.error);
+resetDatabase().catch(err => {
+    console.error('Reset failed:', err);
+    process.exit(1);
+});

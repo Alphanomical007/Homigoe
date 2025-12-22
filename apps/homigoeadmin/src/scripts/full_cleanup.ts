@@ -1,23 +1,13 @@
 
-import admin from 'firebase-admin';
-import * as path from 'path';
-import * as fs from 'fs';
+import { initAdminOrThrow } from './_init_admin';
 
-// Initialize Admin SDK
-const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
-try {
-    const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-    admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
-        projectId: 'homigoe-2025'
-    });
-} catch (e) {
-    console.error("Failed to load service account. Ensure 'service-account.json' is in the root.", e);
+if (process.env.CONFIRM_FULL_WIPE !== '1') {
+    console.error('❌ Refusing to run full wipe. Set CONFIRM_FULL_WIPE=1 to proceed.');
     process.exit(1);
 }
 
-const db = admin.firestore();
-const auth = admin.auth();
+const { db, auth, projectId } = initAdminOrThrow();
+console.log(`🔥 Full wipe armed (projectId: ${projectId})`);
 
 async function deleteCollection(collectionPath: string, batchSize: number) {
     const collectionRef = db.collection(collectionPath);

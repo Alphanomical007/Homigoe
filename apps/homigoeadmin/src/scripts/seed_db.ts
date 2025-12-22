@@ -1,38 +1,28 @@
 import admin from 'firebase-admin';
-import * as path from 'path';
-import * as fs from 'fs';
-import { initializeApp } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import * as dotenv from 'dotenv';
 import { Timestamp } from 'firebase-admin/firestore';
 
-// --- INIT ---
-const envPath = path.resolve(process.cwd(), '.env.local');
-if (fs.existsSync(envPath)) dotenv.config({ path: envPath });
+import { initAdminOrThrow } from './_init_admin';
 
-const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
-try {
-    if (!admin.apps.length) {
-        const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-            projectId: 'homigoe-2025'
-        });
-    }
-} catch (e) {
-    // If we're already initialized or similar error, just warn. 
-    // Or if running via `firebase functions:shell` it might already be init.
-    console.warn("Init Check:", e);
-}
+// --- SEED MODE (defaults to safe demo) ---
+// SEED_MODE=demo (default): seeds a small, presentation-ready dataset.
+// SEED_MODE=full: enables bulk synthetic users/providers.
+// SEED_CLEAR_AUTH=1: additionally clears seeded Auth users (opt-in only).
+// SEED_CLEAR_DATA=0: skips Firestore data clearing.
+const SEED_MODE = (process.env.SEED_MODE ?? 'demo').toLowerCase();
+const IS_FULL_SEED = SEED_MODE === 'full';
+const SHOULD_CLEAR_AUTH = process.env.SEED_CLEAR_AUTH === '1';
+const SHOULD_CLEAR_DATA = process.env.SEED_CLEAR_DATA !== '0';
 
-const firebaseConfig = {
-    apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-    authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+const seedUidFromEmail = (email: string) => {
+    // Stable UID for demo accounts; must be <= 128 chars.
+    // Keep enough entropy to avoid collisions for our small demo set.
+    const normalized = email.toLowerCase().trim();
+    const safe = normalized.replace(/[^a-z0-9]/g, '_');
+    return `seed_${safe}`.slice(0, 96);
 };
-const clientApp = initializeApp(firebaseConfig, 'SEED_VAST_QUALITY');
-const clientAuth = getAuth(clientApp);
-const db = admin.firestore();
+
+const { db, auth, projectId } = initAdminOrThrow();
+console.log(`✅ Admin Initialized (projectId: ${projectId})`);
 
 // --- VAST SERVICE CATALOG ---
 // --- RICH SERVICE CATALOG WITH SUB-CATEGORIES ---
@@ -228,23 +218,22 @@ const PROMOTIONS = [
 // --- REAL USERS ---
 const CUSTOMERS = [
     { name: "Aniket Saha", email: "aniket@homigoe.com", city: "Kolkata", area: "Salt Lake, Sector V", phone: "+919876543210", bio: "Tech enthusiast and home automation lover. Testing all features." },
-    { name: "Aniket Sharma", email: "aniket.sharma@homigoe.com", city: "Kolkata", area: "New Town", phone: "+919900011111", bio: "Techie living in a smart home." },
-    { name: "Priya Menon", email: "priya@homigoe.com", city: "Kolkata", area: "Ballygunge", phone: "+919900011112", bio: "Fashion designer." },
-    { name: "Rahul Verma", email: "rahul@homigoe.com", city: "Kolkata", area: "Park Street", phone: "+919900011113", bio: "Runs a startup." },
-    { name: "Sneha Roy", email: "sneha@homigoe.com", city: "Kolkata", area: "Jadavpur", phone: "+919900011114", bio: "Professor." },
-    { name: "Amit Patel", email: "amit@homigoe.com", city: "Kolkata", area: "Lake Gardens", phone: "+919900011115", bio: "Business owner." }
+    // Demo-ready additional customers (keep this list short)
+    { name: "Priya Menon", email: "priya@homigoe.com", city: "Kolkata", area: "Ballygunge", phone: "+919900011112", bio: "Fashion designer." }
 ];
 
 // --- GENERATE EXTRA KOLKATA CUSTOMERS ---
-for (let i = 1; i <= 10; i++) {
-    CUSTOMERS.push({
-        name: `Kolkata User ${i}`,
-        email: `user.kol.${i}@homigoe.com`,
-        city: "Kolkata",
-        area: `Sector ${i}`,
-        phone: `+9190000000${i.toString().padStart(2, '0')}`,
-        bio: "Kolkata resident testing services."
-    });
+if (IS_FULL_SEED) {
+    for (let i = 1; i <= 10; i++) {
+        CUSTOMERS.push({
+            name: `Kolkata User ${i}`,
+            email: `user.kol.${i}@homigoe.com`,
+            city: "Kolkata",
+            area: `Sector ${i}`,
+            phone: `+9190000000${i.toString().padStart(2, '0')}`,
+            bio: "Kolkata resident testing services."
+        });
+    }
 }
 
 const CITY_COORDS: Record<string, { lat: number, lng: number }> = {
@@ -418,7 +407,8 @@ const KOLKATA_CATALOG_IDS = SERVICE_CATALOG.map(c => c.id);
 let nameIndex = 0;
 
 KOLKATA_CATALOG_IDS.forEach((catId, idx) => {
-    // Create 3 providers for EACH category in Kolkata
+    if (!IS_FULL_SEED) return;
+    // Create 3 providers for EACH category in Kolkata (full seed only)
     for (let i = 1; i <= 3; i++) {
         const realName = INDIAN_NAMES[nameIndex++ % INDIAN_NAMES.length];
         const businessName = generateBusinessName(realName, catId);
@@ -439,27 +429,47 @@ KOLKATA_CATALOG_IDS.forEach((catId, idx) => {
     }
 });
 
-async function clearAuthUsers() {
-    console.log("🧹 Clearing ALL Auth Users...");
+async function clearAuthUsers(options?: { emailAllowList?: string[]; deleteLegacyBulkUsers?: boolean }) {
+    const emailAllowList = (options?.emailAllowList ?? []).map(e => e.toLowerCase());
+    const deleteLegacyBulkUsers = options?.deleteLegacyBulkUsers ?? true;
+
+    console.log("🧹 Clearing SEEDED Auth Users (opt-in)...");
     try {
         let listUsersResult;
         let count = 0;
+
+        const shouldDeleteEmail = (email?: string | null) => {
+            if (!email) return false;
+            const lower = email.toLowerCase();
+            if (emailAllowList.includes(lower)) return true;
+
+            // Historical bulk-seed accounts cleanup (kept narrow on purpose)
+            if (!deleteLegacyBulkUsers) return false;
+            if (!lower.endsWith('@homigoe.com')) return false;
+            if (lower.startsWith('user.kol.')) return true;
+            if (lower.startsWith('prov.')) return true;
+            return false;
+        };
+
         do {
             listUsersResult = await admin.auth().listUsers(1000, listUsersResult ? listUsersResult.pageToken : undefined);
-            const uids = listUsersResult.users.map(u => u.uid);
+            const uids = listUsersResult.users
+                .filter(u => shouldDeleteEmail(u.email))
+                .map(u => u.uid);
+
             if (uids.length > 0) {
                 await admin.auth().deleteUsers(uids);
                 count += uids.length;
                 console.log(`   - Deleted batch of ${uids.length} users...`);
             }
         } while (listUsersResult.pageToken);
-        console.log(`   ✅ Total deleted users from Auth: ${count}`);
+        console.log(`   ✅ Total deleted seeded users from Auth: ${count}`);
     } catch (err) {
         console.warn("   ⚠️ Could not clear auth users (permissions?):", err);
     }
 }
 
-async function safeCreateUser(email: string, pass: string) {
+async function safeCreateUser(email: string, pass: string, preferredUid?: string) {
     try {
         const u = await admin.auth().getUserByEmail(email);
         console.log(`      ⚠️ User existed: ${email} -> ${u.uid}`);
@@ -468,6 +478,7 @@ async function safeCreateUser(email: string, pass: string) {
         if (getErrorCode(e) === 'auth/user-not-found') {
             try {
                 const u = await admin.auth().createUser({
+                    uid: preferredUid,
                     email: email,
                     password: pass,
                     emailVerified: true
@@ -485,9 +496,36 @@ async function safeCreateUser(email: string, pass: string) {
 }
 
 async function clearData() {
-    await clearAuthUsers();
-    console.log("⏳ Cooling down after Auth Clear...");
-    await sleep(5000); // Cool down
+    if (SHOULD_CLEAR_AUTH) {
+        // Only delete demo + legacy bulk-seed users. This avoids wiping unrelated Auth accounts.
+        const demoEmails = [
+            'admin@homigoe.com',
+            'aniket@homigoe.com',
+            // Older demo customer accounts (from previous seeds)
+            'aniket.sharma@homigoe.com',
+            'rahul@homigoe.com',
+            'sneha@homigoe.com',
+            'amit@homigoe.com',
+            'priya@homigoe.com',
+            'protush@homigoe.com',
+            'rajesh@homigoe.com',
+            'vikram@homigoe.com',
+            'salman@homigoe.com',
+            'amit_p@homigoe.com',
+            'amit.pending@homigoe.com'
+        ];
+        await clearAuthUsers({ emailAllowList: demoEmails, deleteLegacyBulkUsers: true });
+        console.log("⏳ Cooling down after Auth Clear...");
+        await sleep(5000); // Cool down
+    } else {
+        console.log("ℹ️ Auth clear skipped (set SEED_CLEAR_AUTH=1 to enable)");
+    }
+
+    if (!SHOULD_CLEAR_DATA) {
+        console.log("ℹ️ Firestore clear skipped (SEED_CLEAR_DATA=0)");
+        return;
+    }
+
     console.log("🧹 Clearing old data...");
     const collections = [
         'services',
@@ -568,7 +606,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 async function seedVastQuality() {
     await clearData();
-    console.log("🌌 Starting VAST & RICH QUALITY Seeding...");
+    console.log(`🌌 Starting VAST & RICH QUALITY Seeding (mode: ${IS_FULL_SEED ? 'full' : 'demo'})...`);
     let batch = db.batch();
 
     let protushRichProfile: Record<string, unknown> | null = null;
@@ -576,7 +614,7 @@ async function seedVastQuality() {
     // 0. ADMIN ACCOUNT (PRIORITY 1)
     console.log("   🛡️ Seeding Admin & Critical Accounts FIRST...");
     const adminEmail = "admin@homigoe.com";
-    const adminUID = await safeCreateUser(adminEmail, "password123");
+    const adminUID = await safeCreateUser(adminEmail, "password123", 'seed_admin');
     if (adminUID) {
         // Create Firestore Profile
         await db.collection('users').doc(adminUID).set({
@@ -615,7 +653,7 @@ async function seedVastQuality() {
 
     // 0.1 ANIKET ACCOUNT (PRIORITY 2)
     const aniketEmail = "aniket@homigoe.com";
-    const aniketUID = await safeCreateUser(aniketEmail, "password123");
+    const aniketUID = await safeCreateUser(aniketEmail, "password123", 'seed_customer_aniket');
     if (aniketUID) {
         await db.collection('users').doc(aniketUID).set({
             uid: aniketUID, email: aniketEmail, displayName: "Aniket Saha", role: 'customer',
@@ -632,7 +670,7 @@ async function seedVastQuality() {
 
     // 0.2 PROTUSH ACCOUNT (PRIORITY 3 - PROVIDER)
     const protushEmail = "protush@homigoe.com";
-    const protushUID = await safeCreateUser(protushEmail, "password123");
+    const protushUID = await safeCreateUser(protushEmail, "password123", 'seed_provider_protush');
     if (protushUID) {
         const pData = {
             uid: protushUID, email: protushEmail, displayName: "Protush Provider", businessName: "ProClean Services",
@@ -794,23 +832,32 @@ async function seedVastQuality() {
                 // Add rich description and details
                 const fullDesc = svc.desc.length > 50 ? svc.desc : `${svc.desc} Includes professional tools, safety validation, and satisfaction guarantee. Best in class service for ${sub.name}.`;
 
-                // Create Variants
-                const basePrice = svc.price;
+                // Pricing note:
+                // - Firestore service docs: store `basePrice` in minor units (paise) to match Flutter `ServiceModel.basePrice` expectations.
+                // - Seeder runtime list (`allServices`): keep `basePrice` in rupees for booking seed math.
+                const basePriceRupees = svc.price;
+                const basePriceCents = Math.round(basePriceRupees * 100);
+
+                // Create Variants (also in minor units)
                 const variants = [
-                    { id: 'v1', name: 'Standard', price: basePrice, durationMinutes: svc.dur, isDefault: true, sortOrder: 0 },
-                    { id: 'v2', name: 'Premium', price: Math.round(basePrice * 1.5), durationMinutes: Math.round(svc.dur * 1.25), description: "Includes premium materials & extended warranty", isDefault: false, sortOrder: 1 }
+                    { id: 'v1', name: 'Standard', price: basePriceCents, durationMinutes: svc.dur, isDefault: true, sortOrder: 0 },
+                    { id: 'v2', name: 'Premium', price: Math.round(basePriceCents * 1.5), durationMinutes: Math.round(svc.dur * 1.25), description: "Includes premium materials & extended warranty", isDefault: false, sortOrder: 1 }
                 ];
 
                 const sData = {
                     id: sId,
                     name: svc.name, // Required for booking seeding logic
                     serviceName: svc.name,
+                    serviceNameLower: svc.name.toLowerCase(),
                     detailedDescription: fullDesc, // key for client app
                     description: svc.desc, // fallback
-                    basePriceCents: svc.price * 100, // Client expects cents
-                    basePrice: svc.price,
+                    basePriceCents: basePriceCents,
+                    basePrice: basePriceCents,
+                    // Admin UI prefers `price` if present; keep it in rupees for readability.
+                    price: basePriceRupees,
                     priceModel: 'fixed',
                     currency: 'INR',
+                    category: cat.name,
                     categoryId: cat.id,
                     headingId: headingId, // Link to sub-category
                     categoryName: cat.name,
@@ -825,6 +872,7 @@ async function seedVastQuality() {
                     badges: ["Popular", "Safe"],
                     includes: ["Consultation", "Service", "Cleanup"],
                     tags: ["popular", cat.id, sub.name.toLowerCase()],
+                    order: i,
                     variants: variants // Added Variants
                 };
 
@@ -835,7 +883,8 @@ async function seedVastQuality() {
                     targetServiceId = sId;
                 }
 
-                allServices.push({ ...sData, categoryId: cat.id } as SeedService);
+                // Store rupee pricing in the runtime list used by booking seed math.
+                allServices.push({ ...sData, basePrice: basePriceRupees, categoryId: cat.id } as SeedService);
             }
         }
     }
@@ -846,7 +895,7 @@ async function seedVastQuality() {
     const provDocs: SeedProviderDoc[] = [];
     for (const p of PROVIDERS) {
         await sleep(2500); // Increased Rate limit protection
-        const uid = await safeCreateUser(p.email, 'password123');
+        const uid = await safeCreateUser(p.email, 'password123', seedUidFromEmail(p.email));
         if (!uid) continue;
 
         const nowTs = Timestamp.now();
@@ -1138,7 +1187,7 @@ async function seedVastQuality() {
     const custDocs: SeedCustomerDoc[] = [];
     for (const c of CUSTOMERS) {
         await sleep(1000); // Rate limit protection
-        const uid = await safeCreateUser(c.email, 'password123');
+        const uid = await safeCreateUser(c.email, 'password123', seedUidFromEmail(c.email));
         if (!uid) continue;
 
         const cData = {

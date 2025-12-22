@@ -1,31 +1,9 @@
 
 import admin from 'firebase-admin';
-import * as path from 'path';
-import * as fs from 'fs';
-import * as dotenv from 'dotenv';
+import { initAdminOrThrow } from './_init_admin';
 
-// --- INIT ---
-const envPath = path.resolve(process.cwd(), '.env.local');
-if (fs.existsSync(envPath)) dotenv.config({ path: envPath });
-
-const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
-
-if (!admin.apps.length) {
-    try {
-        const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-            projectId: 'homigoe-2025'
-        });
-        console.log("🔥 Firebase Admin Initialized");
-    } catch (e) {
-        console.error("Failed to init Firebase Admin:", e);
-        process.exit(1);
-    }
-}
-
-const auth = admin.auth();
-const db = admin.firestore();
+const { db, auth, projectId } = initAdminOrThrow();
+console.log(`🔥 Firebase Admin Initialized (projectId: ${projectId})`);
 
 async function createAdmin() {
     const email = 'admin@homigoe.com';
@@ -41,6 +19,7 @@ async function createAdmin() {
     } catch (error) {
         console.log("User not found, creating new user...");
         const user = await auth.createUser({
+            uid: 'seed_admin',
             email,
             password,
             displayName: 'Aniket Saha',

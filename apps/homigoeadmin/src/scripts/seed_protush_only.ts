@@ -1,32 +1,11 @@
 
 import admin from 'firebase-admin';
-import * as path from 'path';
-import * as fs from 'fs';
-import * as dotenv from 'dotenv';
 import { Timestamp } from 'firebase-admin/firestore';
 
-// --- INIT ---
-const envPath = path.resolve(process.cwd(), '.env.local');
-if (fs.existsSync(envPath)) dotenv.config({ path: envPath });
+import { initAdminOrThrow } from './_init_admin';
 
-const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
-try {
-    if (!admin.apps.length) {
-        if (fs.existsSync(serviceAccountPath)) {
-            const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-            admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount),
-                projectId: 'homigoe-2025'
-            });
-        } else {
-            admin.initializeApp();
-        }
-    }
-} catch (e) {
-    console.warn("Init Check:", e);
-}
-
-const db = admin.firestore();
+const { db, auth, projectId } = initAdminOrThrow();
+console.log(`✅ Admin Initialized (projectId: ${projectId})`);
 
 type FirebaseAuthErrorLike = { code?: unknown };
 
@@ -43,12 +22,13 @@ async function seedProtushOnly() {
     let uid = "";
 
     try {
-        const u = await admin.auth().getUserByEmail(email);
+        const u = await auth.getUserByEmail(email);
         uid = u.uid;
         console.log(`   ✅ Found existing Auth User: ${uid}`);
     } catch (e: unknown) {
         if (getErrorCode(e) === 'auth/user-not-found') {
-            const u = await admin.auth().createUser({
+            const u = await auth.createUser({
+                uid: 'seed_provider_protush',
                 email: email,
                 password: "password123",
                 emailVerified: true,
@@ -74,7 +54,23 @@ async function seedProtushOnly() {
         .get();
 
     servicesSnapshot.forEach(doc => {
-        serviceCatalog.push(doc.data());
+        const data = doc.data() as Record<string, unknown>;
+
+        // IMPORTANT:
+        // Provider profile `serviceCatalog` entries are consumed by the provider app's
+        // `ProviderServiceOffering.fromFirestoreMap`, which interprets `basePrice` as
+        // a rupee amount. Our service docs store `basePrice` in minor units.
+        // To avoid showing 100x inflated prices in the provider profile catalog,
+        // omit `basePrice` so the app falls back to `basePriceCents / 100`.
+        const normalized = { ...data } as Record<string, unknown>;
+        if (
+            typeof normalized.basePriceCents === 'number' ||
+            typeof normalized.basePriceCents === 'string'
+        ) {
+            delete normalized.basePrice;
+        }
+
+        serviceCatalog.push(normalized);
     });
 
     console.log(`   found ${serviceCatalog.length} services for Protush configuration.`);

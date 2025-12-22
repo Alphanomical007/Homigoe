@@ -1,36 +1,8 @@
-import admin from 'firebase-admin';
-import * as path from 'path';
-import * as fs from 'fs';
-import * as dotenv from 'dotenv';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+import { initAdminOrThrow } from './_init_admin';
 
-// --- INIT ---
-const envPath = path.resolve(process.cwd(), '.env.local');
-if (fs.existsSync(envPath)) dotenv.config({ path: envPath });
-
-const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
-try {
-    if (!admin.apps.length) {
-        if (!fs.existsSync(serviceAccountPath)) {
-            console.error(`❌ Service account file not found at: ${serviceAccountPath}`);
-            console.error("Please download it from Firebase Console -> Project Settings -> Service Accounts");
-            process.exit(1);
-        }
-        const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-            projectId: 'homigoe-2025' // Explicitly set project ID
-        });
-        console.log("✅ Admin Initialized");
-    }
-} catch (e) {
-    console.error("Init Error:", e);
-    process.exit(1);
-}
-
-const db = getFirestore();
-const auth = getAuth();
+const { db, auth, projectId, serviceAccountPath } = initAdminOrThrow();
+console.log(`✅ Admin Initialized (projectId: ${projectId})`);
+console.log(`   Using service account: ${serviceAccountPath}`);
 
 async function cleanupData() {
     console.log("🧹 Starting Cleanup...");

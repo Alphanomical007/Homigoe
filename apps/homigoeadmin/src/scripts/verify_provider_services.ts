@@ -1,33 +1,10 @@
 
-import admin from 'firebase-admin';
-import * as path from 'path';
-import * as fs from 'fs';
-import * as dotenv from 'dotenv';
 import { Timestamp } from 'firebase-admin/firestore';
 
-// --- INIT ---
-const envPath = path.resolve(process.cwd(), '.env.local');
-if (fs.existsSync(envPath)) dotenv.config({ path: envPath });
+import { initAdminOrThrow } from './_init_admin';
 
-const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
-try {
-    if (!admin.apps.length) {
-        if (fs.existsSync(serviceAccountPath)) {
-            const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
-            admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount),
-                projectId: 'homigoe-2025' // Explicitly set based on seed_db.ts
-            });
-        } else {
-            console.log("No service-account.json found. Trying default init...");
-            admin.initializeApp();
-        }
-    }
-} catch (e) {
-    console.warn("Init Check:", e);
-}
-
-const db = admin.firestore();
+const { db, projectId } = initAdminOrThrow();
+console.log(`✅ Admin Initialized (projectId: ${projectId})`);
 
 async function verifyProviderServices() {
     console.log("🔍 Verifying Provider Services...");
