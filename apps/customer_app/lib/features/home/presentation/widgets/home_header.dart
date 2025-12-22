@@ -24,8 +24,14 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     // Calculate collapse percentage (0.0 = fully expanded, 1.0 = fully collapsed)
-    final progress = shrinkOffset / (maxExtent - minExtent);
+    final progress = (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0);
     // final isCollapsed = progress > 0.6; // Unused for now
+
+    // Important: using only Opacity still performs layout. When the header is
+    // collapsed, the available height becomes too small and the expanded
+    // Column overflows. We stop building the expanded content once we're
+    // mostly collapsed.
+    final bool showExpandedContent = progress < 0.55;
 
     return Consumer(
       builder: (context, ref, child) {
@@ -103,46 +109,47 @@ class HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
               ),
             
             // 3. MAIN CONTENT (Expanded State)
-            Positioned(
-               top: MediaQuery.of(context).padding.top + 10,
-               left: 16,
-               right: 60, // Space for profile icon
-               bottom: 80, // Padding to clear search bar (48 + 12 + buffer)
-               child: Opacity(
-                 opacity: (1.0 - (progress * 2)).clamp(0.0, 1.0), // Fade out faster
-                 child: Column(
-                   crossAxisAlignment: CrossAxisAlignment.start,
-                   children: [
-                     // HEADER: HOME · Name, Location
-                     _buildLocationHeader(context, ref, address, textColor, userName: userName),
-                     
-                     const SizedBox(height: 16),
-                     
-                     // HERO TEXT
-                     Text(
-                       "Services in",
-                       style: AppTextStyles.heroLabel.copyWith(
-                         color: textColor.withValues(alpha: 0.9),
-                       ),
-                     ),
-                     // ANIMATED MINUTES
-                     // For now static, Phase 8 will hook up real logic
-                     Row(
-                       children: [
-                         Text(
-                           "8 minutes",
-                           style: AppTextStyles.heroDeliveryTime.copyWith(
-                             color: textColor,
-                           ),
+            if (showExpandedContent)
+              Positioned(
+                 top: MediaQuery.of(context).padding.top + 10,
+                 left: 16,
+                 right: 60, // Space for profile icon
+                 bottom: 80, // Padding to clear search bar (48 + 12 + buffer)
+                 child: Opacity(
+                   opacity: (1.0 - (progress * 2)).clamp(0.0, 1.0), // Fade out faster
+                   child: Column(
+                     crossAxisAlignment: CrossAxisAlignment.start,
+                     children: [
+                       // HEADER: HOME · Name, Location
+                       _buildLocationHeader(context, ref, address, textColor, userName: userName),
+                       
+                       const SizedBox(height: 16),
+                       
+                       // HERO TEXT
+                       Text(
+                         "Services in",
+                         style: AppTextStyles.heroLabel.copyWith(
+                           color: textColor.withValues(alpha: 0.9),
                          ),
-                       ],
-                     ),
-                     
-                     const SizedBox(height: 20),
-                   ],
+                       ),
+                       // ANIMATED MINUTES
+                       // For now static, Phase 8 will hook up real logic
+                       Row(
+                         children: [
+                           Text(
+                             "8 minutes",
+                             style: AppTextStyles.heroDeliveryTime.copyWith(
+                               color: textColor,
+                             ),
+                           ),
+                         ],
+                       ),
+                       
+                       const SizedBox(height: 20),
+                     ],
+                   ),
                  ),
-               ),
-            ),
+              ),
 
             // SANTA CLAUS (Flying Animation)
             if (isChristmas)
