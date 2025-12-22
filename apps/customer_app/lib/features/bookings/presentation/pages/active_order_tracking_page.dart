@@ -37,6 +37,26 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
   double? _pendingMoveZoom;
   bool _pendingMoveScheduled = false;
 
+  bool _isCashPayment(Booking booking) {
+    final raw = (booking.paymentStatus ?? '').toLowerCase().trim();
+    if (raw.isEmpty) return false;
+
+    // Common online paid values.
+    if (raw == 'paid' || raw == 'success' || raw == 'paid_online') {
+      return false;
+    }
+
+    // Common cash/COD values.
+    if (raw.contains('cash') || raw.contains('cod')) {
+      return true;
+    }
+    if (raw.contains('on_delivery') || raw.contains('on delivery')) {
+      return true;
+    }
+
+    return false;
+  }
+
   bool _isProbablyHttpUrl(String? value) {
     if (value == null) return false;
     final v = value.trim();
@@ -172,7 +192,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        booking.statusText,
+                        status.toUpperCase(),
                         style: theme.textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: booking.statusColor,
@@ -307,6 +327,8 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
         }
         
         final String? providerId = booking.providerId;
+
+        final bool isCash = _isCashPayment(booking);
         
         // Dynamic Status Text
         String status = booking.statusText;
@@ -322,6 +344,14 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
         } else if (booking.status == BookingStatus.enRoute) {
           status = "Provider en route";
           subStatus = "Provider is on the way to your location";
+        } else if (booking.status == BookingStatus.paymentProcessing) {
+          if (isCash) {
+            status = "Finding nearby providers...";
+            subStatus = "Connecting you with nearby providers...";
+          } else {
+            status = "Payment processing";
+            subStatus = "Confirming your payment...";
+          }
         } else if (booking.status == BookingStatus.searching) {
           status = "Finding nearby providers...";
           subStatus = "We are looking for the best provider for you";
@@ -356,9 +386,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                 children: [
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: (booking.providerId != null)
-                          ? () => _handleChat(booking)
-                          : null,
+                      onPressed: () => _handleChat(booking),
                       icon: const Icon(Icons.chat_bubble_outline),
                       label: const Text('Chat'),
                     ),
@@ -366,9 +394,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton.tonalIcon(
-                      onPressed: ((booking.providerPhone ?? '').trim().isNotEmpty)
-                          ? () => _handleCall(booking.providerPhone!)
-                          : null,
+                      onPressed: () => _handleCall((booking.providerPhone ?? '').trim()),
                       icon: const Icon(Icons.call),
                       label: const Text('Call'),
                     ),
@@ -418,8 +444,9 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                       ],
                     ),
 
-                  // Provider Markers (Online providers when searching)
-                  if (booking.status == BookingStatus.searching)
+                  // Provider Markers (Online providers when searching / payment processing)
+                  if (booking.status == BookingStatus.searching ||
+                      booking.status == BookingStatus.paymentProcessing)
                    StreamBuilder<QuerySnapshot>(
                      stream: FirebaseFirestore.instance
                          .collection('providers')
@@ -457,7 +484,8 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                    ),
                    
                    // Assigned Provider & Home Markers
-                   if (booking.status != BookingStatus.searching)
+                   if (booking.status != BookingStatus.searching &&
+                       booking.status != BookingStatus.paymentProcessing)
                     MarkerLayer(
                       markers: [
                         if (providerId != null && providerLatLng != null)
@@ -488,7 +516,8 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                           point: customerLatLng,
                           width: 60,
                           height: 60,
-                          child: booking.status == BookingStatus.searching 
+                          child: (booking.status == BookingStatus.searching ||
+                                  booking.status == BookingStatus.paymentProcessing)
                               ? PulseMarker(
                                   color: Colors.green,
                                   child: const Icon(Icons.location_on, color: Colors.red, size: 40),
@@ -629,9 +658,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                             tooltip: 'Chat',
                                           ),
                                           IconButton(
-                                            onPressed: ((booking.providerPhone ?? '').trim().isNotEmpty)
-                                                ? () => _handleCall(booking.providerPhone!)
-                                                : null,
+                                            onPressed: () => _handleCall((booking.providerPhone ?? '').trim()),
                                             icon: const Icon(Icons.call),
                                             tooltip: 'Call',
                                           ),

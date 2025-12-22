@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'dart:math';
 
 import '../../../../features/jobs/domain/models/provider_job.dart';
+import '../../../../features/profile/data/services/provider_profile_service.dart';
+import '../../../../features/profile/domain/models/provider_profile.dart';
 
 /// Service for managing job-related Firestore operations
 class JobFirestoreService {
@@ -188,6 +190,29 @@ class JobFirestoreService {
       final DocumentReference<Map<String, dynamic>> docRef =
           _bookingsCollection.doc(jobId);
 
+      // Fetch provider profile outside the transaction (Firestore transactions
+      // should be kept minimal and deterministic). This is best-effort; if the
+      // profile isn't available we still allow accept, but customer Chat/Call
+      // may remain unavailable until the profile exists.
+      ProviderProfile? providerProfile;
+      try {
+        providerProfile = await ProviderProfileService()
+            .getProfileByUserId(providerId);
+        providerProfile ??= await ProviderProfileService().getCurrentProfile(
+          providerId: providerId,
+          userId: providerId,
+        );
+      } catch (_) {
+        // Ignore; accept flow should not be blocked by profile fetch failures.
+      }
+
+      final String providerName =
+          (providerProfile?.name ?? '').trim();
+      final String providerPhone =
+          (providerProfile?.phone ?? '').trim();
+      final String providerPhoto =
+          (providerProfile?.profileImageUrl ?? '').trim();
+
       // Generate once outside transaction so retries keep the same OTP.
       final String generatedOtp = (Random().nextInt(9000) + 1000).toString();
 
@@ -204,6 +229,16 @@ class JobFirestoreService {
         final String? assignedProviderId = data['providerId'] as String?;
         final String existingOtp = (data['otp'] as String?)?.trim() ?? '';
 
+        final String normalizedStatus = currentStatus.toLowerCase();
+        final bool alreadyAssignedToThisProvider =
+            assignedProviderId != null &&
+            assignedProviderId.isNotEmpty &&
+            assignedProviderId == providerId;
+        final bool isClaimableStatus =
+          normalizedStatus == 'searching' ||
+          normalizedStatus == 'pending' ||
+          normalizedStatus == 'payment_processing';
+
         // 2. Validate "First-Come-First-Serve"
         // Allow if status is 'searching' OR 'pending' (and unassigned)
         // If assigned to someone else, fail.
@@ -212,12 +247,12 @@ class JobFirestoreService {
             assignedProviderId != providerId) {
           throw Exception('Job has already been taken by another provider');
         }
-        
-        // If status is already confirmed/completed, fail
-        if (currentStatus != 'searching' && currentStatus != 'pending') {
-           // Allow valid re-acceptance if it was already assigned to THIS provider (idempotency)
-           if (assignedProviderId == providerId) return; 
-           throw Exception('Job is no longer available (Status: $currentStatus)');
+
+        // If status is already confirmed/in-progress/etc, only allow an idempotent
+        // call when it is already assigned to THIS provider (to backfill
+        // provider contact metadata).
+        if (!isClaimableStatus && !alreadyAssignedToThisProvider) {
+          throw Exception('Job is no longer available (Status: $currentStatus)');
         }
 
         // 3. Check "Max 3 Active Jobs" Limit
@@ -233,11 +268,38 @@ class JobFirestoreService {
         
         final FieldValue now = FieldValue.serverTimestamp();
         final Map<String, dynamic> updateData = <String, dynamic>{
-          'status': _statusToString(JobStatus.confirmed),
-          'providerId': providerId, // claiming the job
           'updatedAt': now,
-          'providerAcceptedAt': now,
         };
+
+        // Only transition status when it's actually claimable; otherwise keep
+        // whatever current status is (idempotent/backfill call).
+        if (isClaimableStatus) {
+          updateData['status'] = _statusToString(JobStatus.confirmed);
+          updateData['providerId'] = providerId; // claiming the job
+          updateData['providerAcceptedAt'] = now;
+
+          final Object? existingAssignedAt = data['providerAssignedAt'];
+          if (existingAssignedAt == null) {
+            updateData['providerAssignedAt'] = now;
+          }
+        }
+
+        // Backfill provider metadata for customer UX (Chat/Call and provider row).
+        if (providerName.isNotEmpty) {
+          updateData['providerName'] = providerName;
+        }
+        if (providerPhone.isNotEmpty) {
+          updateData['providerPhone'] = providerPhone;
+        }
+        if (providerPhoto.isNotEmpty) {
+          updateData['providerPhoto'] = providerPhoto;
+        }
+        if (providerProfile != null) {
+          updateData['providerRating'] = providerProfile.rating;
+          if (providerProfile.services.isNotEmpty) {
+            updateData['providerServices'] = providerProfile.services;
+          }
+        }
 
         // Ensure customer always has a 4-digit OTP to share before start.
         if (existingOtp.isEmpty || !RegExp(r'^\d{4}$').hasMatch(existingOtp)) {
@@ -256,7 +318,9 @@ class JobFirestoreService {
   Stream<List<ProviderJob>> watchOpenBookingRequests() {
     debugPrint('🔍 JobFirestoreService: Watching OPEN job requests (Broadcasting)');
     return _bookingsCollection
-        .where('status', isEqualTo: 'searching') // 'searching' = Looking for provider
+        // Include payment_processing because customer app may sit in that state
+        // while still searching for a provider.
+        .where('status', whereIn: const ['searching', 'payment_processing'])
         .snapshots()
         .map((snapshot) {
           final jobs = snapshot.docs
