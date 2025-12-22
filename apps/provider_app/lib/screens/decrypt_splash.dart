@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -387,17 +388,17 @@ class _DecryptSplashState extends State<DecryptSplash>
   }
 
   void _maybeHapticLight() {
-    if (!widget.enableHaptics) {
+    if (!widget.enableHaptics || kIsWeb) {
       return;
     }
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(HapticFeedback.lightImpact().catchError((_) {}));
   }
 
   void _maybeHapticMedium() {
-    if (!widget.enableHaptics) {
+    if (!widget.enableHaptics || kIsWeb) {
       return;
     }
-    unawaited(HapticFeedback.mediumImpact());
+    unawaited(HapticFeedback.mediumImpact().catchError((_) {}));
   }
 
   @override

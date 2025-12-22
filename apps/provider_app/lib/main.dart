@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,9 +29,26 @@ import 'features/profile/domain/models/provider_profile.dart';
 import 'features/profile/data/services/provider_profile_service.dart';
 import 'features/onboarding/presentation/pages/provider_entry_gate.dart';
 
-void main() async {
+void main() {
   debugPrint('DEBUG: Provider App main() started');
-  WidgetsFlutterBinding.ensureInitialized();
+
+  runZonedGuarded(() async {
+    // Ensure the bindings and runApp are initialized in the same zone.
+    WidgetsFlutterBinding.ensureInitialized();
+
+    FlutterError.onError = (FlutterErrorDetails details) {
+      FlutterError.presentError(details);
+      debugPrint('FlutterError: ${details.exceptionAsString()}');
+      debugPrintStack(stackTrace: details.stack);
+    };
+
+    PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+      debugPrint('Uncaught async error: $error');
+      debugPrintStack(stackTrace: stack);
+      // Mark as handled to avoid the app terminating silently.
+      return true;
+    };
+
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -59,6 +79,10 @@ void main() async {
 
   debugPrint('DEBUG: Running App');
   runApp(const ProviderScope(child: MyApp()));
+  }, (Object error, StackTrace stackTrace) {
+    debugPrint('Zone error during startup: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  });
 }
 
 class MyApp extends StatelessWidget {

@@ -366,21 +366,22 @@ async function seedDB() {
     await batch.commit(); batch = db.batch();
 
     // 4. BOOKINGS (RICH STATE)
-    console.log("   📅 Seeding Rich Bookings...");
+    console.log("   📅 Seeding Rich Bookings & History...");
     if (custDocs.length > 0 && provDocs.length > 0) {
         const c = custDocs[0]; // Aniket (Customer)
 
-        // Providers
-        const provProtush = provDocs.find(p => p.email === 'protush@homigoe.com') || provDocs[0];
-        const provAC = provDocs.find(p => p.categories.includes('appliance')) || provDocs[1];
-
-        // Services
-        const svcCleaning = allServices.find(s => s.id === cleaningServiceId) || allServices[0];
-        const svcAC = allServices.find(s => s.id === acServiceId) || allServices[1];
+        // Helper to find provider for a service
+        const getProvForSvc = (svc: SeedService) => {
+            const competent = provDocs.filter(p => p.categories.includes(svc.categoryId));
+            return competent.length > 0 ? competent[Math.floor(Math.random() * competent.length)] : provDocs[0];
+        };
 
         const makeBooking = (id: string, st: string, svc: SeedService, prov: SeedProviderDoc, daysOffset: number) => {
             const date = new Date();
             date.setDate(date.getDate() + daysOffset);
+            // Randomize time between 9am and 6pm
+            date.setHours(9 + Math.floor(Math.random() * 9), 0, 0, 0);
+
             return {
                 id, customerId: c.uid, customerName: c.displayName,
                 providerId: prov.uid, providerName: prov.businessName,
@@ -393,60 +394,90 @@ async function seedDB() {
             };
         };
 
-        // 1. Active (Upcoming)
-        if (provProtush && svcCleaning) {
-            batch.set(db.collection('bookings').doc('bk_active'), makeBooking('bk_active', 'confirmed', svcCleaning, provProtush, 2));
+        // A. HISTORICAL BOOKINGS (Last 6 months)
+        const HISTORY_COUNT = 25;
+        const historyStatuses = ['completed', 'completed', 'completed', 'cancelled'];
+
+        for (let i = 0; i < HISTORY_COUNT; i++) {
+            const svc = allServices[Math.floor(Math.random() * allServices.length)];
+            const prov = getProvForSvc(svc);
+            const daysAgo = Math.floor(Math.random() * 180) + 1;
+            const status = historyStatuses[Math.floor(Math.random() * historyStatuses.length)];
+            const bkId = `bk_hist_${i}`;
+
+            const booking = makeBooking(bkId, status, svc, prov, -daysAgo);
+            batch.set(db.collection('bookings').doc(bkId), booking);
+
+            if (status === 'completed') {
+                // Add Review
+                batch.set(db.collection('reviews').doc(`rev_hist_${i}`), {
+                    bookingId: bkId, customerId: c.uid, providerId: prov.uid,
+                    rating: 4 + Math.round(Math.random()),
+                    comment: ["Great job!", "Very professional.", "On time and efficient.", "Satisfactory service."][Math.floor(Math.random() * 4)],
+                    createdAt: booking.scheduledAt
+                });
+
+                // Add Wallet Transaction (Debit)
+                batch.set(db.collection('wallets').doc(c.uid).collection('transactions').doc(`txn_hist_${i}`), {
+                    id: `txn_hist_${i}`, amount: svc.basePrice, type: 'debit', description: `Payment for ${svc.name}`,
+                    timestamp: booking.scheduledAt, status: 'success'
+                });
+            }
         }
 
-        // 2. Completed (Past)
-        if (provAC && svcAC) {
-            const completed = makeBooking('bk_completed', 'completed', svcAC, provAC, -5);
-            batch.set(db.collection('bookings').doc('bk_completed'), completed);
-            // Add review
-            batch.set(db.collection('reviews').doc('rev_1'), {
-                bookingId: 'bk_completed', customerId: c.uid, providerId: provAC.uid,
-                rating: 5, comment: "Excellent AC service! Very professional.", createdAt: Timestamp.now()
-            });
+        // B. ACTIVE / UPCOMING BOOKINGS (Next 14 days)
+        const UPCOMING_COUNT = 5;
+        for (let i = 0; i < UPCOMING_COUNT; i++) {
+            const svc = allServices[Math.floor(Math.random() * allServices.length)];
+            const prov = getProvForSvc(svc);
+            const daysAhead = Math.floor(Math.random() * 14) + 1;
+            const bkId = `bk_up_${i}`;
+
+            // First one is always "active/in_progress" for demo purposes, others "confirmed"
+            const status = i === 0 ? 'in_progress' : 'confirmed';
+
+            batch.set(db.collection('bookings').doc(bkId), makeBooking(bkId, status, svc, prov, daysAhead));
         }
 
-        // 3. Pending (Multiple for Demo)
-        if (provProtush && svcCleaning) {
-            // Original pending booking
-            batch.set(db.collection('bookings').doc('bk_pending_1'), makeBooking('bk_pending_1', 'pending', svcCleaning, provProtush, 1));
+        // C. PENDING REQUESTS (For Providers to Accept)
+        // Ensure 'Protush' gets a good chunk of requests for the Provider App Demo
+        const protush = provDocs.find(p => p.email === 'protush@homigoe.com');
+        if (protush) {
+            const PENDING_COUNT = 8;
+            const cleaningSvcs = allServices.filter(s => s.categoryId === 'cleaning');
 
-            // Additional pending bookings for "New Job Requests" list
-            const pendingServices = [
-                // Try to find different services valid for Protush's category (cleaning)
-                allServices.find(s => s.name.includes("Deep Home Cleaning (3 BHK)")) || svcCleaning,
-                allServices.find(s => s.name.includes("Kitchen Deep Cleaning")) || svcCleaning,
-                allServices.find(s => s.name.includes("Bathroom Deep Cleaning")) || svcCleaning
-            ];
+            for (let i = 0; i < PENDING_COUNT; i++) {
+                const svc = cleaningSvcs[Math.floor(Math.random() * cleaningSvcs.length)] || allServices[0];
+                const daysAhead = Math.floor(Math.random() * 7) + 1;
+                const bkId = `bk_req_${i}`;
 
-            let pIdx = 2;
-            for (const pSvc of pendingServices) {
-                // Spread out over next few days
-                batch.set(
-                    db.collection('bookings').doc(`bk_pending_${pIdx}`),
-                    makeBooking(`bk_pending_${pIdx}`, 'pending', pSvc, provProtush, pIdx + 1)
-                );
-                pIdx++;
+                batch.set(db.collection('bookings').doc(bkId), makeBooking(bkId, 'pending', svc, protush, daysAhead));
             }
         }
     }
     await batch.commit(); batch = db.batch();
 
-    // 5. NOTIFICATIONS
-    console.log("   🔔 Seeding Notifications...");
+    // 5. NOTIFICATIONS (Enriched)
+    console.log("   🔔 Seeding Rich Notifications...");
     if (custDocs.length > 0) {
         const c = custDocs[0];
-        batch.set(db.collection('notifications').doc('notif_1'), {
-            userId: c.uid, title: "Booking Confirmed", body: "Your cleaning service is confirmed for tomorrow.",
-            type: "booking", read: false, createdAt: Timestamp.now()
-        });
-        batch.set(db.collection('notifications').doc('notif_2'), {
-            userId: c.uid, title: "Wallet Updated", body: "₹500 has been debited from your wallet.",
-            type: "wallet", read: true, createdAt: Timestamp.fromDate(new Date(Date.now() - 86400000))
-        });
+        const NOTIF_COUNT = 15;
+        const tasks = [
+            "Your booking #BK123 is confirmed", "Rate your service with Protush",
+            "Wallet topped up successfully", "New offer: 20% off on Cleaning",
+            "Service scheduled for tomorrow", "Refund processed"
+        ];
+
+        for (let i = 0; i < NOTIF_COUNT; i++) {
+            batch.set(db.collection('notifications').doc(`notif_gen_${i}`), {
+                userId: c.uid,
+                title: ["Booking Update", "Offer Alert", "Wallet Update", "System"][Math.floor(Math.random() * 4)],
+                body: tasks[Math.floor(Math.random() * tasks.length)],
+                type: "general",
+                read: Math.random() > 0.3,
+                createdAt: Timestamp.fromDate(new Date(Date.now() - Math.floor(Math.random() * 86400000 * 10)))
+            });
+        }
     }
     await batch.commit(); batch = db.batch();
 

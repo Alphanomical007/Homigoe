@@ -111,7 +111,7 @@ class DashboardRepository {
             data['completedAt'] ?? data['scheduledDate'] ?? data['updatedAt'],
             fallback: now,
           );
-          final double amount = _parsePrice(data['pricing']);
+          final double amount = _parsePrice(_pricingSource(data));
           final int durationMinutes = _inferWorkDurationMinutes(
             data,
             completedAt: completedAt,
@@ -222,7 +222,7 @@ class DashboardRepository {
         data['completedAt'] ?? data['scheduledDate'] ?? data['updatedAt'],
         fallback: startOfToday,
       );
-      final double total = _parsePrice(data['pricing']);
+      final double total = _parsePrice(_pricingSource(data));
 
       allTimeTotal += total;
       completedJobs++;
@@ -309,7 +309,7 @@ class DashboardRepository {
           customerName: data['customerName'] as String? ?? 'Customer',
           address: _formatAddress(data['address']),
           scheduledAt: scheduledAt,
-          amount: _parsePrice(data['pricing']),
+          amount: _parsePrice(_pricingSource(data)),
           status: _mapJobStatus(statusRaw),
           customerPhone: data['customerPhone'] as String?,
           serviceDescription:
@@ -354,6 +354,18 @@ class DashboardRepository {
       return DateTime.fromMillisecondsSinceEpoch(value.toInt());
     }
     return fallback;
+  }
+
+  dynamic _pricingSource(Map<String, dynamic> data) {
+    // Backends vary: sometimes `pricing` is a map, sometimes it's a flat `price`.
+    // Prefer richer structures first.
+    return data['pricing'] ??
+        data['price'] ??
+        data['amount'] ??
+        data['totalAmount'] ??
+        data['total'] ??
+        data['totalPrice'] ??
+        data['servicePrice'];
   }
 
   double _parsePrice(dynamic pricing) {

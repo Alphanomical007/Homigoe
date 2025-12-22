@@ -54,6 +54,15 @@ class PushNotificationService {
   Future<void> initialize({required GlobalKey<NavigatorState> navigatorKey}) async {
     _navigatorKey = navigatorKey;
 
+    // The current notification stack relies on platform channels/background handlers that are not
+    // supported on Flutter web in the same way as mobile/desktop. Skipping prevents the app from
+    // terminating during startup when running `flutter run -d chrome/edge`.
+    if (kIsWeb) {
+      debugPrint('PushNotificationService: Web detected, skipping initialization');
+      _initialized = true;
+      return;
+    }
+
     if (_initialized) {
       _processPendingInitialMessage();
       return;

@@ -235,11 +235,25 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeInOut,
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: selected ? theme.colorScheme.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
+          border: selected
+              ? Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.1), width: 1)
+              : Border.all(color: Colors.transparent),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         alignment: Alignment.center,
         child: Text(

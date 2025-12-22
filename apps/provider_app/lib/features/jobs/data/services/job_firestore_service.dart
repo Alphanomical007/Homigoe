@@ -257,12 +257,14 @@ class JobFirestoreService {
     debugPrint('🔍 JobFirestoreService: Watching OPEN job requests (Broadcasting)');
     return _bookingsCollection
         .where('status', isEqualTo: 'searching') // 'searching' = Looking for provider
-        .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) {
-          return snapshot.docs.map((doc) {
-            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
-          }).toList();
+          final jobs = snapshot.docs
+              .map((doc) => ProviderJob.fromJson(_processJobData(doc.id, doc.data())))
+              .toList(growable: true);
+          // Avoid Firestore composite index requirement; keep newest-ish first.
+          jobs.sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
+          return jobs;
         });
   }
 
@@ -360,13 +362,15 @@ class JobFirestoreService {
     debugPrint('🔍 JobFirestoreService: Setting up provider jobs stream for: $providerId');
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
-        .orderBy('scheduledDate', descending: false)
         .snapshots()
         .map((snapshot) {
           debugPrint('✅ JobFirestoreService: Received ${snapshot.docs.length} total jobs for provider $providerId');
-          return snapshot.docs.map((doc) {
-            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
-          }).toList();
+          final jobs = snapshot.docs
+              .map((doc) => ProviderJob.fromJson(_processJobData(doc.id, doc.data())))
+              .toList(growable: true);
+          // Avoid Firestore composite index requirement; keep deterministic UI order.
+          jobs.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
+          return jobs;
         });
   }
 
@@ -376,7 +380,6 @@ class JobFirestoreService {
       final snapshot = await _bookingsCollection
           .where('providerId', isEqualTo: providerId)
           .where('status', whereIn: ['confirmed', 'accepted'])
-        .orderBy('scheduledDate', descending: false)
         .get();
 
       final jobs = snapshot.docs.map((doc) {
@@ -476,13 +479,17 @@ class JobFirestoreService {
     return _bookingsCollection
         .where('providerId', isEqualTo: providerId)
         .where('status', isEqualTo: 'pending')
-        .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) {
           debugPrint('✅ JobFirestoreService: Received ${snapshot.docs.length} job requests');
-          return snapshot.docs.map((doc) {
-            return ProviderJob.fromJson(_processJobData(doc.id, doc.data()));
-          }).toList();
+          final jobs = snapshot.docs
+              .map((doc) => ProviderJob.fromJson(_processJobData(doc.id, doc.data())))
+              .toList(growable: false);
+
+          final sorted = jobs.toList(growable: true);
+          // No Firestore orderBy here to avoid composite indexes; keep a deterministic UI order.
+          sorted.sort((a, b) => b.scheduledDate.compareTo(a.scheduledDate));
+          return sorted;
         });
   }
 
