@@ -409,9 +409,28 @@ async function seedDB() {
             });
         }
 
-        // 3. Pending
+        // 3. Pending (Multiple for Demo)
         if (provProtush && svcCleaning) {
-            batch.set(db.collection('bookings').doc('bk_pending'), makeBooking('bk_pending', 'pending', svcCleaning, provProtush, 1));
+            // Original pending booking
+            batch.set(db.collection('bookings').doc('bk_pending_1'), makeBooking('bk_pending_1', 'pending', svcCleaning, provProtush, 1));
+
+            // Additional pending bookings for "New Job Requests" list
+            const pendingServices = [
+                // Try to find different services valid for Protush's category (cleaning)
+                allServices.find(s => s.name.includes("Deep Home Cleaning (3 BHK)")) || svcCleaning,
+                allServices.find(s => s.name.includes("Kitchen Deep Cleaning")) || svcCleaning,
+                allServices.find(s => s.name.includes("Bathroom Deep Cleaning")) || svcCleaning
+            ];
+
+            let pIdx = 2;
+            for (const pSvc of pendingServices) {
+                // Spread out over next few days
+                batch.set(
+                    db.collection('bookings').doc(`bk_pending_${pIdx}`),
+                    makeBooking(`bk_pending_${pIdx}`, 'pending', pSvc, provProtush, pIdx + 1)
+                );
+                pIdx++;
+            }
         }
     }
     await batch.commit(); batch = db.batch();
