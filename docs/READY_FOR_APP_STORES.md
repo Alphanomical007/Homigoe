@@ -9,7 +9,7 @@ The **Homigo Platform** (Customer App, Provider App, Admin Panel, Backend) has b
 ### 📱 Applications
 | Application | Version | Status | Key Features |
 |-------------|---------|--------|--------------|
-| **Customer App** | 1.0.0 | ✅ Ready | Booking Flow, Real-time Map, Chat, Stripe/Razorpay Payments |
+| **Customer App** | 1.0.0 | ✅ Ready | Booking Flow, Real-time Map, Chat, Pay after service |
 | **Provider App** | 1.0.0 | ✅ Ready | Job Queue, Earnings Dashboard, Location Tracking, Job Evidence |
 | **Admin Panel** | 1.0.0 | ✅ Live | Dashboard Analytics, Provider Management, Booking Oversight |
 

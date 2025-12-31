@@ -1,6 +1,6 @@
 # Firebase Functions — Overview (Homigo)
 
-This document summarizes the Cloud Functions used by Homigo and covers the Hosting -> Function proxy (adminProxy), Stripe, MCP server, and helper functions.
+This document summarizes the Cloud Functions used by Homigo and covers the Hosting -> Function proxy (adminProxy), MCP server, and helper functions.
 
 Key functions
 - `adminProxy` (functions/src/adminProxy.ts)
@@ -8,11 +8,6 @@ Key functions
   - Important behavior:
     - Forwards most headers but strips hop-by-hop headers and compression headers (Content-Encoding, Content-Length) to avoid double-compression and `ERR_CONTENT_DECODING_FAILED` in browsers.
     - Uses an AbortController with a 30s timeout to avoid long-hanging proxy requests.
-
-- `stripe/webhook.ts` and `stripe/paymentIntent.ts`
-  - Purpose: Handle Stripe webhooks and create payment intents.
-  - Webhook verifies signatures (uses functions.config().stripe) and updates Firestore payment & booking documents accordingly.
-  - `createPaymentIntent` is a callable function that creates a PaymentIntent and stores a payment record in Firestore.
 
 - `mcp-server.ts`
   - Purpose: A local MCP server that exposes Firestore and Auth tools to model-context protocol clients. It initializes Firebase Admin and handles tool calls like `firestore_query`, `firestore_write`, `auth_list_users`, etc.
@@ -42,10 +37,6 @@ This document explains the Cloud Functions in `firebase/functions/src/` and how 
   - Forwards headers but strips hop-by-hop and compression headers (`Content-Encoding`, `Content-Length`) to avoid double-compression issues.
   - Uses AbortController with a 30s timeout to prevent long waits.
 
-- `stripeWebhook` (`src/stripe/webhook.ts`) — Verifies Stripe webhook signatures and updates Firestore payment and booking records on payment success/failure/cancel.
-
-- `createPaymentIntent` (`src/stripe/paymentIntent.ts`) — Creates Stripe PaymentIntents (used by client when initiating payments).
-
 - Notification & analytics functions (`src/notifications/*`, `src/analytics/*`) — Helper functions to emit notifications (push/FCM) and compute provider stats. Notable entries:
   - `notifications/bookingNotifications.ts#sendBookingNotification` listens to booking writes and emits `notifications` documents for customers/providers.
   - `notifications/processors/fanOutNotifications.ts#fanOutNotification` mirrors `notifications` documents into the materialised feed (`notificationFeeds/{uid}/items`) and inbox summary (`notificationInbox/{uid}`) collections.
@@ -65,7 +56,7 @@ The compiled JS will be in `firebase/functions/lib/` and the emulator will pick 
 
 ## Environment & secrets
 
-- `functions.config()` is used to supply secrets such as Stripe keys. Locally, configure these with `firebase functions:config:set stripe.secret="..." stripe.webhook="..."` and restart the emulator.
+- `functions.config()` is used to supply server configuration and secrets as needed.
 
 ## Troubleshooting
 

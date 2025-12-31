@@ -32,102 +32,11 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.onJobCompleted = exports.onJobAssigned = exports.stripeWebhook = exports.createPaymentIntentForJob = void 0;
+exports.onChatMessageCreated = exports.onBookingUpdated = exports.onAdminNotificationCreate = exports.onBookingCreated = exports.onJobCompleted = exports.onJobAssigned = void 0;
 const admin = __importStar(require("firebase-admin"));
 const functions = __importStar(require("firebase-functions"));
-const stripe_1 = __importDefault(require("stripe"));
 admin.initializeApp();
-const stripeConfig = functions.config().stripe;
-const stripeSecret = (stripeConfig && stripeConfig.secret);
-const webhookSecret = (stripeConfig && stripeConfig.webhook);
-if (!stripeSecret) {
-    functions.logger.warn('Stripe secret key missing from functions config. Run `firebase functions:config:set stripe.secret="sk_test_..."` before deploying.');
-}
-const stripe = stripeSecret
-    ? new stripe_1.default(stripeSecret, { apiVersion: '2024-06-20' })
-    : null;
-exports.createPaymentIntentForJob = functions
-    .region('asia-south1')
-    .https.onCall(async (data) => {
-    if (!stripe) {
-        throw new functions.https.HttpsError('failed-precondition', 'Stripe has not been configured on the server.');
-    }
-    const payload = (data && typeof data === 'object' && data !== null) ? data : {};
-    const jobId = payload['jobId'];
-    const amount = payload['amount'];
-    const currencyValue = payload['currency'];
-    const currency = (currencyValue && typeof currencyValue === 'string') ? currencyValue.toLowerCase() : undefined;
-    if (!jobId || !amount || !currency) {
-        throw new functions.https.HttpsError('invalid-argument', 'Job ID, amount and currency are required.');
-    }
-    const jobRef = admin.firestore().collection('jobs').doc(jobId);
-    const jobSnap = await jobRef.get();
-    if (!jobSnap.exists) {
-        throw new functions.https.HttpsError('not-found', 'Booking/job not found.');
-    }
-    const metadata = {
-        jobId,
-        customerId: (jobSnap.get('customerId') && typeof jobSnap.get('customerId') === 'string') ? jobSnap.get('customerId') : '',
-        serviceName: (jobSnap.get('serviceName') && typeof jobSnap.get('serviceName') === 'string') ? jobSnap.get('serviceName') : '',
-    };
-    const paymentIntent = await stripe.paymentIntents.create({
-        amount,
-        currency,
-        automatic_payment_methods: { enabled: true },
-        metadata,
-    });
-    await jobRef.update({
-        payment: {
-            intentId: paymentIntent.id,
-            status: 'pending',
-            clientSecret: paymentIntent.client_secret,
-        },
-        status: 'pending',
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-    return {
-        clientSecret: paymentIntent.client_secret,
-        paymentIntentId: paymentIntent.id,
-    };
-});
-exports.stripeWebhook = functions
-    .region('asia-south1')
-    .https.onRequest(async (req, res) => {
-    if (!stripe || !webhookSecret) {
-        res.status(500).send('Stripe is not configured.');
-        return;
-    }
-    const signature = req.headers['stripe-signature'];
-    if (!signature) {
-        res.status(400).send('Missing stripe-signature header');
-        return;
-    }
-    let event;
-    try {
-        const rawBody = req.rawBody;
-        event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
-    }
-    catch (error) {
-        functions.logger.error('Webhook signature verification failed', error);
-        res.status(400).send('Invalid signature');
-        return;
-    }
-    switch (event.type) {
-        case 'payment_intent.succeeded':
-            await handleIntentUpdate(event.data.object, 'confirmed', 'succeeded');
-            break;
-        case 'payment_intent.payment_failed':
-            await handleIntentUpdate(event.data.object, 'payment_failed', 'failed');
-            break;
-        default:
-            functions.logger.info(`Unhandled event type ${event.type}`);
-    }
-    res.json({ received: true });
-});
 exports.onJobAssigned = functions
     .region('asia-south1')
     .firestore.document('jobs/{jobId}')
@@ -187,24 +96,6 @@ exports.onJobCompleted = functions
         });
     }
 });
-async function handleIntentUpdate(intent, status, paymentStatus) {
-    const jobId = (intent.metadata && intent.metadata.jobId && typeof intent.metadata.jobId === 'string') ? intent.metadata.jobId : undefined;
-    if (!jobId) {
-        functions.logger.warn('Payment intent missing jobId metadata', intent.id);
-        return;
-    }
-    const jobRef = admin.firestore().collection('jobs').doc(jobId);
-    await jobRef.update({
-        status,
-        payment: {
-            intentId: intent.id,
-            status: paymentStatus,
-            clientSecret: intent.client_secret,
-            latestCharge: intent.latest_charge,
-        },
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-}
 async function notifyProviderOfAssignment(jobId, jobData, providerId) {
     const providerRef = admin.firestore().collection('providers').doc(providerId);
     const providerSnap = await providerRef.get();
@@ -264,14 +155,14 @@ async function createCustomerCompletionNotification(jobId, jobData) {
             message: 'Your service has been completed. Tell us how it went!',
             jobId,
             action: 'rate_service',
-            read: false,
+            isRead: false,
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
     }
     else {
         await notificationRef.update({
-            read: false,
+            isRead: false,
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
     }
@@ -372,4 +263,116 @@ function formatTimestamp(value) {
     }
     return undefined;
 }
+exports.onBookingCreated = functions
+    .region('asia-south1')
+    .firestore.document('bookings/{bookingId}')
+    .onCreate(async (snapshot, context) => {
+    const booking = snapshot.data();
+    functions.logger.info('Booking created (stub handler)', {
+        bookingId: context.params.bookingId,
+        status: booking?.status,
+        customerId: booking?.customerId,
+        providerId: booking?.providerId,
+    });
+});
+var adminNotifications_1 = require("./notifications/adminNotifications");
+Object.defineProperty(exports, "onAdminNotificationCreate", { enumerable: true, get: function () { return adminNotifications_1.onAdminNotificationCreate; } });
+exports.onBookingUpdated = functions
+    .region('asia-south1')
+    .firestore.document('bookings/{bookingId}')
+    .onUpdate(async (change, context) => {
+    const before = change.before.data() ?? {};
+    const after = change.after.data() ?? {};
+    const previousStatus = typeof before['status'] === 'string' ? before['status'] : null;
+    const currentStatus = typeof after['status'] === 'string' ? after['status'] : null;
+    if (currentStatus !== 'COMPLETED' || previousStatus === 'COMPLETED') {
+        return;
+    }
+    const earningsRef = admin.firestore().collection('earnings').doc(context.params.bookingId);
+    await earningsRef.set({
+        bookingId: context.params.bookingId,
+        providerId: after['providerId'] ?? null,
+        customerId: after['customerId'] ?? null,
+        price: after['price'] ?? 0,
+        completedAt: admin.firestore.FieldValue.serverTimestamp(),
+        source: 'stub-onBookingUpdated',
+    }, { merge: true });
+    functions.logger.info('Earnings stub document ensured after booking completion', {
+        bookingId: context.params.bookingId,
+    });
+});
+exports.onChatMessageCreated = functions
+    .region('asia-south1')
+    .firestore.document('bookings/{bookingId}/messages/{messageId}')
+    .onCreate(async (snapshot, context) => {
+    const messageData = snapshot.data();
+    if (!messageData) {
+        return;
+    }
+    const bookingId = context.params.bookingId;
+    const senderRole = messageData.senderRole;
+    const senderName = messageData.senderName;
+    const messageText = messageData.message;
+    const imageUrl = messageData.imageUrl;
+    // Ignore system messages
+    if (senderRole === 'system') {
+        return;
+    }
+    try {
+        let recipientId = messageData.receiverId;
+        let recipientCollection = '';
+        // Determine recipient based on sender role
+        if (senderRole === 'provider') {
+            recipientCollection = 'users'; // Recipient is customer
+            if (!recipientId) {
+                // Fallback: fetch booking to get customerId
+                const bookingSnap = await admin.firestore().collection('bookings').doc(bookingId).get();
+                recipientId = bookingSnap.data()?.customerId;
+            }
+        }
+        else if (senderRole === 'customer') {
+            recipientCollection = 'providers'; // Recipient is provider
+            if (!recipientId) {
+                // Fallback: fetch booking to get providerId
+                const bookingSnap = await admin.firestore().collection('bookings').doc(bookingId).get();
+                recipientId = bookingSnap.data()?.providerId;
+            }
+        }
+        else {
+            // Unknown role or admin
+            return;
+        }
+        if (!recipientId) {
+            functions.logger.warn('Recipient ID not found for chat message', { bookingId, messageId: context.params.messageId });
+            return;
+        }
+        const recipientRef = admin.firestore().collection(recipientCollection).doc(recipientId);
+        const recipientSnap = await recipientRef.get();
+        if (!recipientSnap.exists) {
+            functions.logger.warn('Recipient document not found', { recipientId, recipientCollection });
+            return;
+        }
+        const recipientData = recipientSnap.data() || {};
+        const tokens = sanitizeTokens(recipientData.fcmTokens);
+        if (tokens.length === 0) {
+            return; // No tokens to send to
+        }
+        const body = imageUrl ? 'Sent a photo' : messageText;
+        await sendMulticast(tokens, {
+            notification: {
+                title: senderName || 'New Message',
+                body: body,
+            },
+            data: {
+                type: 'chat_message',
+                jobId: bookingId,
+                bookingId: bookingId, // Redundant but safe
+                click_action: 'FLUTTER_NOTIFICATION_CLICK',
+            },
+        }, recipientRef);
+    }
+    catch (error) {
+        functions.logger.error('Failed to send chat notification', { error, bookingId });
+    }
+});
 //# sourceMappingURL=index.js.map

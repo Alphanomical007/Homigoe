@@ -1489,16 +1489,6 @@ notifications/
 └── fcmService.ts                         # FCM utility functions
 ```
 
-#### `src/stripe/` - Payment Processing
-
-```text
-stripe/
-├── createPaymentIntent.ts                # Create Stripe payment intent
-├── handleWebhook.ts                      # Stripe webhook handler
-├── refundPayment.ts                      # Process refund
-└── stripeService.ts                      # Stripe utility functions
-```
-
 #### `src/triggers/` - Firestore Triggers
 
 ```text
@@ -1670,7 +1660,7 @@ project_summary/
 
 - **Firebase Services**: Auth, Firestore, Cloud Functions, Storage, Hosting
 - **Cloud Functions**: Node.js, TypeScript, Firebase Admin SDK
-- **Payment**: Stripe, Razorpay (configured in `payment_config.dart`)
+- **Payment**: Pay after service
 
 ### Testing
 
@@ -1722,7 +1712,7 @@ project_summary/
 - **Scheduled**: Cloud Scheduler cron jobs
 - **HTTP**: Express-style callable functions
 - **Notifications**: Firebase Cloud Messaging (FCM)
-- **Payments**: Stripe webhooks
+- **Payments**: Disabled
 
 ---
 
@@ -1818,7 +1808,7 @@ This comprehensive structure document covers every major directory, subdirectory
 | Utility scripts (`calculate-service-stats.js`, `generate-bookings.js`, …) | Node scripts used for maintenance, seeding, and verification. Each script name matches its intent (for example, `reset-and-import.js` wipes and reseeds Firestore from `seed-data/`). |
 | `functions/` | Actively maintained Firebase Functions project: |
 | • `package.json`, `package-lock.json`, `tsconfig.json` | Build metadata. |
-| • `src/` | TypeScript sources grouped by domain (`analytics/`, `api/`, `notifications/`, `stripe/`, `triggers/`). `adminProxy.ts` and `mcp-server.ts` host special endpoints, while `index.ts` wires exports. |
+| • `src/` | TypeScript sources grouped by domain (`analytics/`, `api/`, `notifications/`, `triggers/`). `adminProxy.ts` and `mcp-server.ts` host special endpoints, while `index.ts` wires exports. |
 | • `lib/` | Transpiled JavaScript output. |
 | `public/` | Hosting assets for Firebase Hosting. |
 | `saved/` | Persisted emulator state between runs. |

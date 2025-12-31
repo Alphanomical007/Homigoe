@@ -13,18 +13,6 @@ class AppConfig {
   static bool get isProduction => environment == 'production';
   static bool get isStaging => environment == 'staging';
 
-  // Razorpay API Keys
-  // Note: Set these via --dart-define=RAZORPAY_KEY_ID=value in build command
-  static const String razorpayKeyId = String.fromEnvironment(
-    'RAZORPAY_KEY_ID',
-    defaultValue: 'rzp_test_XXXXXXXXXXXXXXXX', // Test key for development
-  );
-
-  static const String razorpayKeySecret = String.fromEnvironment(
-    'RAZORPAY_KEY_SECRET',
-    defaultValue: '', // Never set default for secrets
-  );
-
   // Google Maps API Key
   static const String googleMapsApiKey = String.fromEnvironment(
     'GOOGLE_MAPS_API_KEY',
@@ -77,15 +65,6 @@ class AppConfig {
 
   // Validation
   static void validateConfiguration() {
-    if (isProduction) {
-      assert(
-        razorpayKeyId.startsWith('rzp_live_'),
-        'Production must use live Razorpay key',
-      );
-      assert(
-        razorpayKeySecret.isNotEmpty,
-        'Razorpay secret must be set in production',
-      );
-    }
+    // Intentionally left minimal. Add validations for enabled services here.
   }
 }

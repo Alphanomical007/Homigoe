@@ -8,7 +8,6 @@ This directory contains all Firebase-related configurations and cloud functions 
 firebase/
 ├── functions/              # Cloud Functions
 │   ├── src/
-│   │   ├── stripe/        # Payment processing
 │   │   ├── notifications/ # Push notifications & alerts
 │   │   ├── documents/     # Invoice & document generation
 │   │   ├── analytics/     # Statistics & analytics
@@ -37,18 +36,7 @@ npm install
 
 ### 2. Configure Environment
 
-Create a `.env` file in the `functions` directory:
-
-```env
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-```
-
-Or use Firebase functions config:
-
-```bash
-firebase functions:config:set stripe.secret="sk_test_..." stripe.webhook="whsec_..."
-```
+No payment gateway configuration is required.
 
 ### 3. Start Emulators (Development)
 
@@ -174,10 +162,6 @@ firebase deploy --only hosting
 
 ## ⚡ Cloud Functions
 
-### Payment Functions
-- `createPaymentIntent` - Creates Stripe payment intent
-- `stripeWebhook` - Handles Stripe webhook events
-
 ### Notification Functions
 - `sendBookingNotification` - Sends booking status notifications
 
@@ -255,7 +239,7 @@ firebase functions:log
 
 ### View Specific Function
 ```bash
-firebase functions:log --only createPaymentIntent
+firebase functions:log --only sendBookingNotification
 ```
 
 ### Check Emulator Logs
@@ -268,7 +252,6 @@ firebase functions:log --only createPaymentIntent
 - [Firestore Data Modeling](https://firebase.google.com/docs/firestore/data-model)
 - [Cloud Functions Guide](https://firebase.google.com/docs/functions)
 - [Security Rules Reference](https://firebase.google.com/docs/rules)
-- [Stripe Integration](https://stripe.com/docs/payments/accept-a-payment)
 
 ## 🆘 Support
 

@@ -4,35 +4,18 @@ import 'package:flutter/foundation.dart';
 import 'package:customer_app/features/checkout/domain/models/transaction.dart';
 import 'package:customer_app/features/checkout/domain/models/payment_request.dart';
 import 'package:customer_app/features/checkout/domain/repositories/payment_repository.dart';
-import 'package:customer_app/features/checkout/data/datasources/razorpay_adapter.dart';
 import 'package:customer_app/features/checkout/data/repositories/payment_repository_impl.dart';
-import 'package:customer_app/config/payment_config.dart';
 import 'package:customer_app/core/providers/firebase_providers.dart';
 
 // ============================================================================
 // INFRASTRUCTURE PROVIDERS
 // ============================================================================
 
-/// Provides Razorpay adapter
-final razorpayAdapterProvider = Provider<RazorpayPaymentAdapter>((ref) {
-  final firestore = ref.watch(firestoreProvider);
-  final auth = ref.watch(firebaseAuthProvider);
-  return RazorpayPaymentAdapter(
-    firestore: firestore,
-    auth: auth,
-    razorpayKeyId: PaymentConfig.razorpayKeyId,
-    razorpayKeySecret: PaymentConfig.razorpayKeySecret,
-  );
-});
-
 /// Provides payment repository
 final paymentRepositoryProvider = Provider<PaymentRepository>((ref) {
   final firestore = ref.watch(firestoreProvider);
-  final razorpay = ref.watch(razorpayAdapterProvider);
-
   return PaymentRepositoryImpl(
     firestore: firestore,
-    razorpayAdapter: razorpay,
   );
 });
 
@@ -42,7 +25,7 @@ final paymentRepositoryProvider = Provider<PaymentRepository>((ref) {
 
 /// Selected payment method state
 final selectedPaymentMethodProvider = StateProvider<PaymentMethod>((ref) {
-  return PaymentMethod.razorpay; // Default to Razorpay
+  return PaymentMethod.payAfterService;
 });
 
 /// Current payment request state
@@ -164,8 +147,8 @@ extension TransactionStatusExt on TransactionStatus {
 extension PaymentMethodExt on PaymentMethod {
   String get displayName {
     switch (this) {
-      case PaymentMethod.razorpay:
-        return 'Razorpay';
+      case PaymentMethod.payAfterService:
+        return 'Pay after service';
     }
   }
 }

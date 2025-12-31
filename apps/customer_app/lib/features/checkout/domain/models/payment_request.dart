@@ -104,6 +104,4 @@ class PaymentVerification {
     required this.signature,
     this.additionalData,
   });
-
-  /// For Razorpay: paymentGatewayId = orderId, signature = razorpay_signature
 }

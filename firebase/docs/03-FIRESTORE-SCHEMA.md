@@ -149,7 +149,7 @@ Subcollection `messages/{messageId}` is used for threaded dialogue.
 
 ### `payments`
 
-Records Stripe/Paystack transaction details.
+Records payment transaction details.
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ Records Stripe/Paystack transaction details.
 | `grossCents` | number | Pre-fee amount. |
 | `platformFeeCents` | number | Platform fee. |
 | `netPayoutCents` | number | Provider share. |
-| `processor` | string | `stripe` \| `paystack`. |
+| `processor` | string | Payment processor identifier. |
 | `processorChargeId` | string | External ID. |
 | `createdAt` | timestamp | Set by Functions. |
 

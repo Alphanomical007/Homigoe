@@ -38,7 +38,7 @@ class PrivacyPolicyPage extends StatelessWidget {
               'We collect information that you provide directly to us, including:\n\n'
                   '• Personal Information: Name, email address, phone number, profile picture\n'
                   '• Location Data: Your current location to connect you with nearby service providers\n'
-                  '• Payment Information: Payment card details processed securely through Razorpay\n'
+                  '• Payment Information: Payment card details processed securely\n'
                   '• Usage Data: Information about how you use our app, including bookings and interactions\n'
                   '• Device Information: Device type, operating system, and unique device identifiers\n'
                   '• Communications: Messages sent through our in-app chat system',

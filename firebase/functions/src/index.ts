@@ -32,8 +32,6 @@ import {
 
 import { updateProviderEarningsOnJobCompletion } from './triggers/providerEarnings';
 
-import { createRazorpayOrder, verifyRazorpayPayment } from './razorpay';
-
 import { onBookingCreated, acceptOrder } from './triggers/orders';
 import { checkStaleOrders } from './scheduled/dispatcher';
 import { processJobCirculation } from './scheduled/circulation';
@@ -67,9 +65,6 @@ export {
 	recalculateDashboardStatsDaily,
 
 	updateProviderEarningsOnJobCompletion,
-
-	createRazorpayOrder,
-	verifyRazorpayPayment,
 
 	sendPushNotification,
 

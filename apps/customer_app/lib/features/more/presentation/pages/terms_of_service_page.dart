@@ -58,7 +58,7 @@ class TermsOfServicePage extends StatelessWidget {
               'When you make a booking:\n\n'
                   '• You enter into a direct contract with the service provider\n'
                   '• Prices are set by service providers and displayed in the app\n'
-                  '• Payment is processed securely through Razorpay\n'
+                  '• Payment is processed securely\n'
                   '• Service fees and charges will be clearly shown before confirmation\n'
                   '• Cancellation policies vary by service provider\n'
                   '• Refunds are subject to our refund policy',

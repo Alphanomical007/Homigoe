@@ -2,7 +2,7 @@ import '../models/transaction.dart';
 import '../models/payment_request.dart';
 
 /// Abstract repository for payment operations
-/// Handles Razorpay payment processing
+/// Handles payment operations
 abstract class PaymentRepository {
   /// Initiate a payment for a booking
   /// Returns PaymentResponse with transaction details and payment gateway response

@@ -9,7 +9,7 @@ class Transaction {
   final PaymentMethod paymentMethod;
   final DateTime createdAt;
   final DateTime? completedAt;
-  final String? paymentGatewayId; // Razorpay order ID
+  final String? paymentGatewayId; // Gateway reference (if any)
   final String? paymentGatewayResponse; // Full gateway response for debugging
   final String? failureReason;
   final String? receiptUrl;
@@ -101,7 +101,7 @@ class Transaction {
       ),
       paymentMethod: PaymentMethod.values.firstWhere(
         (e) => e.toString().split('.').last == data['paymentMethod'],
-        orElse: () => PaymentMethod.razorpay,
+        orElse: () => PaymentMethod.payAfterService,
       ),
       createdAt: (data['createdAt'] as dynamic)?.toDate() ?? DateTime.now(),
       completedAt: (data['completedAt'] as dynamic)?.toDate(),
@@ -170,7 +170,7 @@ enum TransactionStatus {
 
 /// Payment method enum for supported payment processors
 enum PaymentMethod {
-  razorpay,  // Razorpay payment gateway (for India + international)
+  payAfterService,  // Pay after service (offline/UPI/cash)
 }
 
 /// Payment currency enum for supported currencies

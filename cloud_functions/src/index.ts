@@ -1,120 +1,11 @@
 import * as admin from 'firebase-admin';
 import * as functions from 'firebase-functions';
 import { Request, Response } from 'express';
-import Stripe from 'stripe';
 
 type FirestoreDocumentData = admin.firestore.DocumentData;
 type FirestoreDocumentReference = admin.firestore.DocumentReference<admin.firestore.DocumentData>;
-type RawBodyRequest = Request & { rawBody: Buffer };
 
 admin.initializeApp();
-
-const stripeConfig = functions.config().stripe;
-const stripeSecret = (stripeConfig && stripeConfig.secret) as string | undefined;
-const webhookSecret = (stripeConfig && stripeConfig.webhook) as string | undefined;
-
-if (!stripeSecret) {
-  functions.logger.warn(
-    'Stripe secret key missing from functions config. Run `firebase functions:config:set stripe.secret="sk_test_..."` before deploying.',
-  );
-}
-
-const stripe = stripeSecret
-  ? new Stripe(stripeSecret, { apiVersion: '2024-06-20' as Stripe.LatestApiVersion })
-  : (null as unknown as Stripe);
-
-export const createPaymentIntentForJob = functions
-  .region('asia-south1')
-  .https.onCall(async (data: unknown) => {
-    if (!stripe) {
-      throw new functions.https.HttpsError(
-        'failed-precondition',
-        'Stripe has not been configured on the server.',
-      );
-    }
-
-    const payload = (data && typeof data === 'object' && data !== null) ? (data as Record<string, unknown>) : {};
-    const jobId = payload['jobId'] as string | undefined;
-    const amount = payload['amount'] as number | undefined;
-    const currencyValue = payload['currency'] as string | undefined;
-    const currency = (currencyValue && typeof currencyValue === 'string') ? currencyValue.toLowerCase() : undefined;
-
-    if (!jobId || !amount || !currency) {
-      throw new functions.https.HttpsError('invalid-argument', 'Job ID, amount and currency are required.');
-    }
-
-    const jobRef = admin.firestore().collection('jobs').doc(jobId);
-    const jobSnap = await jobRef.get();
-    if (!jobSnap.exists) {
-      throw new functions.https.HttpsError('not-found', 'Booking/job not found.');
-    }
-
-    const metadata: Stripe.MetadataParam = {
-      jobId,
-      customerId: (jobSnap.get('customerId') && typeof jobSnap.get('customerId') === 'string') ? jobSnap.get('customerId') : '',
-      serviceName: (jobSnap.get('serviceName') && typeof jobSnap.get('serviceName') === 'string') ? jobSnap.get('serviceName') : '',
-    };
-
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount,
-      currency,
-      automatic_payment_methods: { enabled: true },
-      metadata,
-    });
-
-    await jobRef.update({
-      payment: {
-        intentId: paymentIntent.id,
-        status: 'pending',
-        clientSecret: paymentIntent.client_secret,
-      },
-      status: 'pending',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-
-    return {
-      clientSecret: paymentIntent.client_secret,
-      paymentIntentId: paymentIntent.id,
-    };
-  });
-
-export const stripeWebhook = functions
-  .region('asia-south1')
-  .https.onRequest(async (req: Request, res: Response) => {
-    if (!stripe || !webhookSecret) {
-      res.status(500).send('Stripe is not configured.');
-      return;
-    }
-
-    const signature = req.headers['stripe-signature'];
-    if (!signature) {
-      res.status(400).send('Missing stripe-signature header');
-      return;
-    }
-
-    let event: Stripe.Event;
-    try {
-      const rawBody = (req as RawBodyRequest).rawBody;
-      event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
-    } catch (error) {
-      functions.logger.error('Webhook signature verification failed', error);
-      res.status(400).send('Invalid signature');
-      return;
-    }
-
-    switch (event.type) {
-      case 'payment_intent.succeeded':
-        await handleIntentUpdate(event.data.object as Stripe.PaymentIntent, 'confirmed', 'succeeded');
-        break;
-      case 'payment_intent.payment_failed':
-        await handleIntentUpdate(event.data.object as Stripe.PaymentIntent, 'payment_failed', 'failed');
-        break;
-      default:
-        functions.logger.info(`Unhandled event type ${event.type}`);
-    }
-
-    res.json({ received: true });
-  });
 
 export const onJobAssigned = functions
   .region('asia-south1')
@@ -190,30 +81,6 @@ export const onJobCompleted = functions
       });
     }
   });
-
-async function handleIntentUpdate(
-  intent: Stripe.PaymentIntent,
-  status: string,
-  paymentStatus: string,
-) {
-  const jobId = (intent.metadata && intent.metadata.jobId && typeof intent.metadata.jobId === 'string') ? intent.metadata.jobId : undefined;
-  if (!jobId) {
-    functions.logger.warn('Payment intent missing jobId metadata', intent.id);
-    return;
-  }
-
-  const jobRef = admin.firestore().collection('jobs').doc(jobId);
-  await jobRef.update({
-    status,
-    payment: {
-      intentId: intent.id,
-      status: paymentStatus,
-      clientSecret: intent.client_secret,
-      latestCharge: intent.latest_charge,
-    },
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-  });
-}
 
 async function notifyProviderOfAssignment(
   jobId: string,
