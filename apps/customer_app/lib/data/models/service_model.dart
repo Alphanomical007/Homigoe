@@ -76,6 +76,16 @@ class ServiceModel {
   /// Distance from the active search origin in kilometres (derived at runtime)
   final double? distanceKm;
 
+  /// Optional canonical provider identity for provider-first UX flows.
+  final String? providerId;
+
+  /// Optional provider display information.
+  final String? providerName;
+  final String? providerPhotoUrl;
+  final bool providerVerified;
+  final bool providerOnline;
+  final double? providerRating;
+
   const ServiceModel({
     required this.id,
     required this.serviceName,
@@ -99,6 +109,12 @@ class ServiceModel {
     this.searchTokens = const [],
     this.ratingBands = const [],
     this.distanceKm,
+    this.providerId,
+    this.providerName,
+    this.providerPhotoUrl,
+    this.providerVerified = false,
+    this.providerOnline = false,
+    this.providerRating,
   });
 
   /// Creates a ServiceModel from a Firestore document snapshot
@@ -184,6 +200,46 @@ class ServiceModel {
       _readStringList(json['ratingBands']) ??
       _ratingBandsFor(averageRating);
 
+    final String? providerId =
+      _readString(json['providerId']) ??
+      _readString(json['provider_id']) ??
+      _readString(json['assignedProviderId']) ??
+      _readString((json['provider'] is Map)
+        ? (json['provider'] as Map)['id']
+        : null);
+
+    final String? providerName =
+      _readString(json['providerName']) ??
+      _readString((json['provider'] is Map)
+        ? (json['provider'] as Map)['name']
+        : null);
+
+    final String? providerPhotoUrl =
+      _readString(json['providerPhotoUrl']) ??
+      _readString((json['provider'] is Map)
+        ? (json['provider'] as Map)['photoUrl']
+        : null);
+
+    final bool providerVerified =
+      _readBool(json['providerVerified']) ??
+      _readBool((json['provider'] is Map)
+        ? (json['provider'] as Map)['isVerified']
+        : null) ??
+      false;
+
+    final bool providerOnline =
+      _readBool(json['providerOnline']) ??
+      _readBool((json['provider'] is Map)
+        ? (json['provider'] as Map)['isOnline']
+        : null) ??
+      false;
+
+    final double? providerRating =
+      _readDouble(json['providerRating']) ??
+      _readDouble((json['provider'] is Map)
+        ? (json['provider'] as Map)['rating']
+        : null);
+
     return ServiceModel(
       id: resolvedId,
       serviceName: serviceName,
@@ -206,6 +262,12 @@ class ServiceModel {
       geohash: _readString(json['geohash']) ?? _readString(json['geoHash']),
       searchTokens: searchTokens,
       ratingBands: ratingBands,
+      providerId: providerId,
+      providerName: providerName,
+      providerPhotoUrl: providerPhotoUrl,
+      providerVerified: providerVerified,
+      providerOnline: providerOnline,
+      providerRating: providerRating,
     );
   }
 
@@ -231,6 +293,12 @@ class ServiceModel {
       if (geohash != null) 'geohash': geohash,
       if (searchTokens.isNotEmpty) 'searchTokens': searchTokens,
       if (ratingBands.isNotEmpty) 'ratingBands': ratingBands,
+      if (providerId != null) 'providerId': providerId,
+      if (providerName != null) 'providerName': providerName,
+      if (providerPhotoUrl != null) 'providerPhotoUrl': providerPhotoUrl,
+      'providerVerified': providerVerified,
+      'providerOnline': providerOnline,
+      if (providerRating != null) 'providerRating': providerRating,
     };
   }
 
@@ -263,6 +331,12 @@ class ServiceModel {
     List<String>? searchTokens,
     List<String>? ratingBands,
     double? distanceKm,
+    String? providerId,
+    String? providerName,
+    String? providerPhotoUrl,
+    bool? providerVerified,
+    bool? providerOnline,
+    double? providerRating,
   }) {
     return ServiceModel(
       id: id ?? this.id,
@@ -287,6 +361,12 @@ class ServiceModel {
       searchTokens: searchTokens ?? this.searchTokens,
       ratingBands: ratingBands ?? this.ratingBands,
       distanceKm: distanceKm ?? this.distanceKm,
+      providerId: providerId ?? this.providerId,
+      providerName: providerName ?? this.providerName,
+      providerPhotoUrl: providerPhotoUrl ?? this.providerPhotoUrl,
+      providerVerified: providerVerified ?? this.providerVerified,
+      providerOnline: providerOnline ?? this.providerOnline,
+      providerRating: providerRating ?? this.providerRating,
     );
   }
 
@@ -388,12 +468,18 @@ class ServiceModel {
     other.geohash == geohash &&
     other.location == location &&
     other.searchTokens.toString() == searchTokens.toString() &&
-    other.ratingBands.toString() == ratingBands.toString();
+    other.ratingBands.toString() == ratingBands.toString() &&
+    other.providerId == providerId &&
+    other.providerName == providerName &&
+    other.providerPhotoUrl == providerPhotoUrl &&
+    other.providerVerified == providerVerified &&
+    other.providerOnline == providerOnline &&
+    other.providerRating == providerRating;
   }
 
   @override
   int get hashCode {
-    return Object.hash(
+    return Object.hashAll([
       id,
       serviceName,
       description,
@@ -413,7 +499,13 @@ class ServiceModel {
       geohash,
       searchTokens,
       ratingBands,
-    );
+      providerId,
+      providerName,
+      providerPhotoUrl,
+      providerVerified,
+      providerOnline,
+      providerRating,
+    ]);
   }
 
   @override

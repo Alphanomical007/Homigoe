@@ -12,12 +12,17 @@ class ServiceSearchController extends StateNotifier<ServiceSearchQuery> {
   ServiceSearchController()
       : super(const ServiceSearchQuery(
           text: '',
+          area: '',
           center: _defaultCenter,
           radiusKm: _defaultRadiusKm,
         ));
 
   void updateText(String value) {
     state = state.copyWith(text: value);
+  }
+
+  void updateArea(String value) {
+    state = state.copyWith(area: value);
   }
 
   void updatePriceRange({double? min, double? max}) {
@@ -27,9 +32,13 @@ class ServiceSearchController extends StateNotifier<ServiceSearchQuery> {
   void clearPriceRange() {
     state = ServiceSearchQuery(
       text: state.text,
+      area: state.area,
       ratingBand: state.ratingBand,
       center: state.center,
       radiusKm: state.radiusKm,
+      availableToday: state.availableToday,
+      sortBy: state.sortBy,
+      preferredProviderId: state.preferredProviderId,
     );
   }
 
@@ -37,10 +46,14 @@ class ServiceSearchController extends StateNotifier<ServiceSearchQuery> {
     if (band == null) {
       state = ServiceSearchQuery(
         text: state.text,
+        area: state.area,
         minPrice: state.minPrice,
         maxPrice: state.maxPrice,
         center: state.center,
         radiusKm: state.radiusKm,
+        availableToday: state.availableToday,
+        sortBy: state.sortBy,
+        preferredProviderId: state.preferredProviderId,
       );
     } else {
       state = state.copyWith(ratingBand: band);
@@ -58,6 +71,14 @@ class ServiceSearchController extends StateNotifier<ServiceSearchQuery> {
 
   void toggleAvailableToday(bool enabled) {
     state = state.copyWith(availableToday: enabled);
+  }
+
+  void updateSortBy(SearchSortBy sortBy) {
+    state = state.copyWith(sortBy: sortBy);
+  }
+
+  void updatePreferredProvider(String? providerId) {
+    state = state.copyWith(preferredProviderId: providerId);
   }
 }
 

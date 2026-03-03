@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:customer_app/data/models/service_model.dart';
 import 'package:customer_app/features/search/application/service_search_controller.dart';
+import 'package:customer_app/features/services/data/service_search_query.dart';
 import 'package:customer_app/shared/theme/design_tokens.dart';
 import 'package:customer_app/shared/widgets/cards/modern_card.dart';
 
@@ -18,11 +19,18 @@ import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../application/search_interaction_tracker.dart';
 import '../widgets/recent_search_chips.dart';
 import '../../../services/presentation/pages/service_detail_page.dart';
+import '../../../services/presentation/pages/provider_details_page.dart';
+import '../../domain/models/service_provider.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
-  const SearchScreen({super.key, this.initialQuery});
+  const SearchScreen({
+    super.key,
+    this.initialQuery,
+    this.initialPreferredProviderId,
+  });
 
   final String? initialQuery;
+  final String? initialPreferredProviderId;
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -36,19 +44,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   static const List<String> _ratingOptions = ['4.0+', '4.5+', '4.8+'];
 
   final TextEditingController _textController = TextEditingController();
+  final TextEditingController _areaController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  final FocusNode _areaFocusNode = FocusNode();
   Timer? _debounce;
+  Timer? _areaDebounce;
 
   RangeValues _priceRange = const RangeValues(_minPrice, _maxPrice);
   bool _priceFilterEnabled = false;
   String? _selectedRatingBand;
   double _radiusKm = 15;
+  SearchSortBy _sortBy = SearchSortBy.relevance;
   bool _initialisedFromQuery = false;
 
   @override
   void initState() {
     super.initState();
     _textController.addListener(_handleQueryChange);
+    _areaController.addListener(_handleAreaChange);
 
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _textController.text = widget.initialQuery!;
@@ -56,6 +69,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ref
             .read(serviceSearchControllerProvider.notifier)
             .updateText(widget.initialQuery!);
+      });
+    }
+
+    if (widget.initialPreferredProviderId != null &&
+        widget.initialPreferredProviderId!.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref
+            .read(serviceSearchControllerProvider.notifier)
+            .updatePreferredProvider(widget.initialPreferredProviderId);
       });
     }
   }
@@ -71,8 +93,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _priceRange = RangeValues(start, end);
     _selectedRatingBand = query.ratingBand;
     _radiusKm = (query.radiusKm ?? _radiusKm).clamp(_minRadius, _maxRadius);
+    _sortBy = query.sortBy;
     if (_textController.text.isEmpty && query.text.isNotEmpty) {
       _textController.text = query.text;
+    }
+    if (_areaController.text.isEmpty && query.area.isNotEmpty) {
+      _areaController.text = query.area;
     }
     _initialisedFromQuery = true;
   }
@@ -80,9 +106,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _areaDebounce?.cancel();
     _textController.removeListener(_handleQueryChange);
+    _areaController.removeListener(_handleAreaChange);
     _textController.dispose();
+    _areaController.dispose();
     _focusNode.dispose();
+    _areaFocusNode.dispose();
     super.dispose();
   }
 
@@ -96,9 +126,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     setState(() {});
   }
 
+  void _handleAreaChange() {
+    _areaDebounce?.cancel();
+    _areaDebounce = Timer(const Duration(milliseconds: 220), () {
+      ref
+          .read(serviceSearchControllerProvider.notifier)
+          .updateArea(_areaController.text.trim());
+    });
+    setState(() {});
+  }
+
   void _clearSearch() {
     _textController.clear();
     ref.read(serviceSearchControllerProvider.notifier).updateText('');
+  }
+
+  void _clearArea() {
+    _areaController.clear();
+    ref.read(serviceSearchControllerProvider.notifier).updateArea('');
   }
 
   void _togglePriceFilter(bool enabled) {
@@ -133,6 +178,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   void _commitRadius(double value) {
     ref.read(serviceSearchControllerProvider.notifier).updateRadius(value);
+  }
+
+  void _updateSortBy(SearchSortBy sortBy) {
+    setState(() => _sortBy = sortBy);
+    ref.read(serviceSearchControllerProvider.notifier).updateSortBy(sortBy);
   }
 
   void _handleRecentChipTap(SearchInteractionEntry entry) {
@@ -213,7 +263,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Widget _buildFilters(BuildContext context) {
     final interactionState = ref.watch(searchInteractionTrackerProvider);
+    final query = ref.watch(serviceSearchControllerProvider);
     final hasRecent = interactionState.recentEntries.isNotEmpty;
+    final preferredProviderId = query.preferredProviderId?.trim();
+    final hasPreferredProvider =
+        preferredProviderId != null && preferredProviderId.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -222,6 +276,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (hasPreferredProvider) ...[
+              _buildPreferredProviderBanner(context),
+              const SizedBox(height: DesignTokens.spacing16),
+            ],
             if (hasRecent) ...[
               RecentSearchChips(onTap: _handleRecentChipTap),
               const SizedBox(height: DesignTokens.spacing16),
@@ -230,11 +288,61 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             const SizedBox(height: DesignTokens.spacing16),
             _buildRatingFilter(context),
             const SizedBox(height: DesignTokens.spacing16),
+            _buildAreaFilter(context),
+            const SizedBox(height: DesignTokens.spacing16),
             _buildAvailabilityFilter(context),
+            const SizedBox(height: DesignTokens.spacing16),
+            _buildSortFilter(context),
             const SizedBox(height: DesignTokens.spacing16),
             _buildRadiusFilter(context),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPreferredProviderBanner(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: DesignTokens.spacing12,
+        vertical: DesignTokens.spacing8,
+      ),
+      decoration: BoxDecoration(
+        color: DesignTokens.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        border: Border.all(
+          color: DesignTokens.primary.withValues(alpha: 0.20),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.person_pin_circle_outlined, color: DesignTokens.primary),
+          const SizedBox(width: DesignTokens.spacing8),
+          Expanded(
+            child: Text(
+              'Showing results from selected provider first',
+              style: DesignTokens.bodySmall.copyWith(
+                color: DesignTokens.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              ref
+                  .read(serviceSearchControllerProvider.notifier)
+                  .updatePreferredProvider(null);
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: DesignTokens.primary,
+              minimumSize: const Size(0, 30),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: const Text('Clear'),
+          ),
+        ],
       ),
     );
   }
@@ -347,6 +455,90 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  Widget _buildAreaFilter(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Area / locality',
+          style: DesignTokens.titleSmall.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _areaController,
+          focusNode: _areaFocusNode,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _areaFocusNode.unfocus(),
+          decoration: InputDecoration(
+            hintText: 'Ex: Indiranagar, Koramangala',
+            prefixIcon: const Icon(Icons.location_on_outlined),
+            suffixIcon: _areaController.text.trim().isEmpty
+                ? null
+                : IconButton(
+                    onPressed: _clearArea,
+                    icon: const Icon(Icons.clear),
+                    tooltip: 'Clear area',
+                  ),
+            filled: true,
+            fillColor: DesignTokens.surface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSortFilter(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sort by',
+          style: DesignTokens.titleSmall.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _SortChip(
+              label: 'Relevance',
+              selected: _sortBy == SearchSortBy.relevance,
+              onTap: () => _updateSortBy(SearchSortBy.relevance),
+            ),
+            _SortChip(
+              label: 'Nearest',
+              selected: _sortBy == SearchSortBy.nearest,
+              onTap: () => _updateSortBy(SearchSortBy.nearest),
+            ),
+            _SortChip(
+              label: 'Top rated',
+              selected: _sortBy == SearchSortBy.rating,
+              onTap: () => _updateSortBy(SearchSortBy.rating),
+            ),
+            _SortChip(
+              label: 'Price low',
+              selected: _sortBy == SearchSortBy.priceLow,
+              onTap: () => _updateSortBy(SearchSortBy.priceLow),
+            ),
+            _SortChip(
+              label: 'Price high',
+              selected: _sortBy == SearchSortBy.priceHigh,
+              onTap: () => _updateSortBy(SearchSortBy.priceHigh),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildAvailabilityFilter(BuildContext context) {
     final query = ref.watch(serviceSearchControllerProvider);
     return Row(
@@ -382,6 +574,30 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
 
     final resolvedResults = _resolveResults(services, categories);
+    final preferredProviderId = ref
+        .watch(serviceSearchControllerProvider)
+        .preferredProviderId
+        ?.trim();
+    final providerGroups = _resolveProviderGroups(
+      resolvedResults,
+      preferredProviderId: preferredProviderId,
+    );
+
+    if (providerGroups.isNotEmpty) {
+      return ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        itemCount: providerGroups.length,
+        itemBuilder: (context, index) {
+          final group = providerGroups[index];
+          return _ProviderResultCard(
+            group: group,
+            onTap: () => _openProviderProfile(context, group.provider),
+            onPrimaryServiceTap: () => _openServiceDetail(context, group.primaryResult),
+          );
+        },
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+      );
+    }
 
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -399,6 +615,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 )
               : _legacyPriceLabel(result.legacyService),
           onTap: () => _openServiceDetail(context, result),
+          provider: _providerFromResult(result),
+          onProviderTap: () => _openProviderDetail(context, result),
           onMainCategoryTap: mainCategory != null
               ? () => _openMainCategory(mainCategory)
               : null,
@@ -512,6 +730,84 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         .toList(growable: false);
   }
 
+  List<_ProviderSearchGroup> _resolveProviderGroups(
+    List<_ResolvedSearchResult> results, {
+    String? preferredProviderId,
+  }) {
+    final Map<String, _ProviderSearchGroupBuilder> grouped =
+        <String, _ProviderSearchGroupBuilder>{};
+
+    for (final result in results) {
+      final provider = _providerFromResult(result);
+      if (provider == null) continue;
+
+      final existing = grouped[provider.id];
+      if (existing == null) {
+        grouped[provider.id] = _ProviderSearchGroupBuilder(
+          provider: provider,
+          primaryResult: result,
+          allResults: <_ResolvedSearchResult>[result],
+        );
+        continue;
+      }
+
+      existing.allResults.add(result);
+      if (_isBetterPrimaryResult(result, existing.primaryResult)) {
+        existing.primaryResult = result;
+      }
+    }
+
+    final groups = grouped.values
+        .map(
+          (builder) => _ProviderSearchGroup(
+            provider: builder.provider,
+            primaryResult: builder.primaryResult,
+            allResults: builder.allResults,
+            isPreferredProvider: preferredProviderId != null &&
+                preferredProviderId.isNotEmpty &&
+                builder.provider.id == preferredProviderId,
+          ),
+        )
+        .toList(growable: false);
+
+    groups.sort((a, b) {
+      if (a.isPreferredProvider != b.isPreferredProvider) {
+        return a.isPreferredProvider ? -1 : 1;
+      }
+
+      final distanceA = a.primaryResult.legacyService.distanceKm ?? double.infinity;
+      final distanceB = b.primaryResult.legacyService.distanceKm ?? double.infinity;
+      final distanceComparison = distanceA.compareTo(distanceB);
+      if (distanceComparison != 0) return distanceComparison;
+
+      final ratingComparison = b.provider.rating.compareTo(a.provider.rating);
+      if (ratingComparison != 0) return ratingComparison;
+
+      return b.matchCount.compareTo(a.matchCount);
+    });
+
+    return groups;
+  }
+
+  bool _isBetterPrimaryResult(
+    _ResolvedSearchResult candidate,
+    _ResolvedSearchResult current,
+  ) {
+    final candidateDistance = candidate.legacyService.distanceKm ?? double.infinity;
+    final currentDistance = current.legacyService.distanceKm ?? double.infinity;
+    if (candidateDistance != currentDistance) {
+      return candidateDistance < currentDistance;
+    }
+
+    final candidateRating = candidate.legacyService.averageRating;
+    final currentRating = current.legacyService.averageRating;
+    if (candidateRating != currentRating) {
+      return candidateRating > currentRating;
+    }
+
+    return candidate.legacyService.totalBookings > current.legacyService.totalBookings;
+  }
+
   ({MainCategory mainCategory, SubCategory subCategory, Service service})?
   _findHierarchy(List<MainCategory> categories, String serviceId) {
     for (final mainCategory in categories) {
@@ -609,6 +905,42 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  ServiceProvider? _providerFromResult(_ResolvedSearchResult result) {
+    final service = result.legacyService;
+    final providerId = service.providerId;
+    if (providerId == null || providerId.trim().isEmpty) {
+      return null;
+    }
+
+    return ServiceProvider(
+      id: providerId,
+      name: service.providerName?.trim().isNotEmpty == true
+          ? service.providerName!.trim()
+          : 'Provider',
+      category: result.subCategory?.name ?? service.category,
+      photoUrl: service.providerPhotoUrl,
+      rating: service.providerRating ?? service.averageRating,
+      reviewCount: service.totalBookings,
+      isAvailable: service.providerOnline,
+      isVerified: service.providerVerified,
+      services: <String>[result.domainService?.name ?? service.serviceName],
+    );
+  }
+
+  void _openProviderDetail(BuildContext context, _ResolvedSearchResult result) {
+    final provider = _providerFromResult(result);
+    if (provider == null) return;
+    _openProviderProfile(context, provider);
+  }
+
+  void _openProviderProfile(BuildContext context, ServiceProvider provider) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProviderDetailsPage(provider: provider),
+      ),
+    );
+  }
+
   IconData _iconFromString(String iconName) {
     switch (iconName) {
       case 'ac_unit':
@@ -659,6 +991,8 @@ class _ServiceResultCard extends StatelessWidget {
     required this.icon,
     required this.priceLabel,
     required this.onTap,
+    this.provider,
+    this.onProviderTap,
     this.onMainCategoryTap,
     this.onSubCategoryTap,
   });
@@ -667,6 +1001,8 @@ class _ServiceResultCard extends StatelessWidget {
   final IconData icon;
   final String priceLabel;
   final VoidCallback onTap;
+  final ServiceProvider? provider;
+  final VoidCallback? onProviderTap;
   final VoidCallback? onMainCategoryTap;
   final VoidCallback? onSubCategoryTap;
 
@@ -687,6 +1023,7 @@ class _ServiceResultCard extends StatelessWidget {
     final description = domain?.description ?? legacy.description;
     final subCategoryName = result.subCategory?.name;
     final mainCategoryName = result.mainCategory?.name;
+    final canOpenProvider = provider != null && onProviderTap != null;
 
     return ModernCard(
       child: InkWell(
@@ -748,6 +1085,40 @@ class _ServiceResultCard extends StatelessWidget {
                         color: DesignTokens.textMuted,
                       ),
                     ),
+                    if (canOpenProvider) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            size: 16,
+                            color: DesignTokens.primary,
+                          ),
+                          Text(
+                            provider!.name,
+                            style: DesignTokens.bodySmall.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: onProviderTap,
+                            icon: const Icon(Icons.person_outline, size: 16),
+                            label: const Text('View provider'),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 0,
+                              ),
+                              minimumSize: const Size(0, 28),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 12,
@@ -831,6 +1202,247 @@ class _ResolvedSearchResult {
   final MainCategory? mainCategory;
 }
 
+class _ProviderSearchGroupBuilder {
+  _ProviderSearchGroupBuilder({
+    required this.provider,
+    required this.primaryResult,
+    required this.allResults,
+  });
+
+  final ServiceProvider provider;
+  _ResolvedSearchResult primaryResult;
+  final List<_ResolvedSearchResult> allResults;
+}
+
+class _ProviderSearchGroup {
+  const _ProviderSearchGroup({
+    required this.provider,
+    required this.primaryResult,
+    required this.allResults,
+    this.isPreferredProvider = false,
+  });
+
+  final ServiceProvider provider;
+  final _ResolvedSearchResult primaryResult;
+  final List<_ResolvedSearchResult> allResults;
+  final bool isPreferredProvider;
+
+  int get matchCount => allResults.length;
+
+  List<String> get serviceNames {
+    final names = <String>{};
+    for (final result in allResults) {
+      names.add(result.domainService?.name ?? result.legacyService.serviceName);
+      if (names.length >= 3) break;
+    }
+    return names.toList(growable: false);
+  }
+}
+
+class _ProviderResultCard extends StatelessWidget {
+  const _ProviderResultCard({
+    required this.group,
+    required this.onTap,
+    required this.onPrimaryServiceTap,
+  });
+
+  final _ProviderSearchGroup group;
+  final VoidCallback onTap;
+  final VoidCallback onPrimaryServiceTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = group.provider;
+    final primaryServiceName =
+        group.primaryResult.domainService?.name ?? group.primaryResult.legacyService.serviceName;
+    final distanceKm = group.primaryResult.legacyService.distanceKm;
+    final distanceLabel = distanceKm == null
+        ? null
+        : '${distanceKm >= 10 ? distanceKm.round() : distanceKm.toStringAsFixed(1)} km away';
+    final isPreferred = group.isPreferredProvider;
+
+    return ModernCard(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        child: Padding(
+          padding: const EdgeInsets.all(DesignTokens.spacing16),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+              border: isPreferred
+                  ? Border.all(
+                      color: DesignTokens.primary.withValues(alpha: 0.45),
+                      width: 1.2,
+                    )
+                  : null,
+              color: isPreferred
+                  ? DesignTokens.primary.withValues(alpha: 0.04)
+                  : null,
+            ),
+            padding: const EdgeInsets.all(DesignTokens.spacing12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isPreferred) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: DesignTokens.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      'From selected provider',
+                      style: DesignTokens.labelSmall.copyWith(
+                        color: DesignTokens.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: DesignTokens.primary.withValues(alpha: 0.12),
+                      backgroundImage: provider.photoUrl != null
+                          ? NetworkImage(provider.photoUrl!)
+                          : null,
+                      child: provider.photoUrl == null
+                          ? Icon(Icons.person, color: DesignTokens.primary)
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  provider.name,
+                                  style: DesignTokens.titleMedium.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (provider.isVerified)
+                                Icon(
+                                  Icons.verified,
+                                  size: 18,
+                                  color: DesignTokens.success,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 6,
+                            children: [
+                              _MiniStat(
+                                icon: Icons.star_rounded,
+                                label: provider.rating.toStringAsFixed(1),
+                                color: Colors.amber.shade700,
+                              ),
+                              _MiniStat(
+                                icon: provider.isAvailable
+                                    ? Icons.check_circle_outline
+                                    : Icons.schedule,
+                                label: provider.isAvailable ? 'Available' : 'Offline',
+                                color: provider.isAvailable
+                                    ? DesignTokens.success
+                                    : DesignTokens.textMuted,
+                              ),
+                              _MiniStat(
+                                icon: Icons.work_outline,
+                                label: '${group.matchCount} services',
+                                color: DesignTokens.primary,
+                              ),
+                              if (distanceLabel != null)
+                                _MiniStat(
+                                  icon: Icons.place_outlined,
+                                  label: distanceLabel,
+                                  color: DesignTokens.textMuted,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final name in group.serviceNames)
+                      Chip(
+                        label: Text(name),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        side: BorderSide.none,
+                        backgroundColor: DesignTokens.primary.withValues(alpha: 0.10),
+                        labelStyle: DesignTokens.bodySmall.copyWith(
+                          color: DesignTokens.primary,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(
+                      'Top match: $primaryServiceName',
+                      style: DesignTokens.bodySmall.copyWith(
+                        color: DesignTokens.textMuted,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: onPrimaryServiceTap,
+                      child: const Text('View service'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: DesignTokens.bodySmall.copyWith(color: color),
+        ),
+      ],
+    );
+  }
+}
+
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({required this.label, required this.color, this.onTap});
 
@@ -877,6 +1489,27 @@ class _CategoryChip extends StatelessWidget {
           child: child,
         ),
       ),
+    );
+  }
+}
+
+class _SortChip extends StatelessWidget {
+  const _SortChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
     );
   }
 }
