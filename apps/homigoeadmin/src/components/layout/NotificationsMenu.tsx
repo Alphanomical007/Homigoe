@@ -2,19 +2,14 @@ import React, { useState, useEffect } from 'react';
 import {
     IconButton,
     Badge,
-    Menu,
-    MenuItem,
     ListItemText,
-    ListItemIcon,
     Typography,
     Box,
-    Divider,
     Button,
     Tooltip,
     Avatar,
     Popover,
     List,
-    ListItem,
     ListItemAvatar,
     ListItemButton,
     useTheme,
@@ -24,7 +19,6 @@ import {
     Notifications as NotificationsIcon,
     Assignment as AssignmentIcon,
     Gavel as GavelIcon,
-    AccessTime as AccessTimeIcon,
     Circle as CircleIcon,
     DoneAll as DoneAllIcon,
 } from '@mui/icons-material';
@@ -60,7 +54,6 @@ const NotificationsMenu: React.FC = () => {
     const router = useRouter();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-    const [loading, setLoading] = useState(false);
 
     // Mock "read" state logic for demonstration
     // Real app would likely persist this or base it on "status"
@@ -69,7 +62,6 @@ const NotificationsMenu: React.FC = () => {
     const open = Boolean(anchorEl);
 
     const fetchNotifications = React.useCallback(async () => {
-        setLoading(true);
         try {
             // Fetch recent pending bookings
             const { data: bookings } = await BookingService.getBookings({
@@ -109,8 +101,6 @@ const NotificationsMenu: React.FC = () => {
             setNotifications(combined);
         } catch (error) {
             console.error('Failed to load notifications', error);
-        } finally {
-            setLoading(false);
         }
     }, []);
 

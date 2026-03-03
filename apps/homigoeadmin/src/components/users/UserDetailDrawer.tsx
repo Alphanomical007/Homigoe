@@ -36,7 +36,6 @@ import {
   Phone as PhoneIcon,
   LocationOn as LocationIcon,
   CheckCircle as CheckCircleIcon,
-  Cancel as CancelIcon,
   Edit as EditIcon,
   Save as SaveIcon,
   Person as PersonIcon,
@@ -115,12 +114,10 @@ export default function UserDetailDrawer({
 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [wallet, setWallet] = useState<{ balance: number; currency: string } | null>(null);
-  const [loadingData, setLoadingData] = useState(false);
 
   useEffect(() => {
     const fetchUserData = async () => {
       if (user) {
-        setLoadingData(true);
         try {
           const [fetchedNotes, fetchedBookings, fetchedWallet] = await Promise.all([
             UserService.getUserNotes(user.id),
@@ -133,7 +130,6 @@ export default function UserDetailDrawer({
         } catch (error) {
           console.error('Failed to fetch user data:', error);
         } finally {
-          setLoadingData(false);
           setLoadingNotes(false);
         }
       }
@@ -230,10 +226,6 @@ export default function UserDetailDrawer({
         console.error('Failed to refresh notes:', error);
       }
     }
-  };
-
-  const getStatusColor = (status: string): ChipProps['color'] => {
-    return status === 'Active' ? 'success' : 'error';
   };
 
   const getBookingStatusColor = (status: string): ChipProps['color'] => {

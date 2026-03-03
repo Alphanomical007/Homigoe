@@ -1,7 +1,7 @@
 
 import { NextResponse } from 'next/server';
 import { adminMessaging, adminDb } from '@/lib/firebase-admin';
-import { AdminBroadcastPayload, AdminNotificationAudience } from '@/services/adminNotificationService';
+import { AdminBroadcastPayload } from '@/services/adminNotificationService';
 import { Timestamp } from 'firebase-admin/firestore';
 
 export async function POST(request: Request) {

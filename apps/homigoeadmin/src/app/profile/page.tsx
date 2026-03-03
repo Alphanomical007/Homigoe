@@ -63,7 +63,6 @@ export default function ProfilePage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [syncSource, setSyncSource] = useState<"remote" | "cache" | "firestore">("remote");
   const [missingRealtimeDoc, setMissingRealtimeDoc] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
 
   const loadProfile = useCallback(async () => {
     try {

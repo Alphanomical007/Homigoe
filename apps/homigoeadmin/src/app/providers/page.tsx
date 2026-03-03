@@ -69,7 +69,6 @@ const ProvidersPageContent: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
   const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
 
@@ -156,7 +155,6 @@ const ProvidersPageContent: React.FC = () => {
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, providerId: string) => {
     setAnchorEl(event.currentTarget);
-    setSelectedProviderId(providerId);
     // Set selectedProvider so the Menu can check the status
     const provider = providers.find(p => p.id === providerId);
     if (provider) {
@@ -166,7 +164,6 @@ const ProvidersPageContent: React.FC = () => {
 
   const handleMenuClose = () => {
     setAnchorEl(null);
-    setSelectedProviderId(null);
   };
 
 
@@ -182,18 +179,6 @@ const ProvidersPageContent: React.FC = () => {
     setDetailDrawerOpen(false);
     setSelectedProvider(null);
   };
-
-
-
-  const showConfirmDialog = (title: string, message: string, action: () => Promise<void>) => {
-    setConfirmDialog({
-      open: true,
-      title,
-      message,
-      action,
-    });
-  };
-
   const handleConfirmClose = () => {
     setConfirmDialog({
       open: false,
@@ -245,23 +230,6 @@ const ProvidersPageContent: React.FC = () => {
       console.error(`Error ${type}ing provider:`, err);
       setSnackbarMessage(`Failed to ${type} provider`);
       setSnackbarOpen(true);
-    }
-  };
-
-  const handleSuspendProvider = async () => {
-    if (!selectedProviderId) return;
-
-    try {
-      await ProviderService.suspendProvider(selectedProviderId);
-      await loadProviders();
-      setSnackbarMessage('Provider suspended successfully');
-      setSnackbarOpen(true);
-    } catch (err) {
-      console.error('Error suspending provider:', err);
-      setSnackbarMessage('Failed to suspend provider');
-      setSnackbarOpen(true);
-    } finally {
-      handleMenuClose();
     }
   };
 

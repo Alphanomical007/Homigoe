@@ -15,9 +15,8 @@ import {
   IconButton,
   Stack,
   Snackbar,
-  Breadcrumbs,
-  Link,
-  Divider,
+  TextField,
+  InputAdornment,
 } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import { useTheme, alpha } from '@mui/material/styles';
@@ -28,17 +27,15 @@ import CategoryIcon from '@mui/icons-material/Category';
 import ServiceIcon from '@mui/icons-material/Build';
 import HeadingIcon from '@mui/icons-material/Subject';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import FolderIcon from '@mui/icons-material/Folder';
+import SearchIcon from '@mui/icons-material/Search';
+import CloseIcon from '@mui/icons-material/Close';
 import { ParticleCard, GlobalSpotlight } from './react-bits/MagicBento';
 import ServiceDialog from '@/components/services/ServiceDialog';
 import CategoryDialog, { CategoryPayload } from '@/components/services/CategoryDialog';
 import SubCategoryDialog, { SubCategoryPayload } from '@/components/services/SubCategoryDialog';
-import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import useServiceTree, { ServiceTreeNode } from '@/hooks/useServiceTree';
 import { db } from '@/lib/firebase';
-import { doc, serverTimestamp, setDoc, collection } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 
 // Types for robustness
 type DialogServicePayload = {
@@ -100,7 +97,7 @@ export default function ServicesPage() {
   const theme = useTheme();
   // We'll reuse useServiceTree but might need to adapt it if the data structure changes significantly.
   // For now, let's assume `useServiceTree` returns a nested structure: Root -> Categories -> SubCategories -> Services
-  const { tree, counts, loading, error, live, refresh, lastUpdated } = useServiceTree();
+  const { tree, loading, error, refresh } = useServiceTree();
 
   const [treeData, setTreeData] = useState<ServiceTreeNode | null>(null);
 
@@ -121,8 +118,29 @@ export default function ServicesPage() {
   const [toast, setToast] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>(
     { open: false, message: '', severity: 'success' },
   );
+  const [searchQuery, setSearchQuery] = useState('');
 
   const containerRef = React.useRef<HTMLDivElement>(null);
+
+  const filteredCategories = useMemo(() => {
+    const categories = treeData?.children ?? [];
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return categories;
+
+    const matchesNode = (node: ServiceTreeNode) => {
+      const nodeName = node.name?.toLowerCase() ?? '';
+      const nodeDesc = node.description?.toLowerCase() ?? '';
+      return nodeName.includes(query) || nodeDesc.includes(query);
+    };
+
+    return categories.filter((category) => {
+      if (matchesNode(category)) return true;
+      return (category.children ?? []).some((subCategory) => {
+        if (matchesNode(subCategory)) return true;
+        return (subCategory.children ?? []).some(matchesNode);
+      });
+    });
+  }, [treeData, searchQuery]);
 
   // Sync tree data
   useEffect(() => {
@@ -398,8 +416,48 @@ export default function ServicesPage() {
         </Stack>
       </Box>
 
+      <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+        <TextField
+          size="small"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search categories, sub-categories, or services"
+          sx={{ minWidth: 320, flex: 1 }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" />
+              </InputAdornment>
+            ),
+            endAdornment: searchQuery.trim() === '' ? undefined : (
+              <InputAdornment position="end">
+                <IconButton
+                  size="small"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </InputAdornment>
+            ),
+          }}
+        />
+        <Chip
+          label={`${filteredCategories.length} category${filteredCategories.length === 1 ? '' : 'ies'}`}
+          variant="outlined"
+        />
+      </Box>
+
       <Box sx={{ mb: 4 }}>
-        {treeData?.children?.map(renderCategoryNode)}
+        {filteredCategories.map(renderCategoryNode)}
+        {filteredCategories.length === 0 && searchQuery.trim() !== '' && (
+          <Alert
+            severity="info"
+            action={<Button size="small" onClick={() => setSearchQuery('')}>Clear filter</Button>}
+          >
+            No matching categories found for “{searchQuery.trim()}”.
+          </Alert>
+        )}
         {(!treeData?.children || treeData.children.length === 0) && (
           <Alert severity="info" action={<Button size="small" onClick={handleAddCategory}>Add First Category</Button>}>
             No categories found. Start by creating a Main Category.

@@ -17,7 +17,6 @@ import {
   Snackbar,
   TextField,
   InputAdornment,
-  useTheme,
   Button,
 } from '@mui/material';
 import {
@@ -25,7 +24,6 @@ import {
   GridColDef,
   GridActionsCellItem,
   GridRowParams,
-  GridPaginationModel,
 } from '@mui/x-data-grid';
 import {
   MoreVert as MoreVertIcon,
@@ -214,7 +212,7 @@ const UsersPage = () => {
           // Handle both direct value (v6) and object (v5) cases if uncertain, sticking to simple value check primarily
           const dateVal = params;
           return new Date(dateVal).toLocaleDateString();
-        } catch (e) {
+        } catch {
           return '';
         }
       },

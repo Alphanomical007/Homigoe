@@ -51,6 +51,7 @@ export interface User {
 
 export const UserService = {
   async getUsers(options: PaginationOptions = {}): Promise<PaginatedResult<User>> {
+    void options;
     if (!db) return { data: [], total: 0 };
     try {
       let q = query(collection(db, 'users'), orderBy('createdAt', 'desc'));
@@ -233,6 +234,7 @@ export interface Provider {
 
 export const ProviderService = {
   async getProviders(options: PaginationOptions = {}): Promise<PaginatedResult<Provider>> {
+    void options;
     if (!db) return { data: [], total: 0 };
     try {
       let q = query(collection(db, 'providers'), orderBy('createdAt', 'desc'));
@@ -357,6 +359,7 @@ export interface ServicePayload {
 
 export const ServicesService = {
   async getServices(options: PaginationOptions = {}): Promise<PaginatedResult<ServiceItem>> {
+    void options;
     if (!db) return { data: [], total: 0 };
     try {
       let q = query(collection(db, 'services'), orderBy('createdAt', 'desc'));

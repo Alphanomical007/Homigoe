@@ -354,7 +354,7 @@ const buildPayloadFromTree = (root: ServiceNode): ServiceTreePayload => {
 
 export default function AddServiceForm() {
   const router = useRouter();
-  const { token, refreshToken, loading: authLoading } = useAuth();
+  const { loading: authLoading } = useAuth();
   const isMountedRef = useRef(true);
   const [tree, setTree] = useState<ServiceNode>(() => cloneTree(initialTree));
   const [selectedNode, setSelectedNode] = useState<ServiceNode | null>(null);

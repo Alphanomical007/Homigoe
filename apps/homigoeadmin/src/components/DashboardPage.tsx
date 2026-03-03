@@ -162,7 +162,7 @@ const DashboardPageContent = () => {
   const [error, setError] = useState<string | null>(null); // Added missing state
   const [syncSource, setSyncSource] = useState<'live' | 'cache'>('live');
   const [seeding, setSeeding] = useState(false);
-  const { user } = useAuth();
+  useAuth();
 
   const handleSeed = async () => {
     if (!db) return;
@@ -469,7 +469,7 @@ const DashboardPageContent = () => {
     // Cleanup
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 100);
-  }, [bookingDocs, bookingTrendsData, dateRange]);
+  }, [bookingDocs, dateRange]);
 
   return (
     <Box sx={{ color: 'text.primary' }}>

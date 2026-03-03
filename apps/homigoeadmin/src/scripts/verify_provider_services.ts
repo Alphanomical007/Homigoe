@@ -1,6 +1,3 @@
-
-import { Timestamp } from 'firebase-admin/firestore';
-
 import { initAdminOrThrow } from './_init_admin';
 
 const { db, projectId } = initAdminOrThrow();

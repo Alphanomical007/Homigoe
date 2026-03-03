@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { AuditLogService, AuditLog } from '@/services/db/auditLogService';
-import { Card, CardContent, Box, Typography, useTheme } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
 import { ParticleCard } from '@/components/react-bits/MagicBento';
@@ -13,7 +13,6 @@ import { CustomNoRowsOverlay } from '@/components/ui/CustomNoRowsOverlay';
 import { CustomLoadingOverlay } from '@/components/ui/CustomLoadingOverlay';
 
 const AuditLogsPage = () => {
-    const theme = useTheme();
     const [logs, setLogs] = useState<AuditLog[]>([]);
     const [loading, setLoading] = useState(true);
 

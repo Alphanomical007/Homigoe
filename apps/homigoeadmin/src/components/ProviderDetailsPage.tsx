@@ -26,6 +26,7 @@ import {
   ListItem,
   ListItemText,
   ListItemIcon,
+  Snackbar,
 } from '@mui/material';
 import {
   Person as PersonIcon,
@@ -70,13 +71,25 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    open: boolean;
+    severity: 'success' | 'error' | 'info';
+    message: string;
+  }>({
+    open: false,
+    severity: 'info',
+    message: '',
+  });
+
+  const showFeedback = (severity: 'success' | 'error' | 'info', message: string) => {
+    setFeedback({ open: true, severity, message });
+  };
 
   useEffect(() => {
     const fetchProvider = async () => {
       try {
         setLoading(true);
-        const allProviders = await ProviderService.getAllProviders();
-        const foundProvider = allProviders.find(p => p.id === providerId);
+        const foundProvider = await ProviderService.getProvider(providerId);
         
         if (!foundProvider) {
           throw new Error('Provider not found');
@@ -119,12 +132,11 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
       
       // Update local state
       setProvider(prev => prev ? { ...prev, status: 'Active' } : null);
-      
-      // Show success message (you could use a snackbar here)
-      alert('Provider approved successfully!');
+
+      showFeedback('success', 'Provider approved successfully.');
     } catch (error) {
       console.error('Error approving provider:', error);
-      alert('Error approving provider. Please try again.');
+      showFeedback('error', 'Error approving provider. Please try again.');
     } finally {
       setActionLoading(false);
     }
@@ -135,7 +147,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
     
     try {
       setActionLoading(true);
-      await ProviderService.rejectProvider(provider.id);
+      await ProviderService.rejectProvider(provider.id, rejectionReason.trim());
       
       // Update local state
       setProvider(prev => prev ? { 
@@ -146,12 +158,11 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
       
       setRejectDialogOpen(false);
       setRejectionReason('');
-      
-      // Show success message
-      alert('Provider rejected successfully!');
+
+      showFeedback('success', 'Provider rejected successfully.');
     } catch (error) {
       console.error('Error rejecting provider:', error);
-      alert('Error rejecting provider. Please try again.');
+      showFeedback('error', 'Error rejecting provider. Please try again.');
     } finally {
       setActionLoading(false);
     }
@@ -166,11 +177,11 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
       
       // Update local state
       setProvider(prev => prev ? { ...prev, status: 'Suspended' } : null);
-      
-      alert('Provider suspended successfully!');
+
+      showFeedback('success', 'Provider suspended successfully.');
     } catch (error) {
       console.error('Error suspending provider:', error);
-      alert('Error suspending provider. Please try again.');
+      showFeedback('error', 'Error suspending provider. Please try again.');
     } finally {
       setActionLoading(false);
     }
@@ -391,7 +402,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
                         startIcon={<DownloadIcon />}
                         onClick={() => {
                           if (isDemoMode) {
-                            alert('Demo Mode: In production, this would download the actual document.');
+                            showFeedback('info', 'Demo Mode: In production, this would download the actual document.');
                           }
                         }}
                       >
@@ -423,7 +434,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
                         startIcon={<DownloadIcon />}
                         onClick={() => {
                           if (isDemoMode) {
-                            alert('Demo Mode: In production, this would download the actual document.');
+                            showFeedback('info', 'Demo Mode: In production, this would download the actual document.');
                           }
                         }}
                       >
@@ -455,7 +466,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
                         startIcon={<DownloadIcon />}
                         onClick={() => {
                           if (isDemoMode) {
-                            alert('Demo Mode: In production, this would download the actual document.');
+                            showFeedback('info', 'Demo Mode: In production, this would download the actual document.');
                           }
                         }}
                       >
@@ -634,6 +645,22 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar
+        open={feedback.open}
+        autoHideDuration={3500}
+        onClose={() => setFeedback(prev => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert
+          severity={feedback.severity}
+          variant="filled"
+          onClose={() => setFeedback(prev => ({ ...prev, open: false }))}
+          sx={{ width: '100%' }}
+        >
+          {feedback.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

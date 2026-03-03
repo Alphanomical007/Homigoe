@@ -9,7 +9,6 @@ import {
     FormControlLabel,
     Switch,
     Box,
-    Typography,
 } from '@mui/material';
 
 export type CategoryPayload = {

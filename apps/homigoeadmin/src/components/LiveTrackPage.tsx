@@ -4,28 +4,17 @@ import React, { useEffect, useState, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Box,
-  Card,
-  Chip,
-  IconButton,
   Stack,
   Typography,
   Avatar,
   CircularProgress,
-  Button,
   useTheme
 } from '@mui/material';
 import {
-  RefreshRounded,
-  TimelineRounded,
-  DirectionsRunRounded,
   NavigationRounded,
-  LocalShippingRounded,
   AccessTimeRounded,
-  SignalCellularAltRounded,
 } from '@mui/icons-material';
 import { alpha } from '@mui/material/styles';
-import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
-import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { AdminRepository, AdminLiveJob, ProviderLocation } from '@/services/admin_repository';
 import { ParticleCard, GlobalSpotlight } from '@/components/react-bits/MagicBento';
 
@@ -48,12 +37,6 @@ interface DashboardJob extends AdminLiveJob {
   location: ProviderLocation | null;
 }
 
-const metricTiles = [
-  { label: 'Active orders', icon: <LocalShippingRounded />, accent: '#2563eb' },
-  { label: 'On-time rate', icon: <SignalCellularAltRounded />, accent: '#16a34a' },
-  { label: 'Active fleet', icon: <NavigationRounded />, accent: '#0ea5e9' },
-];
-
 const LiveTrackPage: React.FC = () => {
   const theme = useTheme();
   const [activeJobs, setActiveJobs] = useState<DashboardJob[]>([]);
@@ -67,6 +50,8 @@ const LiveTrackPage: React.FC = () => {
   const allMapJobs = [...activeJobs, ...pendingJobs];
 
   useEffect(() => {
+    const providerSubscriptions = providerUnsubs.current;
+
     // 1. Subscribe to active orders
     ordersUnsub.current = AdminRepository.subscribeToActiveOrders((newJobs) => {
       setActiveJobs(prevJobs => {
@@ -79,8 +64,8 @@ const LiveTrackPage: React.FC = () => {
 
       // 2. For each new job, subscribe to provider location if not already observed
       newJobs.forEach(job => {
-        if (job.providerId && !providerUnsubs.current[job.providerId]) {
-          providerUnsubs.current[job.providerId] = AdminRepository.subscribeToProviderLocation(job.providerId, (loc) => {
+        if (job.providerId && !providerSubscriptions[job.providerId]) {
+          providerSubscriptions[job.providerId] = AdminRepository.subscribeToProviderLocation(job.providerId, (loc) => {
             setActiveJobs(current => current.map(j => j.providerId === job.providerId ? { ...j, location: loc } : j));
           });
         }
@@ -102,9 +87,10 @@ const LiveTrackPage: React.FC = () => {
     });
 
     return () => {
+      const unsubscribers = Object.values(providerSubscriptions);
       if (ordersUnsub.current) ordersUnsub.current();
       if (pendingUnsub.current) pendingUnsub.current();
-      Object.values(providerUnsubs.current).forEach(unsub => unsub());
+      unsubscribers.forEach(unsub => unsub());
     };
   }, []);
 

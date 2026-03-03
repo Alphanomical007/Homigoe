@@ -16,7 +16,7 @@ async function createAdmin() {
         const user = await auth.getUserByEmail(email);
         uid = user.uid;
         console.log("User already exists, updating claims...");
-    } catch (error) {
+    } catch {
         console.log("User not found, creating new user...");
         const user = await auth.createUser({
             uid: 'seed_admin',

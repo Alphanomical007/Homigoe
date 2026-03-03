@@ -15,7 +15,6 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
-  Paper,
   Rating,
   Tooltip,
   Typography,

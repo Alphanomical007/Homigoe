@@ -13,7 +13,7 @@ async function cleanup() {
         // 1. Auth Cleanup for typo domain
         console.log("   - Scanning Auth for @homigeo.com users...");
         let listUsersResult;
-        let uidsToDelete: string[] = [];
+        const uidsToDelete: string[] = [];
 
         // Simple scan
         do {

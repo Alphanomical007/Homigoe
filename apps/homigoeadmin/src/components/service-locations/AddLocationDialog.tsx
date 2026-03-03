@@ -168,8 +168,6 @@ export default function AddLocationDialog({ open, onClose, serviceId, initialDat
         }
     };
 
-    const [mapAvailable, setMapAvailable] = useState(false);
-
     // Dynamic import for Map to avoid SSR issues
     const LocationPickerMap = dynamic(() => import('./LocationPickerMap'), {
         ssr: false,

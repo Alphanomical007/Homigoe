@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Circle, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useTheme } from '@mui/material/styles';
 
 // Reuse icon logic if possible, or define standard generic "Pin"
 const DefaultIcon = L.icon({
@@ -78,8 +77,6 @@ function LocationMarker({ position, radiusKm, onLocationSelect }: { position: [n
 }
 
 const LocationPickerMap: React.FC<LocationPickerMapProps> = ({ center, radiusKm, onLocationSelect }) => {
-    const theme = useTheme();
-
     return (
         <MapContainer
             center={center}

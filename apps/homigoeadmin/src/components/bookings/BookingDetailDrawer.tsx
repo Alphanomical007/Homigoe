@@ -17,14 +17,12 @@ import {
   ListItem,
   ListItemText,
   ListItemAvatar,
-  MenuItem,
   Alert,
   CircularProgress,
   Stepper,
   Step,
   StepLabel,
   StepContent,
-  Paper,
 } from '@mui/material';
 import type { ChipProps } from '@mui/material';
 import {
@@ -72,19 +70,13 @@ interface TimelineEvent {
   description: string;
 }
 
-const statusOptions = ['Pending', 'Confirmed', 'In Progress', 'Completed', 'Canceled'];
-
 export default function BookingDetailDrawer({
   open,
   onClose,
   booking,
-  onUpdateStatus,
   onAddNote,
-  onResolveDispute,
 }: BookingDetailDrawerProps) {
   const [newNote, setNewNote] = useState('');
-  const [disputeResolution, setDisputeResolution] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,9 +99,7 @@ export default function BookingDetailDrawer({
 
   useEffect(() => {
     if (booking) {
-      setSelectedStatus(booking.status);
       setNewNote('');
-      setDisputeResolution('');
       setError(null);
       setCustomer(null);
       setProvider(null);
@@ -169,35 +159,6 @@ export default function BookingDetailDrawer({
       setNotes(normalizedNotes);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add note');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleUpdateStatus = async () => {
-    if (!booking || selectedStatus === booking.status) return;
-
-    try {
-      setLoading(true);
-      setError(null);
-      await onUpdateStatus(booking.id, selectedStatus);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update status');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleResolveDispute = async () => {
-    if (!booking || !disputeResolution.trim()) return;
-
-    try {
-      setLoading(true);
-      setError(null);
-      await onResolveDispute(booking.id, disputeResolution);
-      setDisputeResolution('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to resolve dispute');
     } finally {
       setLoading(false);
     }

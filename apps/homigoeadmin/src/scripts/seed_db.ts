@@ -6,11 +6,9 @@ import {
     PROMOTIONS,
     CUSTOMERS,
     CITY_COORDS,
-    BOOKING_NOTES,
     PROVIDERS,
     INDIAN_NAMES,
     BUSINESS_SUFFIXES,
-    ProviderSeed
 } from '../data/seed_data';
 
 // --- SEED MODE ---
@@ -36,7 +34,7 @@ const seedUidFromEmail = (email: string) => {
     return `seed_${safe}`.slice(0, 96);
 };
 
-const { db, auth, projectId } = initAdminOrThrow();
+const { db, projectId } = initAdminOrThrow();
 console.log(`✅ Admin Initialized (projectId: ${projectId})`);
 
 // --- TYPES ---
@@ -71,11 +69,6 @@ const getErrorCode = (err: unknown): string | undefined => {
     const code = (err as FirebaseAuthErrorLike).code;
     return typeof code === 'string' ? code : undefined;
 };
-
-// --- HELPERS ---
-function getRandomRealName() {
-    return INDIAN_NAMES[Math.floor(Math.random() * INDIAN_NAMES.length)];
-}
 
 function generateBusinessName(name: string, category: string) {
     const suffix = BUSINESS_SUFFIXES[Math.floor(Math.random() * BUSINESS_SUFFIXES.length)];
@@ -207,8 +200,6 @@ async function seedDB() {
     // 1. SERVICES & CATEGORIES (Common)
     console.log("   📦 Seeding Catalog...");
     const allServices: SeedService[] = [];
-    let cleaningServiceId = "";
-    let acServiceId = "";
 
     let catIndex = 0;
     for (const cat of SERVICE_CATALOG) {
@@ -253,9 +244,6 @@ async function seedDB() {
                 };
 
                 batch.set(db.collection('services').doc(sId), sData, { merge: true });
-                if (svc.name.includes("Deep Home Cleaning")) cleaningServiceId = sId;
-                if (svc.name.includes("AC Power Jet")) acServiceId = sId;
-
                 allServices.push({ ...sData, basePrice: basePriceRupees, categoryId: cat.id } as SeedService);
             }
         }

@@ -46,8 +46,11 @@ export const initAdminOrThrow = () => {
             console.log(`   🔑 Found credentials at: ${serviceAccountPath}`);
             // Set env var so Admin SDK picks it up automatically or use cert
             process.env.GOOGLE_APPLICATION_CREDENTIALS = serviceAccountPath;
+            const serviceAccount = JSON.parse(
+                fs.readFileSync(serviceAccountPath, 'utf8'),
+            ) as admin.ServiceAccount;
             admin.initializeApp({
-                credential: admin.credential.cert(require(serviceAccountPath)),
+                credential: admin.credential.cert(serviceAccount),
                 projectId
             });
         } else {

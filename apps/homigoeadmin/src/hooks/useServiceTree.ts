@@ -3,7 +3,6 @@ import {
   collection,
   collectionGroup,
   onSnapshot,
-  orderBy,
   query,
   Unsubscribe,
 } from 'firebase/firestore';

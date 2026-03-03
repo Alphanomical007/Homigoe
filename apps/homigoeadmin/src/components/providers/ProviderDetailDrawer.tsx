@@ -37,6 +37,7 @@ import BadgeIcon from '@mui/icons-material/Badge';
 import DownloadIcon from '@mui/icons-material/Download';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import InfoIcon from '@mui/icons-material/Info';
+import Image from 'next/image';
 
 interface ProviderDetailDrawerProps {
     open: boolean;
@@ -312,11 +313,15 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                             return (
                                 <Grid size={{ xs: 12, sm: 6 }} key={key}>
                                     <Card variant="outlined" sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                                        <Box sx={{ p: 2, bgcolor: 'action.hover', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 140 }}>
-                                            {/* Preview Placeholder - In real app, use <img /> if image or PDF icon */}
-                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <Box sx={{ p: 2, bgcolor: 'action.hover', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 140, position: 'relative' }}>
                                             {(url as string).toLowerCase().match(/\.(jpeg|jpg|png)$/) ? (
-                                                <img src={url as string} alt={docLabel} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
+                                                <Image
+                                                    src={url as string}
+                                                    alt={docLabel}
+                                                    fill
+                                                    sizes="(max-width: 600px) 100vw, 280px"
+                                                    style={{ objectFit: 'contain' }}
+                                                />
                                             ) : (
                                                 <ArticleIcon sx={{ fontSize: 60, color: 'text.secondary' }} />
                                             )}

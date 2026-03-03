@@ -16,24 +16,20 @@ import {
   ListItemText,
   Toolbar,
   Typography,
-  Avatar,
   Divider,
   useTheme,
   useMediaQuery,
-  Badge,
   Tooltip,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
   Dashboard as DashboardIcon,
   People as PeopleIcon,
-  Person as PersonIcon,
   Assignment as AssignmentIcon,
   Map as MapIcon,
   Settings as SettingsIcon,
   Notifications as NotificationsIcon,
   Payments as PaymentsIcon,
-  Logout as LogoutIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
   Gavel as GavelIcon,
@@ -44,7 +40,6 @@ import {
 import { useRouter, usePathname } from 'next/navigation';
 import NotificationsMenu from './NotificationsMenu';
 import ProfileMenu from './ProfileMenu';
-import { auth } from '@/lib/firebase';
 
 const drawerWidth = 280;
 const collapsedDrawerWidth = 73;
@@ -56,7 +51,6 @@ interface DashboardLayoutProps {
 import {
   Category as CategoryIcon,
   Handyman as HandymanIcon,
-  Timeline as TimelineIcon,
 } from '@mui/icons-material';
 
 const menuItems = [
@@ -91,18 +85,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       setMobileOpen(!mobileOpen);
     } else {
       setDesktopOpen(!desktopOpen);
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      if (auth) {
-        await auth.signOut();
-      }
-      router.push('/login');
-    } catch (error) {
-      console.error('Logout failed', error);
-      router.push('/login');
     }
   };
 
