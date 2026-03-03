@@ -20,6 +20,7 @@ import '../widgets/status_slide_button.dart';
 import '../widgets/provider_profile_edit_sheet.dart';
 import '../widgets/provider_service_offering_sheet.dart';
 import '../../../location/presentation/pages/add_edit_address_screen.dart';
+import '../../../services/presentation/pages/provider_service_catalog_page.dart';
 import '../../../shell/presentation/controllers/provider_shell_controller.dart';
 
 class _ProviderReview {
@@ -1484,6 +1485,13 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         children: <Widget>[
           _buildSectionTitle('Services Offered'),
           const SizedBox(height: 16),
+          if (widget.isOwnProfile) ...<Widget>[
+            _buildServiceManagementPanel(
+              offeringsCount: offerings.length,
+              simpleServicesCount: simpleServices.length,
+            ),
+            const SizedBox(height: 16),
+          ],
           if (offerings.isEmpty && simpleServices.isEmpty)
             _buildEmptyServicesState()
           else ...<Widget>[
@@ -1526,6 +1534,86 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServiceManagementPanel({
+    required int offeringsCount,
+    required int simpleServicesCount,
+  }) {
+    final int total = offeringsCount + simpleServicesCount;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.22),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.inventory_2_outlined, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                'Service management',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            total > 0
+                ? '$total services visible to customers'
+                : 'No services published yet',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              ElevatedButton.icon(
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ProviderServiceCatalogPage(),
+                    ),
+                  );
+                  if (mounted) {
+                    await _refreshProfile();
+                  }
+                },
+                icon: const Icon(Icons.tune),
+                label: const Text('Manage catalog'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: _pickLocation,
+                icon: const Icon(Icons.place_outlined),
+                label: const Text('Update area'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

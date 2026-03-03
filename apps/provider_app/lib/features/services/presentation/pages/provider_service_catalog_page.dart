@@ -27,7 +27,9 @@ class _ProviderServiceCatalogPageState extends ConsumerState<ProviderServiceCata
   };
 
   Set<String> _selectedServices = {};
+  Set<String> _initialServices = {};
   bool _isLoading = false;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -38,11 +40,18 @@ class _ProviderServiceCatalogPageState extends ConsumerState<ProviderServiceCata
     });
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadCurrentServices() async {
     final profile = ref.read(providerProfileStreamProvider).valueOrNull;
     if (profile != null) {
       setState(() {
         _selectedServices = Set.from(profile.services);
+        _initialServices = Set.from(profile.services);
       });
     }
   }
@@ -88,6 +97,13 @@ class _ProviderServiceCatalogPageState extends ConsumerState<ProviderServiceCata
   Widget build(BuildContext context) {
     // Watch profile just in case it updates elsewhere
     final profileAsync = ref.watch(providerProfileStreamProvider);
+    final bool hasChanges =
+      _selectedServices.length != _initialServices.length ||
+      !_selectedServices.containsAll(_initialServices);
+    final String searchQuery = _searchController.text.trim().toLowerCase();
+    final filteredServices = _availableServices.entries
+      .where((entry) => searchQuery.isEmpty || entry.value.toLowerCase().contains(searchQuery))
+      .toList(growable: false);
 
     return Scaffold(
       backgroundColor: DesignTokens.background,
@@ -119,13 +135,70 @@ class _ProviderServiceCatalogPageState extends ConsumerState<ProviderServiceCata
                     ],
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (_) => setState(() {}),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Search services',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchController.text.trim().isEmpty
+                          ? null
+                          : IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.clear),
+                            ),
+                      filled: true,
+                      fillColor: Theme.of(context).colorScheme.surface,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Row(
+                    children: [
+                      Text(
+                        '${_selectedServices.length} selected',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: _selectedServices.isEmpty
+                            ? null
+                            : () => setState(() => _selectedServices.clear()),
+                        child: const Text('Clear all'),
+                      ),
+                    ],
+                  ),
+                ),
                 Expanded(
-                  child: ListView.separated(
+                  child: filteredServices.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No services match your search',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
                     padding: const EdgeInsets.all(16),
-                    itemCount: _availableServices.length,
+                    itemCount: filteredServices.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
-                      final entry = _availableServices.entries.elementAt(index);
+                      final entry = filteredServices[index];
                       final serviceKey = entry.key;
                       final serviceName = entry.value;
                       final isSelected = _selectedServices.contains(serviceKey);
@@ -217,7 +290,7 @@ class _ProviderServiceCatalogPageState extends ConsumerState<ProviderServiceCata
           child: SizedBox(
             height: 48,
             child: ElevatedButton(
-              onPressed: _isLoading ? null : _saveChanges,
+              onPressed: (_isLoading || !hasChanges) ? null : _saveChanges,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Theme.of(context).colorScheme.onPrimary,
@@ -225,7 +298,7 @@ class _ProviderServiceCatalogPageState extends ConsumerState<ProviderServiceCata
               ),
               child: _isLoading 
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : const Text('Save Changes'),
+                : Text(hasChanges ? 'Save Changes' : 'No Changes'),
             ),
           ),
         ),
