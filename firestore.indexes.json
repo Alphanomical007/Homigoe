@@ -151,6 +151,98 @@
                     "order": "DESCENDING"
                 }
             ]
+        },
+        {
+            "collectionGroup": "services",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {
+                    "fieldPath": "searchTokens",
+                    "arrayConfig": "CONTAINS"
+                },
+                {
+                    "fieldPath": "serviceNameLower",
+                    "order": "ASCENDING"
+                }
+            ]
+        },
+        {
+            "collectionGroup": "services",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {
+                    "fieldPath": "searchTokens",
+                    "arrayConfig": "CONTAINS"
+                },
+                {
+                    "fieldPath": "basePrice",
+                    "order": "ASCENDING"
+                },
+                {
+                    "fieldPath": "serviceNameLower",
+                    "order": "ASCENDING"
+                }
+            ]
+        },
+        {
+            "collectionGroup": "services",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {
+                    "fieldPath": "searchTokens",
+                    "arrayConfig": "CONTAINS"
+                },
+                {
+                    "fieldPath": "geohash",
+                    "order": "ASCENDING"
+                }
+            ]
+        },
+        {
+            "collectionGroup": "services",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {
+                    "fieldPath": "searchTokens",
+                    "arrayConfig": "CONTAINS"
+                },
+                {
+                    "fieldPath": "basePrice",
+                    "order": "ASCENDING"
+                },
+                {
+                    "fieldPath": "geohash",
+                    "order": "ASCENDING"
+                }
+            ]
+        },
+        {
+            "collectionGroup": "services",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {
+                    "fieldPath": "basePrice",
+                    "order": "ASCENDING"
+                },
+                {
+                    "fieldPath": "serviceNameLower",
+                    "order": "ASCENDING"
+                }
+            ]
+        },
+        {
+            "collectionGroup": "services",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {
+                    "fieldPath": "basePrice",
+                    "order": "ASCENDING"
+                },
+                {
+                    "fieldPath": "geohash",
+                    "order": "ASCENDING"
+                }
+            ]
         }
     ],
     "fieldOverrides": []
