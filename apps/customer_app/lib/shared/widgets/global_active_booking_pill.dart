@@ -92,8 +92,8 @@ class GlobalActiveBookingPill extends ConsumerWidget {
               );
             },
             child: Container(
-              height: 82,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              constraints: const BoxConstraints(minHeight: 82),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: colorScheme.surface.withValues(alpha: 0.82),
                 borderRadius: BorderRadius.circular(18),
@@ -126,6 +126,11 @@ class GlobalActiveBookingPill extends ConsumerWidget {
                       child: IconButton(
                         tooltip: tooltip,
                         onPressed: onTap,
+                        constraints: BoxConstraints.tightFor(
+                          width: compact ? 30 : 34,
+                          height: compact ? 30 : 34,
+                        ),
+                        padding: EdgeInsets.zero,
                         visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
                         icon: Icon(icon, size: compact ? 16 : 18, color: colorScheme.primary),
                       ),

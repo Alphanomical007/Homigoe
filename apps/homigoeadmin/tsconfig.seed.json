@@ -3,7 +3,9 @@
     "compilerOptions": {
         "module": "commonjs",
         "moduleResolution": "node",
-        "noEmit": true
+        "noEmit": true,
+        "strict": true,
+        "forceConsistentCasingInFileNames": true
     },
     "ts-node": {
         "compilerOptions": {

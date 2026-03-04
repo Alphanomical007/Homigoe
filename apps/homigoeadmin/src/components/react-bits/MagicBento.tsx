@@ -46,6 +46,8 @@ const MagicBento: React.FC<MagicBentoProps> = ({ children, title, className }) =
     );
 };
 
+import { SxProps, Theme } from '@mui/material/styles';
+
 export const GlobalSpotlight: React.FC<{
     children?: React.ReactNode;
     gridRef?: React.RefObject<HTMLDivElement>;
@@ -59,9 +61,10 @@ export const ParticleCard: React.FC<{
     className?: string; // class names like 'magic-bento-card' likely control style
     enableTilt?: boolean;
     style?: React.CSSProperties;
+    sx?: SxProps<Theme>;
     onClick?: () => void;
-}> = ({ children, className, style, onClick }) => {
-    return <div className={className} style={style} onClick={onClick}>{children}</div>;
+}> = ({ children, className, style, sx, onClick }) => {
+    return <Box className={className} style={style} sx={sx} onClick={onClick}>{children}</Box>;
 };
 
 export default MagicBento;

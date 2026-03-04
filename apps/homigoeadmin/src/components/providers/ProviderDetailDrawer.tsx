@@ -67,10 +67,9 @@ function TabPanel(props: TabPanelProps) {
             id={`simple-tabpanel-${index}`}
             aria-labelledby={`simple-tab-${index}`}
             {...other}
-            style={{ height: '100%', overflowY: 'auto' }}
         >
             {value === index && (
-                <Box sx={{ p: 3 }}>
+                <Box sx={{ p: 3, height: '100%', overflowY: 'auto' }}>
                     {children}
                 </Box>
             )}
@@ -388,7 +387,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
 
                 {/* Tab 3: Documents */}
                 <TabPanel value={tabValue} index={2}>
-                    {provider.documents && Object.keys(provider.documents).isNotEmpty && (
+                    {provider.documents && Object.keys(provider.documents).length > 0 && (
                         <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>
                             <Button
                                 size="small"
@@ -545,10 +544,10 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                     {pendingAction === 'approve'
                         ? 'Approve provider?'
                         : pendingAction === 'reject'
-                          ? 'Reject provider?'
-                          : pendingAction === 'suspend'
-                            ? 'Suspend provider?'
-                            : 'Re-activate provider?'}
+                            ? 'Reject provider?'
+                            : pendingAction === 'suspend'
+                                ? 'Suspend provider?'
+                                : 'Re-activate provider?'}
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText>

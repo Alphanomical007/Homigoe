@@ -124,7 +124,7 @@ export default function ServiceLocationsPage() {
                         <ParticleCard
                             className="magic-bento-card magic-bento-card--border-glow"
                             enableTilt={false}
-                            style={{ borderRadius: 12, overflow: 'hidden', background: theme.palette.background.paper }}
+                            sx={{ borderRadius: 12, overflow: 'hidden', background: theme.palette.background.paper }}
                         >
                             <TableContainer component={Paper} elevation={0} sx={{ border: 'none', bgcolor: 'transparent' }}>
                                 <Table>
@@ -174,7 +174,7 @@ export default function ServiceLocationsPage() {
                                                     />
                                                 </TableCell>
                                                 <TableCell align="right">
-                                                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                                                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                                                         <ActionButton onClick={() => handleEdit(rule)} color="primary" sx={{
                                                             bgcolor: alpha(theme.palette.primary.main, 0.1),
                                                             color: theme.palette.primary.main,
@@ -191,7 +191,7 @@ export default function ServiceLocationsPage() {
                                                         }}>
                                                             <DeleteIcon fontSize="small" />
                                                         </ActionButton>
-                                                    </div>
+                                                    </Box>
                                                 </TableCell>
                                             </TableRow>
                                         ))}

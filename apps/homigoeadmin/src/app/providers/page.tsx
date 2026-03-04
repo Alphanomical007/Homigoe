@@ -391,7 +391,7 @@ const ProvidersPageContent: React.FC = () => {
             <ParticleCard
               className="magic-bento-card magic-bento-card--border-glow"
               enableTilt={false}
-              style={{ borderRadius: 12 }}
+              sx={{ borderRadius: 12 }}
             >
               <CardContent sx={{ p: 2 }}>
                 {/* Status Filter */}

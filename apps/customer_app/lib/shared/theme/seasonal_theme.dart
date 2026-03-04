@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 // import '../services/remote_config_service.dart'; // Unused
@@ -46,25 +45,8 @@ class SeasonalThemeConfig {
 // ... (keep class definitions)
 
 final seasonalThemeProvider = StreamProvider<SeasonalThemeConfig>((ref) {
-  // 1. Listen to Firestore 'config/global'
-  return FirebaseFirestore.instance
-      .collection('config')
-      .doc('global')
-      .snapshots()
-      .map((snapshot) {
-        final data = snapshot.data();
-        if (data != null && data['themeMode'] == 'christmas') {
-           return SeasonalThemeConfig(
-             theme: SeasonalTheme.christmas,
-             enableSnow: data['snowEnabled'] ?? true, // Default to true if not specified
-             showGarland: true,
-             primaryGradientStart: const Color(0xFFD32F2F),
-             primaryGradientEnd: const Color(0xFFB71C1C),
-           );
-        }
-        // Fallback to standard
-        return SeasonalThemeConfig.standard();
-      });
+  // Always fallback to standard to disable Christmas theme for now
+  return Stream.value(SeasonalThemeConfig.standard());
 });
 
 // Deprecated: synchronous access via Remote Config (legacy)

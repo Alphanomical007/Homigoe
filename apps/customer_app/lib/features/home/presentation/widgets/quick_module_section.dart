@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,7 +6,7 @@ import '../../../../shared/theme/design_tokens.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 
-class QuickModuleSection extends ConsumerWidget {
+class QuickModuleSection extends ConsumerStatefulWidget {
   const QuickModuleSection({
     super.key,
     required this.onCategoryTap,
@@ -30,7 +28,21 @@ class QuickModuleSection extends ConsumerWidget {
   final void Function(String query) onSearchShortcutTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuickModuleSection> createState() => _QuickModuleSectionState();
+}
+
+class _QuickModuleSectionState extends ConsumerState<QuickModuleSection> {
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(availableCategoriesProvider);
 
     return categoriesAsync.when(
@@ -43,7 +55,7 @@ class QuickModuleSection extends ConsumerWidget {
           ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
         final featured = <MainCategory>[];
-        for (final id in featuredCategoryIds) {
+        for (final id in QuickModuleSection.featuredCategoryIds) {
           for (final category in ordered) {
             if (category.id == id) {
               featured.add(category);
@@ -64,36 +76,9 @@ class QuickModuleSection extends ConsumerWidget {
           }
         }
 
-        final quickEntries = uniqueQuickEntries.take(8).toList(growable: false);
         final allQuickEntries = uniqueQuickEntries;
-        final spotlight = remainder.isNotEmpty
-          ? remainder.take(3).toList(growable: false)
-          : quickEntries.take(3).toList(growable: false);
-
-        MainCategory? pickById(String id) {
-          for (final item in ordered) {
-            if (item.id == id) return item;
-          }
-          return null;
-        }
-
-        final scenarioEntries = <_ScenarioEntry>[
-          _ScenarioEntry(
-            title: 'Food now',
-            subtitle: 'Fast local delivery',
-            category: pickById('food-delivery') ?? quickEntries.first,
-          ),
-          _ScenarioEntry(
-            title: 'Instant grocery',
-            subtitle: 'Essentials at your door',
-            category: pickById('grocery') ?? quickEntries[min(1, quickEntries.length - 1)],
-          ),
-          _ScenarioEntry(
-            title: 'Book a ride',
-            subtitle: 'Taxi & mobility',
-            category: pickById('mobility') ?? quickEntries[min(2, quickEntries.length - 1)],
-          ),
-        ];
+        const int itemsPerPage = 15; // 5 columns * 3 rows
+        final int pageCount = (allQuickEntries.length / itemsPerPage).ceil();
 
         return SliverToBoxAdapter(
           child: Padding(
@@ -106,109 +91,86 @@ class QuickModuleSection extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Quick access',
-                  style: DesignTokens.titleMedium.copyWith(
-                    color: DesignTokens.textHigh,
-                    fontWeight: FontWeight.w700,
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: DesignTokens.surfaceElevated,
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                    border: Border.all(color: DesignTokens.borderSubtle),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final width = constraints.maxWidth;
-                    final int crossAxisCount = width < 320
-                        ? 2
-                        : width < 420
-                            ? 3
-                            : 4;
-                    final double aspectRatio = width < 320 ? 0.95 : 0.86;
-
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: quickEntries.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: crossAxisCount,
-                        mainAxisSpacing: DesignTokens.spacing12,
-                        crossAxisSpacing: DesignTokens.spacing12,
-                        childAspectRatio: aspectRatio,
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 252, // 3 rows * 72 + 2 * spacing(18) ≈ 252 // TODO: verify height
+                        child: PageView.builder(
+                          controller: _pageController,
+                          onPageChanged: (index) {
+                            setState(() {
+                              _currentPage = index;
+                            });
+                          },
+                          itemCount: pageCount,
+                          itemBuilder: (context, pageIndex) {
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                for (int column = 0; column < 5; column++) ...[
+                                  SizedBox(
+                                    width: MediaQuery.of(context).size.width / 5 - 16, // Adjust width based on screen width
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.start,
+                                      children: [
+                                        for (int row = 0; row < 3; row++) ...[
+                                          Builder(
+                                            builder: (context) {
+                                              final itemIndex = pageIndex * itemsPerPage + column * 3 + row;
+                                              if (itemIndex >= allQuickEntries.length) {
+                                                return const SizedBox(height: 72);
+                                              }
+                                              final category = allQuickEntries[itemIndex];
+                                              return SizedBox(
+                                                height: 72,
+                                                child: _QuickAccessIconItem(
+                                                  category: category,
+                                                  onTap: () => widget.onCategoryTap(category),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                          if (row < 2)
+                                            const SizedBox(height: AppSpacing.sm),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
+                        ),
                       ),
-                      itemBuilder: (context, index) {
-                        final category = quickEntries[index];
-                        return _QuickModuleItem(
-                          category: category,
-                          onTap: () => onCategoryTap(category),
-                          onLongPress: () => onSearchShortcutTap(category.name),
-                        );
-                      },
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'All services',
-                  style: DesignTokens.titleSmall.copyWith(
-                    color: DesignTokens.textHigh,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                SizedBox(
-                  height: 92,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: allQuickEntries.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
-                    itemBuilder: (context, index) {
-                      final category = allQuickEntries[index];
-                      return _QuickAccessIconItem(
-                        category: category,
-                        onTap: () => onCategoryTap(category),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'For your day',
-                  style: DesignTokens.titleSmall.copyWith(
-                    color: DesignTokens.textHigh,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                SizedBox(
-                  height: 108,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: scenarioEntries.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
-                    itemBuilder: (context, index) {
-                      final entry = scenarioEntries[index];
-                      return _ScenarioCard(
-                        title: entry.title,
-                        subtitle: entry.subtitle,
-                        category: entry.category,
-                        onTap: () => onCategoryTap(entry.category),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                SizedBox(
-                  height: 104,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: spotlight.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
-                    itemBuilder: (context, index) {
-                      final category = spotlight[index];
-                      return _SpotlightCard(
-                        category: category,
-                        onTap: () => onCategoryTap(category),
-                      );
-                    },
+                      if (pageCount > 1) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            pageCount,
+                            (index) => Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: _currentPage == index
+                                    ? DesignTokens.primary
+                                    : DesignTokens.primary.withValues(alpha: 0.2),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -218,19 +180,19 @@ class QuickModuleSection extends ConsumerWidget {
                   children: [
                     _SearchShortcutChip(
                       label: 'Near me',
-                      onTap: () => onSearchShortcutTap('nearby services'),
+                      onTap: () => widget.onSearchShortcutTap('nearby services'),
                     ),
                     _SearchShortcutChip(
                       label: 'Top rated',
-                      onTap: () => onSearchShortcutTap('top rated'),
+                      onTap: () => widget.onSearchShortcutTap('top rated'),
                     ),
                     _SearchShortcutChip(
                       label: 'Fast booking',
-                      onTap: () => onSearchShortcutTap('quick booking'),
+                      onTap: () => widget.onSearchShortcutTap('quick booking'),
                     ),
                     _SearchShortcutChip(
                       label: 'Browse all',
-                      onTap: () => onSearchShortcutTap('all services'),
+                      onTap: () => widget.onSearchShortcutTap('all services'),
                     ),
                   ],
                 ),
@@ -241,58 +203,14 @@ class QuickModuleSection extends ConsumerWidget {
       },
       loading: () => const SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+          padding: EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
           child: LinearProgressIndicator(minHeight: 2),
         ),
       ),
       error: (_, __) => const SliverToBoxAdapter(child: SizedBox.shrink()),
-    );
-  }
-}
-
-class _QuickModuleItem extends StatelessWidget {
-  const _QuickModuleItem({
-    required this.category,
-    required this.onTap,
-    required this.onLongPress,
-  });
-
-  final MainCategory category;
-  final VoidCallback onTap;
-  final VoidCallback onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              gradient: category.gradient,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: DesignTokens.shadowSm,
-            ),
-            child: Icon(category.icon, color: Colors.white, size: 22),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            category.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: DesignTokens.labelSmall.copyWith(
-              color: DesignTokens.textMedium,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -308,92 +226,46 @@ class _QuickAccessIconItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-      onTap: onTap,
-      child: SizedBox(
-        width: 76,
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutBack,
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      builder: (context, value, child) {
+        return Transform.scale(
+          scale: value,
+          child: child,
+        );
+      },
+      child: InkWell(
+        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+        onTap: onTap,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 gradient: category.gradient,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: DesignTokens.shadowSm,
               ),
-              child: Icon(category.icon, color: Colors.white, size: 20),
+              child: Icon(category.icon, color: Colors.white, size: 18),
             ),
-            const SizedBox(height: 8),
-            Text(
-              category.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: DesignTokens.labelSmall.copyWith(
-                color: DesignTokens.textMedium,
-                fontWeight: FontWeight.w600,
-              ),
+          const SizedBox(height: 6),
+          Text(
+            category.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: DesignTokens.labelSmall.copyWith(
+              color: DesignTokens.textMedium,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _SpotlightCard extends StatelessWidget {
-  const _SpotlightCard({
-    required this.category,
-    required this.onTap,
-  });
-
-  final MainCategory category;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-      onTap: onTap,
-      child: Container(
-        width: 168,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          gradient: category.gradient,
-          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(category.icon, color: Colors.white, size: 18),
-            const SizedBox(height: 8),
-            Text(
-              category.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: DesignTokens.bodyMedium.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              category.highlights.isNotEmpty
-                  ? category.highlights.first
-                  : 'Trusted professionals',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: DesignTokens.labelSmall.copyWith(
-                color: Colors.white.withValues(alpha: 0.9),
-              ),
-            ),
-          ],
-        ),
-      ),
+    ),
     );
   }
 }
@@ -409,96 +281,27 @@ class _SearchShortcutChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ActionChip(
-      label: Text(label),
-      onPressed: onTap,
-      backgroundColor: DesignTokens.surfaceMuted,
-      side: BorderSide.none,
-      labelStyle: DesignTokens.labelSmall.copyWith(
-        color: DesignTokens.textMedium,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-  }
-}
-
-class _ScenarioEntry {
-  const _ScenarioEntry({
-    required this.title,
-    required this.subtitle,
-    required this.category,
-  });
-
-  final String title;
-  final String subtitle;
-  final MainCategory category;
-}
-
-class _ScenarioCard extends StatelessWidget {
-  const _ScenarioCard({
-    required this.title,
-    required this.subtitle,
-    required this.category,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final MainCategory category;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-      onTap: onTap,
-      child: Container(
-        width: 196,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          gradient: category.gradient,
-          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-          boxShadow: DesignTokens.shadowSm,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(category.icon, color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DesignTokens.bodyMedium.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DesignTokens.labelSmall.copyWith(
-                      color: Colors.white.withValues(alpha: 0.92),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      tween: Tween<double>(begin: 0.8, end: 1.0),
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: (value - 0.8) / 0.2, // Fade in as it scales
+          child: Transform.scale(
+            scale: value,
+            child: child,
+          ),
+        );
+      },
+      child: ActionChip(
+        label: Text(label),
+        onPressed: onTap,
+        backgroundColor: DesignTokens.surfaceMuted,
+        side: BorderSide.none,
+        labelStyle: DesignTokens.labelSmall.copyWith(
+          color: DesignTokens.textMedium,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -16,7 +16,7 @@ import '../../data/credential_lock_service.dart';
 /// State notifier responsible for managing the customer profile lifecycle.
 class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
   ProfileController(this._ref) : super(const AsyncValue.loading()) {
-    final AppUser? user = _ref.read(currentUserProvider);
+    final AppUser? user = _resolveCurrentUser();
     if (user == null) {
       state = const AsyncValue.data(null);
     } else {
@@ -27,6 +27,15 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
   final Ref _ref;
   String? _currentUid;
   StreamSubscription<CustomerProfile?>? _profileSubscription;
+
+  AppUser? _resolveCurrentUser() {
+    final AppUser? current = _ref.read(currentUserProvider);
+    if (current != null) {
+      return current;
+    }
+    final AsyncValue<AppUser?> authAsync = _ref.read(authStateChangesProvider);
+    return authAsync.valueOrNull;
+  }
 
   void handleAuthState(AsyncValue<AppUser?> authValue) {
     authValue.when(
@@ -40,7 +49,9 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
         }
       },
       loading: () {
-        state = const AsyncValue<CustomerProfile?>.loading();
+        if (state.valueOrNull == null) {
+          state = const AsyncValue<CustomerProfile?>.loading();
+        }
       },
       error: (Object error, StackTrace stackTrace) {
         state = AsyncValue.error(error, stackTrace);
@@ -49,16 +60,31 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
   }
 
   Future<void> refresh() async {
-    final AppUser? user = _ref.read(currentUserProvider);
+    final AppUser? user = _resolveCurrentUser();
     if (user == null) {
       state = const AsyncValue.data(null);
       return;
     }
     state = const AsyncValue<CustomerProfile?>.loading();
     try {
-      await _ref
+      final CustomerProfile profile = await _ref
           .read(userProfileRepositoryProvider)
           .ensureUserProfile(user);
+      if (!mounted) {
+        return;
+      }
+
+      state = AsyncValue<CustomerProfile?>.data(profile);
+
+      if (_currentUid != user.uid || _profileSubscription == null) {
+        await _attachProfileStream(user);
+      }
+    } on FirebaseException catch (error, stackTrace) {
+      if (error.code == 'permission-denied') {
+        state = AsyncValue<CustomerProfile?>.data(CustomerProfile.fromAuthUser(user));
+        return;
+      }
+      state = AsyncValue.error(error, stackTrace);
     } on Object catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
     }
@@ -309,6 +335,13 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
 
     try {
       await repository.ensureUserProfile(user);
+    } on FirebaseException catch (error, stackTrace) {
+      if (error.code == 'permission-denied') {
+        state = AsyncValue<CustomerProfile?>.data(CustomerProfile.fromAuthUser(user));
+        return;
+      }
+      state = AsyncValue.error(error, stackTrace);
+      return;
     } on Object catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
       return;
@@ -323,6 +356,10 @@ class ProfileController extends StateNotifier<AsyncValue<CustomerProfile?>> {
       },
       onError: (Object error, StackTrace stackTrace) {
         if (!mounted) {
+          return;
+        }
+        if (error is FirebaseException && error.code == 'permission-denied') {
+          state = AsyncValue<CustomerProfile?>.data(CustomerProfile.fromAuthUser(user));
           return;
         }
         state = AsyncValue.error(error, stackTrace);

@@ -111,10 +111,10 @@ const LiveTrackPage: React.FC = () => {
   }, []);
 
   return (
-    <div
+    <Box
       ref={containerRef}
       className="bento-section"
-      style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', maxWidth: 1400, margin: '0 auto' }}
+      sx={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', maxWidth: 1400, margin: '0 auto' }}
     >
       <GlobalSpotlight gridRef={containerRef} />
 
@@ -124,7 +124,7 @@ const LiveTrackPage: React.FC = () => {
         <ParticleCard
           className="magic-bento-card magic-bento-card--border-glow"
           enableTilt={false}
-          style={{ width: '100%', maxWidth: 420, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: theme.palette.background.paper }}
+          sx={{ width: '100%', maxWidth: 420, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: theme.palette.background.paper }}
         >
           <Box
             sx={{
@@ -239,7 +239,7 @@ const LiveTrackPage: React.FC = () => {
         <ParticleCard
           className="magic-bento-card magic-bento-card--border-glow"
           enableTilt={false}
-          style={{ flex: 1, borderRadius: 12, overflow: 'hidden', minHeight: 400, background: theme.palette.background.paper }}
+          sx={{ flex: 1, borderRadius: 12, overflow: 'hidden', minHeight: 400, background: theme.palette.background.paper }}
         >
           <LiveMap
             markers={visibleJobs.map(job => ({
@@ -252,7 +252,7 @@ const LiveTrackPage: React.FC = () => {
           />
         </ParticleCard>
       </Stack>
-    </div>
+    </Box>
   );
 };
 

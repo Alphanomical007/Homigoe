@@ -75,16 +75,16 @@ a:hover {
   background: var(--homigoe-surface);
   border: 1px solid var(--homigoe-border);
   box-shadow: var(--homigoe-shadow-soft);
-  backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
   border-radius: 24px;
 }
 
 .frosted-toolbar {
   background: rgba(255, 255, 255, 0.82);
   border-bottom: 1px solid rgba(210, 210, 215, 0.5);
-  backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 @media (prefers-color-scheme: dark) {

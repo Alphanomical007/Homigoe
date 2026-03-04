@@ -15,7 +15,7 @@ const NotificationsPage = () => {
     return (
         <ProtectedRoute>
             <DashboardLayout>
-                <div ref={containerRef} style={{ position: 'relative', minHeight: '100%' }} className="bento-section">
+                <Box ref={containerRef} sx={{ position: 'relative', minHeight: '100%' }} className="bento-section">
                     <GlobalSpotlight gridRef={containerRef} />
 
                     <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -46,7 +46,7 @@ const NotificationsPage = () => {
                             <ParticleCard
                                 className="magic-bento-card magic-bento-card--border-glow"
                                 enableTilt={false}
-                                style={{ borderRadius: 12, borderWidth: 1 }}
+                                sx={{ borderRadius: 12, borderWidth: 1 }}
                             >
                                 <NotificationCenter />
                             </ParticleCard>
@@ -55,7 +55,7 @@ const NotificationsPage = () => {
                             <ParticleCard
                                 className="magic-bento-card magic-bento-card--border-glow"
                                 enableTilt={false}
-                                style={{ borderRadius: 12, borderWidth: 1, height: '100%' }}
+                                sx={{ borderRadius: 12, borderWidth: 1, height: '100%' }}
                             >
                                 <Box sx={{ p: 2 }}>
                                     <Typography variant="h6" gutterBottom sx={{ fontWeight: 700 }}>
@@ -68,7 +68,7 @@ const NotificationsPage = () => {
                             </ParticleCard>
                         </Grid>
                     </Grid>
-                </div>
+                </Box>
             </DashboardLayout>
         </ProtectedRoute>
     );

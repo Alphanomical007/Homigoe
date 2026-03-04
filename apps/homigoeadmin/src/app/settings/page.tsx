@@ -874,6 +874,11 @@ export default function SettingsPage() {
                         value={language}
                         onChange={(e) => setLanguage(e.target.value)}
                         variant="outlined"
+                        inputProps={{
+                          title: "Language",
+                          id: "language-select",
+                          "aria-label": "Language"
+                        }}
                         SelectProps={{
                           native: true,
                         }}
@@ -891,6 +896,11 @@ export default function SettingsPage() {
                         value={timeZone}
                         onChange={(e) => setTimeZone(e.target.value)}
                         variant="outlined"
+                        inputProps={{
+                          title: "Time Zone",
+                          id: "timezone-select",
+                          "aria-label": "Time Zone"
+                        }}
                         SelectProps={{
                           native: true,
                         }}
@@ -909,6 +919,11 @@ export default function SettingsPage() {
                         value={currency}
                         onChange={(e) => setCurrency(e.target.value)}
                         variant="outlined"
+                        inputProps={{
+                          title: "Currency",
+                          id: "currency-select",
+                          "aria-label": "Currency"
+                        }}
                         SelectProps={{
                           native: true,
                         }}
@@ -922,6 +937,11 @@ export default function SettingsPage() {
                         value={dateFormat}
                         onChange={(e) => setDateFormat(e.target.value)}
                         variant="outlined"
+                        inputProps={{
+                          title: "Date Format",
+                          id: "date-format-select",
+                          "aria-label": "Date Format"
+                        }}
                         SelectProps={{
                           native: true,
                         }}

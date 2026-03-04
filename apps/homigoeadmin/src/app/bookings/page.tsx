@@ -74,7 +74,7 @@ const BookingsPage = () => {
     setLoading(true);
     try {
       const status = statusFilter !== 'All' ? statusFilter : undefined;
-      const result = await BookingService.getBookings({  
+      const result = await BookingService.getBookings({
         status,
         startDate: dateRange.start ? new Date(dateRange.start) : undefined,
         endDate: dateRange.end ? new Date(dateRange.end) : undefined,
@@ -206,7 +206,7 @@ const BookingsPage = () => {
   return (
     <ProtectedRoute>
       <DashboardLayout>
-        <div ref={containerRef} style={{ position: 'relative', minHeight: '100%' }} className="bento-section">
+        <Box ref={containerRef} sx={{ position: 'relative', minHeight: '100%' }} className="bento-section">
           <GlobalSpotlight gridRef={containerRef} />
 
           <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -236,7 +236,7 @@ const BookingsPage = () => {
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
-            style={{ borderRadius: 12, overflow: 'hidden' }}
+            sx={{ borderRadius: 12, overflow: 'hidden' }}
           >
             <CardContent sx={{ p: 0 }}>
               <Box sx={{ p: 2, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
@@ -373,7 +373,7 @@ const BookingsPage = () => {
             <>
               <BookingDetailDrawer
                 open={drawerOpen}
-                 
+
                 booking={selectedBooking}
                 onClose={handleCloseDrawer}
                 onUpdateStatus={(id, status) => handleUpdateStatus(status)}
@@ -402,7 +402,7 @@ const BookingsPage = () => {
               {snackbar.message}
             </Alert>
           </Snackbar>
-        </div>
+        </Box>
       </DashboardLayout>
     </ProtectedRoute>
   );

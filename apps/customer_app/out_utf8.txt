@@ -1,0 +1,9 @@
+﻿Analyzing customer_app...
+
+warning - lib\features\home\presentation\pages\home_page.dart:34:32 - The value of the field '_sparkleAnimation' isn't used. Try removing the field, or using it. - unused_field
+warning - lib\features\home\presentation\widgets\hot_deals_section.dart:3:8 - Unused import: '../../../../shared/theme/design_tokens.dart'. Try removing the import directive. - unused_import
+warning - lib\features\profile\presentation\pages\profile_page.dart:756:15 - The declaration '_showMembershipSheet' isn't referenced. Try removing the declaration of '_showMembershipSheet'. - unused_element
+warning - lib\features\profile\presentation\pages\profile_page.dart:1402:7 - The declaration '_MembershipBanner' isn't referenced. Try removing the declaration of '_MembershipBanner'. - unused_element
+warning - lib\shared\theme\seasonal_theme.dart:1:8 - Unused import: 'package:cloud_firestore/cloud_firestore.dart'. Try removing the import directive. - unused_import
+
+5 issues found.

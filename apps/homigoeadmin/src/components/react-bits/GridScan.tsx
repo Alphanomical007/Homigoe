@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { Box } from '@mui/material';
+import { SxProps, Theme } from '@mui/material/styles';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ChromaticAberrationEffect } from 'postprocessing';
 import * as THREE from 'three';
 import * as faceapi from 'face-api.js';
@@ -34,7 +36,7 @@ type GridScanProps = {
   scanOnClick?: boolean;
   snapBackDelay?: number;
   className?: string;
-  style?: React.CSSProperties;
+  sx?: SxProps<Theme>;
   children?: React.ReactNode;
 };
 
@@ -331,7 +333,7 @@ export const GridScan: React.FC<GridScanProps> = ({
   scanOnClick = false,
   snapBackDelay = 250,
   className,
-  style,
+  sx,
   children,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -832,10 +834,10 @@ export const GridScan: React.FC<GridScanProps> = ({
   }, [enableWebcam, modelsReady, depthResponse]);
 
   return (
-    <div
+    <Box
       ref={containerRef}
       className={`${styles.gridscan}${className ? ` ${className}` : ''}`}
-      style={style}
+      sx={sx}
     >
       <div className={styles.content}>{children}</div>
       {showPreview && (
@@ -852,7 +854,7 @@ export const GridScan: React.FC<GridScanProps> = ({
           </div>
         </div>
       )}
-    </div>
+    </Box>
   );
 };
 

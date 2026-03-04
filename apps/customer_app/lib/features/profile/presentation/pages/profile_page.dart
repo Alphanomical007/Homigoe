@@ -72,11 +72,30 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               children: [
                 Icon(Icons.error_outline, size: 48, color: DesignTokens.error),
                 const SizedBox(height: 16),
-                Text('Error: ${error.toString()}'),
+                const Text(
+                  'Profile could not be loaded',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    'Please retry. If the issue persists, sign out and sign in again.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                ),
                 const SizedBox(height: 16),
-                ElevatedButton(
+                FilledButton.icon(
                   onPressed: () => ref.read(profileControllerProvider.notifier).refresh(),
-                  child: const Text('Retry'),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Sign out'),
                 ),
               ],
             ),
@@ -287,11 +306,11 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
             onPhotoTap: () => _handlePhotoUpdate(context, ref),
           ),
           const SizedBox(height: 12),
-          _MembershipBanner(
-            tier: profile.membershipTier ?? 'Gold',
-            onTap: () => _showMembershipSheet(context, profile),
-          ),
-          const SizedBox(height: 16),
+          // _MembershipBanner(
+          //   tier: profile.membershipTier ?? 'Gold',
+          //   onTap: () => _showMembershipSheet(context, profile),
+          // ),
+          // const SizedBox(height: 16),
           _QuickSummaryStrip(
             completion: completion,
             loyalty: profile.loyaltyPoints,
@@ -591,12 +610,12 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               label: 'Get donation receipt',
               onTap: () => _requestDonationReceipt(context, profile),
             ),
-            _ListEntry(
-              icon: Icons.card_membership_outlined,
-              label: 'Memberships & rewards',
-              value: profile.membershipTier ?? 'Gold',
-              onTap: () => _showMembershipSheet(context, profile),
-            ),
+            // _ListEntry(
+            //   icon: Icons.card_membership_outlined,
+            //   label: 'Memberships & rewards',
+            //   value: profile.membershipTier ?? 'Gold',
+            //   onTap: () => _showMembershipSheet(context, profile),
+            // ),
           ]),
           const SizedBox(height: 24),
         ],
@@ -731,79 +750,6 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-
-  static void _showMembershipSheet(BuildContext context, CustomerProfile profile) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        final double bottomPadding = MediaQuery.of(context).viewInsets.bottom;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomPadding),
-          child: SingleChildScrollView(
-            child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _LoyaltyMembershipCard(profile: profile),
-              const SizedBox(height: 12),
-              Text(
-                'Keep your benefits active',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Save your billing details and keep your wallet topped up for faster service checkout.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: DesignTokens.textMuted),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      text: 'Wallet',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const WalletScreen()),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: DesignTokens.spacing12),
-                  Expanded(
-                    child: PrimaryButton(
-                      text: 'Billing details',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const PaymentOptionsScreen()),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: MediaQuery.of(context).padding.bottom),
-            ],
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -1210,18 +1156,18 @@ class _QuickSummaryStrip extends StatelessWidget {
         if (isCompact) {
           return Column(
             children: [
-              children[0],
+              SizedBox(width: double.infinity, child: children[0]),
               const SizedBox(height: 10),
-              children[1],
+              SizedBox(width: double.infinity, child: children[1]),
             ],
           );
         }
 
         return Row(
           children: [
-            children[0],
+            Expanded(child: children[0]),
             const SizedBox(width: 10),
-            children[1],
+            Expanded(child: children[1]),
           ],
         );
       },
@@ -1246,8 +1192,7 @@ class _SummaryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
+    return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
@@ -1286,8 +1231,7 @@ class _SummaryChip extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -1382,60 +1326,6 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-class _MembershipBanner extends StatelessWidget {
-  const _MembershipBanner({required this.tier, required this.onTap});
-
-  final String tier;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0F0F0F), Color(0xFF1C1C1C)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.workspace_premium, color: Colors.amber, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Renew your $tier membership',
-                    style: DesignTokens.titleMedium.copyWith(color: Colors.amber.shade200, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Unlock free delivery, priority slots, and special offers.',
-                    style: DesignTokens.bodySmall.copyWith(color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: Colors.white70),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.title);
@@ -2086,126 +1976,6 @@ class _StatCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Loyalty and membership card
-class _LoyaltyMembershipCard extends StatelessWidget {
-  const _LoyaltyMembershipCard({required this.profile});
-
-  final CustomerProfile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.secondary,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Membership',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      profile.membershipTier ?? 'Bronze',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Icon(
-                Icons.card_membership,
-                color: Colors.white70,
-                size: 32,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Loyalty Points',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(Icons.stars, color: Colors.amber, size: 20),
-                        const SizedBox(width: 4),
-                        Text(
-                          profile.loyaltyPoints.toString(),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              if (profile.totalSpent > 0)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Total Spent',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white70,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '₹${NumberFormat('#,##0.00').format(profile.totalSpent)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ],
       ),
     );
   }

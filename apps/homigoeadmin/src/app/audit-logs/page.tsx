@@ -87,7 +87,7 @@ const AuditLogsPage = () => {
                         />
                     </Box>
 
-                    <ParticleCard style={{ padding: 0 }}>
+                    <ParticleCard sx={{ padding: 0 }}>
                         <Box sx={{ width: '100%', overflowX: 'auto' }}>
                             <DataGrid
                                 rows={logs}

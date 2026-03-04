@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { Box, Typography } from '@mui/material';
 
 export default function Home() {
   const router = useRouter();
@@ -36,7 +37,7 @@ export default function Home() {
   if (!mounted) return null;
 
   return (
-    <div style={{
+    <Box sx={{
       display: 'flex',
       justifyContent: 'center',
       alignItems: 'center',
@@ -46,7 +47,7 @@ export default function Home() {
       flexDirection: 'column',
       gap: '16px'
     }}>
-      <div style={{
+      <Box sx={{
         width: '40px',
         height: '40px',
         border: '3px solid rgba(126, 232, 250, 0.1)',
@@ -60,7 +61,7 @@ export default function Home() {
           100% { transform: rotate(360deg); }
         }
       `}</style>
-      <p style={{ color: '#7ee8fa', fontSize: '14px', letterSpacing: '0.05em' }}>INITIALIZING...</p>
-    </div>
+      <Typography sx={{ color: '#7ee8fa', fontSize: '14px', letterSpacing: '0.05em' }}>INITIALIZING...</Typography>
+    </Box>
   );
 }

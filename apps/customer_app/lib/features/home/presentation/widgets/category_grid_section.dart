@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
-import 'main_category_card.dart';
 
-class CategoryGridSection extends ConsumerWidget {
+class CategoryGridSection extends ConsumerStatefulWidget {
   final void Function(MainCategory category) onCategoryTap;
   final Set<String> excludedCategoryIds;
 
@@ -16,7 +16,21 @@ class CategoryGridSection extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CategoryGridSection> createState() => _CategoryGridSectionState();
+}
+
+class _CategoryGridSectionState extends ConsumerState<CategoryGridSection> {
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(availableCategoriesProvider);
 
     return categoriesAsync.when(
@@ -41,47 +55,84 @@ class CategoryGridSection extends ConsumerWidget {
           ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
         final visibleCategories = orderedCategories
-            .where((category) => !excludedCategoryIds.contains(category.id))
+            .where((category) => !widget.excludedCategoryIds.contains(category.id))
             .toList(growable: false);
 
         if (visibleCategories.isEmpty) {
           return const SliverToBoxAdapter(child: SizedBox.shrink());
         }
 
+        const int columns = 5;
+        const int rows = 3;
+        const int itemsPerPage = columns * rows;
+        final int pageCount = (visibleCategories.length / itemsPerPage).ceil();
+
         return SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
+          child: Container(
+            color: Theme.of(context).colorScheme.surface,
+            padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'More services',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: visibleCategories.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: AppSpacing.md,
-                    crossAxisSpacing: AppSpacing.md,
-                    childAspectRatio: 0.78,
+                SizedBox(
+                  height: 280, // Updated height for 3 rows
+                  child: PageView.builder(
+                    controller: _pageController,
+                    onPageChanged: (index) {
+                      setState(() {
+                        _currentPage = index;
+                      });
+                    },
+                    itemCount: pageCount,
+                    itemBuilder: (context, pageIndex) {
+                      final startIndex = pageIndex * itemsPerPage;
+                      final endIndex = (startIndex + itemsPerPage > visibleCategories.length) 
+                          ? visibleCategories.length 
+                          : startIndex + itemsPerPage;
+                      final pageItems = visibleCategories.sublist(startIndex, endIndex);
+
+                      return GridView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: AppSpacing.md,
+                          crossAxisSpacing: AppSpacing.xs,
+                          childAspectRatio: 0.85,
+                        ),
+                        itemCount: pageItems.length,
+                        itemBuilder: (context, index) {
+                          final category = pageItems[index];
+                          return _CategoryItem(
+                            category: category,
+                            onTap: () => widget.onCategoryTap(category),
+                          );
+                        },
+                      );
+                    },
                   ),
-                  itemBuilder: (context, index) {
-                    final category = visibleCategories[index];
-                    return MainCategoryCard(
-                      category: category,
-                      onTap: () => onCategoryTap(category),
-                    );
-                  },
                 ),
+                if (pageCount > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        pageCount,
+                        (index) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          height: 5,
+                          width: _currentPage == index ? 16 : 5,
+                          decoration: BoxDecoration(
+                            color: _currentPage == index
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(2.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -102,6 +153,65 @@ class CategoryGridSection extends ConsumerWidget {
             onRetry: () => ref.invalidate(availableCategoriesProvider),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CategoryItem extends StatelessWidget {
+  final MainCategory category;
+  final VoidCallback onTap;
+
+  const _CategoryItem({required this.category, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: CachedNetworkImage(
+              imageUrl: category.imageUrl,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => DecoratedBox(
+                decoration: BoxDecoration(gradient: category.gradient),
+                child: Center(
+                  child: Icon(category.icon, size: 24, color: Colors.white),
+                ),
+              ),
+              errorWidget: (context, url, error) => DecoratedBox(
+                decoration: BoxDecoration(gradient: category.gradient),
+                child: Center(
+                  child: Icon(category.icon, size: 24, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            category.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w500,
+              fontSize: 11,
+              letterSpacing: -0.2,
+            ),
+          ),
+        ],
       ),
     );
   }

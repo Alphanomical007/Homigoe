@@ -236,7 +236,7 @@ const UsersPage = () => {
   return (
     <ProtectedRoute>
       <DashboardLayout>
-        <div ref={containerRef} style={{ position: 'relative', minHeight: '100%' }} className="bento-section">
+        <Box ref={containerRef} sx={{ position: 'relative', minHeight: '100%' }} className="bento-section">
           <GlobalSpotlight gridRef={containerRef} />
 
           <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -298,7 +298,7 @@ const UsersPage = () => {
           <ParticleCard
             className="magic-bento-card magic-bento-card--border-glow"
             enableTilt={false}
-            style={{ borderRadius: 12, overflow: 'hidden' }}
+            sx={{ borderRadius: 12, overflow: 'hidden' }}
           >
             <Box sx={{ height: 600, width: '100%', p: 0 }}>
               <DataGrid
@@ -386,7 +386,7 @@ const UsersPage = () => {
               {snackbar.message}
             </Alert>
           </Snackbar>
-        </div>
+        </Box>
       </DashboardLayout>
     </ProtectedRoute>
   );

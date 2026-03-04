@@ -290,7 +290,7 @@ export default function AddLocationDialog({ open, onClose, serviceId, initialDat
 
                     {/* Right Map Column */}
                     <Box sx={{ flex: 1, minHeight: 400, position: 'relative' }}>
-                        <div style={{ height: '100%', width: '100%', minHeight: 400, borderRadius: 8, overflow: 'hidden', border: '1px solid #e0e0e0' }}>
+                        <Box sx={{ height: '100%', width: '100%', minHeight: 400, borderRadius: 8, overflow: 'hidden', border: '1px solid #e0e0e0' }}>
                             <LocationPickerMap
                                 center={[
                                     parseFloat(lat) || 12.9716,
@@ -302,7 +302,7 @@ export default function AddLocationDialog({ open, onClose, serviceId, initialDat
                                     setLng(newLng.toFixed(6));
                                 }}
                             />
-                        </div>
+                        </Box>
                         <Typography variant="caption" sx={{
                             position: 'absolute',
                             bottom: 8,
