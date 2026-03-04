@@ -8,6 +8,7 @@
         "seed": "cross-env SEED_MODE=demo ts-node --project tsconfig.seed.json src/scripts/seed_db.ts",
         "seed:full": "cross-env SEED_MODE=full ts-node --project tsconfig.seed.json src/scripts/seed_db.ts",
         "seed:protush": "cross-env SEED_MODE=protush ts-node --project tsconfig.seed.json src/scripts/seed_db.ts",
+        "migrate:provider-taxonomy": "ts-node --project tsconfig.seed.json src/scripts/migrate_provider_taxonomy.ts",
         "postinstall": "echo 'Admin installed'",
         "build": "next build",
         "start": "next start",

@@ -43,6 +43,7 @@ interface FirestoreCategory {
   name: string;
   imageUrl?: string | null;
   order?: number;
+  isActive?: boolean;
 }
 
 interface FirestoreHeading {
@@ -51,6 +52,7 @@ interface FirestoreHeading {
   name: string;
   imageUrl?: string | null;
   order?: number;
+  isActive?: boolean;
 }
 
 interface FirestoreService {
@@ -110,6 +112,7 @@ const buildTree = (
         name: category.name || category.id,
         type: 'category',
         image: category.imageUrl ?? undefined,
+        isActive: category.isActive ?? true,
         expanded: true,
         order: category.order ?? index,
         categoryId: category.id,
@@ -135,6 +138,7 @@ const buildTree = (
         name: heading.name || heading.id,
         type: 'heading',
         image: heading.imageUrl ?? undefined,
+        isActive: heading.isActive ?? true,
         expanded: true,
         order: heading.order ?? index,
         categoryId: heading.categoryId,
@@ -157,7 +161,11 @@ const buildTree = (
       const categoryName = (service.category ?? '').trim();
       const headingId = service.headingId ?? undefined;
       const headingName = service.headingName ?? undefined;
-      const price = safeNumber(service.price ?? service.basePrice ?? service.basePriceCents ? (service.basePriceCents ?? 0) / 100 : undefined, 0);
+      const rawPrice = service.price ?? service.basePrice;
+      const centsPrice = typeof service.basePriceCents === 'number'
+        ? service.basePriceCents / 100
+        : undefined;
+      const price = safeNumber(rawPrice ?? centsPrice, 0);
       const duration = safeNumber(service.duration, 60);
 
       const node: ServiceTreeNode = {
@@ -267,6 +275,7 @@ const useServiceTree = (): ServiceTreeState => {
                 name: typeof data.name === 'string' && data.name.trim() ? data.name : doc.id,
                 imageUrl: typeof data.imageUrl === 'string' ? data.imageUrl : undefined,
                 order: typeof data.order === 'number' ? data.order : index,
+                isActive: typeof data.isActive === 'boolean' ? data.isActive : true,
               };
             }),
           );
@@ -296,6 +305,7 @@ const useServiceTree = (): ServiceTreeState => {
                 name: typeof data.name === 'string' && data.name.trim() ? data.name : doc.id,
                 imageUrl: typeof data.imageUrl === 'string' ? data.imageUrl : undefined,
                 order: typeof data.order === 'number' ? data.order : index,
+                isActive: typeof data.isActive === 'boolean' ? data.isActive : true,
               };
             }),
           );

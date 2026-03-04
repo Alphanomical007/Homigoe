@@ -72,14 +72,36 @@ class HomigoeTheme {
       ),
 
       cardTheme: CardThemeData(
-        elevation: 1.5,
+        elevation: 0,
         shadowColor: AppColors.shadow,
         shape: RoundedRectangleBorder(
-          borderRadius: AppSpacing.radiusLg,
+          borderRadius: AppSpacing.radiusXl,
         ),
         clipBehavior: Clip.antiAlias,
         margin: AppSpacing.cardMargin,
         color: AppColors.surface,
+      ),
+
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.primaryContainer,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final bool selected = states.contains(WidgetState.selected);
+          return GoogleFonts.poppins(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? colorScheme.primary : AppColors.textSecondary,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final bool selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 24,
+            color: selected ? colorScheme.primary : AppColors.textSecondary,
+          );
+        }),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -132,6 +154,22 @@ class HomigoeTheme {
             letterSpacing: 0.5,
           ),
           minimumSize: const Size(96, 48),
+        ),
+      ),
+
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: colorScheme.secondary,
+          foregroundColor: colorScheme.onSecondary,
+          minimumSize: const Size(96, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppSpacing.radiusXl,
+          ),
+          textStyle: GoogleFonts.poppins(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
+          ),
         ),
       ),
 
@@ -238,7 +276,7 @@ class HomigoeTheme {
           fontWeight: FontWeight.w500,
         ),
         type: BottomNavigationBarType.fixed,
-        elevation: 8,
+        elevation: 2,
       ),
 
       bottomAppBarTheme: const BottomAppBarThemeData(

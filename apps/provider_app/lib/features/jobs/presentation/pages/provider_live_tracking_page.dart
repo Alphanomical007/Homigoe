@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:latlong2/latlong.dart' as latlong;
+import 'package:http/http.dart' as http;
 
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
@@ -27,20 +30,46 @@ class ProviderLiveTrackingPage extends ConsumerStatefulWidget {
   ConsumerState<ProviderLiveTrackingPage> createState() => _ProviderLiveTrackingPageState();
 }
 
-class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingPage> {
+class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingPage>
+    with SingleTickerProviderStateMixin {
   final MapController _mapController = MapController();
+  final latlong.Distance _distance = const latlong.Distance();
   bool _mapReady = false;
   bool _hasCentered = false;
   bool _isCompleting = false;
   bool _isStarting = false;
+  bool _isAutoFollowEnabled = true;
+  latlong.LatLng? _lastCameraCenter;
   StreamSubscription<ProviderJob?>? _subscription;
   ProviderJob? _job;
+
+  late final AnimationController _providerMoveController;
+  latlong.LatLng? _animatedProviderLatLng;
+  latlong.LatLng? _providerFromLatLng;
+  latlong.LatLng? _providerToLatLng;
+  double _animatedProviderHeading = 0.0;
+  double _providerFromHeading = 0.0;
+  double _providerToHeading = 0.0;
+  latlong.LatLng? _queuedProviderLatLng;
+  double? _queuedProviderHeading;
+  bool _providerAnimationQueued = false;
+  List<latlong.LatLng>? _roadRoutePoints;
+  String? _roadRouteKey;
+  bool _isFetchingRoadRoute = false;
+
+  static const double _providerMoveThresholdMeters = 2.5;
+  static const double _cameraFollowThresholdMeters = 25;
 
   final JobFirestoreService _jobService = JobFirestoreService();
 
   @override
   void initState() {
     super.initState();
+    _providerMoveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..addListener(_onProviderMoveTick);
+
     _subscription = _jobService.watchJobById(widget.jobId).listen((job) {
       if (!mounted) return;
       setState(() {
@@ -61,7 +90,163 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
   @override
   void dispose() {
     _subscription?.cancel();
+    _providerMoveController
+      ..removeListener(_onProviderMoveTick)
+      ..dispose();
     super.dispose();
+  }
+
+  void _onProviderMoveTick() {
+    final from = _providerFromLatLng;
+    final to = _providerToLatLng;
+    if (from == null || to == null || !mounted) return;
+
+    final t = Curves.easeOutCubic.transform(_providerMoveController.value);
+    final lat = from.latitude + (to.latitude - from.latitude) * t;
+    final lng = from.longitude + (to.longitude - from.longitude) * t;
+    final heading = _lerpHeading(_providerFromHeading, _providerToHeading, t);
+
+    setState(() {
+      _animatedProviderLatLng = latlong.LatLng(lat, lng);
+      _animatedProviderHeading = heading;
+    });
+  }
+
+  double _normalizeHeading(double value) {
+    var normalized = value % 360;
+    if (normalized < 0) normalized += 360;
+    return normalized;
+  }
+
+  double _lerpHeading(double from, double to, double t) {
+    final start = _normalizeHeading(from);
+    final end = _normalizeHeading(to);
+    var diff = end - start;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    return _normalizeHeading(start + diff * t);
+  }
+
+  bool _hasProviderMoved(latlong.LatLng a, latlong.LatLng b) {
+    final meters = _distance.as(latlong.LengthUnit.Meter, a, b);
+    return meters >= _providerMoveThresholdMeters;
+  }
+
+  void _scheduleProviderAnimation(latlong.LatLng target, double heading) {
+    final normalizedHeading = _normalizeHeading(heading);
+    final previousTarget = _providerToLatLng;
+    final headingChanged = (_providerToHeading - normalizedHeading).abs() >= 1;
+    final positionChanged =
+        previousTarget == null || _hasProviderMoved(previousTarget, target);
+
+    if (!positionChanged && !headingChanged) {
+      return;
+    }
+
+    _queuedProviderLatLng = target;
+    _queuedProviderHeading = normalizedHeading;
+
+    if (_providerAnimationQueued) return;
+    _providerAnimationQueued = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _providerAnimationQueued = false;
+      if (!mounted) return;
+
+      final queuedTarget = _queuedProviderLatLng;
+      final queuedHeading = _queuedProviderHeading;
+      if (queuedTarget == null || queuedHeading == null) return;
+
+      _queuedProviderLatLng = null;
+      _queuedProviderHeading = null;
+      _startProviderAnimation(queuedTarget, queuedHeading);
+    });
+  }
+
+  void _startProviderAnimation(latlong.LatLng target, double heading) {
+    if (_animatedProviderLatLng == null) {
+      _providerFromLatLng = target;
+      _providerToLatLng = target;
+      _providerFromHeading = heading;
+      _providerToHeading = heading;
+      _animatedProviderLatLng = target;
+      _animatedProviderHeading = heading;
+      return;
+    }
+
+    _providerMoveController.stop();
+    _providerFromLatLng = _animatedProviderLatLng;
+    _providerToLatLng = target;
+    _providerFromHeading = _animatedProviderHeading;
+    _providerToHeading = heading;
+    _providerMoveController.forward(from: 0.0);
+  }
+
+  List<latlong.LatLng> _buildRoutePoints(latlong.LatLng from, latlong.LatLng to) {
+    final distanceMeters = _distance.as(latlong.LengthUnit.Meter, from, to);
+    final pointCount = (distanceMeters / 150).clamp(8, 26).round();
+    final points = <latlong.LatLng>[];
+
+    for (var i = 0; i <= pointCount; i++) {
+      final t = i / pointCount;
+      final lat = from.latitude + (to.latitude - from.latitude) * t;
+      final lng = from.longitude + (to.longitude - from.longitude) * t;
+      points.add(latlong.LatLng(lat, lng));
+    }
+
+    return points;
+  }
+
+  String _routeKey(latlong.LatLng from, latlong.LatLng to) {
+    String twoDecimals(double value) => value.toStringAsFixed(4);
+    return '${twoDecimals(from.latitude)},${twoDecimals(from.longitude)}->${twoDecimals(to.latitude)},${twoDecimals(to.longitude)}';
+  }
+
+  Future<void> _ensureRoadRoute(latlong.LatLng from, latlong.LatLng to) async {
+    final key = _routeKey(from, to);
+    if (_roadRouteKey == key || _isFetchingRoadRoute) return;
+
+    _isFetchingRoadRoute = true;
+    _roadRouteKey = key;
+
+    try {
+      final uri = Uri.parse(
+        'https://router.project-osrm.org/route/v1/driving/'
+        '${from.longitude},${from.latitude};${to.longitude},${to.latitude}'
+        '?overview=full&geometries=geojson',
+      );
+
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return;
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final routes = body['routes'];
+      if (routes is! List || routes.isEmpty) return;
+      final route = routes.first;
+      if (route is! Map<String, dynamic>) return;
+      final geometry = route['geometry'];
+      if (geometry is! Map<String, dynamic>) return;
+      final coordinates = geometry['coordinates'];
+      if (coordinates is! List) return;
+
+      final points = <latlong.LatLng>[];
+      for (final coordinate in coordinates) {
+        if (coordinate is! List || coordinate.length < 2) continue;
+        final lon = (coordinate[0] as num?)?.toDouble();
+        final lat = (coordinate[1] as num?)?.toDouble();
+        if (lat == null || lon == null) continue;
+        points.add(latlong.LatLng(lat, lon));
+      }
+
+      if (!mounted || points.length < 2) return;
+      setState(() {
+        _roadRoutePoints = points;
+      });
+    } catch (_) {
+      // Keep straight-line fallback.
+    } finally {
+      _isFetchingRoadRoute = false;
+    }
   }
 
   void _centerMap(latlong.LatLng center, {double zoom = 15}) {
@@ -69,6 +254,24 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
     try {
       _mapController.move(center, zoom);
       _hasCentered = true;
+    } catch (_) {
+      // ignore
+    }
+  }
+
+  void _followProviderCamera(latlong.LatLng center, {double zoom = 15}) {
+    if (!_mapReady || !_isAutoFollowEnabled) return;
+
+    final previousCenter = _lastCameraCenter;
+    final shouldMove = previousCenter == null ||
+        _distance.as(latlong.LengthUnit.Meter, previousCenter, center) >=
+            _cameraFollowThresholdMeters;
+
+    if (!shouldMove) return;
+
+    try {
+      _mapController.move(center, zoom);
+      _lastCameraCenter = center;
     } catch (_) {
       // ignore
     }
@@ -118,6 +321,11 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
         ),
         actions: [
           IconButton(
+            tooltip: 'Copy tracking details',
+            icon: const Icon(Icons.copy_all_outlined),
+            onPressed: job == null ? null : () => _copyTrackingDetails(job),
+          ),
+          IconButton(
             tooltip: 'Chat',
             icon: const Icon(Icons.chat_bubble_outline),
             onPressed: job == null ? null : () => _openChat(job),
@@ -155,15 +363,15 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
 
     latlong.LatLng? providerLatLng;
     if (providerPosition != null) {
-      providerLatLng = latlong.LatLng(providerPosition.latitude, providerPosition.longitude);
+      final rawProviderLatLng = latlong.LatLng(providerPosition.latitude, providerPosition.longitude);
+      final rawHeading = providerPosition.heading;
+      _scheduleProviderAnimation(rawProviderLatLng, rawHeading);
+      providerLatLng = _animatedProviderLatLng ?? rawProviderLatLng;
     }
 
     final double? distanceMeters = (providerLatLng != null && hasCustomerCoords)
-      ? const latlong.Distance().as(latlong.LengthUnit.Meter, providerLatLng, customerLatLng)
+      ? _distance.as(latlong.LengthUnit.Meter, providerLatLng, customerLatLng)
       : null;
-
-    const double startRadiusMeters = 120;
-    final bool isNearCustomer = (distanceMeters != null) && distanceMeters <= startRadiusMeters;
 
     if (job.status == JobStatus.confirmed || job.status == JobStatus.enRoute) {
       return Column(
@@ -188,8 +396,8 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
           const SizedBox(height: 12),
           _SlideToAction(
             labelEnabled: 'SLIDE TO START JOB',
-            labelDisabled: 'MOVE CLOSER TO START',
-            enabled: isNearCustomer && !_isStarting,
+            labelDisabled: 'SLIDE TO START JOB',
+            enabled: !_isStarting,
             loading: _isStarting,
             onCompleted: _promptOtpAndStartJob,
           ),
@@ -215,29 +423,48 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
     }
 
     latlong.LatLng? providerLatLng;
+    double providerHeading = _animatedProviderHeading;
     if (providerPosition != null) {
-      providerLatLng = latlong.LatLng(providerPosition.latitude, providerPosition.longitude);
+      final rawProviderLatLng = latlong.LatLng(providerPosition.latitude, providerPosition.longitude);
+      final rawHeading = providerPosition.heading;
+      _scheduleProviderAnimation(rawProviderLatLng, rawHeading);
+      providerLatLng = _animatedProviderLatLng ?? rawProviderLatLng;
+      providerHeading =
+          _animatedProviderLatLng == null ? _normalizeHeading(rawHeading) : _animatedProviderHeading;
     }
 
     final double? distanceMeters = (providerLatLng != null && hasCustomerCoords)
-      ? const latlong.Distance().as(latlong.LengthUnit.Meter, providerLatLng, customerLatLng)
+      ? _distance.as(latlong.LengthUnit.Meter, providerLatLng, customerLatLng)
       : null;
-    const double startRadiusMeters = 120;
-    final bool isNearCustomer = (distanceMeters != null) && distanceMeters <= startRadiusMeters;
-
     final int? etaMinutes = distanceMeters == null
         ? null
         : _estimateEtaMinutes(distanceMeters: distanceMeters, speedMps: providerPosition?.speed);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_hasCentered) return;
+      if (!_hasCentered) {
+        if (providerLatLng != null) {
+          _centerMap(providerLatLng);
+          _lastCameraCenter = providerLatLng;
+        } else {
+          _centerMap(customerLatLng);
+          _lastCameraCenter = customerLatLng;
+        }
+        return;
+      }
+
       if (providerLatLng != null) {
-        _centerMap(providerLatLng);
-      } else {
-        _centerMap(customerLatLng);
+        _followProviderCamera(providerLatLng);
+      }
+
+      if (providerLatLng != null) {
+        _ensureRoadRoute(providerLatLng, customerLatLng);
       }
     });
+
+    final routePoints = providerLatLng == null
+        ? null
+        : (_roadRoutePoints ?? _buildRoutePoints(providerLatLng, customerLatLng));
 
     return Column(
       children: [
@@ -294,6 +521,23 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
                   style: DesignTokens.bodySmall.copyWith(color: DesignTokens.error),
                 ),
               ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _copyTrackingDetails(job),
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text('Copy details'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _copyAddress(job.address),
+                    icon: const Icon(Icons.place_outlined, size: 18),
+                    label: const Text('Copy address'),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -315,11 +559,16 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
                     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.homigoe.provider',
                   ),
-                  if (providerLatLng != null)
+                  if (routePoints != null)
                     PolylineLayer(
                       polylines: [
                         Polyline(
-                          points: [providerLatLng, customerLatLng],
+                          points: routePoints,
+                          color: DesignTokens.primary.withValues(alpha: 0.15),
+                          strokeWidth: 8,
+                        ),
+                        Polyline(
+                          points: routePoints,
                           color: DesignTokens.primary,
                           strokeWidth: 4,
                         ),
@@ -338,64 +587,67 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
                           point: providerLatLng,
                           width: 56,
                           height: 56,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 4),
-                              ],
+                          child: Transform.rotate(
+                            angle: providerHeading * (math.pi / 180),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 4),
+                                ],
+                              ),
+                              child: const Icon(Icons.two_wheeler, color: Colors.blue, size: 28),
                             ),
-                            child: const Icon(Icons.directions_car, color: Colors.blue, size: 28),
                           ),
                         ),
                     ],
                   ),
                 ],
               ),
-              if ((job.status == JobStatus.confirmed || job.status == JobStatus.enRoute) && distanceMeters != null)
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: DesignTokens.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: (isNearCustomer ? DesignTokens.success : DesignTokens.borderSubtle)
-                            .withValues(alpha: 0.35),
+              Positioned(
+                bottom: 16,
+                right: 16,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FloatingActionButton.small(
+                      heroTag: 'recenter_map_btn_${widget.jobId}',
+                      tooltip: 'Recenter map',
+                      backgroundColor: DesignTokens.surface,
+                      foregroundColor: DesignTokens.primary,
+                      onPressed: () {
+                        if (providerLatLng != null) {
+                          _centerMap(providerLatLng);
+                          _lastCameraCenter = providerLatLng;
+                        } else {
+                          _centerMap(customerLatLng);
+                          _lastCameraCenter = customerLatLng;
+                        }
+                      },
+                      child: const Icon(Icons.center_focus_strong),
+                    ),
+                    const SizedBox(height: 10),
+                    FloatingActionButton.small(
+                      heroTag: 'follow_map_btn_${widget.jobId}',
+                      tooltip: _isAutoFollowEnabled ? 'Disable auto-follow' : 'Enable auto-follow',
+                      backgroundColor: DesignTokens.surface,
+                      foregroundColor: _isAutoFollowEnabled ? DesignTokens.primary : DesignTokens.textMedium,
+                      onPressed: () {
+                        setState(() {
+                          _isAutoFollowEnabled = !_isAutoFollowEnabled;
+                        });
+                        if (_isAutoFollowEnabled && providerLatLng != null) {
+                          _followProviderCamera(providerLatLng);
+                        }
+                      },
+                      child: Icon(
+                        _isAutoFollowEnabled ? Icons.my_location : Icons.location_searching,
                       ),
-                      boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 4)),
-                      ],
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isNearCustomer ? Icons.check_circle : Icons.radio_button_unchecked,
-                          size: 18,
-                          color: isNearCustomer ? DesignTokens.success : DesignTokens.textMedium,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            isNearCustomer
-                                ? 'Reached? You are at the customer location.'
-                                : 'Reached? ${distanceMeters.toStringAsFixed(0)} m away',
-                            style: DesignTokens.bodyMedium.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: DesignTokens.textHigh,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),
@@ -509,6 +761,33 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
             serviceIcon: job.serviceIconData,
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _copyTrackingDetails(ProviderJob job) async {
+    final details = StringBuffer()
+      ..writeln('Job ID: ${job.id}')
+      ..writeln('Service: ${job.serviceName}')
+      ..writeln('Customer: ${job.customerName}')
+      ..writeln('Address: ${job.address}')
+      ..writeln('Status: ${job.statusText}');
+
+    await Clipboard.setData(ClipboardData(text: details.toString()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Tracking details copied'),
+      ),
+    );
+  }
+
+  Future<void> _copyAddress(String address) async {
+    await Clipboard.setData(ClipboardData(text: address));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Address copied'),
       ),
     );
   }

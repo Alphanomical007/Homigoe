@@ -1,5 +1,6 @@
 import 'package:universal_io/io.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
@@ -34,6 +35,8 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
+  bool _requestedBootstrapRefresh = false;
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<CustomerProfile?> profileAsync = ref.watch(profileControllerProvider);
@@ -80,8 +83,47 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           ),
           data: (CustomerProfile? profile) {
             if (profile == null) {
-              return const Center(child: Text('No profile data'));
+              if (user != null && !_requestedBootstrapRefresh) {
+                _requestedBootstrapRefresh = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  ref.read(profileControllerProvider.notifier).refresh();
+                });
+              }
+
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.account_circle_outlined, size: 56, color: Colors.grey),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'We could not load your profile yet.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        user == null
+                            ? 'Please sign in again to continue.'
+                            : 'Tap retry to sync your profile data.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () => ref.read(profileControllerProvider.notifier).refresh(),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Retry profile load'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
             }
+
+            _requestedBootstrapRefresh = false;
 
             return RefreshIndicator(
               onRefresh: () async => ref.read(profileControllerProvider.notifier).refresh(),
@@ -208,15 +250,36 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
     }
   }
 
+  Future<void> _copyAccountSummary(BuildContext context) async {
+    final summary = [
+      'Customer: ${profile.displayName ?? 'Not set'}',
+      'Email: $email',
+      'Phone: ${profile.phoneNumber ?? 'Not set'}',
+      'Preferred payment: ${profile.preferredPaymentMethod ?? 'Not set'}',
+      'Member since: ${DateFormat('dd MMM yyyy').format(profile.createdAt)}',
+      'Customer ID: ${profile.uid}',
+    ].join('\n');
+
+    await Clipboard.setData(ClipboardData(text: summary));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Account summary copied')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final double completion = _calculateCompletion();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           _HeroCard(
             profile: profile,
             email: email,
@@ -339,6 +402,11 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               icon: Icons.info_outline,
               label: 'Account info',
               onTap: () => _showEditContactInfo(context, ref, profile),
+            ),
+            _ListEntry(
+              icon: Icons.copy_all_outlined,
+              label: 'Copy account summary',
+              onTap: () => _copyAccountSummary(context),
             ),
             _ListEntry(
               icon: Icons.logout,
@@ -532,6 +600,8 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           ]),
           const SizedBox(height: 24),
         ],
+          ),
+        ),
       ),
     );
   }
@@ -569,7 +639,8 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
       builder: (context) => Padding(
         padding: const EdgeInsets.all(16),
         child: StatefulBuilder(
-          builder: (context, setState) => Column(
+          builder: (context, setState) => SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -656,6 +727,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               ),
               SizedBox(height: MediaQuery.of(context).viewInsets.bottom),
             ],
+            ),
           ),
         ),
       ),
@@ -673,7 +745,8 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
         final double bottomPadding = MediaQuery.of(context).viewInsets.bottom;
         return Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomPadding),
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -727,6 +800,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               ),
               SizedBox(height: MediaQuery.of(context).padding.bottom),
             ],
+            ),
           ),
         );
       },
@@ -750,7 +824,8 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
           child: StatefulBuilder(
             builder: (context, setState) {
-              return Column(
+              return SingleChildScrollView(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -865,6 +940,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
                     ],
                   ),
                 ],
+                ),
               );
             },
           ),
@@ -888,7 +964,8 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
         final bottomInset = MediaQuery.of(context).viewInsets.bottom;
         return Padding(
           padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -978,6 +1055,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
                 ],
               ),
             ],
+            ),
           ),
         );
       },
@@ -996,7 +1074,8 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
         final bottomInset = MediaQuery.of(context).viewInsets.bottom;
         return Padding(
           padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1062,6 +1141,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
                 ],
               ),
             ],
+            ),
           ),
         );
       },
@@ -1108,23 +1188,43 @@ class _QuickSummaryStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      children: [
-        _SummaryChip(
-          icon: Icons.analytics_outlined,
-          label: 'Strength',
-          value: '${completion.toInt()}%',
-          color: theme.colorScheme.primary,
-        ),
-        const SizedBox(width: 10),
-        _SummaryChip(
-          icon: Icons.stars_outlined,
-          label: 'Loyalty',
-          value: loyalty > 0 ? loyalty.toString() : 'Earn more',
-          color: Colors.orange,
-          subtitle: totalSpent > 0 ? '₹${NumberFormat('#,##0').format(totalSpent)} spent' : null,
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 520;
+        final children = <Widget>[
+          _SummaryChip(
+            icon: Icons.analytics_outlined,
+            label: 'Strength',
+            value: '${completion.toInt()}%',
+            color: theme.colorScheme.primary,
+          ),
+          _SummaryChip(
+            icon: Icons.stars_outlined,
+            label: 'Loyalty',
+            value: loyalty > 0 ? loyalty.toString() : 'Earn more',
+            color: theme.colorScheme.tertiary,
+            subtitle: totalSpent > 0 ? '₹${NumberFormat('#,##0').format(totalSpent)} spent' : null,
+          ),
+        ];
+
+        if (isCompact) {
+          return Column(
+            children: [
+              children[0],
+              const SizedBox(height: 10),
+              children[1],
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            children[0],
+            const SizedBox(width: 10),
+            children[1],
+          ],
+        );
+      },
     );
   }
 }
@@ -1206,6 +1306,49 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget avatar = GestureDetector(
+      onTap: onPhotoTap,
+      child: CircleAvatar(
+        radius: 28,
+        backgroundColor: DesignTokens.primary.withValues(alpha: 0.15),
+        backgroundImage: profile.photoUrl?.isNotEmpty == true ? NetworkImage(profile.photoUrl!) : null,
+        child: profile.photoUrl?.isNotEmpty == true
+            ? null
+            : Text(
+                profile.displayName?.isNotEmpty == true
+                    ? profile.displayName![0].toUpperCase()
+                    : email[0].toUpperCase(),
+                style: DesignTokens.titleLarge.copyWith(color: DesignTokens.primary, fontWeight: FontWeight.bold),
+              ),
+      ),
+    );
+
+    Widget details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          profile.displayName ?? 'Guest User',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.w800, color: DesignTokens.textHigh),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          email,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
+        ),
+        const SizedBox(height: 4),
+        TextButton.icon(
+          onPressed: onEditProfile,
+          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30)),
+          icon: const Icon(Icons.edit_outlined, size: 16),
+          label: const Text('Edit profile'),
+        ),
+      ],
+    );
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1213,46 +1356,27 @@ class _HeroCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 4))],
       ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: onPhotoTap,
-            child: CircleAvatar(
-              radius: 28,
-              backgroundColor: DesignTokens.primary.withValues(alpha: 0.15),
-              backgroundImage: profile.photoUrl?.isNotEmpty == true ? NetworkImage(profile.photoUrl!) : null,
-              child: profile.photoUrl?.isNotEmpty == true
-                  ? null
-                  : Text(
-                      profile.displayName?.isNotEmpty == true
-                          ? profile.displayName![0].toUpperCase()
-                          : email[0].toUpperCase(),
-                      style: DesignTokens.titleLarge.copyWith(color: DesignTokens.primary, fontWeight: FontWeight.bold),
-                    ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 360) {
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  profile.displayName ?? 'Guest User',
-                  style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.w800, color: DesignTokens.textHigh),
-                ),
-                const SizedBox(height: 4),
-                Text(email, style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted)),
-                const SizedBox(height: 4),
-                TextButton.icon(
-                  onPressed: onEditProfile,
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30)),
-                  icon: const Icon(Icons.edit_outlined, size: 16),
-                  label: const Text('Edit profile'),
-                ),
+                avatar,
+                const SizedBox(height: 12),
+                details,
               ],
-            ),
-          ),
-        ],
+            );
+          }
+
+          return Row(
+            children: [
+              avatar,
+              const SizedBox(width: 14),
+              Expanded(child: details),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1402,7 +1526,12 @@ class _ListTile extends StatelessWidget {
                 children: [
                   Text(entry.label, style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w600, color: baseColor)),
                   if (entry.value != null)
-                    Text(entry.value!, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
+                    Text(
+                      entry.value!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted),
+                    ),
                 ],
               ),
             ),
@@ -1799,6 +1928,8 @@ class _InfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: DesignTokens.bodyMedium.copyWith(
                 color: valueColor ?? DesignTokens.textHigh,
                 fontWeight: FontWeight.w600,
@@ -1866,14 +1997,40 @@ class _StatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _StatCard(label: 'Total bookings', valueBuilder: _StatValue.total, profile: profile),
-        const SizedBox(width: 10),
-        _StatCard(label: 'Completed', valueBuilder: _StatValue.completed, profile: profile),
-        const SizedBox(width: 10),
-        _StatCard(label: 'Rating', valueBuilder: _StatValue.rating, profile: profile),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 700;
+        if (!isCompact) {
+          return Row(
+            children: [
+              _StatCard(label: 'Total bookings', valueBuilder: _StatValue.total, profile: profile),
+              const SizedBox(width: 10),
+              _StatCard(label: 'Completed', valueBuilder: _StatValue.completed, profile: profile),
+              const SizedBox(width: 10),
+              _StatCard(label: 'Rating', valueBuilder: _StatValue.rating, profile: profile),
+            ],
+          );
+        }
+
+        return Column(
+          children: [
+            Row(
+              children: [
+                _StatCard(label: 'Total bookings', valueBuilder: _StatValue.total, profile: profile),
+                const SizedBox(width: 10),
+                _StatCard(label: 'Completed', valueBuilder: _StatValue.completed, profile: profile),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _StatCard(label: 'Rating', valueBuilder: _StatValue.rating, profile: profile),
+                const Spacer(),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1889,6 +2046,7 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     String value;
     switch (valueBuilder) {
       case _StatValue.total:
@@ -1906,9 +2064,16 @@ class _StatCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(14),
-          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4))],
+          border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45)),
+          boxShadow: [
+            BoxShadow(
+              color: theme.colorScheme.shadow.withValues(alpha: 0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1935,7 +2100,7 @@ class _LoyaltyMembershipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -1953,28 +2118,30 @@ class _LoyaltyMembershipCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Membership',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.white70,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Membership',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white70,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    profile.membershipTier ?? 'Bronze',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: 4),
+                    Text(
+                      profile.membershipTier ?? 'Bronze',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              Icon(
+              const SizedBox(width: 12),
+              const Icon(
                 Icons.card_membership,
                 color: Colors.white70,
                 size: 32,
@@ -1983,24 +2150,51 @@ class _LoyaltyMembershipCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Loyalty Points',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.white70,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Loyalty Points',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white70,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(Icons.stars, color: Colors.amber, size: 20),
+                        const SizedBox(width: 4),
+                        Text(
+                          profile.loyaltyPoints.toString(),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (profile.totalSpent > 0)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Icon(Icons.stars, color: Colors.amber, size: 20),
-                      const SizedBox(width: 4),
                       Text(
-                        profile.loyaltyPoints.toString(),
+                        'Total Spent',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.white70,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '₹${NumberFormat('#,##0.00').format(profile.totalSpent)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -2008,27 +2202,6 @@ class _LoyaltyMembershipCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                ],
-              ),
-              if (profile.totalSpent > 0)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'Total Spent',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '₹${NumberFormat('#,##0.00').format(profile.totalSpent)}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
                 ),
             ],
           ),

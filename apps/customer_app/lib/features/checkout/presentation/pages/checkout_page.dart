@@ -256,6 +256,34 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     return DateTime(date.year, date.month, date.day, hour, minute);
   }
 
+  void _pickEarliestAvailableSlot() {
+    final TimeSlot? earliest = _availableSlots.where((slot) => slot.isAvailable).cast<TimeSlot?>().firstWhere(
+      (slot) => slot != null,
+      orElse: () => null,
+    );
+    if (earliest == null) return;
+    setState(() {
+      _selectedTimeSlot = earliest;
+    });
+  }
+
+  Future<void> _copyBillSummary(({double subtotal, double gst, double platformFee, double discount, double total}) totals) async {
+    final summary = StringBuffer()
+      ..writeln('Item total: ₹${totals.subtotal.toStringAsFixed(0)}')
+      ..writeln('GST: ₹${totals.gst.toStringAsFixed(0)}')
+      ..writeln('Platform fee: ₹${totals.platformFee.toStringAsFixed(0)}');
+    if (totals.discount > 0) {
+      summary.writeln('Discount: -₹${totals.discount.toStringAsFixed(0)}');
+    }
+    summary.writeln('Total payable: ₹${totals.total.toStringAsFixed(0)}');
+
+    await Clipboard.setData(ClipboardData(text: summary.toString()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Bill summary copied')),
+    );
+  }
+
   bool get _canPlaceOrder {
     return !_isProcessing &&
         _selectedAddress != null &&
@@ -378,6 +406,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final totals = _calcTotals();
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalInset = screenWidth >= 1200
+      ? 40.0
+      : screenWidth >= 900
+        ? 24.0
+        : 16.0;
 
     final profileAsync = ref.watch(profileControllerProvider);
     _syncDefaultAddress(profileAsync);
@@ -407,9 +441,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             child: ListView(
               controller: _scrollController,
               padding: EdgeInsets.fromLTRB(
+                horizontalInset,
                 16,
-                16,
-                16,
+                horizontalInset,
                 16 + floatingBarHeight + bottomInset,
               ),
               children: [
@@ -528,6 +562,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                             );
                           }).toList(growable: false),
                         ),
+                      if (!_isLoadingSlots && _availableSlots.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: _pickEarliestAvailableSlot,
+                            icon: const Icon(Icons.flash_on_rounded),
+                            label: const Text('Pick earliest slot'),
+                          ),
+                        ),
+                      ],
                       if (!_isLoadingSlots && _availableSlots.isEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 10),
@@ -589,6 +634,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 const SizedBox(height: 12),
                 _SectionCard(
                   title: 'Bill details',
+                  trailing: TextButton.icon(
+                    onPressed: () => _copyBillSummary(totals),
+                    icon: const Icon(Icons.copy_rounded, size: 16),
+                    label: const Text('Copy'),
+                  ),
                   child: Column(
                     children: [
                       _BillRow(label: 'Item total', value: totals.subtotal),
@@ -621,18 +671,23 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           ),
         ),
         Positioned(
-          left: 16,
-          right: 16,
+          left: horizontalInset,
+          right: horizontalInset,
           bottom: 16 + bottomInset,
-          child: _FloatingCheckoutBar(
-            visible: _showFloatingBar,
-            isLoading: _isProcessing,
-            enabled: _canPlaceOrder,
-            total: totals.total,
-            paymentTitle: paymentInfo.title,
-            paymentSubtitle: paymentInfo.subtitle,
-            onTapPayment: _showPaymentMethodPicker,
-            onPressed: _placeOrder,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 980),
+              child: _FloatingCheckoutBar(
+                visible: _showFloatingBar,
+                isLoading: _isProcessing,
+                enabled: _canPlaceOrder,
+                total: totals.total,
+                paymentTitle: paymentInfo.title,
+                paymentSubtitle: paymentInfo.subtitle,
+                onTapPayment: _showPaymentMethodPicker,
+                onPressed: _placeOrder,
+              ),
+            ),
           ),
         ),
         Positioned.fill(

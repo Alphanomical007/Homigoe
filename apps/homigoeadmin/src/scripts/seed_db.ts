@@ -37,6 +37,44 @@ const seedUidFromEmail = (email: string) => {
 const { db, projectId } = initAdminOrThrow();
 console.log(`✅ Admin Initialized (projectId: ${projectId})`);
 
+const CANONICAL_CATEGORY_IDS = new Set<string>(
+    SERVICE_CATALOG.map((category) => category.id),
+);
+
+const CATEGORY_ALIASES: Record<string, string> = {
+    'appliance-repair': 'appliance',
+    appliance_repair: 'appliance',
+    ac_repair: 'appliance',
+    electrical: 'electrician',
+    plumbing: 'plumber',
+    home_cleaning: 'cleaning',
+    salon_at_home: 'beauty',
+    beauty_salon: 'beauty',
+    dry_cleaning: 'laundry',
+    packers_movers: 'moving',
+    car_wash: 'auto-care',
+    food: 'food-delivery',
+    takeaway: 'food-delivery',
+    insta_grocery: 'grocery',
+    pharmacy: 'medicine',
+    hotel_booking: 'travel',
+    taxi: 'mobility',
+    movie_tickets: 'entertainment',
+};
+
+function normalizeCategoryId(value: string): string {
+    const normalized = value.trim().toLowerCase().replace(/\s+/g, '_');
+    if (CANONICAL_CATEGORY_IDS.has(normalized)) {
+        return normalized;
+    }
+    const alias = CATEGORY_ALIASES[normalized];
+    return alias && CANONICAL_CATEGORY_IDS.has(alias) ? alias : normalized;
+}
+
+function normalizeCategoryIds(values: string[]): string[] {
+    return [...new Set(values.map(normalizeCategoryId).filter((id) => CANONICAL_CATEGORY_IDS.has(id)))];
+}
+
 // --- TYPES ---
 type SeedService = {
     id: string;
@@ -283,7 +321,10 @@ async function seedDB() {
         if (!uid) continue;
 
         const nowTs = Timestamp.now();
-        const resolvedCategories = p.categories;
+        const resolvedCategories = normalizeCategoryIds(p.categories);
+        if (resolvedCategories.length === 0) {
+            continue;
+        }
         const myCatServices = allServices.filter(s => resolvedCategories.includes(s.categoryId));
         const primaryCat = resolvedCategories[0];
 
@@ -292,6 +333,9 @@ async function seedDB() {
             role: 'provider', photoURL: `https://ui-avatars.com/api/?name=${p.host.replace(' ', '+')}&background=random`,
             isVerified: p.status !== 'Pending Approval', isOnline: true, status: p.status || 'Active',
             categories: resolvedCategories, primaryCategory: primaryCat,
+            services: resolvedCategories,
+            serviceCategory: primaryCat,
+            providerDetails: { serviceCategories: resolvedCategories },
             rating: p.rating, reviewCount: 50, experienceYears: p.exp,
             bio: p.bio || "Professional Service Provider",
             city: p.city, createdAt: nowTs, updatedAt: nowTs,

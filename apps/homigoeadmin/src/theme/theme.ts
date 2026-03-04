@@ -79,7 +79,7 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => {
       caption: { fontSize: '0.75rem', fontWeight: 500 },
     },
     shape: {
-      borderRadius: 12,
+      borderRadius: 14,
     },
     shadows: customShadows,
     components: {
@@ -109,7 +109,7 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => {
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 16,
+          borderRadius: 18,
           boxShadow: mode === 'light' ? '0px 1px 3px rgba(15, 23, 42, 0.08)' : '0px 1px 3px rgba(0, 0, 0, 0.3)',
           border: mode === 'light' ? '1px solid rgba(226, 232, 240, 0.8)' : '1px solid rgba(84, 84, 88, 0.5)',
           backgroundImage: mode === 'light'
@@ -129,8 +129,8 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => {
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 10,
-          padding: '8px 20px',
+          borderRadius: 12,
+          padding: '9px 22px',
           boxShadow: 'none',
           '&:hover': {
             boxShadow: '0px 4px 12px rgba(99, 102, 241, 0.25)',
@@ -148,6 +148,22 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => {
             backgroundColor: alpha('#6366f1', 0.04),
           }
         }
+      },
+    },
+    MuiListItemButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: 12,
+          marginBottom: 4,
+          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+          '&.Mui-selected': {
+            backgroundColor: alpha('#6366f1', mode === 'light' ? 0.12 : 0.24),
+            border: `1px solid ${alpha('#6366f1', mode === 'light' ? 0.24 : 0.32)}`,
+          },
+          '&.Mui-selected:hover': {
+            backgroundColor: alpha('#6366f1', mode === 'light' ? 0.16 : 0.3),
+          },
+        },
       },
     },
     MuiChip: {
@@ -205,6 +221,45 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => {
           borderRight: mode === 'light' ? '1px solid rgba(226, 232, 240, 0.6)' : '1px solid rgba(84, 84, 88, 0.45)',
         }
       }
+    },
+    MuiContainer: {
+      defaultProps: {
+        maxWidth: 'xl',
+      },
+      styleOverrides: {
+        root: {
+          paddingLeft: '20px',
+          paddingRight: '20px',
+          '@media (min-width:900px)': {
+            paddingLeft: '28px',
+            paddingRight: '28px',
+          },
+        },
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          borderRadius: 16,
+          border: mode === 'light' ? '1px solid rgba(226,232,240,0.9)' : '1px solid rgba(84,84,88,0.6)',
+          backgroundImage: 'none',
+        },
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        head: {
+          fontWeight: 700,
+          fontSize: '0.8rem',
+          textTransform: 'uppercase',
+          letterSpacing: '0.04em',
+          color: mode === 'light' ? '#475569' : '#94a3b8',
+          borderBottom: mode === 'light' ? '1px solid rgba(226,232,240,0.9)' : '1px solid rgba(84,84,88,0.6)',
+        },
+        body: {
+          borderBottom: mode === 'light' ? '1px solid rgba(241,245,249,1)' : '1px solid rgba(63,63,70,0.6)',
+        },
+      },
     }
     },
   };

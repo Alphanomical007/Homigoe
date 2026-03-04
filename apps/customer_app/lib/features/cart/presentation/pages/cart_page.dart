@@ -22,10 +22,45 @@ class CartPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('My Cart'),
         centerTitle: false,
+        actions: cart.isEmpty
+            ? null
+            : [
+                IconButton(
+                  tooltip: 'Clear cart',
+                  onPressed: () => _confirmClearCart(context, ref),
+                  icon: const Icon(Icons.remove_shopping_cart_outlined),
+                ),
+              ],
       ),
       body: cart.isEmpty
           ? const CartEmptyState()
           : _buildContent(context, ref, cart, theme),
+    );
+  }
+
+  Future<void> _confirmClearCart(BuildContext context, WidgetRef ref) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear cart'),
+        content: const Text('Remove all items from your cart?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    ref.read(cartProvider.notifier).clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Cart cleared')),
     );
   }
 
@@ -36,13 +71,19 @@ class CartPage extends ConsumerWidget {
     ThemeData theme,
   ) {
     final cartNotifier = ref.read(cartProvider.notifier);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalInset = screenWidth >= 1200
+        ? 40.0
+        : screenWidth >= 900
+            ? 24.0
+            : 16.0;
 
     return Column(
       children: [
         // Cart items list
         Expanded(
           child: ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: EdgeInsets.fromLTRB(horizontalInset, 8, horizontalInset, 8),
             itemCount: cart.items.length,
             separatorBuilder: (context, index) => const Divider(
               height: 1,
@@ -51,9 +92,12 @@ class CartPage extends ConsumerWidget {
             ),
             itemBuilder: (context, index) {
               final item = cart.items[index];
-              return Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 980),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Service info
@@ -110,6 +154,7 @@ class CartPage extends ConsumerWidget {
                         TextButton.icon(
                           onPressed: () {
                             HomigoeHaptics.mediumImpact();
+                            final removedItem = item;
                             cartNotifier.removeItem(item.service.id);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -117,7 +162,13 @@ class CartPage extends ConsumerWidget {
                                 action: SnackBarAction(
                                   label: 'Undo',
                                   onPressed: () {
-                                     // Optionally implement undo here if supported by notifier
+                                    cartNotifier.addItem(
+                                      removedItem.service,
+                                      quantity: removedItem.quantity,
+                                      date: removedItem.date,
+                                      time: removedItem.time,
+                                      recurrence: removedItem.recurrence,
+                                    );
                                   },
                                 ),
                               ),
@@ -136,6 +187,8 @@ class CartPage extends ConsumerWidget {
                       ],
                     ),
                   ],
+                    ),
+                  ),
                 ),
               );
             },
@@ -152,10 +205,13 @@ class CartPage extends ConsumerWidget {
               ),
             ),
           ),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          padding: EdgeInsets.fromLTRB(horizontalInset, 20, horizontalInset, 20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 980),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
               CartBillRow(label: 'Item Total', amount: cart.subtotal, isTotal: false),
               const SizedBox(height: 12),
               CartBillRow(label: 'GST (18%)', amount: cart.tax, isTotal: false),
@@ -167,6 +223,15 @@ class CartPage extends ConsumerWidget {
               ),
               CartBillRow(label: 'Grand Total', amount: cart.total, isTotal: true),
               const SizedBox(height: 20),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: const Text('Continue shopping'),
+                ),
+              ),
+              const SizedBox(height: 8),
               // Checkout button
               SizedBox(
                 width: double.infinity,
@@ -250,7 +315,9 @@ class CartPage extends ConsumerWidget {
                   child: const Text('Proceed to Checkout'),
                 ),
               ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ],

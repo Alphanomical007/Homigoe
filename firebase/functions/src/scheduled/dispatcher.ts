@@ -61,7 +61,7 @@ export const checkStaleOrders = functions.pubsub.schedule('every 1 minutes').onR
                 status: 'PENDING',
                 wave: (metadata.current_wave || 1) + 1,
                 createdAt: admin.firestore.FieldValue.serverTimestamp(),
-                // expiresAt... 
+                expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 60000)),
             });
 
             // Trigger Notification

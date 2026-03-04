@@ -26,6 +26,7 @@ class ProviderHistoryPage extends ConsumerStatefulWidget {
 class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
   final JobFirestoreService _jobStreamService = JobFirestoreService();
   final ProviderProfileService _profileService = ProviderProfileService();
+  final TextEditingController _searchController = TextEditingController();
   StreamSubscription<List<ProviderJob>>? _completedSubscription;
   
   bool _hasError = false;
@@ -33,23 +34,38 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
   List<ProviderJob> _completedJobs = [];
   String? _providerId;
   String _selectedFilter = 'All Time'; // 'All Time', 'This Month', 'Last Month'
+  String _searchQuery = '';
 
   List<ProviderJob> get _filteredJobs {
-    if (_selectedFilter == 'All Time') return _completedJobs;
+    final String query = _searchQuery.trim().toLowerCase();
+    final source = _selectedFilter == 'All Time'
+        ? _completedJobs
+        : _completedJobs.where((job) {
+            if (job.completedAt == null) return false;
+            final date = job.completedAt!;
+
+            if (_selectedFilter == 'This Month') {
+              final now = DateTime.now();
+              return date.year == now.year && date.month == now.month;
+            } else if (_selectedFilter == 'Last Month') {
+              final now = DateTime.now();
+              final lastMonth = DateTime(now.year, now.month - 1);
+              return date.year == lastMonth.year && date.month == lastMonth.month;
+            }
+            return true;
+          });
     
-    final now = DateTime.now();
-    return _completedJobs.where((job) {
-      if (job.completedAt == null) return false;
-      final date = job.completedAt!;
-      
-      if (_selectedFilter == 'This Month') {
-        return date.year == now.year && date.month == now.month;
-      } else if (_selectedFilter == 'Last Month') {
-        final lastMonth = DateTime(now.year, now.month - 1);
-        return date.year == lastMonth.year && date.month == lastMonth.month;
-      }
-      return true;
-    }).toList();
+    if (query.isEmpty) return source.toList(growable: false);
+
+    return source.where((job) {
+      return job.customerName.toLowerCase().contains(query) ||
+          job.serviceName.toLowerCase().contains(query) ||
+          job.id.toLowerCase().contains(query);
+    }).toList(growable: false);
+  }
+
+  double get _filteredEarnings {
+    return _filteredJobs.fold<double>(0, (sum, job) => sum + job.price);
   }
 
   void _showFilterSheet() {
@@ -103,6 +119,7 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
   @override
   void dispose() {
     _completedSubscription?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -167,6 +184,13 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalInset = screenWidth >= 1200
+        ? 36.0
+        : screenWidth >= 900
+            ? 24.0
+            : DesignTokens.spacing16;
+
     return Scaffold(
       backgroundColor: DesignTokens.background,
       appBar: AppBar(
@@ -191,17 +215,76 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
       ),
       body: SafeArea(
         top: false,
-        child: _buildCompletedJobsList(),
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(horizontalInset, 12, horizontalInset, 0),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (value) {
+                      setState(() => _searchQuery = value);
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Search by customer, service, or job ID',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _searchQuery.trim().isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.clear),
+                              tooltip: 'Clear search',
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: DesignTokens.surface,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Text(
+                        '${_filteredJobs.length} jobs',
+                        style: DesignTokens.bodyMedium.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '• ₹${_filteredEarnings.toStringAsFixed(0)} earned',
+                        style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMedium),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: _buildCompletedJobsList(horizontalInset)),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildCompletedJobsList() {
+  Widget _buildCompletedJobsList(double horizontalInset) {
     if (_isLoading) {
       return ListView.builder(
-        padding: EdgeInsets.all(DesignTokens.spacing16),
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalInset,
+          vertical: DesignTokens.spacing16,
+        ),
         itemCount: 4,
-        itemBuilder: (context, index) => const JobCardSkeleton(),
+        itemBuilder: (context, index) => Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 980),
+            child: const JobCardSkeleton(),
+          ),
+        ),
       );
     }
 
@@ -240,25 +323,33 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
         }
       },
       child: ListView.builder(
-        padding: EdgeInsets.all(DesignTokens.spacing16),
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalInset,
+          vertical: DesignTokens.spacing16,
+        ),
         itemCount: _filteredJobs.length,
         itemBuilder: (context, index) {
           final job = _filteredJobs[index];
-          return Padding(
-            padding: EdgeInsets.only(bottom: index == _filteredJobs.length - 1
-                ? 0
-                : DesignTokens.spacing16),
-            child: JobCard(
-              job: job,
-              isUpcoming: false,
-              onViewDetails: () => _handleViewJobDetails(job),
-              onViewReceipt: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Receipt not available')),
-                );
-              },
-              onContactCustomer: () => _handleCallCustomer(job),
-              onCallCustomer: () => _handleCallCustomer(job),
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 980),
+              child: Padding(
+                padding: EdgeInsets.only(bottom: index == _filteredJobs.length - 1
+                    ? 0
+                    : DesignTokens.spacing16),
+                child: JobCard(
+                  job: job,
+                  isUpcoming: false,
+                  onViewDetails: () => _handleViewJobDetails(job),
+                  onViewReceipt: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Receipt not available')),
+                    );
+                  },
+                  onContactCustomer: () => _handleCallCustomer(job),
+                  onCallCustomer: () => _handleCallCustomer(job),
+                ),
+              ),
             ),
           );
         },

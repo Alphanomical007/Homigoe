@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Card,
   CardContent,
@@ -10,6 +10,12 @@ import {
   Typography,
   Button,
   Box,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
 } from '@mui/material';
 import {
   CheckCircle as CheckCircleIcon,
@@ -18,6 +24,7 @@ import {
   Phone as PhoneIcon,
   Category as CategoryIcon,
   Info as InfoIcon,
+  ContentCopy as ContentCopyIcon,
 } from '@mui/icons-material';
 import type { Provider } from '@/services/userService';
 import { ShadcnCallout } from '@/components/ui/ShadcnCallout';
@@ -38,6 +45,9 @@ const PendingProviderCard: React.FC<PendingProviderCardProps> = ({
   approving = false,
   rejecting = false,
 }) => {
+  const [pendingAction, setPendingAction] = useState<'approve' | 'reject' | null>(null);
+  const isSubmitting = approving || rejecting;
+
   const joinDateLabel = provider.joinDate
     ? provider.joinDate.toLocaleDateString(undefined, {
         year: 'numeric',
@@ -70,6 +80,44 @@ const PendingProviderCard: React.FC<PendingProviderCardProps> = ({
           />
         </Box>
         <Stack spacing={2}>
+          <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end">
+            <Tooltip title={provider.email ? 'Email provider' : 'No email available'}>
+              <span>
+                <IconButton
+                  size="small"
+                  onClick={() => provider.email && window.open(`mailto:${provider.email}`, '_blank')}
+                  disabled={!provider.email}
+                >
+                  <EmailIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title={provider.phone ? 'Call provider' : 'No phone available'}>
+              <span>
+                <IconButton
+                  size="small"
+                  onClick={() => provider.phone && window.open(`tel:${provider.phone}`, '_self')}
+                  disabled={!provider.phone}
+                >
+                  <PhoneIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+            <Tooltip title="Copy Provider ID">
+              <span>
+                <IconButton
+                  size="small"
+                  onClick={() => {
+                    if (navigator.clipboard?.writeText) {
+                      navigator.clipboard.writeText(provider.id);
+                    }
+                  }}
+                >
+                  <ContentCopyIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+          </Stack>
           <Stack spacing={1.5}>
             <Stack direction="row" alignItems="center" spacing={1}>
               <CategoryIcon color="primary" fontSize="small" />
@@ -105,7 +153,7 @@ const PendingProviderCard: React.FC<PendingProviderCardProps> = ({
                   variant="outlined"
                   color="error"
                   startIcon={<CancelIcon />}
-                  onClick={onReject}
+                  onClick={() => setPendingAction('reject')}
                   disabled={approving || rejecting}
                 >
                   Reject
@@ -118,7 +166,7 @@ const PendingProviderCard: React.FC<PendingProviderCardProps> = ({
                   variant="contained"
                   color="success"
                   startIcon={<CheckCircleIcon />}
-                  onClick={onApprove}
+                  onClick={() => setPendingAction('approve')}
                   disabled={approving || rejecting}
                 >
                   Approve
@@ -128,6 +176,45 @@ const PendingProviderCard: React.FC<PendingProviderCardProps> = ({
           </Stack>
         </Stack>
       </CardContent>
+      <Dialog
+        open={pendingAction != null}
+        onClose={isSubmitting ? undefined : () => setPendingAction(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>
+          {pendingAction === 'approve' ? 'Approve provider?' : 'Reject provider?'}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {pendingAction === 'approve'
+              ? `Confirm approving ${provider.name}. They will become active immediately.`
+              : `Confirm rejecting ${provider.name}. You can still review details before this action.`}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPendingAction(null)} disabled={isSubmitting}>Cancel</Button>
+          <Button
+            variant="contained"
+            color={pendingAction === 'approve' ? 'success' : 'error'}
+            disabled={isSubmitting}
+            onClick={() => {
+              if (pendingAction === 'approve') {
+                onApprove();
+              } else {
+                onReject();
+              }
+              setPendingAction(null);
+            }}
+          >
+            {isSubmitting
+              ? 'Submitting...'
+              : pendingAction === 'approve'
+                ? 'Confirm Approve'
+                : 'Confirm Reject'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Card>
   );
 };

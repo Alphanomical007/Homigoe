@@ -57,6 +57,7 @@ class HomigoeTheme {
     final Color primary = HomigoeColors.primaryAccent.color;
     final Color surface = HomigoeColors.surface.color;
     final Color background = HomigoeColors.background.color;
+    final Color surfaceVariant = const Color(0xFFF3F6FB);
     final Color onPrimary = CupertinoColors.white;
     final Color onSurface = HomigoeColors.primaryText.color;
     return ThemeData(
@@ -91,12 +92,88 @@ class HomigoeTheme {
         },
       ),
       cardTheme: CardThemeData(
-        elevation: 1.5,
+        elevation: 0,
         shadowColor: const Color(0x14101828), // Consistent shadow color
-        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusLg),
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusXl),
         clipBehavior: Clip.antiAlias,
         margin: AppSpacing.cardMargin,
         color: surface,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: surface,
+        foregroundColor: onSurface,
+        elevation: 0,
+        centerTitle: true,
+        scrolledUnderElevation: 1,
+        titleTextStyle: HomigoeTypography.title3.copyWith(color: onSurface),
+        iconTheme: IconThemeData(color: onSurface, size: 22),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surface,
+        elevation: 0,
+        indicatorColor: primary.withValues(alpha: 0.14),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final bool selected = states.contains(WidgetState.selected);
+          return HomigoeTypography.footnote.copyWith(
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? primary : HomigoeColors.secondaryText.color,
+          );
+        }),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(96, 48),
+          elevation: 0,
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+          shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusXl),
+          textStyle: HomigoeTypography.callout.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(96, 48),
+          side: BorderSide(color: primary.withValues(alpha: 0.7), width: 1.2),
+          foregroundColor: primary,
+          shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusXl),
+          textStyle: HomigoeTypography.callout.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surfaceVariant,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(color: primary.withValues(alpha: 0.22)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(color: primary.withValues(alpha: 0.22)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppSpacing.radiusLg,
+          borderSide: BorderSide(color: primary, width: 1.4),
+        ),
+        hintStyle: HomigoeTypography.footnote.copyWith(
+          color: HomigoeColors.tertiaryText.color,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        elevation: 2,
+        backgroundColor: const Color(0xFF0F172A),
+        contentTextStyle: HomigoeTypography.callout.copyWith(color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusLg),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: AppSpacing.radiusXl),
+        titleTextStyle: HomigoeTypography.title3.copyWith(color: onSurface),
+        contentTextStyle: HomigoeTypography.callout.copyWith(
+          color: HomigoeColors.secondaryText.color,
+        ),
       ),
       textTheme: TextTheme(
         displayLarge: HomigoeTypography.largeTitle,

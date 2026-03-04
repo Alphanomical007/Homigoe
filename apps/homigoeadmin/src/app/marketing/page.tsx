@@ -27,6 +27,7 @@ import {
     Save as SaveIcon,
 } from '@mui/icons-material';
 import DashboardLayout from '@/components/layout/DashboardLayout';
+import { SERVICE_CATALOG } from '@/data/seed_data';
 import { db } from '@/lib/firebase';
 import { collection, doc, onSnapshot, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 
@@ -36,11 +37,46 @@ interface Promotion {
     subtitle: string;
     imageUrl: string;
     targetScreen: string; // e.g., 'service:cleaning' or 'referral'
+    actionType?: string;
+    actionUrl?: string;
     backgroundColor: string; // Hex code
     displayOrder: number;
     startDate: unknown;
     endDate: unknown;
     isActive: boolean;
+}
+
+const CANONICAL_CATEGORY_IDS = new Set<string>(
+    SERVICE_CATALOG.map((category) => category.id),
+);
+
+const CATEGORY_ALIASES: Record<string, string> = {
+    'appliance-repair': 'appliance',
+    appliance_repair: 'appliance',
+    ac_repair: 'appliance',
+    electrical: 'electrician',
+    plumbing: 'plumber',
+    salon_at_home: 'beauty',
+    beauty_salon: 'beauty',
+    dry_cleaning: 'laundry',
+    packers_movers: 'moving',
+    car_wash: 'auto-care',
+    food: 'food-delivery',
+    takeaway: 'food-delivery',
+    insta_grocery: 'grocery',
+    pharmacy: 'medicine',
+    hotel_booking: 'travel',
+    taxi: 'mobility',
+    movie_tickets: 'entertainment',
+};
+
+function normalizeCategoryId(value: string): string {
+    const normalized = value.trim().toLowerCase().replace(/\s+/g, '_');
+    if (CANONICAL_CATEGORY_IDS.has(normalized)) {
+        return normalized;
+    }
+    const alias = CATEGORY_ALIASES[normalized];
+    return alias && CANONICAL_CATEGORY_IDS.has(alias) ? alias : normalized;
 }
 
 export default function MarketingPage() {
@@ -65,6 +101,9 @@ export default function MarketingPage() {
             const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Promotion));
             setPromotions(data);
             setLoading(false);
+        }, (snapshotError) => {
+            console.error('Error fetching promotions:', snapshotError);
+            setLoading(false);
         });
         return () => unsub();
     }, []);
@@ -75,7 +114,10 @@ export default function MarketingPage() {
             setTitle(promo.title);
             setSubtitle(promo.subtitle);
             setImageUrl(promo.imageUrl);
-            setTargetScreen(promo.targetScreen);
+            const resolvedTarget = promo.targetScreen || (promo.actionType && promo.actionUrl
+                ? `${promo.actionType}:${promo.actionUrl}`
+                : '');
+            setTargetScreen(resolvedTarget);
             setBackgroundColor(promo.backgroundColor || '#202020');
             setDisplayOrder(promo.displayOrder.toString());
             setIsActive(promo.isActive);
@@ -94,11 +136,36 @@ export default function MarketingPage() {
 
     const handleSave = async () => {
         try {
+            const rawTarget = targetScreen.trim();
+            let actionType = '';
+            let actionUrl = '';
+
+            if (rawTarget.includes(':')) {
+                const parts = rawTarget.split(':');
+                actionType = parts[0]?.trim() ?? '';
+                actionUrl = parts.slice(1).join(':').trim();
+            } else if (rawTarget.length > 0) {
+                const normalizedCategory = normalizeCategoryId(rawTarget);
+                if (CANONICAL_CATEGORY_IDS.has(normalizedCategory)) {
+                    actionType = 'category';
+                    actionUrl = normalizedCategory;
+                } else {
+                    actionType = 'screen';
+                    actionUrl = rawTarget;
+                }
+            }
+
+            if ((actionType === 'category' || actionType === 'service') && actionUrl) {
+                actionUrl = normalizeCategoryId(actionUrl);
+            }
+
             const data = {
                 title,
                 subtitle,
                 imageUrl,
-                targetScreen,
+                targetScreen: rawTarget,
+                actionType,
+                actionUrl,
                 backgroundColor,
                 displayOrder: Number(displayOrder),
                 isActive,
@@ -222,6 +289,9 @@ export default function MarketingPage() {
                             <TextField label="Image URL" fullWidth value={imageUrl} onChange={e => setImageUrl(e.target.value)} helperText="Use a transparent PNG for best parallax effect" />
                             <TextField label="Hex Background Color" fullWidth value={backgroundColor} onChange={e => setBackgroundColor(e.target.value)} helperText="e.g. #FF5722" />
                             <TextField label="Target Screen (Action)" fullWidth value={targetScreen} onChange={e => setTargetScreen(e.target.value)} helperText="e.g., 'service:cleaning' or 'referral'" />
+                            <Typography variant="caption" color="text.secondary">
+                                Category IDs: {Array.from(CANONICAL_CATEGORY_IDS).join(', ')}
+                            </Typography>
                             <TextField label="Display Order" type="number" fullWidth value={displayOrder} onChange={e => setDisplayOrder(e.target.value)} />
                             <FormControlLabel control={<Switch checked={isActive} onChange={e => setIsActive(e.target.checked)} />} label="Is Active?" />
                         </Stack>

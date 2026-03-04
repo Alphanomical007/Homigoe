@@ -36,6 +36,7 @@ import {
   Security as SecurityIcon,
   Public as PublicIcon,
   NearMe as NearMeIcon,
+  FactCheck as FactCheckIcon,
 } from '@mui/icons-material';
 import { useRouter, usePathname } from 'next/navigation';
 import NotificationsMenu from './NotificationsMenu';
@@ -59,6 +60,7 @@ const menuItems = [
   { text: 'Live Orders', icon: <NearMeIcon />, path: '/live-track', color: '#2563eb', description: 'Active routes & ETAs' },
   { text: 'Bookings', icon: <AssignmentIcon />, path: '/bookings', color: '#2196f3', description: 'Manage appointments' },
   { text: 'Services', icon: <CategoryIcon />, path: '/services', color: '#f44336', description: 'Service catalog' },
+  { text: 'Service Verification', icon: <FactCheckIcon />, path: '/service-verification', color: '#0ea5e9', description: 'Approve provider services' },
   { text: 'Service Locations', icon: <PublicIcon />, path: '/service-locations', color: '#00bcd4', description: 'Geofencing & Coverage' },
   { text: 'Providers', icon: <HandymanIcon />, path: '/providers', color: '#ff9800', description: 'Service providers' },
   { text: 'Users', icon: <PeopleIcon />, path: '/users', color: '#9c27b0', description: 'Customer management' },
@@ -144,7 +146,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   backgroundColor: isActive
                     ? 'rgba(37, 99, 235, 0.12)'
                     : 'rgba(0, 0, 0, 0.04)',
-                  transform: 'translateX(4px)',
                 },
                 // Active indicator bar on the left
                 '&::before': isActive ? {
@@ -259,10 +260,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           ml: {
             md: desktopOpen ? `${drawerWidth}px` : `${collapsedDrawerWidth}px`,
           },
-          backgroundColor: 'rgba(15, 23, 42, 0.75)',
-          color: 'rgba(255,255,255,0.9)',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: '0 20px 70px rgba(0,0,0,0.35)',
+          backgroundColor: 'background.paper',
+          color: 'text.primary',
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+          boxShadow: 'none',
           backdropFilter: 'blur(14px)',
           transition: theme.transitions.create(['width', 'margin'], {
             easing: theme.transitions.easing.sharp,
@@ -325,18 +327,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           '& .MuiDrawer-paper': {
             width: desktopOpen ? drawerWidth : collapsedDrawerWidth,
             boxSizing: 'border-box',
-            background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)',
-            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-            boxShadow: '12px 0 40px rgba(0,0,0,0.18)',
+            backgroundColor: 'background.paper',
+            borderRight: '1px solid',
+            borderRightColor: 'divider',
+            boxShadow: 'none',
             transition: theme.transitions.create('width', {
               easing: theme.transitions.easing.sharp,
               duration: theme.transitions.duration.enteringScreen,
             }),
             overflowX: 'hidden',
             backdropFilter: 'blur(18px)',
-            '&:hover': {
-              boxShadow: '14px 0 50px rgba(0,0,0,0.22)',
-            },
           },
         }}
         open={desktopOpen}
@@ -349,7 +349,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         component="main"
         sx={{
           flexGrow: 1,
-          p: 3,
+          p: { xs: 2, md: 3 },
           width: { sm: '100%', md: 'auto' },
           mt: 8,
           backgroundColor: 'background.default',
@@ -357,7 +357,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           overflowX: 'hidden',
         }}
       >
-        {children}
+        <Box sx={{ maxWidth: 1600, mx: 'auto', width: '100%' }}>
+          {children}
+        </Box>
       </Box>
     </Box>
   );

@@ -6,11 +6,13 @@ import '../../../categories/presentation/providers/category_providers.dart';
 import 'main_category_card.dart';
 
 class CategoryGridSection extends ConsumerWidget {
-  final Function(MainCategory) onCategoryTap;
+  final void Function(MainCategory category) onCategoryTap;
+  final Set<String> excludedCategoryIds;
 
   const CategoryGridSection({
     super.key,
     required this.onCategoryTap,
+    this.excludedCategoryIds = const <String>{},
   });
 
   @override
@@ -38,27 +40,49 @@ class CategoryGridSection extends ConsumerWidget {
         final orderedCategories = List<MainCategory>.from(categories)
           ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
-        return SliverPadding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: AppSpacing.md,
-              crossAxisSpacing: AppSpacing.md,
-              childAspectRatio: 0.75, // Adjusted to prevent overlap
+        final visibleCategories = orderedCategories
+            .where((category) => !excludedCategoryIds.contains(category.id))
+            .toList(growable: false);
+
+        if (visibleCategories.isEmpty) {
+          return const SliverToBoxAdapter(child: SizedBox.shrink());
+        }
+
+        return SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
             ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final category = orderedCategories[index];
-                return MainCategoryCard(
-                  category: category,
-                  onTap: () => onCategoryTap(category),
-                );
-              },
-              childCount: orderedCategories.length,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'More services',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: visibleCategories.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: AppSpacing.md,
+                    crossAxisSpacing: AppSpacing.md,
+                    childAspectRatio: 0.78,
+                  ),
+                  itemBuilder: (context, index) {
+                    final category = visibleCategories[index];
+                    return MainCategoryCard(
+                      category: category,
+                      onTap: () => onCategoryTap(category),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         );

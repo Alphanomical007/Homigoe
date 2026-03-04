@@ -18,6 +18,8 @@ class NotificationCenterPage extends ConsumerStatefulWidget {
 
 class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage> {
   late PageController _pageController;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -28,6 +30,7 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
   @override
   void dispose() {
     _pageController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -44,6 +47,29 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
         backgroundColor: colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         actions: [
+          Consumer(
+            builder: (context, ref, _) {
+              return Padding(
+                padding: EdgeInsets.only(right: AppSpacing.xs),
+                child: IconButton(
+                  icon: const Icon(Icons.cleaning_services_outlined),
+                  tooltip: 'Clear read',
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final items = ref.read(allNotificationsProvider).valueOrNull ?? const <HomigoeNotification>[];
+                    final readItems = items.where((item) => item.isRead).toList(growable: false);
+                    for (final item in readItems) {
+                      await ref.read(notificationStateProvider.notifier).deleteNotification(item.id);
+                    }
+                    if (!mounted) return;
+                    messenger.showSnackBar(
+                      SnackBar(content: Text('Cleared ${readItems.length} read notifications')),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
           Consumer(
             builder: (context, ref, _) {
               return Padding(
@@ -119,6 +145,29 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
                 labelStyle: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) {
+                  setState(() => _searchQuery = value.trim().toLowerCase());
+                },
+                decoration: InputDecoration(
+                  hintText: 'Search notifications',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          icon: const Icon(Icons.clear),
+                          tooltip: 'Clear search',
+                        ),
+                ),
+              ),
+            ),
             // Tab Views
             Expanded(
               child: TabBarView(
@@ -142,6 +191,12 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalInset = width >= 1200
+        ? 40.0
+        : width >= 900
+            ? 24.0
+            : AppSpacing.md;
 
     return Consumer(
       builder: (context, ref, _) {
@@ -150,54 +205,87 @@ class _NotificationCenterPageState extends ConsumerState<NotificationCenterPage>
         return notificationsAsync.when(
           loading: () => Center(
             child: Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(color: colorScheme.primary),
-                  SizedBox(height: AppSpacing.md),
-                  Text(
-                    'Loading notifications...',
-                    style: theme.textTheme.bodyMedium,
+              padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 980),
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(color: colorScheme.primary),
+                      SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Loading notifications...',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
           error: (error, stackTrace) => Center(
             child: Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
-              child: ErrorCard(
-                title: 'Failed to Load Notifications',
-                description: 'Unable to fetch your notifications. Please check your connection and try again.',
-                onRetry: () => ref.invalidate(notificationStateProvider),
+              padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 980),
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.lg),
+                  child: ErrorCard(
+                    title: 'Failed to Load Notifications',
+                    description: 'Unable to fetch your notifications. Please check your connection and try again.',
+                    onRetry: () => ref.invalidate(notificationStateProvider),
+                  ),
+                ),
               ),
             ),
           ),
           data: (notifications) {
-            if (notifications.isEmpty) {
+            final filteredNotifications = _searchQuery.isEmpty
+                ? notifications
+                : notifications.where((n) {
+                    return n.title.toLowerCase().contains(_searchQuery) ||
+                        n.body.toLowerCase().contains(_searchQuery) ||
+                        n.type.displayName.toLowerCase().contains(_searchQuery);
+                  }).toList(growable: false);
+
+            if (filteredNotifications.isEmpty) {
               return Center(
                 child: Padding(
-                  padding: EdgeInsets.all(AppSpacing.lg),
-                  child: EmptyStateCard(
-                    icon: Icons.notifications_none_rounded,
-                    title: 'No Notifications Yet',
-                    message: 'When you get updates, they\'ll show up here. Stay tuned for booking updates and special offers!',
+                  padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 980),
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpacing.lg),
+                      child: EmptyStateCard(
+                        icon: Icons.notifications_none_rounded,
+                        title: _searchQuery.isEmpty ? 'No Notifications Yet' : 'No matching notifications',
+                        message: _searchQuery.isEmpty
+                            ? 'When you get updates, they\'ll show up here. Stay tuned for booking updates and special offers!'
+                            : 'Try another keyword or clear search.',
+                      ),
+                    ),
                   ),
                 ),
               );
             }
 
             return ListView.separated(
-              padding: EdgeInsets.all(AppSpacing.md),
-              itemCount: notifications.length,
+              padding: EdgeInsets.fromLTRB(horizontalInset, AppSpacing.md, horizontalInset, AppSpacing.md),
+              itemCount: filteredNotifications.length,
               separatorBuilder: (context, index) => SizedBox(height: AppSpacing.sm),
               itemBuilder: (context, index) {
-                final notification = notifications[index];
-                return NotificationCard(
-                  notification: notification,
-                  onTap: () => _handleNotificationTap(notification),
-                  onDismiss: () => _handleNotificationDismiss(ref, notification),
+                final notification = filteredNotifications[index];
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 980),
+                    child: NotificationCard(
+                      notification: notification,
+                      onTap: () => _handleNotificationTap(notification),
+                      onDismiss: () => _handleNotificationDismiss(ref, notification),
+                    ),
+                  ),
                 );
               },
             );

@@ -1,6 +1,7 @@
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:provider_app/features/dashboard/presentation/providers/dashboard_providers.dart';
@@ -97,6 +98,21 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
     final completedEarningsAsync = ref.watch(providerCompletedEarningsProvider);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalInset = screenWidth >= 1200
+        ? 32.0
+        : screenWidth >= 900
+            ? 24.0
+            : 16.0;
+
+    Widget centeredContent(Widget child) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: child,
+        ),
+      );
+    }
 
     Future<void> showRatingInfo(DashboardStats stats) async {
       if (!context.mounted) return;
@@ -336,9 +352,10 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
           ),
 
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: SegmentedButton<_EarningsView>(
+            child: centeredContent(
+              Padding(
+                padding: EdgeInsets.fromLTRB(horizontalInset, 8, horizontalInset, 4),
+                child: SegmentedButton<_EarningsView>(
                 segments: const [
                   ButtonSegment<_EarningsView>(
                     value: _EarningsView.day,
@@ -356,15 +373,17 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                   if (selection.isEmpty) return;
                   setState(() => _view = selection.first);
                 },
+                ),
               ),
             ),
           ),
 
           if (_view == _EarningsView.week)
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Row(
+              child: centeredContent(
+                Padding(
+                  padding: EdgeInsets.fromLTRB(horizontalInset, 8, horizontalInset, 4),
+                  child: Row(
                   children: [
                     IconButton(
                       onPressed: () {
@@ -414,7 +433,16 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                         );
                       },
                     ),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _selectedWeekStart = _startOfWeek(DateTime.now());
+                        });
+                      },
+                      child: const Text('This week'),
+                    ),
                   ],
+                  ),
                 ),
               ),
             ),
@@ -695,13 +723,40 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          FilledButton.icon(
-                            onPressed: () async {
-                              debugPrint('DEBUG: Earnings Withdraw button pressed');
-                              await openWithdrawSheet();
-                            },
-                            icon: const Icon(Icons.account_balance_wallet_outlined),
-                            label: const Text('Withdraw'),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: () async {
+                                  debugPrint('DEBUG: Earnings Withdraw button pressed');
+                                  await openWithdrawSheet();
+                                },
+                                icon: const Icon(Icons.account_balance_wallet_outlined),
+                                label: const Text('Withdraw'),
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
+                                onPressed: () async {
+                                  final payouts = payoutsAsync.valueOrNull ??
+                                      const <ProviderPayoutRequest>[];
+                                  final reserved = weekReservedAmount(payouts);
+                                  final available = (stats.weeklyEarnings - reserved)
+                                      .clamp(0.0, double.infinity)
+                                      .toDouble();
+                                  final summary = StringBuffer()
+                                    ..writeln('Week earnings: ₹${stats.weeklyEarnings.toStringAsFixed(0)}')
+                                    ..writeln('Reserved for payout: ₹${reserved.toStringAsFixed(0)}')
+                                    ..writeln('Withdrawable now: ₹${available.toStringAsFixed(0)}');
+                                  await Clipboard.setData(ClipboardData(text: summary.toString()));
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Earnings summary copied')),
+                                  );
+                                },
+                                icon: const Icon(Icons.copy_rounded),
+                                label: const Text('Copy summary'),
+                              ),
+                            ],
                           ),
                         ],
                           ),
@@ -759,13 +814,18 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
 
           // Stats Grid
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverGrid.count(
-              crossAxisCount: 2,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 16,
-              childAspectRatio: 1.4,
-              children: [
+            padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+            sliver: SliverLayoutBuilder(
+              builder: (context, constraints) {
+                final maxWidth = constraints.crossAxisExtent;
+                final crossAxisCount = maxWidth >= 960 ? 4 : 2;
+                final aspectRatio = maxWidth >= 960 ? 1.6 : 1.4;
+                return SliverGrid.count(
+                  crossAxisCount: crossAxisCount,
+                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 16,
+                  childAspectRatio: aspectRatio,
+                  children: [
                  dashboardStats.when(
                   data: (stats) => _StatCard(
                     label: 'Today',
@@ -868,6 +928,8 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                   ),
                 ),
               ],
+                );
+              },
             ),
           ),
 
@@ -875,9 +937,10 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
 
           // Incentives + Rate Card (already existed as full pages)
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
+            child: centeredContent(
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -886,10 +949,11 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Material(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isCompact = constraints.maxWidth < 640;
+                      final cards = <Widget>[
+                        Material(
                           color: Colors.transparent,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
@@ -952,10 +1016,7 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Material(
+                        Material(
                           color: Colors.transparent,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
@@ -1018,10 +1079,29 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ];
+
+                      if (isCompact) {
+                        return Column(
+                          children: [
+                            cards[0],
+                            const SizedBox(height: 12),
+                            cards[1],
+                          ],
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Expanded(child: cards[0]),
+                          const SizedBox(width: 12),
+                          Expanded(child: cards[1]),
+                        ],
+                      );
+                    },
                   ),
                 ],
+                ),
               ),
             ),
           ),

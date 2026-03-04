@@ -43,6 +43,7 @@ import {
   Block as BlockIcon,
   Description as DescriptionIcon,
   CalendarToday as CalendarTodayIcon,
+  ContentCopy as ContentCopyIcon,
 } from '@mui/icons-material';
 import { useRouter } from 'next/navigation';
 import { ProviderService, type Provider } from '@/services/userService';
@@ -207,6 +208,25 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
     }
   };
 
+  const handleCopyValue = async (label: string, value: string) => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = value;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      showFeedback('success', `${label} copied to clipboard.`);
+    } catch (error) {
+      console.error(`Failed to copy ${label}:`, error);
+      showFeedback('error', `Could not copy ${label}.`);
+    }
+  };
+
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 400 }}>
@@ -235,9 +255,9 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
   }
 
   return (
-    <Box>
+    <Box sx={{ maxWidth: 1280, mx: 'auto', px: { xs: 1, md: 2 } }}>
       {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 3 }}>
         <Tooltip title="Go Back">
           <IconButton onClick={() => router.back()} sx={{ mr: 2 }}>
             <ArrowBackIcon />
@@ -264,7 +284,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
         {/* Left Column - Provider Information */}
         <Box sx={{ flex: { xs: 1, md: 2 } }}>
           {/* Basic Information Card */}
-          <Card elevation={3} sx={{ mb: 3 }}>
+          <Card elevation={1} sx={{ mb: 3, borderRadius: 3 }}>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
                 <Avatar
@@ -298,6 +318,24 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
                     <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
                       {provider.averageRating.toFixed(1)} average rating
                     </Typography>
+                  </Box>
+                  <Box sx={{ mt: 1.5, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<ContentCopyIcon />}
+                      onClick={() => handleCopyValue('Provider ID', provider.id)}
+                    >
+                      Copy ID
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<ContentCopyIcon />}
+                      onClick={() => handleCopyValue('Email', provider.email)}
+                    >
+                      Copy Email
+                    </Button>
                   </Box>
                 </Box>
               </Box>
@@ -371,7 +409,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
 
           {/* Documents Card */}
           {provider.status === 'Pending Approval' && provider.documents && (
-            <Card elevation={3}>
+            <Card elevation={1} sx={{ borderRadius: 3 }}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 3, display: 'flex', alignItems: 'center' }}>
                   <DescriptionIcon sx={{ mr: 1 }} />
@@ -484,7 +522,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
         <Box sx={{ flex: { xs: 1, md: 1 }, minWidth: { md: 350 } }}>
           {/* Verification Actions Card */}
           {provider.status === 'Pending Approval' && (
-            <Card elevation={3} sx={{ mb: 3 }}>
+            <Card elevation={1} sx={{ mb: 3, borderRadius: 3 }}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 3, display: 'flex', alignItems: 'center' }}>
                   <VerifiedIcon sx={{ mr: 1 }} />
@@ -530,7 +568,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
 
           {/* Provider Management Actions */}
           {provider.status === 'Active' && (
-            <Card elevation={3} sx={{ mb: 3 }}>
+            <Card elevation={1} sx={{ mb: 3, borderRadius: 3 }}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 3 }}>
                   Provider Management
@@ -553,7 +591,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
 
           {/* Rejection Reason Card */}
           {provider.status === 'Rejected' && provider.rejectionReason && (
-            <Card elevation={3}>
+            <Card elevation={1} sx={{ borderRadius: 3 }}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 2, color: 'error.main' }}>
                   Rejection Reason
@@ -566,7 +604,7 @@ const ProviderDetailsPage: React.FC<ProviderDetailsPageProps> = ({ providerId })
           )}
 
           {/* Provider Stats Card */}
-          <Card elevation={3}>
+          <Card elevation={1} sx={{ borderRadius: 3 }}>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 3 }}>
                 Quick Stats

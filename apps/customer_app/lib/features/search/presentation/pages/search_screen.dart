@@ -185,6 +185,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     ref.read(serviceSearchControllerProvider.notifier).updateSortBy(sortBy);
   }
 
+  void _resetAllFilters() {
+    _textController.clear();
+    _areaController.clear();
+    setState(() {
+      _priceRange = const RangeValues(_minPrice, _maxPrice);
+      _priceFilterEnabled = false;
+      _selectedRatingBand = null;
+      _radiusKm = 15;
+      _sortBy = SearchSortBy.relevance;
+    });
+
+    final controller = ref.read(serviceSearchControllerProvider.notifier);
+    controller.updateText('');
+    controller.updateArea('');
+    controller.clearPriceRange();
+    controller.updateRatingBand(null);
+    controller.toggleAvailableToday(false);
+    controller.updateRadius(15);
+    controller.updateSortBy(SearchSortBy.relevance);
+    controller.updatePreferredProvider(null);
+  }
+
   void _handleRecentChipTap(SearchInteractionEntry entry) {
     final trimmed = entry.label.trim();
     if (trimmed.isEmpty) return;
@@ -211,6 +233,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Reset filters',
+            onPressed: _resetAllFilters,
+            icon: const Icon(Icons.restart_alt_rounded),
+          ),
+        ],
         title: Hero(
           tag: 'search-tab-search-bar',
           child: Padding(
@@ -269,35 +298,45 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final hasPreferredProvider =
         preferredProviderId != null && preferredProviderId.isNotEmpty;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: ModernCard(
-        padding: const EdgeInsets.all(DesignTokens.spacing16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (hasPreferredProvider) ...[
-              _buildPreferredProviderBanner(context),
-              const SizedBox(height: DesignTokens.spacing16),
-            ],
-            if (hasRecent) ...[
-              RecentSearchChips(onTap: _handleRecentChipTap),
-              const SizedBox(height: DesignTokens.spacing16),
-            ],
-            _buildPriceFilter(context),
-            const SizedBox(height: DesignTokens.spacing16),
-            _buildRatingFilter(context),
-            const SizedBox(height: DesignTokens.spacing16),
-            _buildAreaFilter(context),
-            const SizedBox(height: DesignTokens.spacing16),
-            _buildAvailabilityFilter(context),
-            const SizedBox(height: DesignTokens.spacing16),
-            _buildSortFilter(context),
-            const SizedBox(height: DesignTokens.spacing16),
-            _buildRadiusFilter(context),
-          ],
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontalPadding = _contentHorizontalPadding(constraints.maxWidth);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(horizontalPadding, 12, horizontalPadding, 0),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 960),
+              child: ModernCard(
+                padding: const EdgeInsets.all(DesignTokens.spacing16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (hasPreferredProvider) ...[
+                      _buildPreferredProviderBanner(context),
+                      const SizedBox(height: DesignTokens.spacing16),
+                    ],
+                    if (hasRecent) ...[
+                      RecentSearchChips(onTap: _handleRecentChipTap),
+                      const SizedBox(height: DesignTokens.spacing16),
+                    ],
+                    _buildPriceFilter(context),
+                    const SizedBox(height: DesignTokens.spacing16),
+                    _buildRatingFilter(context),
+                    const SizedBox(height: DesignTokens.spacing16),
+                    _buildAreaFilter(context),
+                    const SizedBox(height: DesignTokens.spacing16),
+                    _buildAvailabilityFilter(context),
+                    const SizedBox(height: DesignTokens.spacing16),
+                    _buildSortFilter(context),
+                    const SizedBox(height: DesignTokens.spacing16),
+                    _buildRadiusFilter(context),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -541,17 +580,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Widget _buildAvailabilityFilter(BuildContext context) {
     final query = ref.watch(serviceSearchControllerProvider);
-    return Row(
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: DesignTokens.spacing8,
+      runSpacing: 8,
       children: [
         Icon(Icons.event_available_rounded, size: 20, color: DesignTokens.primary),
-        const SizedBox(width: DesignTokens.spacing8),
         Text(
           'Available Today',
           style: DesignTokens.titleSmall.copyWith(
             fontWeight: FontWeight.w600,
           ),
         ),
-        const Spacer(),
         Switch(
           value: query.availableToday,
           onChanged: (value) {
@@ -584,49 +624,75 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
 
     if (providerGroups.isNotEmpty) {
-      return ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final horizontalPadding = _contentHorizontalPadding(constraints.maxWidth);
+          return ListView.separated(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 12),
         itemCount: providerGroups.length,
         itemBuilder: (context, index) {
           final group = providerGroups[index];
-          return _ProviderResultCard(
-            group: group,
-            onTap: () => _openProviderProfile(context, group.provider),
-            onPrimaryServiceTap: () => _openServiceDetail(context, group.primaryResult),
-          );
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: _ProviderResultCard(
+                    group: group,
+                    onTap: () => _openProviderProfile(context, group.provider),
+                    onPrimaryServiceTap: () => _openServiceDetail(context, group.primaryResult),
+                  ),
+                ),
+              );
         },
         separatorBuilder: (_, __) => const SizedBox(height: 12),
+          );
+        },
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontalPadding = _contentHorizontalPadding(constraints.maxWidth);
+        return ListView.separated(
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 12),
       itemCount: resolvedResults.length,
       itemBuilder: (context, index) {
         final result = resolvedResults[index];
         final mainCategory = result.mainCategory;
         final subCategory = result.subCategory;
-        return _ServiceResultCard(
-          result: result,
-          icon: _iconFromString(result.legacyService.icon),
-          priceLabel: result.domainService != null
-              ? result.domainService!.priceLabelFor(
-                  result.domainService!.defaultVariant,
-                )
-              : _legacyPriceLabel(result.legacyService),
-          onTap: () => _openServiceDetail(context, result),
-          provider: _providerFromResult(result),
-          onProviderTap: () => _openProviderDetail(context, result),
-          onMainCategoryTap: mainCategory != null
-              ? () => _openMainCategory(mainCategory)
-              : null,
-          onSubCategoryTap: subCategory != null && mainCategory != null
-              ? () => _openSubCategory(mainCategory, subCategory)
-              : null,
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: _ServiceResultCard(
+              result: result,
+              icon: _iconFromString(result.legacyService.icon),
+              priceLabel: result.domainService != null
+                  ? result.domainService!.priceLabelFor(
+                      result.domainService!.defaultVariant,
+                    )
+                  : _legacyPriceLabel(result.legacyService),
+              onTap: () => _openServiceDetail(context, result),
+              provider: _providerFromResult(result),
+              onProviderTap: () => _openProviderDetail(context, result),
+              onMainCategoryTap: mainCategory != null
+                  ? () => _openMainCategory(mainCategory)
+                  : null,
+              onSubCategoryTap: subCategory != null && mainCategory != null
+                  ? () => _openSubCategory(mainCategory, subCategory)
+                  : null,
+            ),
+          ),
         );
       },
       separatorBuilder: (_, __) => const SizedBox(height: 12),
+        );
+      },
     );
+  }
+
+  double _contentHorizontalPadding(double maxWidth) {
+    if (maxWidth >= 1200) return 40;
+    if (maxWidth >= 900) return 24;
+    return 16;
   }
 
   Widget _buildEmptyState(BuildContext context) {
@@ -1392,20 +1458,42 @@ class _ProviderResultCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 360;
+                    final topMatchText = Text(
                       'Top match: $primaryServiceName',
+                      maxLines: compact ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
                       style: DesignTokens.bodySmall.copyWith(
                         color: DesignTokens.textMuted,
                       ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: onPrimaryServiceTap,
-                      child: const Text('View service'),
-                    ),
-                  ],
+                    );
+
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          topMatchText,
+                          const SizedBox(height: 6),
+                          TextButton(
+                            onPressed: onPrimaryServiceTap,
+                            child: const Text('View service'),
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: [
+                        Expanded(child: topMatchText),
+                        TextButton(
+                          onPressed: onPrimaryServiceTap,
+                          child: const Text('View service'),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

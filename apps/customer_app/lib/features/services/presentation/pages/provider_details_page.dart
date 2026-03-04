@@ -190,17 +190,18 @@ class _ProviderDetailsPageState extends ConsumerState<ProviderDetailsPage> {
                   const SizedBox(height: 16),
                   
                   // Rating
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Icon(Icons.star, color: DesignTokens.warning, size: 24),
-                      const SizedBox(width: 8),
                       Text(
                         _activeProvider.rating.toStringAsFixed(1),
                         style: DesignTokens.titleLarge.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Text(
                         '(${_activeProvider.reviewCount} reviews)',
                         style: DesignTokens.bodyMedium.copyWith(
@@ -281,14 +282,16 @@ class _ProviderDetailsPageState extends ConsumerState<ProviderDetailsPage> {
                     ),
                     if (_insights!.lastActiveAt != null) ...[
                       const SizedBox(height: 12),
-                      Row(
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
                         children: [
                           Icon(
                             Icons.access_time,
                             size: 16,
                             color: DesignTokens.textMedium,
                           ),
-                          const SizedBox(width: 8),
                           Text(
                             'Last active ${_formatDateTime(_insights!.lastActiveAt!)}',
                             style: DesignTokens.bodySmall.copyWith(
@@ -388,14 +391,16 @@ class _ProviderDetailsPageState extends ConsumerState<ProviderDetailsPage> {
                   // Joined Date
                   if (_activeProvider.joinedAt != null) ...[
                     const SizedBox(height: 24),
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
                         Icon(
                           Icons.calendar_today,
                           size: 16,
                           color: DesignTokens.textMedium,
                         ),
-                        const SizedBox(width: 8),
                         Text(
                           'Member since ${_formatDate(_activeProvider.joinedAt!)}',
                           style: DesignTokens.bodySmall.copyWith(
@@ -434,32 +439,63 @@ class _ProviderDetailsPageState extends ConsumerState<ProviderDetailsPage> {
         : null;
     final hasPhone = phoneValue != null;
 
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: hasPhone ? () => _launchPhone(phoneValue) : null,
-            icon: const Icon(Icons.call_outlined),
-            label: const Text('Call'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: hasPhone ? () => _launchSms(phoneValue) : null,
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: const Text('Message'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: ElevatedButton.icon(
-            onPressed: _handleBookNow,
-            icon: const Icon(Icons.calendar_month_outlined),
-            label: const Text('Book'),
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 430;
+
+        if (compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OutlinedButton.icon(
+                onPressed: hasPhone ? () => _launchPhone(phoneValue) : null,
+                icon: const Icon(Icons.call_outlined),
+                label: const Text('Call'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: hasPhone ? () => _launchSms(phoneValue) : null,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Message'),
+              ),
+              const SizedBox(height: 10),
+              ElevatedButton.icon(
+                onPressed: _handleBookNow,
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: const Text('Book'),
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: hasPhone ? () => _launchPhone(phoneValue) : null,
+                icon: const Icon(Icons.call_outlined),
+                label: const Text('Call'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: hasPhone ? () => _launchSms(phoneValue) : null,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Message'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: _handleBookNow,
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: const Text('Book'),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

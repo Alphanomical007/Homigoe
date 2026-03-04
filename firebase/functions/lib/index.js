@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendAdminBroadcast = exports.manageTopicsOnProviderUpdate = exports.manageTopicsOnUserUpdate = exports.checkScheduledJobs = exports.processJobCirculation = exports.checkStaleOrders = exports.acceptOrder = exports.onBookingCreated = exports.sendPushNotification = exports.updateProviderEarningsOnJobCompletion = exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.fanOutNotification = exports.sendBookingNotification = void 0;
+exports.sendAdminBroadcast = exports.manageTopicsOnProviderUpdate = exports.manageTopicsOnUserUpdate = exports.checkExpiredOffers = exports.checkScheduledJobs = exports.processJobCirculation = exports.checkStaleOrders = exports.acceptOrder = exports.onBookingCreated = exports.sendPushNotification = exports.trackJobOfferStatusMetrics = exports.updateProviderEarningsOnJobCompletion = exports.recalculateDashboardStatsDaily = exports.updateDashboardStatsOnBookingChange = exports.updateProviderAvailability = exports.getProviderProfile = exports.getProviders = exports.searchServices = exports.getServices = exports.cancelOrder = exports.updateOrderStatus = exports.getMyOrders = exports.createOrder = exports.adminProxy = exports.updateProviderStats = exports.generateInvoice = exports.fanOutNotification = exports.sendBookingNotification = void 0;
 const admin = __importStar(require("firebase-admin"));
 // Initialize Firebase Admin as early as possible so other modules that import
 // this file (or sibling modules) don't attempt to use admin services before
@@ -65,6 +65,8 @@ Object.defineProperty(exports, "updateDashboardStatsOnBookingChange", { enumerab
 Object.defineProperty(exports, "recalculateDashboardStatsDaily", { enumerable: true, get: function () { return dashboardStats_1.recalculateDashboardStatsDaily; } });
 const providerEarnings_1 = require("./triggers/providerEarnings");
 Object.defineProperty(exports, "updateProviderEarningsOnJobCompletion", { enumerable: true, get: function () { return providerEarnings_1.updateProviderEarningsOnJobCompletion; } });
+const offerMetrics_1 = require("./triggers/offerMetrics");
+Object.defineProperty(exports, "trackJobOfferStatusMetrics", { enumerable: true, get: function () { return offerMetrics_1.trackJobOfferStatusMetrics; } });
 const orders_1 = require("./triggers/orders");
 Object.defineProperty(exports, "onBookingCreated", { enumerable: true, get: function () { return orders_1.onBookingCreated; } });
 Object.defineProperty(exports, "acceptOrder", { enumerable: true, get: function () { return orders_1.acceptOrder; } });
@@ -72,6 +74,8 @@ const dispatcher_1 = require("./scheduled/dispatcher");
 Object.defineProperty(exports, "checkStaleOrders", { enumerable: true, get: function () { return dispatcher_1.checkStaleOrders; } });
 const circulation_1 = require("./scheduled/circulation");
 Object.defineProperty(exports, "processJobCirculation", { enumerable: true, get: function () { return circulation_1.processJobCirculation; } });
+const offerCleanup_1 = require("./scheduled/offerCleanup");
+Object.defineProperty(exports, "checkExpiredOffers", { enumerable: true, get: function () { return offerCleanup_1.checkExpiredOffers; } });
 const topics_1 = require("./triggers/topics");
 Object.defineProperty(exports, "manageTopicsOnUserUpdate", { enumerable: true, get: function () { return topics_1.manageTopicsOnUserUpdate; } });
 Object.defineProperty(exports, "manageTopicsOnProviderUpdate", { enumerable: true, get: function () { return topics_1.manageTopicsOnProviderUpdate; } });

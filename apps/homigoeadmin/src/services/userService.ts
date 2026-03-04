@@ -6,6 +6,7 @@
   setDoc,
   deleteDoc,
   addDoc,
+  writeBatch,
   query,
   where,
   Timestamp,
@@ -667,12 +668,88 @@ export const BookingService = {
   async assignProvider(bookingId: string, providerId: string, providerName: string): Promise<void> {
 
     if (!db) throw new Error('Firestore not initialized');
-    await updateDoc(doc(db, 'bookings', bookingId), {
+    const now = Timestamp.now();
+    const bookingRef = doc(db, 'bookings', bookingId);
+    const bookingSnapshot = await getDoc(bookingRef);
+    const bookingData = bookingSnapshot.exists() ? bookingSnapshot.data() : null;
+
+    const batch = writeBatch(db);
+    batch.update(bookingRef, {
       providerId,
       providerName,
       status: 'confirmed',
-      updatedAt: Timestamp.now(),
+      updatedAt: now,
     });
+
+    const existingOffersSnapshot = await getDocs(collection(db, 'bookings', bookingId, 'job_offers'));
+    for (const offerDoc of existingOffersSnapshot.docs) {
+      if (offerDoc.id === providerId) {
+        continue;
+      }
+      const offerData = offerDoc.data();
+      if (offerData.status === 'PENDING') {
+        batch.set(
+          offerDoc.ref,
+          {
+            status: 'EXPIRED',
+            updatedAt: now,
+            expiredAt: now,
+            expiredReason: 'reassigned_by_admin',
+          },
+          { merge: true },
+        );
+      }
+    }
+
+    const offerRef = doc(db, 'bookings', bookingId, 'job_offers', providerId);
+    batch.set(
+      offerRef,
+      {
+        providerId,
+        status: 'PENDING',
+        source: 'admin_assignment',
+        createdAt: now,
+        updatedAt: now,
+        expiresAt: Timestamp.fromMillis(now.toMillis() + 10 * 60 * 1000),
+      },
+      { merge: true },
+    );
+
+    const serviceName =
+      typeof bookingData?.serviceName === 'string' && bookingData.serviceName.trim().length > 0
+        ? bookingData.serviceName.trim()
+        : 'new job';
+
+    const notificationRef = doc(collection(db, 'notifications'));
+    batch.set(notificationRef, {
+      userId: providerId,
+      targetCollection: 'providers',
+      type: 'job_offer',
+      title: 'New Job Assignment',
+      body: `You have been assigned ${serviceName}.`,
+      message: `You have been assigned ${serviceName}.`,
+      metadata: {
+        type: 'job_offer',
+        bookingId,
+        orderId: bookingId,
+        deepLink: '/jobs',
+        source: 'admin_assignment',
+      },
+      data: {
+        type: 'job_offer',
+        bookingId,
+        orderId: bookingId,
+      },
+      channels: {
+        inApp: true,
+        push: true,
+      },
+      isRead: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await batch.commit();
   },
 
   async updateStatus(bookingId: string, status: BookingStatus): Promise<void> {

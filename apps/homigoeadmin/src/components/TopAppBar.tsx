@@ -160,9 +160,7 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick, open = true, drawerW
               flexGrow: 1,
               fontWeight: 700,
               letterSpacing: '-0.02em',
-              background: 'var(--radiant-gradient)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              color: 'text.primary',
             }}
           >
             Homigoe Admin
@@ -173,7 +171,8 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick, open = true, drawerW
             label="LIVE"
             size="small"
             sx={{
-              mr: 2,
+              mr: { xs: 0.5, sm: 2 },
+              display: { xs: 'none', sm: 'inline-flex' },
               backgroundColor: alpha(theme.palette.success.main, 0.1),
               color: theme.palette.success.main,
               fontWeight: 'bold',
@@ -196,9 +195,8 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick, open = true, drawerW
                   color: 'text.primary',
                   '&:hover': {
                     backgroundColor: alpha(theme.palette.primary.main, 0.12),
-                    transform: 'rotate(160deg)',
                   },
-                  transition: 'all 0.3s ease-in-out',
+                  transition: 'background-color 0.2s ease-in-out',
                 }}
               >
                 {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
@@ -229,10 +227,9 @@ const TopAppBar: React.FC<TopAppBarProps> = ({ onMenuClick, open = true, drawerW
                 sx={{
                   p: 0.5,
                   '&:hover': {
-                    transform: 'scale(1.05)',
                     backgroundColor: alpha(theme.palette.primary.main, 0.12),
                   },
-                  transition: 'all 0.2s ease-in-out',
+                  transition: 'background-color 0.2s ease-in-out',
                 }}
               >
                 <Avatar

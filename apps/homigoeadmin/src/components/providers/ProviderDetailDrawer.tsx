@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Drawer,
     Box,
@@ -16,12 +16,17 @@ import {
     CardContent,
     useTheme,
     Grid,
-    ChipProps
+    ChipProps,
+    Tooltip,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogContentText,
+    DialogActions,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { Provider } from '@/services/userService';
 import { format } from 'date-fns';
-import { useState } from 'react';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import BlockIcon from '@mui/icons-material/Block';
@@ -37,6 +42,7 @@ import BadgeIcon from '@mui/icons-material/Badge';
 import DownloadIcon from '@mui/icons-material/Download';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import InfoIcon from '@mui/icons-material/Info';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import Image from 'next/image';
 
 interface ProviderDetailDrawerProps {
@@ -75,6 +81,13 @@ function TabPanel(props: TabPanelProps) {
 export default function ProviderDetailDrawer({ open, onClose, provider, onAction }: ProviderDetailDrawerProps) {
     const theme = useTheme();
     const [tabValue, setTabValue] = useState(0);
+    const [pendingAction, setPendingAction] = useState<'approve' | 'reject' | 'suspend' | 'activate' | null>(null);
+
+    useEffect(() => {
+        if (open) {
+            setTabValue(0);
+        }
+    }, [open]);
 
     if (!provider) return null;
 
@@ -156,6 +169,78 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                             color={getStatusColor(provider.status)}
                             size="small"
                         />
+                        <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<EmailIcon />}
+                                onClick={() => {
+                                    if (provider.email) {
+                                        window.open(`mailto:${provider.email}`, '_blank');
+                                    }
+                                }}
+                                disabled={!provider.email}
+                            >
+                                Email
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<PhoneIcon />}
+                                onClick={() => {
+                                    if (provider.phone) {
+                                        window.open(`tel:${provider.phone}`, '_self');
+                                    }
+                                }}
+                                disabled={!provider.phone}
+                            >
+                                Call
+                            </Button>
+                            <Tooltip title="Copy email">
+                                <span>
+                                    <IconButton
+                                        size="small"
+                                        onClick={() => {
+                                            if (provider.email && navigator.clipboard?.writeText) {
+                                                navigator.clipboard.writeText(provider.email);
+                                            }
+                                        }}
+                                        disabled={!provider.email}
+                                    >
+                                        <EmailIcon fontSize="small" />
+                                    </IconButton>
+                                </span>
+                            </Tooltip>
+                            <Tooltip title="Copy phone">
+                                <span>
+                                    <IconButton
+                                        size="small"
+                                        onClick={() => {
+                                            if (provider.phone && navigator.clipboard?.writeText) {
+                                                navigator.clipboard.writeText(provider.phone);
+                                            }
+                                        }}
+                                        disabled={!provider.phone}
+                                    >
+                                        <PhoneIcon fontSize="small" />
+                                    </IconButton>
+                                </span>
+                            </Tooltip>
+                            <Tooltip title="Copy Provider ID">
+                                <span>
+                                    <IconButton
+                                        size="small"
+                                        onClick={() => {
+                                            if (navigator.clipboard?.writeText) {
+                                                navigator.clipboard.writeText(provider.id);
+                                            }
+                                        }}
+                                    >
+                                        <ContentCopyIcon fontSize="small" />
+                                    </IconButton>
+                                </span>
+                            </Tooltip>
+                        </Stack>
                     </Box>
                 </Stack>
             </Box>
@@ -303,6 +388,26 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
 
                 {/* Tab 3: Documents */}
                 <TabPanel value={tabValue} index={2}>
+                    {provider.documents && Object.keys(provider.documents).isNotEmpty && (
+                        <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<ContentCopyIcon />}
+                                onClick={() => {
+                                    const links = Object.entries(provider.documents ?? {})
+                                        .filter(([key, value]) => key !== 'other' && !!value && !Array.isArray(value))
+                                        .map(([key, value]) => `${key}: ${String(value)}`)
+                                        .join('\n');
+                                    if (links && navigator.clipboard?.writeText) {
+                                        navigator.clipboard.writeText(links);
+                                    }
+                                }}
+                            >
+                                Copy All Links
+                            </Button>
+                        </Box>
+                    )}
                     <Grid container spacing={2}>
                         {provider.documents && Object.entries(provider.documents).map(([key, url]) => {
                             if (!url || key === 'other') return null;
@@ -356,6 +461,18 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                                                 Download
                                             </Button>
                                         </Stack>
+                                        <Divider />
+                                        <Button
+                                            fullWidth
+                                            startIcon={<ContentCopyIcon />}
+                                            onClick={() => {
+                                                if (navigator.clipboard?.writeText) {
+                                                    navigator.clipboard.writeText(url as string);
+                                                }
+                                            }}
+                                        >
+                                            Copy Link
+                                        </Button>
                                     </Card>
                                 </Grid>
                             );
@@ -385,7 +502,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                                 variant="outlined"
                                 color="error"
                                 startIcon={<CancelIcon />}
-                                onClick={() => onAction('reject')}
+                                onClick={() => setPendingAction('reject')}
                                 sx={{ py: 1.5, minWidth: 120 }}
                             >
                                 Reject
@@ -394,7 +511,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                                 variant="contained"
                                 color="success"
                                 startIcon={<CheckCircleIcon />}
-                                onClick={() => onAction('approve')}
+                                onClick={() => setPendingAction('approve')}
                                 sx={{ py: 1.5, minWidth: 120 }}
                             >
                                 Approve
@@ -405,7 +522,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                             variant="outlined"
                             color="warning"
                             startIcon={<BlockIcon />}
-                            onClick={() => onAction('suspend')}
+                            onClick={() => setPendingAction('suspend')}
                             sx={{ py: 1.5 }}
                         >
                             Suspend Provider
@@ -415,7 +532,7 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                             variant="contained"
                             color="success"
                             startIcon={<CheckCircleIcon />}
-                            onClick={() => onAction('activate')}
+                            onClick={() => setPendingAction('activate')}
                             sx={{ py: 1.5 }}
                         >
                             Re-Activate
@@ -423,6 +540,39 @@ export default function ProviderDetailDrawer({ open, onClose, provider, onAction
                     )}
                 </Stack>
             </Box>
+            <Dialog open={pendingAction !== null} onClose={() => setPendingAction(null)} maxWidth="xs" fullWidth>
+                <DialogTitle>
+                    {pendingAction === 'approve'
+                        ? 'Approve provider?'
+                        : pendingAction === 'reject'
+                          ? 'Reject provider?'
+                          : pendingAction === 'suspend'
+                            ? 'Suspend provider?'
+                            : 'Re-activate provider?'}
+                </DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        {pendingAction === 'approve' && `Confirm approving ${provider.name}. They will be marked active immediately.`}
+                        {pendingAction === 'reject' && `Confirm rejecting ${provider.name}. This can be reversed later from provider actions.`}
+                        {pendingAction === 'suspend' && `Confirm suspending ${provider.name}. They will stop receiving new jobs.`}
+                        {pendingAction === 'activate' && `Confirm re-activating ${provider.name}. They will become available again.`}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setPendingAction(null)}>Cancel</Button>
+                    <Button
+                        variant="contained"
+                        color={pendingAction === 'approve' || pendingAction === 'activate' ? 'success' : 'error'}
+                        onClick={() => {
+                            if (!pendingAction) return;
+                            onAction(pendingAction);
+                            setPendingAction(null);
+                        }}
+                    >
+                        Confirm
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Drawer>
     );
 }

@@ -31,10 +31,12 @@ import {
 } from './triggers/dashboardStats';
 
 import { updateProviderEarningsOnJobCompletion } from './triggers/providerEarnings';
+import { trackJobOfferStatusMetrics } from './triggers/offerMetrics';
 
 import { onBookingCreated, acceptOrder } from './triggers/orders';
 import { checkStaleOrders } from './scheduled/dispatcher';
 import { processJobCirculation } from './scheduled/circulation';
+import { checkExpiredOffers } from './scheduled/offerCleanup';
 import { manageTopicsOnUserUpdate, manageTopicsOnProviderUpdate } from './triggers/topics';
 import { sendAdminBroadcast } from './callables/broadcast';
 import { checkScheduledJobs } from './scheduled/jobs';
@@ -65,6 +67,7 @@ export {
 	recalculateDashboardStatsDaily,
 
 	updateProviderEarningsOnJobCompletion,
+	trackJobOfferStatusMetrics,
 
 	sendPushNotification,
 
@@ -74,6 +77,7 @@ export {
 	checkStaleOrders,
 	processJobCirculation,
 	checkScheduledJobs,
+	checkExpiredOffers,
 
 	// Phase 6: Notifications Architecture
 	manageTopicsOnUserUpdate,

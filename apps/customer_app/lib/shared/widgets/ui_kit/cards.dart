@@ -102,6 +102,7 @@ class _ModernAnimatedCardState extends State<ModernAnimatedCard>
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
   late Animation<double> _elevationAnimation;
+  bool _pressed = false;
 
   @override
   void initState() {
@@ -138,6 +139,18 @@ class _ModernAnimatedCardState extends State<ModernAnimatedCard>
     }
   }
 
+  void _onTapDown(TapDownDetails _) {
+    setState(() => _pressed = true);
+  }
+
+  void _onTapUp(TapUpDetails _) {
+    if (mounted) setState(() => _pressed = false);
+  }
+
+  void _onTapCancel() {
+    if (mounted) setState(() => _pressed = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -148,11 +161,14 @@ class _ModernAnimatedCardState extends State<ModernAnimatedCard>
       onExit: (_) => _onExit(),
       child: GestureDetector(
         onTap: widget.onTap,
+        onTapDown: widget.onTap == null ? null : _onTapDown,
+        onTapUp: widget.onTap == null ? null : _onTapUp,
+        onTapCancel: widget.onTap == null ? null : _onTapCancel,
         child: AnimatedBuilder(
           animation: _controller,
           builder: (context, child) {
             return Transform.scale(
-              scale: _scaleAnimation.value,
+              scale: _pressed ? 0.99 : _scaleAnimation.value,
               child: Card(
                 elevation: widget.elevation ?? _elevationAnimation.value,
                 color: widget.backgroundColor ?? colorScheme.surface,
@@ -160,6 +176,8 @@ class _ModernAnimatedCardState extends State<ModernAnimatedCard>
                   borderRadius: widget.borderRadius ?? BorderRadius.circular(20),
                 ),
                 shadowColor: colorScheme.shadow.withValues(alpha: 0.15),
+                surfaceTintColor: Colors.transparent,
+                clipBehavior: Clip.antiAlias,
                 child: Padding(
                   padding: widget.padding ?? const EdgeInsets.all(16),
                   child: widget.child,

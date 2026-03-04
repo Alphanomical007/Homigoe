@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 
 import '../../../../core/constants/route_constants.dart';
@@ -29,13 +32,236 @@ class ActiveOrderTrackingPage extends ConsumerStatefulWidget {
   ConsumerState<ActiveOrderTrackingPage> createState() => _ActiveOrderTrackingPageState();
 }
 
-class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPage> {
+class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPage>
+  with SingleTickerProviderStateMixin {
   final MapController _mapController = MapController();
+  final Distance _distance = const Distance();
   bool _hasCenteredOnProvider = false;
   bool _mapReady = false;
   LatLng? _pendingMoveCenter;
   double? _pendingMoveZoom;
   bool _pendingMoveScheduled = false;
+  bool _isAutoFollowEnabled = true;
+  LatLng? _lastCameraCenter;
+
+  late final AnimationController _providerMoveController;
+  LatLng? _animatedProviderLatLng;
+  LatLng? _providerFromLatLng;
+  LatLng? _providerToLatLng;
+  double _animatedProviderHeading = 0.0;
+  double _providerFromHeading = 0.0;
+  double _providerToHeading = 0.0;
+  LatLng? _queuedProviderLatLng;
+  double? _queuedProviderHeading;
+  bool _providerAnimationQueued = false;
+  List<LatLng>? _roadRoutePoints;
+  String? _roadRouteKey;
+  bool _isFetchingRoadRoute = false;
+
+  static const double _providerMoveThresholdMeters = 2.5;
+  static const double _defaultProviderSpeedKmph = 22.0;
+  static const double _cameraFollowThresholdMeters = 25.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _providerMoveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..addListener(_onProviderMoveTick);
+  }
+
+  @override
+  void dispose() {
+    _providerMoveController
+      ..removeListener(_onProviderMoveTick)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onProviderMoveTick() {
+    final from = _providerFromLatLng;
+    final to = _providerToLatLng;
+    if (from == null || to == null || !mounted) return;
+
+    final t = Curves.easeOutCubic.transform(_providerMoveController.value);
+    final lat = from.latitude + (to.latitude - from.latitude) * t;
+    final lng = from.longitude + (to.longitude - from.longitude) * t;
+    final heading = _lerpHeading(_providerFromHeading, _providerToHeading, t);
+
+    setState(() {
+      _animatedProviderLatLng = LatLng(lat, lng);
+      _animatedProviderHeading = heading;
+    });
+  }
+
+  double _normalizeHeading(double value) {
+    var normalized = value % 360;
+    if (normalized < 0) normalized += 360;
+    return normalized;
+  }
+
+  double _lerpHeading(double from, double to, double t) {
+    final start = _normalizeHeading(from);
+    final end = _normalizeHeading(to);
+    var diff = end - start;
+    if (diff > 180) diff -= 360;
+    if (diff < -180) diff += 360;
+    return _normalizeHeading(start + diff * t);
+  }
+
+  bool _hasProviderMoved(LatLng a, LatLng b) {
+    final meters = _distance.as(LengthUnit.Meter, a, b);
+    return meters >= _providerMoveThresholdMeters;
+  }
+
+  void _scheduleProviderAnimation(LatLng target, double heading) {
+    final normalizedHeading = _normalizeHeading(heading);
+    final previousTarget = _providerToLatLng;
+    final headingChanged = (_providerToHeading - normalizedHeading).abs() >= 1;
+    final positionChanged =
+        previousTarget == null || _hasProviderMoved(previousTarget, target);
+
+    if (!positionChanged && !headingChanged) {
+      return;
+    }
+
+    _queuedProviderLatLng = target;
+    _queuedProviderHeading = normalizedHeading;
+
+    if (_providerAnimationQueued) return;
+    _providerAnimationQueued = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _providerAnimationQueued = false;
+      if (!mounted) return;
+
+      final queuedTarget = _queuedProviderLatLng;
+      final queuedHeading = _queuedProviderHeading;
+      if (queuedTarget == null || queuedHeading == null) return;
+
+      _queuedProviderLatLng = null;
+      _queuedProviderHeading = null;
+      _startProviderAnimation(queuedTarget, queuedHeading);
+    });
+  }
+
+  void _startProviderAnimation(LatLng target, double heading) {
+    if (_animatedProviderLatLng == null) {
+      _providerFromLatLng = target;
+      _providerToLatLng = target;
+      _providerFromHeading = heading;
+      _providerToHeading = heading;
+      _animatedProviderLatLng = target;
+      _animatedProviderHeading = heading;
+      return;
+    }
+
+    _providerMoveController.stop();
+    _providerFromLatLng = _animatedProviderLatLng;
+    _providerToLatLng = target;
+    _providerFromHeading = _animatedProviderHeading;
+    _providerToHeading = heading;
+    _providerMoveController.forward(from: 0.0);
+  }
+
+  List<LatLng> _buildRoutePoints(LatLng from, LatLng to) {
+    final distanceMeters = _distance.as(LengthUnit.Meter, from, to);
+    final pointCount = (distanceMeters / 150).clamp(8, 28).round();
+    final points = <LatLng>[];
+
+    for (var i = 0; i <= pointCount; i++) {
+      final t = i / pointCount;
+      final lat = from.latitude + (to.latitude - from.latitude) * t;
+      final lng = from.longitude + (to.longitude - from.longitude) * t;
+      points.add(LatLng(lat, lng));
+    }
+
+    return points;
+  }
+
+  String _routeKey(LatLng from, LatLng to) {
+    String normalized(double value) => value.toStringAsFixed(4);
+    return '${normalized(from.latitude)},${normalized(from.longitude)}->${normalized(to.latitude)},${normalized(to.longitude)}';
+  }
+
+  Future<void> _ensureRoadRoute(LatLng from, LatLng to) async {
+    final key = _routeKey(from, to);
+    if (_roadRouteKey == key || _isFetchingRoadRoute) return;
+
+    _isFetchingRoadRoute = true;
+    _roadRouteKey = key;
+
+    try {
+      final uri = Uri.parse(
+        'https://router.project-osrm.org/route/v1/driving/'
+        '${from.longitude},${from.latitude};${to.longitude},${to.latitude}'
+        '?overview=full&geometries=geojson',
+      );
+
+      final response = await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return;
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final routes = body['routes'];
+      if (routes is! List || routes.isEmpty) return;
+      final route = routes.first;
+      if (route is! Map<String, dynamic>) return;
+      final geometry = route['geometry'];
+      if (geometry is! Map<String, dynamic>) return;
+      final coordinates = geometry['coordinates'];
+      if (coordinates is! List) return;
+
+      final points = <LatLng>[];
+      for (final coordinate in coordinates) {
+        if (coordinate is! List || coordinate.length < 2) continue;
+        final lon = (coordinate[0] as num?)?.toDouble();
+        final lat = (coordinate[1] as num?)?.toDouble();
+        if (lat == null || lon == null) continue;
+        points.add(LatLng(lat, lon));
+      }
+
+      if (!mounted || points.length < 2) return;
+      setState(() {
+        _roadRoutePoints = points;
+      });
+    } catch (_) {
+      // Fallback remains straight-line interpolation.
+    } finally {
+      _isFetchingRoadRoute = false;
+    }
+  }
+
+  String? _buildEtaText({
+    required BookingStatus bookingStatus,
+    required LatLng? provider,
+    required LatLng customer,
+  }) {
+    if (provider == null) return null;
+    if (bookingStatus == BookingStatus.searching ||
+        bookingStatus == BookingStatus.paymentProcessing) {
+      return null;
+    }
+
+    final distanceKm = _distance.as(LengthUnit.Kilometer, provider, customer);
+    if (!distanceKm.isFinite) return null;
+
+    if (bookingStatus == BookingStatus.inProgress) {
+      return '${distanceKm.toStringAsFixed(1)} km away';
+    }
+
+    final etaMinutes = math.max(
+      1,
+      ((distanceKm / _defaultProviderSpeedKmph) * 60).round(),
+    );
+    return '$etaMinutes min • ${distanceKm.toStringAsFixed(1)} km';
+  }
+
+  bool _canFollowProvider(BookingStatus status) {
+    return status == BookingStatus.confirmed ||
+        status == BookingStatus.enRoute ||
+        status == BookingStatus.inProgress;
+  }
 
   bool _isCashPayment(Booking booking) {
     final raw = (booking.paymentStatus ?? '').toLowerCase().trim();
@@ -122,10 +348,6 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
 
     final providerName = (booking.providerName ?? '').trim();
     final hasProvider = (booking.providerId ?? '').trim().isNotEmpty;
-    final showOtp = booking.otp != null &&
-      (booking.status == BookingStatus.confirmed ||
-        booking.status == BookingStatus.enRoute ||
-        booking.status == BookingStatus.inProgress);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -222,30 +444,6 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (showOtp) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.lock_outline, size: 16, color: cs.onSurfaceVariant),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Start OTP:',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: cs.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        booking.otp!,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),
@@ -285,6 +483,20 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
     });
   }
 
+  void _followProviderCamera(LatLng center, {double zoom = 15.0}) {
+    if (!_isAutoFollowEnabled) return;
+
+    final previousCenter = _lastCameraCenter;
+    final shouldMove = previousCenter == null ||
+        _distance.as(LengthUnit.Meter, previousCenter, center) >=
+            _cameraFollowThresholdMeters;
+
+    if (!shouldMove) return;
+
+    _moveMapSafe(center, zoom);
+    _lastCameraCenter = center;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (kIsWeb) {
@@ -305,7 +517,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
         }
 
         LatLng? providerLatLng;
-        double providerHeading = 0.0;
+        double providerHeading = _animatedProviderHeading;
         
         // Live Provider Location tracking
         if (booking.providerId != null) {
@@ -313,15 +525,30 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
           final loc = locationAsync.valueOrNull;
           if (loc != null && loc['latitude'] != null && loc['longitude'] != null) {
             final currentProviderLatLng = LatLng(loc['latitude'], loc['longitude']);
-            providerLatLng = currentProviderLatLng;
-            providerHeading = (loc['heading'] as num?)?.toDouble() ?? 0.0;
+            final currentProviderHeading =
+                (loc['heading'] as num?)?.toDouble() ?? _animatedProviderHeading;
+
+            _scheduleProviderAnimation(currentProviderLatLng, currentProviderHeading);
+
+            providerLatLng = _animatedProviderLatLng ?? currentProviderLatLng;
+            providerHeading = _animatedProviderLatLng == null
+                ? _normalizeHeading(currentProviderHeading)
+                : _animatedProviderHeading;
 
             // Auto-center map on provider once if available
             if (!_hasCenteredOnProvider) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 _moveMapSafe(currentProviderLatLng, 15.0);
+                _lastCameraCenter = currentProviderLatLng;
               });
               _hasCenteredOnProvider = true;
+            } else {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                if (providerLatLng == null) return;
+                if (!_canFollowProvider(booking.status)) return;
+                _followProviderCamera(providerLatLng);
+              });
             }
           }
         }
@@ -355,6 +582,36 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
         } else if (booking.status == BookingStatus.searching) {
           status = "Finding nearby providers...";
           subStatus = "We are looking for the best provider for you";
+        }
+
+        final etaText = _buildEtaText(
+          bookingStatus: booking.status,
+          provider: providerLatLng,
+          customer: customerLatLng,
+        );
+        final bool showStartOtpOnMap = booking.otp != null &&
+            (booking.status == BookingStatus.confirmed ||
+                booking.status == BookingStatus.enRoute ||
+                booking.status == BookingStatus.inProgress);
+        if (providerLatLng != null) {
+          final currentProviderLatLng = providerLatLng;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _ensureRoadRoute(currentProviderLatLng, customerLatLng);
+          });
+        }
+
+        final routePoints = providerLatLng == null
+            ? null
+            : (_roadRoutePoints ?? _buildRoutePoints(providerLatLng, customerLatLng));
+        if (etaText != null) {
+          if (booking.status == BookingStatus.enRoute) {
+            subStatus = 'Provider is on the way • ETA $etaText';
+          } else if (booking.status == BookingStatus.confirmed) {
+            subStatus = 'Provider assigned • ETA $etaText';
+          } else if (booking.status == BookingStatus.inProgress) {
+            subStatus = 'Provider is working • $etaText';
+          }
         }
 
         return Scaffold(
@@ -432,11 +689,16 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                   ),
 
                   // Route Line (Polyline)
-                  if (providerLatLng != null && booking.status != BookingStatus.searching)
+                  if (routePoints != null && booking.status != BookingStatus.searching)
                     PolylineLayer(
                       polylines: [
                         Polyline(
-                          points: [providerLatLng, customerLatLng],
+                          points: routePoints,
+                          color: Colors.blue.withValues(alpha: 0.15),
+                          strokeWidth: 8.0,
+                        ),
+                        Polyline(
+                          points: routePoints,
                           color: Colors.blue,
                           strokeWidth: 4.0,
                           pattern: StrokePattern.dashed(segments: const [10.0, 5.0]),
@@ -496,7 +758,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                             child: PulseMarker(
                               color: Colors.green,
                               child: Transform.rotate(
-                                angle: providerHeading * (3.14159 / 180),
+                                angle: providerHeading * (math.pi / 180),
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: Colors.white,
@@ -538,6 +800,149 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                   booking: booking,
                   status: status,
                   subStatus: subStatus,
+                ),
+              ),
+
+              if (etaText != null && providerLatLng != null)
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 108,
+                  left: 16,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.two_wheeler,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'ETA $etaText',
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              if (showStartOtpOnMap)
+                Positioned(
+                  bottom: 132,
+                  left: 16,
+                  right: 16,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.lock_outline,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Start OTP: ${booking.otp!}',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.0,
+                                ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            await Clipboard.setData(ClipboardData(text: booking.otp!));
+                            if (!mounted) return;
+                            messenger.showSnackBar(
+                              const SnackBar(content: Text('OTP copied')),
+                            );
+                          },
+                          icon: const Icon(Icons.copy, size: 16),
+                          label: const Text('Copy'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              Positioned(
+                bottom: 24,
+                right: 16,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FloatingActionButton.small(
+                      heroTag: 'customer_recenter_map_btn_${widget.bookingId}',
+                      tooltip: 'Recenter map',
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      onPressed: () {
+                        if (providerLatLng != null && _canFollowProvider(booking.status)) {
+                          _moveMapSafe(providerLatLng, 15.0);
+                          _lastCameraCenter = providerLatLng;
+                        } else {
+                          _moveMapSafe(customerLatLng, 15.0);
+                          _lastCameraCenter = customerLatLng;
+                        }
+                      },
+                      child: const Icon(Icons.center_focus_strong),
+                    ),
+                    const SizedBox(height: 10),
+                    FloatingActionButton.small(
+                      heroTag: 'customer_follow_map_btn_${widget.bookingId}',
+                      tooltip: _isAutoFollowEnabled
+                          ? 'Disable auto-follow'
+                          : 'Enable auto-follow',
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      foregroundColor: _isAutoFollowEnabled
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                      onPressed: () {
+                        setState(() {
+                          _isAutoFollowEnabled = !_isAutoFollowEnabled;
+                        });
+                        if (_isAutoFollowEnabled &&
+                            providerLatLng != null &&
+                            _canFollowProvider(booking.status)) {
+                          _followProviderCamera(providerLatLng);
+                        }
+                      },
+                      child: Icon(
+                        _isAutoFollowEnabled
+                            ? Icons.my_location
+                            : Icons.location_searching,
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -700,38 +1105,6 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                   Text("Instructions", style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                                   const SizedBox(height: 4),
                                   Text(booking.instructions!, style: Theme.of(context).textTheme.bodyMedium),
-                                ],
-
-                                // OTP Display
-                                if (booking.otp != null && (booking.status == BookingStatus.confirmed || booking.status == BookingStatus.enRoute || booking.status == BookingStatus.inProgress)) ...[
-                                  const SizedBox(height: 16),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.green.shade50,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(color: Colors.green.shade200),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              "Start OTP",
-                                              style: TextStyle(fontSize: 12, color: Colors.green.shade800, fontWeight: FontWeight.bold),
-                                            ),
-                                            Text(
-                                              booking.otp!,
-                                              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 4, color: Colors.green.shade900),
-                                            ),
-                                          ],
-                                        ),
-                                        const Icon(Icons.lock_outline, color: Colors.green, size: 28),
-                                      ],
-                                    ),
-                                  ),
                                 ],
 
                                 const SizedBox(height: 12),

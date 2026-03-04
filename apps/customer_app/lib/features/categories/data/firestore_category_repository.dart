@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:rxdart/rxdart.dart';
 
+import '../domain/config/category_experience_config.dart';
 import '../domain/models/main_category.dart';
 import '../domain/models/service.dart';
 import '../domain/models/sub_category.dart';
@@ -22,9 +23,9 @@ class FirestoreCategoryRepository {
 
     final headingsStream = _firestore.collectionGroup('subcategories').snapshots();
 
-    // Fetch ALL services - we'll filter for isActive in-app since many don't have this field
+    // Fetch services across root + nested paths (admin writes nested category/subcategory/services)
     final servicesStream = _firestore
-        .collection('services')
+      .collectionGroup('services')
         .snapshots();
 
     return Rx.combineLatest3<
@@ -55,9 +56,6 @@ class FirestoreCategoryRepository {
               .whereType<_ServiceDoc>()
               .toList(growable: false);
 
-          final gradients = _GradientPalette();
-          final icons = _IconPalette();
-
           var categoryIndex = 0;
           final categories = categorySnapshot.docs
               .map((doc) {
@@ -75,11 +73,25 @@ class FirestoreCategoryRepository {
                 final isActive = data['isActive'] is bool
                     ? data['isActive'] as bool
                     : true;
-                final highlights = _stringList(data['highlights']);
+                if (!isActive) {
+                  return null;
+                }
+                final rawHighlights = _stringList(data['highlights']);
+                final visualSpec = CategoryExperienceConfig.resolve(
+                  categoryId: categoryId,
+                  fallbackIndex: categoryIndex,
+                );
+                final effectiveOrder = order == 0 ? visualSpec.order : order;
+                final effectiveHighlights = rawHighlights.isNotEmpty
+                    ? rawHighlights
+                    : (visualSpec.highlight == null
+                          ? const <String>[]
+                          : <String>[visualSpec.highlight!]);
+                final effectiveName = visualSpec.alias ?? name;
 
                 final categoryHeadings =
                     headingDocs
-                        .where((heading) => heading.categoryId == categoryId)
+                        .where((heading) => heading.categoryId == categoryId && heading.isActive)
                         .toList(growable: false)
                       ..sort((a, b) => a.order.compareTo(b.order));
 
@@ -138,12 +150,12 @@ class FirestoreCategoryRepository {
                     SubCategory(
                       id: '$categoryId::general',
                       parentCategoryId: categoryId,
-                      name: name,
+                        name: effectiveName,
                       description: description,
                       imageUrl: imageUrl ?? _fallbackImageFor(name),
                       displayOrder: -1,
                       isActive: true,
-                      highlights: highlights,
+                        highlights: effectiveHighlights,
                       services: servicesWithoutHeading
                           .map((service) => service.toDomain())
                           .toList(growable: false),
@@ -165,12 +177,12 @@ class FirestoreCategoryRepository {
                 : SubCategory(
                   id: '$categoryId::fallback',
                                   parentCategoryId: categoryId,
-                                  name: name,
+                                  name: effectiveName,
                                   description: description,
                                   imageUrl: _fallbackImageFor(name),
                                   displayOrder: -1,
                                   isActive: true,
-                                  highlights: highlights,
+                                  highlights: effectiveHighlights,
                                   services: const <Service>[],
                                 ),
                         )
@@ -178,14 +190,14 @@ class FirestoreCategoryRepository {
 
                 final category = MainCategory(
                   id: categoryId,
-                  name: name,
+                  name: effectiveName,
                   description: description,
                   imageUrl: resolvedImage,
-                  icon: icons.iconFor(categoryIndex),
-                  gradient: gradients.gradientFor(categoryIndex),
-                  displayOrder: order,
+                  icon: visualSpec.icon,
+                  gradient: visualSpec.gradient,
+                  displayOrder: effectiveOrder,
                   isActive: isActive,
-                  highlights: highlights,
+                  highlights: effectiveHighlights,
                   subCategories: subCategories,
                 );
 
@@ -335,70 +347,6 @@ class _ServiceDoc {
   }
 
   Service toDomain() => service;
-}
-
-class _GradientPalette {
-  final List<Gradient> _gradients = const [
-    LinearGradient(
-      colors: [Color(0xFF667eea), Color(0xFF764ba2)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    LinearGradient(
-      colors: [Color(0xFFf7971e), Color(0xFFffd200)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    LinearGradient(
-      colors: [Color(0xFF00c6ff), Color(0xFF0072ff)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    LinearGradient(
-      colors: [Color(0xFF43cea2), Color(0xFF185a9d)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    LinearGradient(
-      colors: [Color(0xFFff512f), Color(0xFFdd2476)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-    LinearGradient(
-      colors: [Color(0xFF141E30), Color(0xFF243B55)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
-  ];
-
-  Gradient gradientFor(int index) {
-    if (_gradients.isEmpty) {
-      return const LinearGradient(colors: [Colors.blueGrey, Colors.black26]);
-    }
-    return _gradients[index % _gradients.length];
-  }
-}
-
-class _IconPalette {
-  final List<IconData> _icons = const [
-    Icons.cleaning_services,
-    Icons.handyman,
-    Icons.spa,
-    Icons.home_repair_service,
-    Icons.plumbing,
-    Icons.apartment,
-    Icons.electrical_services,
-    Icons.construction,
-    Icons.brush,
-    Icons.build,
-  ];
-
-  IconData iconFor(int index) {
-    if (_icons.isEmpty) {
-      return Icons.apps;
-    }
-    return _icons[index % _icons.length];
-  }
 }
 
 int _toInt(Object? value, {int fallback = 0, bool allowNegative = true}) {

@@ -29,6 +29,20 @@ class ProviderReferralPage extends ConsumerWidget {
     );
   }
 
+  void _copyInviteMessage(BuildContext context) {
+    final providerId = ProviderScope.containerOf(context, listen: false)
+        .read(currentProviderIdProvider);
+    final code = _referralCodeFor(providerId);
+    final link = _referralLinkFor(providerId);
+    final message =
+        'Join Homigoe as a provider using my referral code $code. '
+        'Sign up here: $link';
+    Clipboard.setData(ClipboardData(text: message));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Invite message copied')),
+    );
+  }
+
   static String _referralCodeFor(String providerId) {
     if (providerId.isEmpty) return 'HOMIGOE-PRO';
     final short = providerId.length >= 6 ? providerId.substring(0, 6) : providerId;
@@ -55,6 +69,7 @@ class ProviderReferralPage extends ConsumerWidget {
     final providerId = ref.watch(currentProviderIdProvider);
     final referralCode = _referralCodeFor(providerId);
     final referralLink = _referralLinkFor(providerId);
+    final statusFilter = ref.watch(_referralStatusFilterProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -112,6 +127,15 @@ class ProviderReferralPage extends ConsumerWidget {
                   label: 'Referral link',
                   value: referralLink,
                   onCopy: () => _copyLink(context),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _copyInviteMessage(context),
+                    icon: const Icon(Icons.share_outlined, size: 18),
+                    label: const Text('Copy invite text'),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -183,9 +207,60 @@ class ProviderReferralPage extends ConsumerWidget {
                   );
                 }
 
+                final rewardedCount = docs.where((d) {
+                  final status = (d.data()['status'] as String?)?.toLowerCase() ?? '';
+                  return status == 'rewarded' || status == 'paid' || status == 'completed';
+                }).length;
+                final pendingCount = docs.where((d) {
+                  final status = (d.data()['status'] as String?)?.toLowerCase() ?? '';
+                  return status == 'pending';
+                }).length;
+
+                final filteredDocs = docs.where((d) {
+                  if (statusFilter == 'all') return true;
+                  final status = (d.data()['status'] as String?)?.toLowerCase() ?? '';
+                  if (statusFilter == 'rewarded') {
+                    return status == 'rewarded' || status == 'paid' || status == 'completed';
+                  }
+                  return status == statusFilter;
+                }).toList(growable: false);
+
                 return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final doc in docs) ...[
+                    Row(
+                      children: [
+                        _SummaryChip(label: 'Total', value: docs.length.toString()),
+                        const SizedBox(width: 8),
+                        _SummaryChip(label: 'Rewarded', value: rewardedCount.toString()),
+                        const SizedBox(width: 8),
+                        _SummaryChip(label: 'Pending', value: pendingCount.toString()),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _FilterChip(
+                          label: 'All',
+                          selected: statusFilter == 'all',
+                          onTap: () => ref.read(_referralStatusFilterProvider.notifier).state = 'all',
+                        ),
+                        _FilterChip(
+                          label: 'Pending',
+                          selected: statusFilter == 'pending',
+                          onTap: () => ref.read(_referralStatusFilterProvider.notifier).state = 'pending',
+                        ),
+                        _FilterChip(
+                          label: 'Rewarded',
+                          selected: statusFilter == 'rewarded',
+                          onTap: () => ref.read(_referralStatusFilterProvider.notifier).state = 'rewarded',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    for (final doc in filteredDocs) ...[
                       _ReferralHistoryTile(data: doc.data()),
                       const SizedBox(height: 10),
                     ],
@@ -195,6 +270,29 @@ class ProviderReferralPage extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+final _referralStatusFilterProvider = StateProvider<String>((ref) => 'all');
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
     );
   }
 }
@@ -352,6 +450,32 @@ class _StepRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: DesignTokens.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: DesignTokens.borderSubtle),
+      ),
+      child: Text(
+        '$label: $value',
+        style: DesignTokens.labelSmall.copyWith(
+          color: DesignTokens.textHigh,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

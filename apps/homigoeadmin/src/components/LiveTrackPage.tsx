@@ -7,6 +7,7 @@ import {
   Stack,
   Typography,
   Avatar,
+  Chip,
   CircularProgress,
   useTheme
 } from '@mui/material';
@@ -37,10 +38,13 @@ interface DashboardJob extends AdminLiveJob {
   location: ProviderLocation | null;
 }
 
+type JobFilter = 'all' | 'pending' | 'active' | 'tracking';
+
 const LiveTrackPage: React.FC = () => {
   const theme = useTheme();
   const [activeJobs, setActiveJobs] = useState<DashboardJob[]>([]);
   const [pendingJobs, setPendingJobs] = useState<DashboardJob[]>([]);
+  const [jobFilter, setJobFilter] = useState<JobFilter>('all');
   const providerUnsubs = useRef<Record<string, () => void>>({});
   const ordersUnsub = useRef<(() => void) | null>(null);
   const pendingUnsub = useRef<(() => void) | null>(null);
@@ -48,6 +52,18 @@ const LiveTrackPage: React.FC = () => {
 
   // Combine active and pending jobs for map display
   const allMapJobs = [...activeJobs, ...pendingJobs];
+  const visibleJobs = allMapJobs.filter((job) => {
+    if (jobFilter === 'pending') {
+      return job.status === 'pending' || job.status === 'searching';
+    }
+    if (jobFilter === 'active') {
+      return job.status !== 'pending' && job.status !== 'searching';
+    }
+    if (jobFilter === 'tracking') {
+      return Boolean(job.location);
+    }
+    return true;
+  });
 
   useEffect(() => {
     const providerSubscriptions = providerUnsubs.current;
@@ -95,7 +111,11 @@ const LiveTrackPage: React.FC = () => {
   }, []);
 
   return (
-    <div ref={containerRef} className="bento-section" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div
+      ref={containerRef}
+      className="bento-section"
+      style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', maxWidth: 1400, margin: '0 auto' }}
+    >
       <GlobalSpotlight gridRef={containerRef} />
 
       <Stack direction={{ xs: 'column', lg: 'row' }} spacing={3} sx={{ flex: 1 }}>
@@ -104,18 +124,54 @@ const LiveTrackPage: React.FC = () => {
         <ParticleCard
           className="magic-bento-card magic-bento-card--border-glow"
           enableTilt={false}
-          style={{ width: '100%', maxWidth: 400, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: theme.palette.background.paper }}
+          style={{ width: '100%', maxWidth: 420, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: theme.palette.background.paper }}
         >
-          <Box sx={{ p: 2, borderBottom: `1px solid ${theme.palette.divider}`, bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.primary.main, 0.05) : '#f8fafc' }}>
+          <Box
+            sx={{
+              p: 2,
+              borderBottom: `1px solid ${theme.palette.divider}`,
+              bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.08 : 0.04),
+            }}
+          >
             <Typography variant="subtitle1" fontWeight={700}>Live Jobs</Typography>
+            <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap' }} useFlexGap>
+              <Chip
+                size="small"
+                label={`All ${allMapJobs.length}`}
+                color={jobFilter === 'all' ? 'primary' : 'default'}
+                variant={jobFilter === 'all' ? 'filled' : 'outlined'}
+                onClick={() => setJobFilter('all')}
+              />
+              <Chip
+                size="small"
+                label={`Pending ${allMapJobs.filter((j) => j.status === 'pending' || j.status === 'searching').length}`}
+                color={jobFilter === 'pending' ? 'warning' : 'default'}
+                variant={jobFilter === 'pending' ? 'filled' : 'outlined'}
+                onClick={() => setJobFilter('pending')}
+              />
+              <Chip
+                size="small"
+                label={`Active ${allMapJobs.filter((j) => j.status !== 'pending' && j.status !== 'searching').length}`}
+                color={jobFilter === 'active' ? 'success' : 'default'}
+                variant={jobFilter === 'active' ? 'filled' : 'outlined'}
+                onClick={() => setJobFilter('active')}
+              />
+              <Chip
+                size="small"
+                label={`Tracking ${allMapJobs.filter((j) => Boolean(j.location)).length}`}
+                color={jobFilter === 'tracking' ? 'info' : 'default'}
+                variant={jobFilter === 'tracking' ? 'filled' : 'outlined'}
+                onClick={() => setJobFilter('tracking')}
+              />
+            </Stack>
           </Box>
-          <Stack spacing={0} sx={{ overflowY: 'auto', flex: 1, maxHeight: '70vh' }}>
-            {allMapJobs.length === 0 ? (
+          <Stack spacing={0} sx={{ overflowY: 'auto', flex: 1, maxHeight: { xs: 420, lg: '70vh' } }}>
+            {visibleJobs.length === 0 ? (
               <Box p={4} textAlign="center">
-                <Typography color="text.secondary">No jobs right now.</Typography>
+                <Typography color="text.secondary">No jobs match this filter.</Typography>
               </Box>
             ) : (
-              allMapJobs.map((job) => (
+              visibleJobs.map((job) => (
                 <Box
                   key={job.id}
                   sx={{
@@ -150,7 +206,7 @@ const LiveTrackPage: React.FC = () => {
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
-                            maxWidth: 250
+                            maxWidth: '100%'
                           }}>
                             📍 {typeof job.customerAddress === 'string' ? job.customerAddress : 'Address map data'}
                           </Typography>
@@ -186,7 +242,7 @@ const LiveTrackPage: React.FC = () => {
           style={{ flex: 1, borderRadius: 12, overflow: 'hidden', minHeight: 400, background: theme.palette.background.paper }}
         >
           <LiveMap
-            markers={allMapJobs.map(job => ({
+            markers={visibleJobs.map(job => ({
               id: job.id,
               location: job.location,
               title: job.serviceName,

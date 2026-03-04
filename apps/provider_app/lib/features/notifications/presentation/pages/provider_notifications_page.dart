@@ -23,6 +23,7 @@ class _ProviderNotificationsPageState
     extends ConsumerState<ProviderNotificationsPage> {
   bool _isMarkingAllRead = false;
   bool _isOpeningTarget = false;
+  bool _showUnreadOnly = false;
 
   double _bottomObstructionPadding(BuildContext context) {
     // Keep content clear of the global ProviderActivityPill + GlassBottomBar.
@@ -179,6 +180,12 @@ class _ProviderNotificationsPageState
   Widget build(BuildContext context) {
     final notificationsAsync = ref.watch(providerNotificationsProvider);
     final inboxAsync = ref.watch(providerNotificationInboxProvider);
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalInset = width >= 1200
+      ? 40.0
+      : width >= 900
+        ? 24.0
+        : 20.0;
 
     final int unreadCount = inboxAsync.when<int>(
       data: (summary) => summary?.unreadCount ?? 0,
@@ -216,44 +223,92 @@ class _ProviderNotificationsPageState
         ],
       ),
       body: notificationsAsync.when(
-        data: (notifications) => RefreshIndicator(
-          color: DesignTokens.primary,
-          onRefresh: _refresh,
-          child: notifications.isEmpty
-              ? ListView(
+        data: (notifications) {
+          final visibleNotifications = _showUnreadOnly
+              ? notifications.where((n) => !n.isRead).toList(growable: false)
+              : notifications;
+
+          return RefreshIndicator(
+            color: DesignTokens.primary,
+            onRefresh: _refresh,
+            child: visibleNotifications.isEmpty
+                ? ListView(
                   padding: EdgeInsets.fromLTRB(
-                    24,
+                    horizontalInset,
                     64,
-                    24,
+                    horizontalInset,
                     64 + _bottomObstructionPadding(context),
                   ),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [_EmptyState()],
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 980),
+                        child: _showUnreadOnly
+                            ? const _ErrorStateLikeEmpty(
+                                icon: Icons.mark_email_read_outlined,
+                                title: 'All caught up',
+                                message: 'No unread notifications right now.',
+                              )
+                            : const _EmptyState(),
+                      ),
+                    ),
+                  ],
                 )
               : ListView.separated(
                   padding: EdgeInsets.fromLTRB(
-                    20,
-                    20,
-                    20,
+                    horizontalInset,
+                    14,
+                    horizontalInset,
                     _bottomObstructionPadding(context),
                   ),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: notifications.length,
+                  itemCount: visibleNotifications.length + 1,
                   itemBuilder: (BuildContext context, int index) {
+                    if (index == 0) {
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 980),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              FilterChip(
+                                label: Text('Total ${notifications.length}'),
+                                selected: !_showUnreadOnly,
+                                onSelected: (_) => setState(() => _showUnreadOnly = false),
+                              ),
+                              FilterChip(
+                                label: Text('Unread $unreadCount'),
+                                selected: _showUnreadOnly,
+                                onSelected: (value) => setState(() => _showUnreadOnly = value),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
                     final ProviderNotification notification =
-                        notifications[index];
-                    return ProviderNotificationTile(
-                      notification: notification,
-                      onTap: () => _handleNotificationTap(notification),
-                      onMarkAsRead: notification.isRead
-                          ? null
-                          : () => _markNotificationAsRead(notification),
+                        visibleNotifications[index - 1];
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 980),
+                        child: ProviderNotificationTile(
+                          notification: notification,
+                          onTap: () => _handleNotificationTap(notification),
+                          onMarkAsRead: notification.isRead
+                              ? null
+                              : () => _markNotificationAsRead(notification),
+                        ),
+                      ),
                     );
                   },
                   separatorBuilder: (BuildContext context, int index) =>
-                      const SizedBox(height: 12),
+                      SizedBox(height: index == 0 ? 10 : 12),
                 ),
-        ),
+          );
+        },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stackTrace) {
           debugPrint('NotificationsPage: $error');
@@ -263,12 +318,19 @@ class _ProviderNotificationsPageState
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
-                24,
+                horizontalInset,
                 64,
-                24,
+                horizontalInset,
                 64 + _bottomObstructionPadding(context),
               ),
-              children: const [_ErrorState()],
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 980),
+                    child: const _ErrorState(),
+                  ),
+                ),
+              ],
             ),
           );
         },
@@ -351,6 +413,56 @@ class _ErrorState extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           'We could not reach the server. Pull down to try again.',
+          style: DesignTokens.bodyMedium.copyWith(
+            color: DesignTokens.textMuted,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+class _ErrorStateLikeEmpty extends StatelessWidget {
+  const _ErrorStateLikeEmpty({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            color: DesignTokens.surfaceMuted,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Icon(
+            icon,
+            color: DesignTokens.textMuted,
+            size: 36,
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          title,
+          style: DesignTokens.titleMedium.copyWith(
+            color: DesignTokens.textHigh,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          message,
           style: DesignTokens.bodyMedium.copyWith(
             color: DesignTokens.textMuted,
           ),

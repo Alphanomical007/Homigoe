@@ -21,6 +21,12 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isAdminUser = profile.email.toLowerCase().contains('admin');
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalInset = width >= 1200
+      ? 40.0
+      : width >= 900
+        ? 24.0
+        : 16.0;
     final items = <_SettingItem>[
       _SettingItem(
         title: 'Edit Profile',
@@ -59,16 +65,21 @@ class SettingsPage extends ConsumerWidget {
         title: const Text('Settings'),
       ),
       body: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(horizontalInset, 16, horizontalInset, 16),
         itemCount: items.length,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (context, index) {
           final item = items[index];
-          return ListTile(
-            title: Text(item.title, style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w700)),
-            subtitle: Text(item.subtitle, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: item.onTap,
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 980),
+              child: ListTile(
+                title: Text(item.title, style: DesignTokens.titleMedium.copyWith(fontWeight: FontWeight.w700)),
+                subtitle: Text(item.subtitle, style: DesignTokens.bodySmall.copyWith(color: DesignTokens.textMuted)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: item.onTap,
+              ),
+            ),
           );
         },
       ),

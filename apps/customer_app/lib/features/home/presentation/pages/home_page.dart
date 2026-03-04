@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../shared/widgets/floating_search_button.dart';
 
 import '../../../../shared/theme/theme.dart'; // For HomigoeHaptics
 
@@ -17,6 +16,7 @@ import '../../../referral/presentation/pages/referral_screen.dart';
 import '../widgets/home_header.dart';
 import '../../domain/models/promotional_banner.dart';
 import '../widgets/category_grid_section.dart';
+import '../widgets/quick_module_section.dart';
 import '../widgets/parallax_banner_carousel.dart';
 import '../widgets/homigoe_safety_pledge.dart';
 
@@ -61,48 +61,56 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
         children: [
           SafeArea(
             top: false,
-            child: CustomScrollView(
-              controller: _scrollController,
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              slivers: <Widget>[
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: HomeHeaderDelegate(),
+            child: RefreshIndicator(
+              onRefresh: _refreshHomeContent,
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
                 ),
-                SliverToBoxAdapter(
-                  child: ChristmasHeroBanner(animation: _sparkleAnimation),
-                ),
-                // JOB ALERTS (Moved to Global Floating Pill)
-                // (Previous Section Removed)
+                slivers: <Widget>[
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: HomeHeaderDelegate(),
+                  ),
+                  SliverToBoxAdapter(
+                    child: ChristmasHeroBanner(animation: _sparkleAnimation),
+                  ),
+                  QuickModuleSection(
+                    onCategoryTap: _openCategory,
+                    onSearchShortcutTap: _openSearchWithQuery,
+                  ),
+                  // JOB ALERTS (Moved to Global Floating Pill)
+                  // (Previous Section Removed)
 
-                CategoryGridSection(
-                  onCategoryTap: _openCategory,
-                ),
-                SliverToBoxAdapter(
-                  child: ParallaxBannerCarousel(
-                    onBannerTap: _handleBannerTap,
+                  CategoryGridSection(
+                    onCategoryTap: _openCategory,
+                    excludedCategoryIds: QuickModuleSection.featuredCategoryIds.toSet(),
                   ),
-                ),
-                const HomigoeSafetyPledge(),
-                SliverPadding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(context).padding.bottom + 120,
+                  SliverToBoxAdapter(
+                    child: ParallaxBannerCarousel(
+                      onBannerTap: _handleBannerTap,
+                    ),
                   ),
-                ),
-              ],
+                  const HomigoeSafetyPledge(),
+                  SliverPadding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.of(context).padding.bottom + 120,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingSearchButton(
-        onSearchPressed: () => _openSearch(context),
-        onSearchChanged: (query) {
-          // Handle search query changes
-        },
-      ),
     );
+  }
+
+  Future<void> _refreshHomeContent() async {
+    ref.invalidate(availableCategoriesProvider);
+    ref.invalidate(mainCategoriesProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
   }
 
   void _openSearch(BuildContext context) {
@@ -113,6 +121,20 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
+      ),
+    );
+  }
+
+  void _openSearchWithQuery(String query) {
+    final normalized = query.trim();
+    if (normalized.isEmpty) {
+      _openSearch(context);
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SearchScreen(initialQuery: normalized),
       ),
     );
   }
@@ -224,7 +246,7 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     final targetId = banner.actionUrl;
     if (targetId == null) return;
 
-    if (banner.actionType == 'service') {
+    if (banner.actionType == 'service' || banner.actionType == 'category') {
       final categoryMatch = _findMainCategory(categories, targetId);
       if (categoryMatch != null) {
         await _openCategory(categoryMatch);

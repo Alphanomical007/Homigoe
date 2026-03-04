@@ -92,8 +92,8 @@ class GlobalActiveBookingPill extends ConsumerWidget {
               );
             },
             child: Container(
-              height: 72,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              height: 82,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: colorScheme.surface.withValues(alpha: 0.82),
                 borderRadius: BorderRadius.circular(18),
@@ -109,70 +109,168 @@ class GlobalActiveBookingPill extends ConsumerWidget {
                   ),
                 ],
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: booking.statusColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Ongoing order · ${booking.statusText}',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colorScheme.onSurface
-                                .withValues(alpha: 0.75),
-                            fontWeight: FontWeight.w800,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 430;
+
+                  Widget actionIcon({
+                    required String tooltip,
+                    required IconData icon,
+                    required VoidCallback onTap,
+                  }) {
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: IconButton(
+                        tooltip: tooltip,
+                        onPressed: onTap,
+                        visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
+                        icon: Icon(icon, size: compact ? 16 : 18, color: colorScheme.primary),
+                      ),
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: booking.statusColor,
+                          shape: BoxShape.circle,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          booking.serviceName,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: colorScheme.onSurface,
-                            fontWeight: FontWeight.w900,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              booking.serviceName,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w900,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 3),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    booking.statusText,
+                                    style: theme.textTheme.labelMedium?.copyWith(
+                                      color: colorScheme.onSurface.withValues(alpha: 0.75),
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if ((booking.providerName ?? '').trim().isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      '· ${booking.providerName!.trim()}',
+                                      style: theme.textTheme.labelMedium?.copyWith(
+                                        color: colorScheme.onSurface.withValues(alpha: 0.68),
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 1),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.schedule_rounded,
+                                  size: 12,
+                                  color: colorScheme.primary.withValues(alpha: 0.85),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    compact
+                                        ? '${booking.formattedDate} · ${booking.timeSlot}'
+                                        : '${booking.formattedDate} · ${booking.timeSlot} · Tap to track',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.primary.withValues(alpha: 0.9),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      if (!compact) ...[
+                        actionIcon(
+                          tooltip: 'Chat',
+                          icon: Icons.chat_bubble_outline,
+                          onTap: () => _openChat(context, ref, booking.id),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      actionIcon(
+                        tooltip: compact ? 'Track' : 'Call',
+                        icon: compact ? Icons.navigation_rounded : Icons.call,
+                        onTap: compact
+                            ? () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ActiveOrderTrackingPage(bookingId: booking.id),
+                                  ),
+                                );
+                              }
+                            : () => _callProvider(context, ref, booking.id),
+                      ),
+                      if (!compact) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: colorScheme.primary.withValues(alpha: 0.24),
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Track',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.chevron_right,
+                                size: 16,
+                                color: colorScheme.primary,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  IconButton(
-                    tooltip: 'Chat',
-                    onPressed: () => _openChat(context, ref, booking.id),
-                    icon: Icon(
-                      Icons.chat_bubble_outline,
-                      size: 20,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Call',
-                    onPressed: () => _callProvider(context, ref, booking.id),
-                    icon: Icon(
-                      Icons.call,
-                      size: 20,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: colorScheme.onSurface.withValues(alpha: 0.55),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ),
           ),

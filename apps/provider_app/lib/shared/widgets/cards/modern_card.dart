@@ -22,16 +22,21 @@ class ModernCard extends StatelessWidget {
   
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final content = Padding(
       padding: padding ?? EdgeInsets.all(DesignTokens.spacing16),
       child: child,
     );
 
     return Card(
-      elevation: elevation ?? 2,
+      elevation: elevation ?? 0,
       margin: margin ?? EdgeInsets.all(DesignTokens.spacing12),
       color: color ?? DesignTokens.surface,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
         borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
       ),
       clipBehavior: Clip.antiAlias,
@@ -40,6 +45,8 @@ class ModernCard extends StatelessWidget {
           : InkWell(
               onTap: onTap,
               borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+              splashColor: colorScheme.primary.withValues(alpha: 0.1),
+              highlightColor: colorScheme.primary.withValues(alpha: 0.04),
               child: content,
             ),
     );

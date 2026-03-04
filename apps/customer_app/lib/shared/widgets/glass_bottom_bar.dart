@@ -26,6 +26,8 @@ class GlassBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final double maxBarWidth = screenWidth.clamp(280.0, 520.0);
 
     // IMPORTANT: This widget is used as Scaffold.bottomNavigationBar.
     // It must not expand to the full available height (e.g. via Align/Center)
@@ -39,7 +41,7 @@ class GlassBottomBar extends StatelessWidget {
           child: Align(
             alignment: Alignment.bottomCenter,
             child: Container(
-              constraints: const BoxConstraints(maxWidth: 320),
+              constraints: BoxConstraints(maxWidth: maxBarWidth),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(borderRadius),
                 border: Border.all(
@@ -71,40 +73,49 @@ class GlassBottomBar extends StatelessWidget {
                         final item = entry.value;
                         final isSelected = index == selectedIndex;
 
-                        return GestureDetector(
-                          onTap: () => onDestinationSelected(index),
-                          behavior: HitTestBehavior.opaque,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            decoration: isSelected
-                                ? BoxDecoration(
-                                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(20),
-                                  )
-                                : null,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  isSelected ? item.selectedIcon : item.icon,
-                                  color: isSelected
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                                  size: 24,
-                                ),
-                                if (isSelected) ...[
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    item.label,
-                                    style: TextStyle(
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
+                        return Flexible(
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () => onDestinationSelected(index),
+                              borderRadius: BorderRadius.circular(20),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                decoration: isSelected
+                                    ? BoxDecoration(
+                                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(20),
+                                      )
+                                    : null,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      isSelected ? item.selectedIcon : item.icon,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                                      size: 22,
                                     ),
-                                  ),
-                                ]
-                              ],
+                                    if (isSelected) ...[
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          item.label,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: theme.colorScheme.primary,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ]
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         );

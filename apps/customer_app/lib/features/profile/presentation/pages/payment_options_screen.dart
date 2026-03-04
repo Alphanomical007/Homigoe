@@ -24,9 +24,19 @@ class PaymentOptionsScreen extends ConsumerStatefulWidget {
 }
 
 class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String _selectedType = 'all';
+
   @override
   void initState() {
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _refreshPaymentMethods() async {
@@ -98,6 +108,52 @@ class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
     }
   }
 
+  Future<void> _copyPaymentMethodDetails(SavedPaymentMethod method) async {
+    final parts = <String>[
+      _paymentTypeLabel(method.type),
+      _paymentSecondaryText(method),
+    ];
+
+    if (method.type == 'card' && method.last4 != null && method.last4!.isNotEmpty) {
+      parts.add('•••• ${method.last4}');
+    }
+    if (method.holderName != null && method.holderName!.isNotEmpty) {
+      parts.add(method.holderName!);
+    }
+    if (method.details != null && method.details!.isNotEmpty) {
+      parts.add(method.details!);
+    }
+
+    await Clipboard.setData(ClipboardData(text: parts.where((item) => item.trim().isNotEmpty).join(' • ')));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Payment method details copied'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  bool _matchesMethodType(SavedPaymentMethod method) {
+    if (_selectedType == 'all') return true;
+    return method.type.toLowerCase() == _selectedType;
+  }
+
+  bool _matchesSearch(SavedPaymentMethod method) {
+    if (_searchQuery.trim().isEmpty) return true;
+    final query = _searchQuery.trim().toLowerCase();
+    final haystack = [
+      _paymentTypeLabel(method.type),
+      method.type,
+      method.last4 ?? '',
+      method.holderName ?? '',
+      method.details ?? '',
+      _paymentSecondaryText(method),
+    ].join(' ').toLowerCase();
+    return haystack.contains(query);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -117,6 +173,9 @@ class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
           }
 
           final defaultMethod = _findDefaultPaymentMethod(paymentMethods);
+          final filteredMethods = paymentMethods
+              .where((method) => _matchesMethodType(method) && _matchesSearch(method))
+              .toList();
 
           return RefreshIndicator(
             onRefresh: _refreshPaymentMethods,
@@ -146,28 +205,84 @@ class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
                   ),
                 ),
                 const SizedBox(height: DesignTokens.spacing12),
-                // Payment Methods List
-                ...List.generate(paymentMethods.length, (index) {
-                  final method = paymentMethods[index];
-                  final dismissKey = method.id.isNotEmpty
-                      ? ValueKey(method.id)
-                      : ValueKey('${method.type}-$index-${method.last4}');
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: DesignTokens.spacing12),
-                    child: Dismissible(
-                      key: dismissKey,
-                      direction: DismissDirection.endToStart,
-                      background: _buildDismissBackground(Theme.of(context).colorScheme),
-                      confirmDismiss: (_) => _confirmAndDeletePaymentMethod(method),
-                      child: _PaymentMethodCard(
-                        method: method,
-                        onSetDefault: () => _setDefaultPaymentMethod(method),
-                        onDelete: () => _deletePaymentMethod(method),
-                      ),
+                TextField(
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    hintText: 'Search by type, holder, or last 4 digits',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                  },
+                ),
+                const SizedBox(height: DesignTokens.spacing12),
+                Wrap(
+                  spacing: DesignTokens.spacing8,
+                  runSpacing: DesignTokens.spacing8,
+                  children: [
+                    _buildTypeFilterChip('all', 'All'),
+                    _buildTypeFilterChip('card', 'Cards'),
+                    _buildTypeFilterChip('upi', 'UPI'),
+                    _buildTypeFilterChip('netbanking', 'Net Banking'),
+                    _buildTypeFilterChip('wallet', 'Wallets'),
+                  ],
+                ),
+                const SizedBox(height: DesignTokens.spacing12),
+                if (filteredMethods.isEmpty)
+                  ModernCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'No payment methods match this filter',
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: DesignTokens.spacing8),
+                        Text(
+                          'Try clearing your search or switching to a different method type.',
+                          style: theme.textTheme.bodySmall?.copyWith(color: DesignTokens.textMedium),
+                        ),
+                        const SizedBox(height: DesignTokens.spacing12),
+                        TextButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _searchController.clear();
+                              _searchQuery = '';
+                              _selectedType = 'all';
+                            });
+                          },
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Clear filters'),
+                        ),
+                      ],
                     ),
-                  );
-                }),
+                  )
+                else
+                  ...List.generate(filteredMethods.length, (index) {
+                    final method = filteredMethods[index];
+                    final dismissKey = method.id.isNotEmpty
+                        ? ValueKey(method.id)
+                        : ValueKey('${method.type}-$index-${method.last4}');
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: DesignTokens.spacing12),
+                      child: Dismissible(
+                        key: dismissKey,
+                        direction: DismissDirection.endToStart,
+                        background: _buildDismissBackground(Theme.of(context).colorScheme),
+                        confirmDismiss: (_) => _confirmAndDeletePaymentMethod(method),
+                        child: _PaymentMethodCard(
+                          method: method,
+                          onSetDefault: () => _setDefaultPaymentMethod(method),
+                          onDelete: () => _deletePaymentMethod(method),
+                          onCopyDetails: () => _copyPaymentMethodDetails(method),
+                        ),
+                      ),
+                    );
+                  }),
               ],
             ),
           );
@@ -267,6 +382,19 @@ class _PaymentOptionsScreenState extends ConsumerState<PaymentOptionsScreen> {
     );
   }
 
+  Widget _buildTypeFilterChip(String value, String label) {
+    final selected = _selectedType == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) {
+        setState(() {
+          _selectedType = value;
+        });
+      },
+    );
+  }
+
   Future<bool> _confirmAndDeletePaymentMethod(SavedPaymentMethod method) async {
     final shouldDelete = await showDialog<bool>(
           context: context,
@@ -317,11 +445,13 @@ class _PaymentMethodCard extends StatelessWidget {
     required this.method,
     required this.onSetDefault,
     required this.onDelete,
+    required this.onCopyDetails,
   });
 
   final SavedPaymentMethod method;
   final VoidCallback onSetDefault;
   final VoidCallback onDelete;
+  final VoidCallback onCopyDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -408,6 +538,9 @@ class _PaymentMethodCard extends StatelessWidget {
                       case 'default':
                         onSetDefault();
                         break;
+                      case 'copy':
+                        onCopyDetails();
+                        break;
                       case 'delete':
                         onDelete();
                         break;
@@ -425,6 +558,16 @@ class _PaymentMethodCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                    const PopupMenuItem(
+                      value: 'copy',
+                      child: Row(
+                        children: [
+                          Icon(Icons.copy_outlined),
+                          SizedBox(width: 12),
+                          Text('Copy Details'),
+                        ],
+                      ),
+                    ),
                     const PopupMenuItem(
                       value: 'delete',
                       child: Row(

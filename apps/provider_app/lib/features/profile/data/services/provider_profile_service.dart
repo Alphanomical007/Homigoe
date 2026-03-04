@@ -26,7 +26,76 @@ class ProviderProfileService {
 
   static const String _defaultProviderId = 'current_provider_id';
 
+  static const Set<String> _canonicalServiceIds = <String>{
+    'cleaning',
+    'appliance',
+    'electrician',
+    'plumber',
+    'carpentry',
+    'painting',
+    'beauty',
+    'laundry',
+    'moving',
+    'auto-care',
+    'food-delivery',
+    'grocery',
+    'medicine',
+    'travel',
+    'mobility',
+    'entertainment',
+  };
+
+  static const Map<String, String> _serviceAliases = <String, String>{
+    'appliance-repair': 'appliance',
+    'appliance_repair': 'appliance',
+    'ac_repair': 'appliance',
+    'electrical': 'electrician',
+    'plumbing': 'plumber',
+    'home_cleaning': 'cleaning',
+    'salon_at_home': 'beauty',
+    'beauty_salon': 'beauty',
+    'dry_cleaning': 'laundry',
+    'packers_movers': 'moving',
+    'car_wash': 'auto-care',
+    'food': 'food-delivery',
+    'takeaway': 'food-delivery',
+    'insta_grocery': 'grocery',
+    'pharmacy': 'medicine',
+    'hotel_booking': 'travel',
+    'taxi': 'mobility',
+    'movie_tickets': 'entertainment',
+  };
+
   static String _prefsKey(String providerId) => 'provider_profile_$providerId';
+
+  String _normalizeServiceId(String rawValue) {
+    final String normalized =
+        rawValue.trim().toLowerCase().replaceAll(' ', '_');
+    if (_canonicalServiceIds.contains(normalized)) {
+      return normalized;
+    }
+    return _serviceAliases[normalized] ?? normalized;
+  }
+
+  List<String> _normalizeServiceIds(List<String> values) {
+    return values
+        .map(_normalizeServiceId)
+        .where((String id) => _canonicalServiceIds.contains(id))
+        .toSet()
+        .toList();
+  }
+
+  String? _normalizeOptionalCategory(String? value) {
+    final String? trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      return null;
+    }
+    final String normalized = _normalizeServiceId(trimmed);
+    if (_canonicalServiceIds.contains(normalized)) {
+      return normalized;
+    }
+    return trimmed;
+  }
 
   Future<ProviderProfile> _storeAndReturn(
     String cacheKey,
@@ -282,6 +351,15 @@ class ProviderProfileService {
         ? bankAccountHolderName.trim()
         : null;
     final existing = await getCurrentProfile(providerId: providerId);
+    final List<String>? normalizedServices =
+        services != null ? _normalizeServiceIds(services) : null;
+    final List<ProviderServiceOffering>? normalizedCatalog = serviceCatalog
+        ?.map((ProviderServiceOffering offering) {
+          final String? normalizedCategory =
+              _normalizeOptionalCategory(offering.category);
+          return offering.copyWith(category: normalizedCategory);
+        })
+        .toList();
 
     final baseline =
         existing ??
@@ -291,8 +369,8 @@ class ProviderProfileService {
           profileImageUrl: profileImageUrl,
           email: email ?? '',
           phone: phone ?? '',
-          services: services ?? const <String>[],
-          serviceCatalog: serviceCatalog ?? const <ProviderServiceOffering>[],
+          services: normalizedServices ?? const <String>[],
+          serviceCatalog: normalizedCatalog ?? const <ProviderServiceOffering>[],
           bio: bio,
           hourlyRate: hourlyRate,
           rating: 0,
@@ -309,7 +387,7 @@ class ProviderProfileService {
     final updated = baseline.copyWith(
       name: name ?? baseline.name,
       phone: phone ?? baseline.phone,
-      services: services ?? baseline.services,
+      services: normalizedServices ?? baseline.services,
       address: address ?? baseline.address,
       latitude: latitude ?? baseline.latitude,
       longitude: longitude ?? baseline.longitude,
@@ -318,7 +396,7 @@ class ProviderProfileService {
       profileImageUrl: profileImageUrl ?? baseline.profileImageUrl,
       bio: bio ?? baseline.bio,
       hourlyRate: hourlyRate ?? baseline.hourlyRate,
-      serviceCatalog: serviceCatalog ?? baseline.serviceCatalog,
+      serviceCatalog: normalizedCatalog ?? baseline.serviceCatalog,
       businessName: businessName ?? baseline.businessName,
       businessRegistrationNumber: businessRegistrationNumber ?? baseline.businessRegistrationNumber,
       gstNumber: gstNumber ?? baseline.gstNumber,
@@ -352,7 +430,13 @@ class ProviderProfileService {
           if (existing == null) 'createdAt': FieldValue.serverTimestamp(),
           if (onboardingCompleted != null)
             'onboardingCompleted': onboardingCompleted,
-          if (services != null) 'services': services,
+          if (normalizedServices != null) ...<String, dynamic>{
+            'services': normalizedServices,
+            'categories': normalizedServices,
+            'serviceCategory':
+                normalizedServices.isNotEmpty ? normalizedServices.first : null,
+            'providerDetails.serviceCategories': normalizedServices,
+          },
           if (bio != null) 'bio': bio,
           if (businessName != null) 'businessName': businessName,
           if (gstNumber != null) 'gstNumber': gstNumber,
@@ -364,13 +448,16 @@ class ProviderProfileService {
           if (normalizedIfscCode != null) 'ifscCode': normalizedIfscCode,
           if (normalizedBankAccountHolderName != null)
             'bankAccountHolderName': normalizedBankAccountHolderName,
-          if (serviceCatalog != null)
-            'serviceCatalog': serviceCatalog
+          if (normalizedCatalog != null)
+            'serviceCatalog': normalizedCatalog
                 .map((ProviderServiceOffering e) {
                   final ProviderServiceOffering hydrated =
                       e.createdAt != null ? e : e.copyWith(createdAt: now);
                   final Map<String, dynamic> map =
                       hydrated.toFirestoreMap(includeTimestamp: false);
+                  if (hydrated.category != null && hydrated.category!.isNotEmpty) {
+                    map['categoryId'] = hydrated.category;
+                  }
                   if (hydrated.createdAt != null) {
                     map['createdAt'] = hydrated.createdAt!.toIso8601String();
                   }
@@ -413,7 +500,15 @@ class ProviderProfileService {
 
 
     final DateTime now = DateTime.now();
-    final ProviderServiceOffering withMeta = offering.copyWith(createdAt: now);
+  final String? normalizedCategory =
+    _normalizeOptionalCategory(offering.category);
+  final ProviderServiceOffering withMeta = offering.copyWith(
+    createdAt: now,
+    category: normalizedCategory,
+  );
+  final List<String> categoryToAdd = normalizedCategory == null
+    ? const <String>[]
+    : <String>[normalizedCategory];
 
     try {
       final DocumentReference<Map<String, dynamic>> docRef =
@@ -422,10 +517,16 @@ class ProviderProfileService {
       await docRef.set(
         <String, dynamic>{
           'updatedAt': FieldValue.serverTimestamp(),
-          'services': FieldValue.arrayUnion(<String>[withMeta.name]),
+          if (categoryToAdd.isNotEmpty) ...<String, dynamic>{
+            'services': FieldValue.arrayUnion(categoryToAdd),
+            'categories': FieldValue.arrayUnion(categoryToAdd),
+            'serviceCategory': categoryToAdd.first,
+            'providerDetails.serviceCategories': FieldValue.arrayUnion(categoryToAdd),
+          },
           'serviceCatalog': FieldValue.arrayUnion(<Map<String, dynamic>>[
             {
               ...withMeta.toFirestoreMap(includeTimestamp: false),
+              if (withMeta.category != null) 'categoryId': withMeta.category,
               'createdAt': FieldValue.serverTimestamp(),
             },
           ]),
@@ -444,7 +545,7 @@ class ProviderProfileService {
       catalog.add(withMeta);
 
       final ProviderProfile updated = current.copyWith(
-        services: <String>{...current.services, withMeta.name}.toList(),
+        services: <String>{...current.services, ...categoryToAdd}.toList(),
         serviceCatalog: catalog,
         updatedAt: now,
       );

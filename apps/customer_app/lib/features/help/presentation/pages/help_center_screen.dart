@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
@@ -105,6 +106,13 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
 
   Widget _buildFAQsTab(ThemeData theme, ColorScheme colorScheme) {
     final faqs = _getFAQs();
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalInset = width >= 1200
+      ? 40.0
+      : width >= 900
+        ? 24.0
+        : 16.0;
+    final quickTopics = <String>['Booking', 'Payment', 'Refund', 'Cancel', 'Safety'];
     final filteredFAQs = _searchQuery.isEmpty
         ? faqs
         : faqs.where((faq) =>
@@ -124,24 +132,85 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: filteredFAQs.length,
-      itemBuilder: (context, index) {
-        final faq = filteredFAQs[index];
-        return _FAQItem(
-          question: faq['question']!,
-          answer: faq['answer']!,
-          theme: theme,
-        );
-      },
+    return ListView(
+      padding: EdgeInsets.fromLTRB(horizontalInset, 16, horizontalInset, 16),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 980),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_searchQuery.isEmpty) ...[
+                  Text(
+                    'Quick topics',
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: quickTopics
+                        .map(
+                          (topic) => ActionChip(
+                            label: Text(topic),
+                            onPressed: () {
+                              _searchController.text = topic;
+                              setState(() => _searchQuery = topic);
+                            },
+                          ),
+                        )
+                        .toList(growable: false),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                ...filteredFAQs.map((faq) => _FAQItem(
+                      question: faq['question']!,
+                      answer: faq['answer']!,
+                      theme: theme,
+                    )),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildContactTab(ThemeData theme, ColorScheme colorScheme) {
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalInset = width >= 1200
+        ? 40.0
+        : width >= 900
+            ? 24.0
+            : 16.0;
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(horizontalInset, 16, horizontalInset, 16),
       children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 980),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => _copyText(context, 'Support number copied', '1800-123-4567'),
+              icon: const Icon(Icons.copy_rounded, size: 18),
+              label: const Text('Copy Number'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _copyText(context, 'Support email copied', 'support@homigoe.app'),
+              icon: const Icon(Icons.alternate_email_rounded, size: 18),
+              label: const Text('Copy Email'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         _ContactCard(
           icon: Icons.phone,
           title: 'Call Us',
@@ -198,7 +267,9 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
           ),
         ),
         const SizedBox(height: 12),
-        Row(
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
           children: [
             _SocialButton(
               icon: Icons.facebook,
@@ -228,14 +299,31 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
             ),
           ],
         ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildPoliciesTab(ThemeData theme, ColorScheme colorScheme) {
+    final width = MediaQuery.sizeOf(context).width;
+    final horizontalInset = width >= 1200
+        ? 40.0
+        : width >= 900
+            ? 24.0
+            : 16.0;
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(horizontalInset, 16, horizontalInset, 16),
       children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 980),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
         _PolicyCard(
           icon: Icons.privacy_tip,
           title: 'Privacy Policy',
@@ -346,6 +434,10 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
                 label: const Text('Export My Data'),
               ),
             ],
+          ),
+        ),
+              ],
+            ),
           ),
         ),
       ],
@@ -469,6 +561,17 @@ class _HelpCenterScreenState extends ConsumerState<HelpCenterScreen>
             child: const Text('Close'),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _copyText(BuildContext context, String successMessage, String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(successMessage),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }

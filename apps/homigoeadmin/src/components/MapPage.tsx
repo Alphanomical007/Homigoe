@@ -84,9 +84,9 @@ const ProviderInfoDrawer: React.FC<{
       anchor="right"
       open={open}
       onClose={onClose}
-      sx={{ '& .MuiDrawer-paper': { width: 360, p: 0 } }}
+      sx={{ '& .MuiDrawer-paper': { width: { xs: '100%', sm: 380 }, maxWidth: '100%', p: 0 } }}
     >
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 2, sm: 3 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
           <Avatar
             src={provider.photoURL}
@@ -300,15 +300,24 @@ const MapPage: React.FC = () => {
   };
 
   return (
-    <Box sx={{ height: isFullscreen ? '100vh' : 'calc(100vh - 100px)', position: 'relative' }}>
+    <Box
+      sx={{
+        height: isFullscreen ? '100vh' : 'calc(100vh - 100px)',
+        position: 'relative',
+        maxWidth: isFullscreen ? 'none' : 1280,
+        mx: isFullscreen ? 0 : 'auto',
+        px: isFullscreen ? 0 : { xs: 1, md: 2 },
+      }}
+    >
 
 
       <Card
-        elevation={3}
+        elevation={1}
         sx={{
           height: '100%',
           position: 'relative',
           overflow: 'hidden',
+          borderRadius: { xs: 2, md: 3 },
         }}
       >
         {loading ? (
@@ -333,8 +342,8 @@ const MapPage: React.FC = () => {
         <Box
           sx={{
             position: 'absolute',
-            top: 16,
-            right: 16,
+            top: { xs: 10, md: 16 },
+            right: { xs: 10, md: 16 },
             display: 'flex',
             flexDirection: 'column',
             gap: 1,
@@ -345,7 +354,7 @@ const MapPage: React.FC = () => {
               size="small"
               onClick={handleRefresh}
               disabled={loading}
-              sx={{ bgcolor: 'white', '&:hover': { bgcolor: 'grey.100' } }}
+              sx={{ bgcolor: 'background.paper', '&:hover': { bgcolor: 'action.hover' } }}
             >
               {loading ? <CircularProgress size={20} /> : <RefreshIcon />}
             </Fab>
@@ -355,7 +364,7 @@ const MapPage: React.FC = () => {
             <Fab
               size="small"
               onClick={toggleFullscreen}
-              sx={{ bgcolor: 'white', '&:hover': { bgcolor: 'grey.100' } }}
+              sx={{ bgcolor: 'background.paper', '&:hover': { bgcolor: 'action.hover' } }}
             >
               {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
             </Fab>
@@ -366,10 +375,12 @@ const MapPage: React.FC = () => {
           <Card
             sx={{
               position: 'absolute',
-              bottom: 16,
-              left: 16,
+              bottom: { xs: 10, md: 16 },
+              left: { xs: 10, md: 16 },
               p: 2,
               minWidth: 200,
+              maxWidth: { xs: 'calc(100% - 20px)', sm: 280 },
+              bgcolor: 'background.paper',
             }}
           >
             <Typography variant="subtitle2" fontWeight="bold" gutterBottom>

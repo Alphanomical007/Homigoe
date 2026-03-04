@@ -1,35 +1,25 @@
-'use client';
-
+import type { Metadata } from 'next';
 import React from 'react';
-import { AuthProvider } from '@/contexts/AuthContext';
-import ErrorBoundary from '@/components/ErrorBoundary';
-import { ThemeModeProvider } from '@/contexts/ThemeContext';
-import { SmoothScrollProvider } from '@/components/experience/SmoothScrollProvider';
-import "./globals.css";
+import AppProviders from '@/components/providers/AppProviders';
+import ThemeRegistry from '@/theme/ThemeRegistry';
+import './globals.css';
 
 interface RootLayoutProps {
   children: React.ReactNode;
 }
 
+export const metadata: Metadata = {
+  title: 'Homigoe Admin Dashboard',
+  description: 'Admin dashboard for Homigoe platform',
+};
+
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Homigoe Admin Dashboard</title>
-        <meta name="description" content="Admin dashboard for Homigoe platform" />
-      </head>
       <body suppressHydrationWarning>
-        <ErrorBoundary>
-          <ThemeModeProvider>
-            <AuthProvider>
-              <SmoothScrollProvider>
-                {children}
-              </SmoothScrollProvider>
-            </AuthProvider>
-          </ThemeModeProvider>
-        </ErrorBoundary>
+        <ThemeRegistry>
+          <AppProviders>{children}</AppProviders>
+        </ThemeRegistry>
       </body>
     </html>
   );

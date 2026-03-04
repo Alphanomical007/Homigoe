@@ -206,13 +206,20 @@ final incomingJobProvider =
 /// Job alert listener provider (listens for new jobs)
 final jobAlertListenerProvider = Provider<void>((ref) {
   final Set<String> handledJobIds = <String>{};
+  Set<String> activeDirectOfferIds = <String>{};
+  Set<String> activeBroadcastJobIds = <String>{};
 
-  // Helper to process jobs
-  void processJobs(List<ProviderJob>? jobs) {
+  void pruneHandledIds() {
+    final activeIds = <String>{...activeDirectOfferIds, ...activeBroadcastJobIds};
+    handledJobIds.removeWhere((id) => !activeIds.contains(id));
+  }
+
+  void processDirectOffers(List<ProviderJob>? jobs) {
+    activeDirectOfferIds = jobs == null
+        ? <String>{}
+        : jobs.map((job) => job.id).toSet();
+    pruneHandledIds();
     if (jobs == null || jobs.isEmpty) return;
-
-    final bool isOnline = ref.read(providerStatusProvider).isOnline;
-    if (!isOnline) return;
 
     for (final ProviderJob job in jobs) {
       if (!handledJobIds.contains(job.id)) {
@@ -223,15 +230,34 @@ final jobAlertListenerProvider = Provider<void>((ref) {
     }
   }
 
+  void processBroadcastJobs(List<ProviderJob>? jobs) {
+    activeBroadcastJobIds = jobs == null
+        ? <String>{}
+        : jobs.map((job) => job.id).toSet();
+    pruneHandledIds();
+    if (jobs == null || jobs.isEmpty) return;
+
+    final bool isOnline = ref.read(providerStatusProvider).isOnline;
+    if (!isOnline) return;
+
+    for (final ProviderJob job in jobs) {
+      if (!handledJobIds.contains(job.id)) {
+        handledJobIds.add(job.id);
+        ref.read(incomingJobProvider.notifier).setIncomingJob(job);
+        break;
+      }
+    }
+  }
+
   // 1. Listen to Direct Offers
   ref.listen<AsyncValue<List<ProviderJob>>>(
       incomingJobOffersProvider, 
-      (_, next) => processJobs(next.valueOrNull)
+      (_, next) => processDirectOffers(next.valueOrNull)
   );
   
   // 2. Listen to Broadcast Jobs
   ref.listen<AsyncValue<List<ProviderJob>>>(
       openBroadcastJobsProvider, 
-      (_, next) => processJobs(next.valueOrNull)
+      (_, next) => processBroadcastJobs(next.valueOrNull)
   );
 });

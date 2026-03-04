@@ -27,10 +27,13 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
   late final List<GlobalKey<NavigatorState>> _navigatorKeys;
   int _currentIndex = 0;
 
-  double _overlayBottomInset(BuildContext context) {
+  double _overlayBottomInset(BuildContext context, {required bool useRail}) {
     // GlassBottomBar: default visual height is ~70 with a bottom margin of 16.
     // Body uses extendBody=true, so we must manually lift overlays above the bar.
     final bottomSafe = MediaQuery.of(context).padding.bottom;
+    if (useRail) {
+      return bottomSafe + DesignTokens.spacing16;
+    }
     return bottomSafe + 70.0 + 16.0 + DesignTokens.spacing12;
   }
 
@@ -109,6 +112,42 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
     );
   }
 
+  Widget _buildRail(ColorScheme colorScheme) {
+    return NavigationRail(
+      selectedIndex: _currentIndex,
+      onDestinationSelected: _onDestinationSelected,
+      labelType: NavigationRailLabelType.selected,
+      backgroundColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      destinations: const [
+        NavigationRailDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home_rounded),
+          label: Text('Home'),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.account_balance_wallet_outlined),
+          selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+          label: Text('Earnings'),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.calendar_month_outlined),
+          selectedIcon: Icon(Icons.calendar_month_rounded),
+          label: Text('Shifts'),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.notifications_outlined),
+          selectedIcon: Icon(Icons.notifications_rounded),
+          label: Text('Alerts'),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.grid_view_outlined),
+          selectedIcon: Icon(Icons.grid_view_rounded),
+          label: Text('More'),
+        ),
+      ],
+    );
+  }
+
   Future<bool> _handleSystemBack() async {
     final NavigatorState? currentNavigator =
         _navigatorKeys[_currentIndex].currentState;
@@ -132,6 +171,8 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final bool useRail = MediaQuery.of(context).size.width >= 1000;
+    final bool keyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
     
     return PopScope<Object?>(
       canPop: false,
@@ -151,53 +192,63 @@ class _ProviderAppShellState extends State<ProviderAppShell> {
       child: Scaffold(
         backgroundColor: DesignTokens.background,
         extendBody: true,
-        body: Stack(
+        body: Row(
           children: [
-            for (int i = 0; i < _tabRoots.length; i++) _buildOffstageNavigator(i),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: _overlayBottomInset(context),
-              child: const Padding(
-                padding:
-                    EdgeInsets.symmetric(horizontal: DesignTokens.spacing16),
-                child: ProviderActivityPill(),
+            if (useRail) _buildRail(colorScheme),
+            Expanded(
+              child: Stack(
+                children: [
+                  for (int i = 0; i < _tabRoots.length; i++) _buildOffstageNavigator(i),
+                  if (!keyboardVisible)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: _overlayBottomInset(context, useRail: useRail),
+                      child: const Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: DesignTokens.spacing16),
+                        child: ProviderActivityPill(),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
         ),
-        bottomNavigationBar: GlassBottomBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: _onDestinationSelected,
-          backgroundColor: colorScheme.surface.withValues(alpha: 0.8),
-          destinations: const [
-            GlassNavigationDestination(
-              icon: Icons.home_outlined,
-              selectedIcon: Icons.home_rounded,
-              label: 'Home',
-            ),
-            GlassNavigationDestination(
-              icon: Icons.account_balance_wallet_outlined,
-              selectedIcon: Icons.account_balance_wallet_rounded,
-              label: 'Earnings',
-            ),
-            GlassNavigationDestination(
-              icon: Icons.calendar_month_outlined,
-              selectedIcon: Icons.calendar_month_rounded,
-              label: 'Shifts',
-            ),
-            GlassNavigationDestination(
-              icon: Icons.notifications_outlined,
-              selectedIcon: Icons.notifications_rounded,
-              label: 'Alerts',
-            ),
-            GlassNavigationDestination(
-              icon: Icons.grid_view_outlined,
-              selectedIcon: Icons.grid_view_rounded,
-              label: 'More',
-            ),
-          ],
-        ),
+        bottomNavigationBar: useRail
+            ? null
+            : GlassBottomBar(
+                selectedIndex: _currentIndex,
+                onDestinationSelected: _onDestinationSelected,
+                backgroundColor: colorScheme.surface.withValues(alpha: 0.8),
+                destinations: const [
+                  GlassNavigationDestination(
+                    icon: Icons.home_outlined,
+                    selectedIcon: Icons.home_rounded,
+                    label: 'Home',
+                  ),
+                  GlassNavigationDestination(
+                    icon: Icons.account_balance_wallet_outlined,
+                    selectedIcon: Icons.account_balance_wallet_rounded,
+                    label: 'Earnings',
+                  ),
+                  GlassNavigationDestination(
+                    icon: Icons.calendar_month_outlined,
+                    selectedIcon: Icons.calendar_month_rounded,
+                    label: 'Shifts',
+                  ),
+                  GlassNavigationDestination(
+                    icon: Icons.notifications_outlined,
+                    selectedIcon: Icons.notifications_rounded,
+                    label: 'Alerts',
+                  ),
+                  GlassNavigationDestination(
+                    icon: Icons.grid_view_outlined,
+                    selectedIcon: Icons.grid_view_rounded,
+                    label: 'More',
+                  ),
+                ],
+              ),
       ),
     );
   }

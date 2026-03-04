@@ -5,6 +5,63 @@ import 'provider_service_offering.dart';
 
 /// Provider profile model
 class ProviderProfile {
+  static const Set<String> _canonicalServiceIds = <String>{
+    'cleaning',
+    'appliance',
+    'electrician',
+    'plumber',
+    'carpentry',
+    'painting',
+    'beauty',
+    'laundry',
+    'moving',
+    'auto-care',
+    'food-delivery',
+    'grocery',
+    'medicine',
+    'travel',
+    'mobility',
+    'entertainment',
+  };
+
+  static const Map<String, String> _serviceAliases = <String, String>{
+    'appliance-repair': 'appliance',
+    'appliance_repair': 'appliance',
+    'ac_repair': 'appliance',
+    'electrical': 'electrician',
+    'plumbing': 'plumber',
+    'home_cleaning': 'cleaning',
+    'salon_at_home': 'beauty',
+    'beauty_salon': 'beauty',
+    'dry_cleaning': 'laundry',
+    'packers_movers': 'moving',
+    'car_wash': 'auto-care',
+    'food': 'food-delivery',
+    'takeaway': 'food-delivery',
+    'insta_grocery': 'grocery',
+    'pharmacy': 'medicine',
+    'hotel_booking': 'travel',
+    'taxi': 'mobility',
+    'movie_tickets': 'entertainment',
+  };
+
+  static String _normalizeServiceId(String rawValue) {
+    final String normalized =
+        rawValue.trim().toLowerCase().replaceAll(' ', '_');
+    if (_canonicalServiceIds.contains(normalized)) {
+      return normalized;
+    }
+    return _serviceAliases[normalized] ?? normalized;
+  }
+
+  static List<String> _normalizeServiceIds(List<String> values) {
+    return values
+        .map(_normalizeServiceId)
+        .where((String id) => _canonicalServiceIds.contains(id))
+        .toSet()
+        .toList();
+  }
+
   final String id;
   final String name;
   final String? profileImageUrl;
@@ -406,13 +463,17 @@ class ProviderProfile {
 
   /// Create from cache JSON
   factory ProviderProfile.fromCacheJson(Map<String, dynamic> json) {
+    final List<String> normalizedServices = _normalizeServiceIds(
+      List<String>.from(json['services'] ?? const <String>[]),
+    );
+
     return ProviderProfile(
       id: json['id'] ?? '',
       name: json['name'] ?? '',
       profileImageUrl: json['profileImageUrl'],
       email: json['email'] ?? '',
       phone: json['phone'] ?? '',
-      services: List<String>.from(json['services'] ?? const <String>[]),
+      services: normalizedServices,
       serviceCatalog: (json['serviceCatalog'] as List<dynamic>? ?? const <dynamic>[])
           .map((dynamic e) => ProviderServiceOffering.fromCacheJson(
               Map<String, dynamic>.from(e as Map)))
@@ -578,9 +639,14 @@ class ProviderProfile {
         );
       }));
       if (services.isEmpty) {
-        services.addAll(serviceCatalog.map((ProviderServiceOffering e) => e.name));
+        services.addAll(
+          serviceCatalog
+              .map((ProviderServiceOffering e) => e.category)
+              .whereType<String>(),
+        );
       }
     }
+    services = _normalizeServiceIds(services);
 
     final List<ProviderPortfolioItem> portfolio = <ProviderPortfolioItem>[];
 

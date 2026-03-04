@@ -37,6 +37,64 @@ class JobFirestoreService {
 
   final FirebaseFirestore _firestore;
 
+  static const Set<String> _canonicalServiceIds = <String>{
+    'cleaning',
+    'appliance',
+    'electrician',
+    'plumber',
+    'carpentry',
+    'painting',
+    'beauty',
+    'laundry',
+    'moving',
+    'auto-care',
+    'food-delivery',
+    'grocery',
+    'medicine',
+    'travel',
+    'mobility',
+    'entertainment',
+  };
+
+  static const Map<String, String> _serviceAliases = <String, String>{
+    'appliance-repair': 'appliance',
+    'appliance_repair': 'appliance',
+    'ac_repair': 'appliance',
+    'electrical': 'electrician',
+    'plumbing': 'plumber',
+    'home_cleaning': 'cleaning',
+    'salon_at_home': 'beauty',
+    'beauty_salon': 'beauty',
+    'dry_cleaning': 'laundry',
+    'packers_movers': 'moving',
+    'car_wash': 'auto-care',
+    'food': 'food-delivery',
+    'takeaway': 'food-delivery',
+    'insta_grocery': 'grocery',
+    'pharmacy': 'medicine',
+    'hotel_booking': 'travel',
+    'taxi': 'mobility',
+    'movie_tickets': 'entertainment',
+  };
+
+  String _normalizeServiceId(String rawValue) {
+    final normalized = rawValue.trim().toLowerCase().replaceAll(' ', '_');
+    if (normalized.isEmpty) return '';
+    if (_canonicalServiceIds.contains(normalized)) {
+      return normalized;
+    }
+    final aliased = _serviceAliases[normalized] ?? normalized;
+    return _canonicalServiceIds.contains(aliased) ? aliased : '';
+  }
+
+  List<String> _normalizeServiceIds(List<String> values) {
+    return values
+        .map(_normalizeServiceId)
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+  }
+
   /// Process raw Firestore data to match model expectations
   Map<String, dynamic> _processJobData(String id, Map<String, dynamic>? data) {
     if (data == null) return {'id': id};
@@ -212,6 +270,9 @@ class JobFirestoreService {
           (providerProfile?.phone ?? '').trim();
       final String providerPhoto =
           (providerProfile?.profileImageUrl ?? '').trim();
+      final Set<String> verifiedServices = _normalizeServiceIds(
+        providerProfile?.services ?? const <String>[],
+      ).toSet();
 
       // Generate once outside transaction so retries keep the same OTP.
       final String generatedOtp = (Random().nextInt(9000) + 1000).toString();
@@ -228,8 +289,14 @@ class JobFirestoreService {
         final String currentStatus = data['status'] as String? ?? '';
         final String? assignedProviderId = data['providerId'] as String?;
         final String existingOtp = (data['otp'] as String?)?.trim() ?? '';
+        final String jobCategory = _normalizeServiceId(
+          (data['serviceCategory'] ?? data['category'] ?? data['categoryId'] ?? '')
+              .toString(),
+        );
 
         final String normalizedStatus = currentStatus.toLowerCase();
+        final DocumentReference<Map<String, dynamic>> offerRef =
+          docRef.collection('job_offers').doc(providerId);
         final bool alreadyAssignedToThisProvider =
             assignedProviderId != null &&
             assignedProviderId.isNotEmpty &&
@@ -253,6 +320,12 @@ class JobFirestoreService {
         // provider contact metadata).
         if (!isClaimableStatus && !alreadyAssignedToThisProvider) {
           throw Exception('Job is no longer available (Status: $currentStatus)');
+        }
+
+        if (jobCategory.isNotEmpty && !verifiedServices.contains(jobCategory)) {
+          throw Exception(
+            'This service category is not verified for your account yet. Please request verification from Service Catalog.',
+          );
         }
 
         // 3. Check "Max 3 Active Jobs" Limit
@@ -307,6 +380,13 @@ class JobFirestoreService {
         }
 
         transaction.update(docRef, updateData);
+
+        transaction.set(offerRef, <String, dynamic>{
+          'providerId': providerId,
+          'status': 'ACCEPTED',
+          'acceptedAt': now,
+          'updatedAt': now,
+        }, SetOptions(merge: true));
       });
     } catch (e) {
       throw Exception('Failed to accept job: $e');
@@ -360,6 +440,8 @@ class JobFirestoreService {
 
         final Map<String, dynamic> data = snapshot.data() ?? <String, dynamic>{};
         final String? assignedProviderId = data['providerId'] as String?;
+        final DocumentReference<Map<String, dynamic>> offerRef =
+            docRef.collection('job_offers').doc(providerId);
         if (assignedProviderId != null &&
             assignedProviderId.isNotEmpty &&
             assignedProviderId != providerId) {
@@ -384,6 +466,14 @@ class JobFirestoreService {
           'providerAssignedAt': FieldValue.delete(),
           'providerAcceptedAt': FieldValue.delete(),
         });
+
+        transaction.set(offerRef, <String, dynamic>{
+          'providerId': providerId,
+          'status': 'DECLINED',
+          'declinedAt': now,
+          'declineReason': reason,
+          'updatedAt': now,
+        }, SetOptions(merge: true));
       });
     } catch (e) {
       throw Exception('Failed to decline job: $e');
@@ -567,16 +657,35 @@ class JobFirestoreService {
         .asyncMap((snapshot) async {
            debugPrint('✅ JobFirestoreService: Found ${snapshot.docs.length} active offers');
            final List<ProviderJob> jobs = [];
+           final DateTime now = DateTime.now();
            
            for (final doc in snapshot.docs) {
              try {
+               final Map<String, dynamic> offerData = doc.data();
+               final Timestamp? expiresAtTs = offerData['expiresAt'] as Timestamp?;
+               if (expiresAtTs != null && expiresAtTs.toDate().isBefore(now)) {
+                 continue;
+               }
+
                // The parent of 'job_offers' collection is the booking document
                final parentDocRef = doc.reference.parent.parent;
                if (parentDocRef == null) continue;
 
                final parentDoc = await parentDocRef.get();
                if (parentDoc.exists && parentDoc.data() != null) {
-                  jobs.add(ProviderJob.fromJson(_processJobData(parentDoc.id, parentDoc.data())));
+                  final Map<String, dynamic> bookingData = parentDoc.data()!;
+                  final String bookingStatus = (bookingData['status'] as String? ?? '').toLowerCase();
+                  final String bookingProviderId = (bookingData['providerId'] as String? ?? '').trim();
+
+                  if (bookingStatus == 'cancelled' || bookingStatus == 'completed') {
+                    continue;
+                  }
+
+                  if (bookingProviderId.isNotEmpty && bookingProviderId != providerId) {
+                    continue;
+                  }
+
+                  jobs.add(ProviderJob.fromJson(_processJobData(parentDoc.id, bookingData)));
                }
              } catch (e) {
                debugPrint('Error fetching parent booking for offer ${doc.id}: $e');

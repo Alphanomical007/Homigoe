@@ -46,6 +46,8 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
   // Job Queue State
   int _selectedMainTab = 0; // 0=Shifts, 1=Jobs
   int _selectedJobsSubTab = 1; // 0=Requests, 1=Active, 2=Upcoming, 3=History
+  final TextEditingController _jobsSearchController = TextEditingController();
+  String _jobsSearchQuery = '';
 
   @override
   void initState() {
@@ -59,6 +61,13 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     // ~70px height + 16px margin + safe-area.
     final bottomSafe = MediaQuery.of(context).padding.bottom;
     return bottomSafe + 70 + 16 + DesignTokens.spacing12 + 200 + 24;
+  }
+
+  double _contentInset(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (width >= 1200) return 36;
+    if (width >= 900) return 24;
+    return 16;
   }
 
   Future<void> _toggleAvailability(
@@ -88,6 +97,12 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
   }
 
   @override
+  void dispose() {
+    _jobsSearchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(providerProfileStreamProvider);
     final theme = Theme.of(context);
@@ -108,7 +123,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
         children: [
           _buildDaySelector(colorScheme),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            padding: EdgeInsets.fromLTRB(_contentInset(context), 6, _contentInset(context), 0),
             child: Row(
               children: [
                 Expanded(
@@ -168,7 +183,36 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          padding: EdgeInsets.fromLTRB(_contentInset(context), 0, _contentInset(context), 10),
+          child: TextField(
+            controller: _jobsSearchController,
+            onChanged: (value) {
+              setState(() => _jobsSearchQuery = value);
+            },
+            decoration: InputDecoration(
+              hintText: 'Search jobs by customer, service, or ID',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _jobsSearchQuery.trim().isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _jobsSearchController.clear();
+                        setState(() => _jobsSearchQuery = '');
+                      },
+                    ),
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(_contentInset(context), 0, _contentInset(context), 12),
           child: _buildJobsSubTabBar(context),
         ),
         Expanded(
@@ -186,41 +230,51 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
         borderRadius: BorderRadius.circular(14),
       ),
       padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          Expanded(
-            child: _topTab(
-              context,
-              label: 'Requests',
-              selected: _selectedJobsSubTab == 0,
-              onTap: () => setState(() => _selectedJobsSubTab = 0),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 112,
+              child: _topTab(
+                context,
+                label: 'Requests',
+                selected: _selectedJobsSubTab == 0,
+                onTap: () => setState(() => _selectedJobsSubTab = 0),
+              ),
             ),
-          ),
-          Expanded(
-            child: _topTab(
-              context,
-              label: 'Active',
-              selected: _selectedJobsSubTab == 1,
-              onTap: () => setState(() => _selectedJobsSubTab = 1),
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 112,
+              child: _topTab(
+                context,
+                label: 'Active',
+                selected: _selectedJobsSubTab == 1,
+                onTap: () => setState(() => _selectedJobsSubTab = 1),
+              ),
             ),
-          ),
-          Expanded(
-            child: _topTab(
-              context,
-              label: 'Upcoming',
-              selected: _selectedJobsSubTab == 2,
-              onTap: () => setState(() => _selectedJobsSubTab = 2),
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 112,
+              child: _topTab(
+                context,
+                label: 'Upcoming',
+                selected: _selectedJobsSubTab == 2,
+                onTap: () => setState(() => _selectedJobsSubTab = 2),
+              ),
             ),
-          ),
-          Expanded(
-            child: _topTab(
-              context,
-              label: 'History',
-              selected: _selectedJobsSubTab == 3,
-              onTap: () => setState(() => _selectedJobsSubTab = 3),
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 112,
+              child: _topTab(
+                context,
+                label: 'History',
+                selected: _selectedJobsSubTab == 3,
+                onTap: () => setState(() => _selectedJobsSubTab = 3),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -285,7 +339,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
       bookings.map((b) => b.slotId).where((s) => s.isNotEmpty).toSet();
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
+      padding: EdgeInsets.fromLTRB(_contentInset(context), 0, _contentInset(context), bottomPad),
       children: [
         profileAsync.when(
           data: (profile) {
@@ -652,7 +706,8 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
         // Requests
         return ref.watch(jobRequestsStreamProvider).when(
             data: (requests) {
-                if (requests.isEmpty) {
+          final filtered = _filterJobs(requests);
+          if (filtered.isEmpty) {
                     return _buildEmptyState('No new requests', 'No new job requests right now.');
                 }
                 final providerId = ref.read(currentProviderIdProvider);
@@ -663,9 +718,9 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
                       20,
                       _queueListBottomPadding(context),
                     ),
-                    itemCount: requests.length,
+                    itemCount: filtered.length,
                     itemBuilder: (itemContext, index) {
-                         final job = requests[index];
+                      final job = filtered[index];
                          return Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: JobCard(
@@ -698,7 +753,8 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
           // Active Jobs
           return activeJobs.when(
             data: (jobs) {
-                if (jobs.isEmpty) {
+            final filtered = _filterJobs(jobs);
+            if (filtered.isEmpty) {
                     return _buildEmptyState('No Active Jobs', 'No active jobs in progress.');
                 }
                 return ListView.builder(
@@ -708,9 +764,9 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
                       20,
                       _queueListBottomPadding(context),
                     ),
-                    itemCount: jobs.length,
+                    itemCount: filtered.length,
                     itemBuilder: (itemContext, index) {
-                         final job = jobs[index];
+                      final job = filtered[index];
                          return Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: JobCard(
@@ -732,7 +788,8 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
           // Upcoming 
           return upcomingJobs.when(
                data: (jobs) {
-                 if (jobs.isEmpty) {
+              final filtered = _filterJobs(jobs);
+              if (filtered.isEmpty) {
                     return _buildEmptyState('No Upcoming Jobs', 'No upcoming scheduled jobs.');
                  }
                  return ListView.builder(
@@ -742,9 +799,9 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
                       20,
                       _queueListBottomPadding(context),
                     ),
-                    itemCount: jobs.length,
+                    itemCount: filtered.length,
                     itemBuilder: (itemContext, index) {
-                         final job = jobs[index];
+                      final job = filtered[index];
                          return Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: JobCard(
@@ -765,7 +822,8 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
         // History
         return historyJobs.when(
           data: (jobs) {
-            if (jobs.isEmpty) {
+            final filtered = _filterJobs(jobs);
+            if (filtered.isEmpty) {
               return _buildEmptyState('No Job History', 'No completed jobs yet.');
             }
             return ListView.builder(
@@ -775,9 +833,9 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
                 20,
                 _queueListBottomPadding(context),
               ),
-              itemCount: jobs.length,
+              itemCount: filtered.length,
               itemBuilder: (itemContext, index) {
-                final job = jobs[index];
+                final job = filtered[index];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: JobCard(
@@ -807,6 +865,17 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
             message: message,
           ),
       );
+  }
+
+  List<ProviderJob> _filterJobs(List<ProviderJob> jobs) {
+    final query = _jobsSearchQuery.trim().toLowerCase();
+    if (query.isEmpty) return jobs;
+
+    return jobs.where((job) {
+      return job.customerName.toLowerCase().contains(query) ||
+          job.serviceName.toLowerCase().contains(query) ||
+          job.id.toLowerCase().contains(query);
+    }).toList(growable: false);
   }
   
   void _handleJobTap(BuildContext context, ProviderJob job) {

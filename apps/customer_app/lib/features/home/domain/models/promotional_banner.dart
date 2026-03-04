@@ -78,6 +78,27 @@ class PromotionalBanner {
     DocumentSnapshot<Map<String, dynamic>> snapshot,
   ) {
     final data = snapshot.data() ?? <String, dynamic>{};
+    final String? rawActionUrl = data['actionUrl'] as String?;
+    final String? rawActionType = data['actionType'] as String?;
+    final String? legacyTargetScreen = data['targetScreen'] as String?;
+
+    String? resolvedActionType = rawActionType;
+    String? resolvedActionUrl = rawActionUrl;
+
+    if ((resolvedActionType == null || resolvedActionType.isEmpty) &&
+        legacyTargetScreen != null &&
+        legacyTargetScreen.isNotEmpty) {
+      if (legacyTargetScreen.contains(':')) {
+        final parts = legacyTargetScreen.split(':');
+        if (parts.length >= 2) {
+          resolvedActionType = parts.first;
+          resolvedActionUrl = parts.sublist(1).join(':');
+        }
+      } else {
+        resolvedActionType = 'screen';
+        resolvedActionUrl = legacyTargetScreen;
+      }
+    }
     
     return PromotionalBanner(
       id: snapshot.id,
@@ -87,8 +108,8 @@ class PromotionalBanner {
       videoUrl: data['videoUrl'] as String?,
       isVideo: data['isVideo'] as bool? ?? false,
       backgroundColor: data['backgroundColor'] as String?,
-      actionUrl: data['actionUrl'] as String?,
-      actionType: data['actionType'] as String?,
+      actionUrl: resolvedActionUrl,
+      actionType: resolvedActionType,
       displayOrder: (data['displayOrder'] as num?)?.toInt() ?? 0,
       isActive: data['isActive'] as bool? ?? true,
       startDate: (data['startDate'] as Timestamp?)?.toDate(),

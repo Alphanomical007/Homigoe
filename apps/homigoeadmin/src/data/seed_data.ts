@@ -143,6 +143,226 @@ export const SERVICE_CATALOG = [
                 ]
             }
         ]
+    },
+    {
+        id: 'beauty',
+        name: 'Beauty & Salon at Home',
+        icon: 'content_cut',
+        img: 'https://images.unsplash.com/photo-1522337660859-02fbefca4702?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Hair & Styling',
+                services: [
+                    { name: 'Women Haircut & Styling', price: 699, dur: 75, desc: 'Professional haircut and basic styling at home.', img: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?w=800&q=80' },
+                    { name: 'Hair Spa', price: 899, dur: 60, desc: 'Nourishing hair spa treatment for dry and damaged hair.', img: 'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Skin & Grooming',
+                services: [
+                    { name: 'Cleanup + Facial', price: 1099, dur: 75, desc: 'Deep cleansing, exfoliation and facial glow treatment.', img: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=800&q=80' },
+                    { name: 'Manicure & Pedicure', price: 799, dur: 60, desc: 'Nail shaping, cuticle care and relaxing hand-foot treatment.', img: 'https://images.unsplash.com/photo-1604902396830-aca29e19b067?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'laundry',
+        name: 'Laundry & Dry Cleaning',
+        icon: 'local_laundry_service',
+        img: 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Wash & Fold',
+                services: [
+                    { name: 'Regular Laundry (Per Kg)', price: 89, dur: 24, desc: 'Machine wash, dry and fold with pickup and drop service.', img: 'https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?w=800&q=80' },
+                    { name: 'Express Laundry (Per Kg)', price: 139, dur: 12, desc: 'Same-day quick laundry processing with priority handling.', img: 'https://images.unsplash.com/photo-1596473515390-6f9f6e5d3f58?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Dry Clean',
+                services: [
+                    { name: 'Suit / Blazer Dry Clean', price: 249, dur: 48, desc: 'Premium dry-clean process for formal wear and delicate fabrics.', img: 'https://images.unsplash.com/photo-1489274495757-95c7c837b101?w=800&q=80' },
+                    { name: 'Curtain Dry Clean (Per Panel)', price: 149, dur: 48, desc: 'Deep dry-cleaning for curtains with stain-safe processing.', img: 'https://images.unsplash.com/photo-1523419409543-87dcb359f3f0?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'moving',
+        name: 'Moving & Packing',
+        icon: 'local_shipping',
+        img: 'https://images.unsplash.com/photo-1600518464441-9154a4dea21b?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Packers & Movers',
+                services: [
+                    { name: '1 BHK Home Shifting', price: 4999, dur: 360, desc: 'Packing, loading, transportation and unloading for 1 BHK homes.', img: 'https://images.unsplash.com/photo-1595079676339-1534801ad6cf?w=800&q=80' },
+                    { name: '2 BHK Home Shifting', price: 7999, dur: 480, desc: 'End-to-end moving service for medium households.', img: 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Helper Services',
+                services: [
+                    { name: 'Loading / Unloading Helper', price: 899, dur: 180, desc: 'Professional helpers for heavy lifting and arranging.', img: 'https://images.unsplash.com/photo-1494412519320-aa613dfb7738?w=800&q=80' },
+                    { name: 'Furniture Disassembly & Assembly', price: 1499, dur: 240, desc: 'Safe disassembly and reassembly during relocation.', img: 'https://images.unsplash.com/photo-1582582494700-6f7f22b1b7e4?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'auto-care',
+        name: 'Auto Care',
+        icon: 'directions_car',
+        img: 'https://images.unsplash.com/photo-1486006920555-c77dcf18193c?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Car Wash & Detailing',
+                services: [
+                    { name: 'Exterior Car Wash', price: 499, dur: 45, desc: 'Foam wash and exterior cleaning with tyre polish.', img: 'https://images.unsplash.com/photo-1520340356584-8f5d4d2f6f95?w=800&q=80' },
+                    { name: 'Interior Deep Cleaning', price: 1499, dur: 120, desc: 'Vacuuming, dashboard polish, seat and mat deep cleaning.', img: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Bike Care',
+                services: [
+                    { name: 'Bike Wash & Polish', price: 299, dur: 35, desc: 'Pressure wash and polish service for bikes and scooters.', img: 'https://images.unsplash.com/photo-1558980664-10ea3f8bb8cf?w=800&q=80' },
+                    { name: 'Doorstep Bike Service', price: 899, dur: 90, desc: 'General checkup and maintenance at your location.', img: 'https://images.unsplash.com/photo-1518655048521-f130df041f66?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'food-delivery',
+        name: 'Food Delivery',
+        icon: 'delivery_dining',
+        img: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Meals & Combos',
+                services: [
+                    { name: 'Lunch Combo Delivery', price: 249, dur: 45, desc: 'Quick lunch combo from partner restaurants.', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&q=80' },
+                    { name: 'Family Dinner Box', price: 699, dur: 60, desc: 'Family-size dinner package with multiple dishes.', img: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Quick Bites',
+                services: [
+                    { name: 'Snacks & Beverages', price: 199, dur: 30, desc: 'Fast delivery for snacks, desserts and drinks.', img: 'https://images.unsplash.com/photo-1561758033-d89a9ad46330?w=800&q=80' },
+                    { name: 'Late Night Supper', price: 299, dur: 40, desc: 'Late-night meal delivery from nearby outlets.', img: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'grocery',
+        name: 'Grocery & Convenience',
+        icon: 'local_grocery_store',
+        img: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Daily Essentials',
+                services: [
+                    { name: 'Daily Grocery Basket', price: 799, dur: 60, desc: 'Pre-packed essentials including staples and dairy.', img: 'https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=800&q=80' },
+                    { name: 'Convenience Express', price: 399, dur: 30, desc: 'Rapid delivery of convenience and household items.', img: 'https://images.unsplash.com/photo-1607083206968-13611e3d76db?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Fresh Produce',
+                services: [
+                    { name: 'Fruits & Vegetables Pack', price: 499, dur: 45, desc: 'Fresh produce sourced from local stores and partners.', img: 'https://images.unsplash.com/photo-1610348725531-843dff563e2c?w=800&q=80' },
+                    { name: 'Organic Essentials', price: 999, dur: 60, desc: 'Organic groceries and healthy pantry options.', img: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'medicine',
+        name: 'Medicine & Pharmacy',
+        icon: 'local_pharmacy',
+        img: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=800&q=80',
+        subGroups: [
+            {
+                name: 'OTC Medicine',
+                services: [
+                    { name: 'Common Medicines Delivery', price: 199, dur: 35, desc: 'Delivery of over-the-counter medicines and basics.', img: 'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=800&q=80' },
+                    { name: 'Health Essentials Kit', price: 349, dur: 40, desc: 'Handpicked healthcare essentials for home.', img: 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Prescription Pickup',
+                services: [
+                    { name: 'Prescription Medicine Pickup', price: 149, dur: 45, desc: 'Pickup and drop service for your prescription medicines.', img: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=800&q=80' },
+                    { name: 'Elderly Care Medicine Delivery', price: 249, dur: 50, desc: 'Priority medicine delivery for senior citizens.', img: 'https://images.unsplash.com/photo-1584515933487-779824d29309?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'travel',
+        name: 'Hotel & Travel',
+        icon: 'hotel',
+        img: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Hotel Booking',
+                services: [
+                    { name: 'Budget Hotel Stay', price: 1999, dur: 1440, desc: 'Affordable hotel booking deals across popular areas.', img: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=800&q=80' },
+                    { name: 'Premium Hotel Package', price: 4999, dur: 1440, desc: 'Premium rooms with breakfast and flexible check-in.', img: 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Tickets & Tours',
+                services: [
+                    { name: 'Train Ticket Assistance', price: 99, dur: 30, desc: 'Fast booking support for train ticket reservations.', img: 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=800&q=80' },
+                    { name: 'Local Sightseeing Package', price: 1499, dur: 480, desc: 'Curated day tour package for local attractions.', img: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'mobility',
+        name: 'Taxi & Ride',
+        icon: 'local_taxi',
+        img: 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Taxi Rides',
+                services: [
+                    { name: 'City Taxi Booking', price: 249, dur: 45, desc: 'Standard taxi booking for city commute.', img: 'https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=800&q=80' },
+                    { name: 'Airport Drop', price: 799, dur: 90, desc: 'Scheduled airport transfer service.', img: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Two-Wheeler Ride',
+                services: [
+                    { name: 'Bike Taxi', price: 129, dur: 30, desc: 'Quick bike ride for faster local travel.', img: 'https://images.unsplash.com/photo-1558980664-10ea3f8bb8cf?w=800&q=80' },
+                    { name: 'E-bike Rental', price: 199, dur: 60, desc: 'Short-term electric bike rental for city trips.', img: 'https://images.unsplash.com/photo-1518655048521-f130df041f66?w=800&q=80' }
+                ]
+            }
+        ]
+    },
+    {
+        id: 'entertainment',
+        name: 'Movies & Leisure',
+        icon: 'movie',
+        img: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&q=80',
+        subGroups: [
+            {
+                name: 'Movie Tickets',
+                services: [
+                    { name: 'Cinema Ticket Booking', price: 299, dur: 15, desc: 'Book movie tickets with seat selection and offers.', img: 'https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?w=800&q=80' },
+                    { name: 'Premium Movie Experience', price: 599, dur: 15, desc: 'Premium cinema seat booking package.', img: 'https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=800&q=80' }
+                ]
+            },
+            {
+                name: 'Activities',
+                services: [
+                    { name: 'KTV Group Booking', price: 1999, dur: 180, desc: 'Group booking for karaoke and lounge activities.', img: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&q=80' },
+                    { name: 'Game Zone Pass', price: 699, dur: 120, desc: 'Access pass for indoor gaming and arcade zones.', img: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&q=80' }
+                ]
+            }
+        ]
     }
 ];
 

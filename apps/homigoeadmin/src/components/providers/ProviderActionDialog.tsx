@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Dialog,
     DialogTitle,
@@ -7,6 +7,9 @@ import {
     Button,
     TextField,
     Typography,
+    Alert,
+    Stack,
+    Chip,
 } from '@mui/material';
 
 interface ProviderActionDialogProps {
@@ -26,8 +29,14 @@ const ProviderActionDialog: React.FC<ProviderActionDialogProps> = ({
 }) => {
     const [reason, setReason] = useState('');
 
+    useEffect(() => {
+        if (!open) return;
+        setReason('');
+    }, [open, actionType, providerName]);
+
     const handleConfirm = () => {
-        onConfirm(actionType || '', reason);
+        if (!actionType) return;
+        onConfirm(actionType, reason.trim());
         onClose();
     };
 
@@ -62,30 +71,76 @@ const ProviderActionDialog: React.FC<ProviderActionDialogProps> = ({
     };
 
     const isReasonRequired = actionType === 'reject' || actionType === 'suspend';
+    const hasStrongReason = reason.trim().length >= 8;
+    const remainingChars = Math.max(0, 8 - reason.trim().length);
+
+    const quickReasons = actionType === 'reject'
+        ? ['Incomplete documents', 'Identity mismatch', 'Service info unclear']
+        : actionType === 'suspend'
+            ? ['Policy violation', 'Repeated customer complaints', 'Compliance review required']
+            : [];
+
+    const confirmLabel = actionType === 'approve'
+        ? 'Approve'
+        : actionType === 'activate'
+            ? 'Activate'
+            : actionType === 'reject'
+                ? 'Reject'
+                : actionType === 'suspend'
+                    ? 'Suspend'
+                    : 'Confirm';
 
     return (
         <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
             <DialogTitle>{getTitle()}</DialogTitle>
             <DialogContent>
+                {(actionType === 'reject' || actionType === 'suspend') && (
+                    <Alert severity="warning" sx={{ mb: 2 }}>
+                        This action impacts provider availability and should include a clear reason.
+                    </Alert>
+                )}
                 <Typography variant="body1" gutterBottom>
                     {getDescription()}
                 </Typography>
                 {(isReasonRequired || actionType === 'approve' || actionType === 'activate') && (
-                    <TextField
-                        autoFocus
-                        margin="dense"
-                        id="reason"
-                        label={isReasonRequired ? "Reason" : "Notes (Optional)"}
-                        type="text"
-                        fullWidth
-                        multiline
-                        rows={3}
-                        variant="outlined"
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        required={isReasonRequired}
-                        sx={{ mt: 2 }}
-                    />
+                    <>
+                        <TextField
+                            autoFocus
+                            margin="dense"
+                            id="reason"
+                            label={isReasonRequired ? "Reason" : "Notes (Optional)"}
+                            type="text"
+                            fullWidth
+                            multiline
+                            rows={3}
+                            variant="outlined"
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                            required={isReasonRequired}
+                            helperText={isReasonRequired
+                                ? (remainingChars > 0
+                                    ? `Add ${remainingChars} more character${remainingChars === 1 ? '' : 's'} for a clear reason.`
+                                    : 'Reason length looks good.')
+                                : 'Optional internal note.'}
+                            sx={{ mt: 2 }}
+                        />
+                        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                            {reason.trim().length} character{reason.trim().length === 1 ? '' : 's'} entered
+                        </Typography>
+                        {quickReasons.length > 0 && (
+                            <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1 }}>
+                                {quickReasons.map((item) => (
+                                    <Chip
+                                        key={item}
+                                        label={item}
+                                        onClick={() => setReason(item)}
+                                        variant="outlined"
+                                        size="small"
+                                    />
+                                ))}
+                            </Stack>
+                        )}
+                    </>
                 )}
             </DialogContent>
             <DialogActions>
@@ -94,9 +149,9 @@ const ProviderActionDialog: React.FC<ProviderActionDialogProps> = ({
                     onClick={handleConfirm}
                     variant="contained"
                     color={actionType === 'approve' || actionType === 'activate' ? 'success' : 'error'}
-                    disabled={isReasonRequired && !reason.trim()}
+                    disabled={!actionType || (isReasonRequired && !hasStrongReason)}
                 >
-                    Confirm
+                    {confirmLabel}
                 </Button>
             </DialogActions>
         </Dialog>

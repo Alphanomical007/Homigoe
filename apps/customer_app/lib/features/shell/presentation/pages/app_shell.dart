@@ -115,10 +115,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 
 
     final bool useRail = MediaQuery.of(context).size.width > 600;
+    final bool keyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
     final double bottomInset = MediaQuery.of(context).padding.bottom;
-    final bool showBottomNav = !useRail;
+    final bool showBottomNav = !useRail && !keyboardVisible;
 
-    final bool showLanePill = _showFloatingUi;
+    final bool showLanePill = _showFloatingUi && !keyboardVisible;
 
     final double cartBottomOffset = useRail
         ? bottomInset + 16
@@ -135,7 +136,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         },
         child: Scaffold(
           extendBody: true,
-          backgroundColor: Colors.grey[50], // Light background for contrast
+          backgroundColor: colorScheme.surfaceContainerLowest,
           body: Stack(
             children: [
               SafeArea(
@@ -157,11 +158,17 @@ class _AppShellState extends ConsumerState<AppShell> {
                           children: <Widget>[
                             if (useRail) _buildRail(colorScheme),
                             Expanded(
-                              child: PageStorage(
-                                bucket: _pageStorageBucket,
-                                child: IndexedStack(
-                                  index: _currentIndex,
-                                  children: _pages,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.translucent,
+                                onTap: () {
+                                  FocusScope.of(context).unfocus();
+                                },
+                                child: PageStorage(
+                                  bucket: _pageStorageBucket,
+                                  child: IndexedStack(
+                                    index: _currentIndex,
+                                    children: _pages,
+                                  ),
                                 ),
                               ),
                             ),

@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
@@ -15,6 +16,7 @@ import 'reusable_bags_page.dart';
 import 'login_history_page.dart';
 import 'ways_to_earn_page.dart';
 import 'wrong_action_page.dart';
+import 'settings_page.dart';
 
 class ProviderMorePage extends ConsumerWidget {
   const ProviderMorePage({super.key});
@@ -25,6 +27,8 @@ class ProviderMorePage extends ConsumerWidget {
     // Assuming ProviderProfilePage works standalone or we wrap it.
     // Based on previous file reads, ProviderProfilePage takes no args but uses internal state/providers.
     
+    final providerId = ref.watch(currentProviderIdProvider);
+
     final double bottomObstruction = MediaQuery.of(context).padding.bottom +
         70 +
         16 +
@@ -94,6 +98,41 @@ class ProviderMorePage extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: providerId));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Provider ID copied')),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: const Text('Copy ID'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  ProviderShellController.tabIndex.value = 3;
+                },
+                icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                label: const Text('Open Alerts'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(builder: (_) => const SettingsPage()),
+                  );
+                },
+                icon: const Icon(Icons.settings_outlined, size: 18),
+                label: const Text('Settings'),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
 

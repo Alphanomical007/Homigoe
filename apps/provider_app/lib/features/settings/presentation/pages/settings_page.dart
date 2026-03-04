@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import '../../../../shared/theme/design_tokens.dart';
@@ -55,6 +56,107 @@ class SettingsPage extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: DesignTokens.surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: DesignTokens.borderSubtle),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Account ID',
+                                style: DesignTokens.labelSmall.copyWith(
+                                  color: DesignTokens.textMedium,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                providerId,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: DesignTokens.body.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  OutlinedButton.icon(
+                                    onPressed: () async {
+                                      await Clipboard.setData(ClipboardData(text: providerId));
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('Provider ID copied')),
+                                        );
+                                      }
+                                    },
+                                    icon: const Icon(CupertinoIcons.doc_on_doc, size: 16),
+                                    label: const Text('Copy ID'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      Navigator.of(context, rootNavigator: true).push(
+                                        MaterialPageRoute(builder: (_) => const HelpSupportPage()),
+                                      );
+                                    },
+                                    icon: const Icon(CupertinoIcons.chat_bubble_2, size: 16),
+                                    label: const Text('Get Support'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: profile == null
+                                        ? null
+                                        : () async {
+                                            final summary = [
+                                              'Provider: ${profile.name}',
+                                              'Email: ${profile.email}',
+                                              'Phone: ${profile.phone}',
+                                              'Address: ${profile.address ?? 'Not set'}',
+                                              'Provider ID: $providerId',
+                                            ].join('\n');
+                                            await Clipboard.setData(ClipboardData(text: summary));
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(content: Text('Profile summary copied')),
+                                              );
+                                            }
+                                          },
+                                    icon: const Icon(CupertinoIcons.doc_text, size: 16),
+                                    label: const Text('Copy Profile'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final message = [
+                                        'Hi Support Team,',
+                                        'I need help with my provider account.',
+                                        'Provider ID: $providerId',
+                                        if (profile != null && profile.email.isNotEmpty)
+                                          'Email: ${profile.email}',
+                                        if (profile != null && profile.phone.isNotEmpty)
+                                          'Phone: ${profile.phone}',
+                                        '',
+                                        'Issue:',
+                                      ].join('\n');
+                                      await Clipboard.setData(ClipboardData(text: message));
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('Support message copied')),
+                                        );
+                                      }
+                                    },
+                                    icon: const Icon(CupertinoIcons.envelope, size: 16),
+                                    label: const Text('Copy Support Msg'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
                         _buildSectionHeader('Account'),
                         const SizedBox(height: 8),
                         _buildSettingsTile(

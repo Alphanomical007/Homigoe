@@ -129,6 +129,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     return AppBar(
       backgroundColor: colorScheme.surface,
       elevation: 0,
+      scrolledUnderElevation: 0,
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -144,13 +145,19 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
       ),
       centerTitle: false,
       actions: [
-        IconButton(
-          icon: Icon(Icons.search, color: colorScheme.onSurface),
-          onPressed: _showSearchSheet,
+        Tooltip(
+          message: 'Search bookings',
+          child: IconButton(
+            icon: Icon(Icons.search, color: colorScheme.onSurface),
+            onPressed: _showSearchSheet,
+          ),
         ),
-        IconButton(
-          icon: Icon(Icons.filter_list, color: colorScheme.onSurface),
-          onPressed: _showFilterSheet,
+        Tooltip(
+          message: 'Filter bookings',
+          child: IconButton(
+            icon: Icon(Icons.filter_list, color: colorScheme.onSurface),
+            onPressed: _showFilterSheet,
+          ),
         ),
       ],
       bottom: PreferredSize(
@@ -171,34 +178,37 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
       onRefresh: _refreshBookings,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: bookings.length,
-        itemBuilder: (context, index) {
-          final booking = bookings[index];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: BookingCard(
-              booking: booking,
-              onTap: () => _handleViewDetails(booking),
-              onCall: booking.providerPhone != null
-                  ? () => _handleCall(booking)
-                  : null,
-              onChat: booking.providerId != null
-                  ? () => _handleChat(booking)
-                  : null,
-              onReschedule: booking.isUpcoming
-                  ? () => _handleReschedule(booking)
-                  : null,
-              onNeedHelp: () => _handleNeedHelp(booking),
-              onRate: booking.status == BookingStatus.completed
-                  ? () => _handleRate(booking)
-                  : null,
-              onReorder: (booking.status == BookingStatus.completed || 
-                          booking.status == BookingStatus.cancelled)
-                  ? () => _handleReorder(booking)
-                  : null,
-            ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final horizontalPadding = constraints.maxWidth < 380 ? 12.0 : 16.0;
+          return ListView.separated(
+            padding: EdgeInsets.fromLTRB(horizontalPadding, 16, horizontalPadding, 20),
+            itemCount: bookings.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 14),
+            itemBuilder: (context, index) {
+              final booking = bookings[index];
+              return BookingCard(
+                booking: booking,
+                onTap: () => _handleViewDetails(booking),
+                onCall: booking.providerPhone != null
+                    ? () => _handleCall(booking)
+                    : null,
+                onChat: booking.providerId != null
+                    ? () => _handleChat(booking)
+                    : null,
+                onReschedule: booking.isUpcoming
+                    ? () => _handleReschedule(booking)
+                    : null,
+                onNeedHelp: () => _handleNeedHelp(booking),
+                onRate: booking.status == BookingStatus.completed
+                    ? () => _handleRate(booking)
+                    : null,
+                onReorder: (booking.status == BookingStatus.completed || 
+                            booking.status == BookingStatus.cancelled)
+                    ? () => _handleReorder(booking)
+                    : null,
+              );
+            },
           );
         },
       ),
@@ -534,29 +544,33 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          if (_searchQuery.isNotEmpty)
-            InputChip(
-              label: Text('Search: $_searchQuery'),
-              onDeleted: () => setState(() => _searchQuery = ''),
-            ),
-          if (_statusFilter != null)
-            InputChip(
-              label: Text('Status: ${_readableStatusLabel(_statusFilter!)}'),
-              onDeleted: () => setState(() => _statusFilter = null),
-            ),
-          if (_hasActiveFilters)
-            TextButton(
-              onPressed: () => setState(() {
-                _searchQuery = '';
-                _statusFilter = null;
-              }),
-              child: const Text('Clear all'),
-            ),
-        ],
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (_searchQuery.isNotEmpty)
+              InputChip(
+                label: Text('Search: $_searchQuery'),
+                onDeleted: () => setState(() => _searchQuery = ''),
+              ),
+            if (_statusFilter != null)
+              InputChip(
+                label: Text('Status: ${_readableStatusLabel(_statusFilter!)}'),
+                onDeleted: () => setState(() => _statusFilter = null),
+              ),
+            if (_hasActiveFilters)
+              TextButton(
+                onPressed: () => setState(() {
+                  _searchQuery = '';
+                  _statusFilter = null;
+                }),
+                child: const Text('Clear all'),
+              ),
+          ],
+        ),
       ),
     );
   }

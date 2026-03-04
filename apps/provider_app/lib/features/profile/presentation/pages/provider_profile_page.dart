@@ -582,10 +582,11 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 760;
+          final children = <Widget>[
+            Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
@@ -632,10 +633,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 ],
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(
+            Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
@@ -688,8 +686,26 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
                 ],
               ),
             ),
-          ),
-        ],
+          ];
+
+          if (isCompact) {
+            return Column(
+              children: [
+                children[0],
+                const SizedBox(height: 12),
+                children[1],
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              Expanded(child: children[0]),
+              const SizedBox(width: 12),
+              Expanded(child: children[1]),
+            ],
+          );
+        },
       ),
     );
   }
@@ -870,70 +886,109 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   }
 
   Widget _buildProfileHeader() {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.all(16),
       child: Column(
         children: <Widget>[
           // Stats Card
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.08),
-                  blurRadius: 15,
-                  offset: const Offset(0, 5),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 540;
+              return Container(
+                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: scheme.shadow.withValues(alpha: 0.08),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: StreamBuilder<List<_ProviderReview>>(
-                    stream: _reviewsStream,
-                    builder: (context, snapshot) {
-                      final int reviewCount = snapshot.data?.length ?? 0;
-                      return _buildStatItem(
-                        Icons.star_rounded,
-                        _profile.rating.toStringAsFixed(1),
-                        '$reviewCount reviews',
-                        DesignTokens.warning,
-                      );
-                    },
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 40,
-                  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
-                ),
-                Expanded(
-                  child: _buildStatItem(
-                    Icons.work_rounded,
-                    _profile.completedJobs.toString(),
-                    'Jobs Done',
-                    Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 40,
-                  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
-                ),
-                Expanded(
-                  child: _buildStatItem(
-                    Icons.verified_rounded,
-                    (_profile.experienceYears > 0) 
-                        ? '${_profile.experienceYears}+' 
-                        : '$_experienceYears',
-                    'Years Exp.',
-                    Theme.of(context).colorScheme.secondary,
-                  ),
-                ),
-              ],
-            ),
+                child: isCompact
+                    ? Column(
+                        children: [
+                          StreamBuilder<List<_ProviderReview>>(
+                            stream: _reviewsStream,
+                            builder: (context, snapshot) {
+                              final int reviewCount = snapshot.data?.length ?? 0;
+                              return _buildStatItem(
+                                Icons.star_rounded,
+                                _profile.rating.toStringAsFixed(1),
+                                '$reviewCount reviews',
+                                DesignTokens.warning,
+                              );
+                            },
+                          ),
+                          Divider(color: scheme.outlineVariant.withValues(alpha: 0.4), height: 24),
+                          _buildStatItem(
+                            Icons.work_rounded,
+                            _profile.completedJobs.toString(),
+                            'Jobs Done',
+                            scheme.primary,
+                          ),
+                          Divider(color: scheme.outlineVariant.withValues(alpha: 0.4), height: 24),
+                          _buildStatItem(
+                            Icons.verified_rounded,
+                            (_profile.experienceYears > 0)
+                                ? '${_profile.experienceYears}+'
+                                : '$_experienceYears',
+                            'Years Exp.',
+                            scheme.secondary,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: StreamBuilder<List<_ProviderReview>>(
+                              stream: _reviewsStream,
+                              builder: (context, snapshot) {
+                                final int reviewCount = snapshot.data?.length ?? 0;
+                                return _buildStatItem(
+                                  Icons.star_rounded,
+                                  _profile.rating.toStringAsFixed(1),
+                                  '$reviewCount reviews',
+                                  DesignTokens.warning,
+                                );
+                              },
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 40,
+                            color: scheme.outlineVariant.withValues(alpha: 0.4),
+                          ),
+                          Expanded(
+                            child: _buildStatItem(
+                              Icons.work_rounded,
+                              _profile.completedJobs.toString(),
+                              'Jobs Done',
+                              scheme.primary,
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 40,
+                            color: scheme.outlineVariant.withValues(alpha: 0.4),
+                          ),
+                          Expanded(
+                            child: _buildStatItem(
+                              Icons.verified_rounded,
+                              (_profile.experienceYears > 0)
+                                  ? '${_profile.experienceYears}+'
+                                  : '$_experienceYears',
+                              'Years Exp.',
+                              scheme.secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+              );
+            },
           ),
 
           const SizedBox(height: 24),
@@ -960,16 +1015,17 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
   }
 
   Widget _buildVisitorActions() {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     return Column(
       children: [
         // Rate display
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
+            color: scheme.primary.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+              color: scheme.primary.withValues(alpha: 0.1),
             ),
           ),
           child: Row(
@@ -977,14 +1033,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
             children: <Widget>[
               Icon(
                 Icons.currency_rupee_rounded,
-                color: Theme.of(context).colorScheme.primary,
+                color: scheme.primary,
                 size: 20,
               ),
               const SizedBox(width: 8),
               Text(
                 _hourlyRateText,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: scheme.primary,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -993,22 +1049,35 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
         ),
         const SizedBox(height: 16),
         // Booking Buttons
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: PrimaryButton(
-                label: 'Book Now',
-                onPressed: _showBookingDialog,
-                icon: Icons.calendar_today_rounded,
-              ),
-            ),
-            const SizedBox(width: 12),
-            SecondaryButton(
-              label: 'Message',
-              onPressed: _showMessageDialog,
-              icon: Icons.chat_bubble_outline_rounded,
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isNarrow = constraints.maxWidth < 360;
+            final widePrimaryWidth = (constraints.maxWidth - 124).clamp(220.0, constraints.maxWidth);
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: <Widget>[
+                SizedBox(
+                  width: isNarrow
+                      ? constraints.maxWidth
+                      : widePrimaryWidth,
+                  child: PrimaryButton(
+                    label: 'Book Now',
+                    onPressed: _showBookingDialog,
+                    icon: Icons.calendar_today_rounded,
+                  ),
+                ),
+                SizedBox(
+                  width: isNarrow ? constraints.maxWidth : 108,
+                  child: SecondaryButton(
+                    label: 'Message',
+                    onPressed: _showMessageDialog,
+                    icon: Icons.chat_bubble_outline_rounded,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -1016,45 +1085,59 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Widget _buildActionGrid() {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 1.5,
-      children: [
-        _buildActionCard(
-          title: 'My Services',
-          icon: Icons.category_rounded,
-          color: scheme.primary,
-          onTap: () => _tabController.animateTo(1), // Switch to Services tab
-        ),
-        _buildActionCard(
-          title: 'Schedule',
-          icon: Icons.calendar_month_rounded,
-          color: scheme.secondary,
-          onTap: () {
-             // Switch to Shifts tab.
-             ProviderShellController.tabIndex.value = 2;
+    final actionItems = [
+      (
+        'My Services',
+        Icons.category_rounded,
+        scheme.primary,
+        () => _tabController.animateTo(1),
+      ),
+      (
+        'Schedule',
+        Icons.calendar_month_rounded,
+        scheme.secondary,
+        () => ProviderShellController.tabIndex.value = 2,
+      ),
+      (
+        'Earnings',
+        Icons.account_balance_wallet_rounded,
+        DesignTokens.success,
+        () => ProviderShellController.tabIndex.value = 1,
+      ),
+      (
+        'Edit Profile',
+        Icons.edit_note_rounded,
+        DesignTokens.warning,
+        _openEditProfileSheet,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth < 360 ? 1 : 2;
+        final aspectRatio = crossAxisCount == 1 ? 3.2 : 1.5;
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: actionItems.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: aspectRatio,
+          ),
+          itemBuilder: (context, index) {
+            final item = actionItems[index];
+            return _buildActionCard(
+              title: item.$1,
+              icon: item.$2,
+              color: item.$3,
+              onTap: item.$4,
+            );
           },
-        ),
-        _buildActionCard(
-          title: 'Earnings',
-          icon: Icons.account_balance_wallet_rounded,
-          color: DesignTokens.success,
-          onTap: () {
-             // Switch to Earnings tab.
-             ProviderShellController.tabIndex.value = 1;
-          },
-        ),
-        _buildActionCard(
-          title: 'Edit Profile',
-          icon: Icons.edit_note_rounded,
-          color: DesignTokens.warning,
-          onTap: _openEditProfileSheet,
-        ),
-      ],
+        );
+      },
     );
   }
 

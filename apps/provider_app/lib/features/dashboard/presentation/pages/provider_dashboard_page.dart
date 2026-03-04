@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import 'package:provider_app/shared/widgets/cards/modern_card.dart' as modern;
@@ -126,58 +127,71 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
     required String label,
     required String value,
     required IconData icon,
+    VoidCallback? onTap,
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-            ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: colorScheme.onPrimaryContainer,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
+    final borderRadius = BorderRadius.circular(DesignTokens.radiusLg);
+
+    return Material(
+      color: colorScheme.surfaceContainerHighest,
+      borderRadius: borderRadius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: borderRadius,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: colorScheme.onPrimaryContainer,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colorScheme.onSurfaceVariant,
+                  size: 20,
+                ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -245,6 +259,14 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
         if (next != null && (previous == null || previous.id != next.id)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
+              HapticFeedback.mediumImpact();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('New job alert: ${next.serviceName}'),
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
               _showJobOfferAlert(context, next);
             }
           });
@@ -258,8 +280,11 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
         children: [
           // Global activity pill is rendered by ProviderAppShell.
           // This page only renders its own scroll content.
-          CustomScrollView(
-            slivers: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: CustomScrollView(
+                slivers: [
     
               // Status Header
               SliverToBoxAdapter(
@@ -328,26 +353,71 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                 ? stats.jobsCompletedToday.toString()
                                 : stats.jobsCompleted.toString();
 
-                            return Row(
-                              children: [
-                                Expanded(
-                                  child: _buildMiniMetric(
-                                    context,
-                                    label: isToday ? 'Earnings today' : 'Earnings this week',
-                                    value: earnings,
-                                    icon: Icons.account_balance_wallet_outlined,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildMiniMetric(
-                                    context,
-                                    label: isToday ? 'Jobs today' : 'Jobs done',
-                                    value: jobs,
-                                    icon: Icons.task_alt_rounded,
-                                  ),
-                                ),
-                              ],
+                            return LayoutBuilder(
+                              builder: (context, constraints) {
+                                final bool compact = constraints.maxWidth < 560;
+                                if (compact) {
+                                  return Column(
+                                    children: [
+                                      _buildMiniMetric(
+                                        context,
+                                        label: isToday ? 'Earnings today' : 'Earnings this week',
+                                        value: earnings,
+                                        icon: Icons.account_balance_wallet_outlined,
+                                        onTap: () {
+                                          ProviderShellController.tabIndex.value = 1;
+                                        },
+                                      ),
+                                      const SizedBox(height: 12),
+                                      _buildMiniMetric(
+                                        context,
+                                        label: isToday ? 'Jobs today' : 'Jobs done',
+                                        value: jobs,
+                                        icon: Icons.task_alt_rounded,
+                                        onTap: () {
+                                          Navigator.of(context, rootNavigator: true).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => const ProviderHistoryPage(),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  );
+                                }
+
+                                return Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildMiniMetric(
+                                        context,
+                                        label: isToday ? 'Earnings today' : 'Earnings this week',
+                                        value: earnings,
+                                        icon: Icons.account_balance_wallet_outlined,
+                                        onTap: () {
+                                          ProviderShellController.tabIndex.value = 1;
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _buildMiniMetric(
+                                        context,
+                                        label: isToday ? 'Jobs today' : 'Jobs done',
+                                        value: jobs,
+                                        icon: Icons.task_alt_rounded,
+                                        onTap: () {
+                                          Navigator.of(context, rootNavigator: true).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => const ProviderHistoryPage(),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
                             );
                           },
                           loading: () => const Padding(
@@ -390,6 +460,13 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                   : 'Time worked this week',
                               value: formatWorked(minutesWorked),
                               icon: Icons.schedule_rounded,
+                              onTap: () {
+                                Navigator.of(context, rootNavigator: true).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const ProviderHistoryPage(),
+                                  ),
+                                );
+                              },
                             );
                           },
                           loading: () => _buildMiniMetric(
@@ -410,32 +487,44 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () {
-                                  ProviderShellController.tabIndex.value = 1;
-                                },
-                                icon: const Icon(Icons.show_chart_rounded),
-                                label: const Text('View earnings'),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () {
-                                  Navigator.of(context, rootNavigator: true).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => const ProviderHistoryPage(),
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(Icons.history_rounded),
-                                label: const Text('Job history'),
-                              ),
-                            ),
-                          ],
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isNarrow = constraints.maxWidth < 360;
+                            return Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                SizedBox(
+                                  width: isNarrow
+                                      ? constraints.maxWidth
+                                      : (constraints.maxWidth - 12) / 2,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      ProviderShellController.tabIndex.value = 1;
+                                    },
+                                    icon: const Icon(Icons.show_chart_rounded),
+                                    label: const Text('View earnings'),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: isNarrow
+                                      ? constraints.maxWidth
+                                      : (constraints.maxWidth - 12) / 2,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      Navigator.of(context, rootNavigator: true).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => const ProviderHistoryPage(),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.history_rounded),
+                                    label: const Text('Job history'),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -697,7 +786,9 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                       24,
                 ),
               ),
-            ],
+                ],
+              ),
+            ),
           ),
         ],
       ),

@@ -37,6 +37,15 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
   String? _selectedTimeSlot;
   ServiceVariant? _selectedVariant;
 
+  static const List<String> _allTimeSlots = <String>[
+    '09:00 AM',
+    '10:00 AM',
+    '11:00 AM',
+    '02:00 PM',
+    '03:00 PM',
+    '04:00 PM',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -61,6 +70,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
       data: (favorites) => favorites.any((f) => f.providerId == widget.service.id),
       orElse: () => false,
     );
+    final availableTimeSlots = _availableTimeSlots;
 
     return Scaffold(
       body: CustomScrollView(
@@ -326,61 +336,75 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                     ),
                   ),
                   SizedBox(height: AppSpacing.md),
-                  Wrap(
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.md,
-                    children: [
-                      '09:00 AM',
-                      '10:00 AM',
-                      '11:00 AM',
-                      '02:00 PM',
-                      '03:00 PM',
-                      '04:00 PM',
-                    ]
-                        .map((slot) {
-                          final isSelected = _selectedTimeSlot == slot;
-                          return Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? colorScheme.primary
-                                  : colorScheme
-                                      .surfaceContainerHighest,
-                              border: isSelected
-                                  ? null
-                                  : Border.all(
-                                      color: colorScheme.outline
-                                          .withValues(alpha: 0.2),
-                                    ),
-                              borderRadius:
-                                  BorderRadius.circular(8),
-                            ),
-                            child: GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _selectedTimeSlot = slot;
-                                });
-                              },
-                              child: Text(
-                                slot,
-                                style: theme.textTheme
-                                    .labelMedium
-                                    ?.copyWith(
-                                  color: isSelected
-                                      ? colorScheme.onPrimary
-                                      : colorScheme
-                                          .onSurfaceVariant,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                  if (availableTimeSlots.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'No slots left for the selected date. Please choose another day.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  else ...[
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _selectedTimeSlot = availableTimeSlots.first;
+                          });
+                        },
+                        icon: const Icon(Icons.flash_on_rounded),
+                        label: const Text('Pick earliest'),
+                      ),
+                    ),
+                    Wrap(
+                      spacing: AppSpacing.md,
+                      runSpacing: AppSpacing.md,
+                      children: availableTimeSlots.map((slot) {
+                        final isSelected = _selectedTimeSlot == slot;
+                        return Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? colorScheme.primary
+                                : colorScheme.surfaceContainerHighest,
+                            border: isSelected
+                                ? null
+                                : Border.all(
+                                    color: colorScheme.outline.withValues(alpha: 0.2),
+                                  ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedTimeSlot = slot;
+                              });
+                            },
+                            child: Text(
+                              slot,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: isSelected
+                                    ? colorScheme.onPrimary
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                          );
-                        })
-                        .toList(),
-                  ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
                   SizedBox(height: AppSpacing.xl),
 
                   // What's Included
@@ -466,14 +490,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                       return;
                     }
 
-                    // Convert String time to TimeOfDay
-                    final timeParts = _selectedTimeSlot!.split(' ');
-                    final clockParts = timeParts[0].split(':');
-                    int hour = int.parse(clockParts[0]);
-                    int minute = int.parse(clockParts[1]);
-                    if (timeParts[1] == 'PM' && hour != 12) hour += 12;
-                    if (timeParts[1] == 'AM' && hour == 12) hour = 0;
-                    final time = TimeOfDay(hour: hour, minute: minute);
+                    final time = _parseTimeOfDay(_selectedTimeSlot!);
 
                     // Add to cart
                     final subService = widget.service.toSubService(variant: _selectedVariant);
@@ -509,6 +526,38 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
         ),
       ),
     );
+  }
+
+  List<String> get _availableTimeSlots {
+    final selected = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (selected != today) {
+      return _allTimeSlots;
+    }
+
+    return _allTimeSlots.where((slot) {
+      final tod = _parseTimeOfDay(slot);
+      final slotDateTime = DateTime(
+        selected.year,
+        selected.month,
+        selected.day,
+        tod.hour,
+        tod.minute,
+      );
+      return slotDateTime.isAfter(now.add(const Duration(minutes: 15)));
+    }).toList(growable: false);
+  }
+
+  TimeOfDay _parseTimeOfDay(String raw) {
+    final parts = raw.trim().split(' ');
+    final clock = parts[0].split(':');
+    int hour = int.parse(clock[0]);
+    final minute = int.parse(clock[1]);
+    final suffix = parts.length > 1 ? parts[1].toUpperCase() : 'AM';
+    if (suffix == 'PM' && hour != 12) hour += 12;
+    if (suffix == 'AM' && hour == 12) hour = 0;
+    return TimeOfDay(hour: hour, minute: minute);
   }
 }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import '../../../../shared/utils/format_utils.dart';
 import '../../models/booking.dart';
 import 'package:action_helpers/action_helpers.dart';
@@ -65,6 +66,11 @@ class BookingDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Booking Details'),
         actions: [
+          IconButton(
+            onPressed: () => _copyBookingId(context, currentBooking),
+            icon: const Icon(Icons.copy_all_outlined),
+            tooltip: 'Copy Booking ID',
+          ),
           if (currentBooking.providerId != null)
             IconButton(
               onPressed: () => _openChat(context, currentBooking),
@@ -73,62 +79,92 @@ class BookingDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // Status header
-            BookingStatusHeader(booking: currentBooking),
-            BookingQuickSummary(booking: currentBooking),
-            
-            // OTP Section (if confirmed)
-            if (currentBooking.status == BookingStatus.confirmed && currentBooking.otp != null)
-              BookingOTPSection(booking: currentBooking),
-            
-            // Provider card
-            if (currentBooking.providerId != null)
-              BookingProviderCard(
-                booking: currentBooking,
-                onCall: () => _callProvider(context, currentBooking),
-                onChat: () => _openChat(context, currentBooking),
-              )
-            else
-              _ProviderPlaceholderCard(),
-            
-            // Service details
-            BookingServiceDetails(booking: currentBooking),
-            BookingStatusTimeline(booking: currentBooking),
-            
-            // Schedule details
-            BookingScheduleDetails(booking: currentBooking),
-            
-            // Location details
-            BookingLocationDetails(
-              booking: currentBooking,
-              onOpenMap: () => _openInMaps(context, currentBooking),
-            ),
-            
-            // Payment summary
-            BookingPaymentSummary(booking: currentBooking),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(bookingStreamProvider(booking.id));
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 920),
+              child: Column(
+                children: [
+                  // Status header
+                  BookingStatusHeader(booking: currentBooking),
+                  BookingQuickSummary(booking: currentBooking),
+                  _BookingQuickActions(
+                    bookingId: currentBooking.id,
+                    onCopyId: () => _copyBookingId(context, currentBooking),
+                    onNeedHelp: () => _handleNeedHelp(context, currentBooking),
+                  ),
 
-            // Concierge / support
-            BookingSupportCard(
-              booking: currentBooking,
-              onNeedHelp: () => _handleNeedHelp(context, currentBooking),
-              onCallSupport: () => _handleNeedHelp(context, currentBooking),
-            ),
-            
-            // Action buttons
-            if (currentBooking.isUpcoming)
-              BookingActionButtons(
-                booking: currentBooking,
-                onReschedule: () => _handleReschedule(context, ref, currentBooking),
-                onCancel: () => _handleCancel(context, ref, currentBooking),
-                onNeedHelp: null,
+                  // OTP Section (if confirmed)
+                  if (currentBooking.status == BookingStatus.confirmed && currentBooking.otp != null)
+                    BookingOTPSection(booking: currentBooking),
+
+                  // Provider card
+                  if (currentBooking.providerId != null)
+                    BookingProviderCard(
+                      booking: currentBooking,
+                      onCall: () => _callProvider(context, currentBooking),
+                      onChat: () => _openChat(context, currentBooking),
+                    )
+                  else
+                    _ProviderPlaceholderCard(),
+
+                  // Service details
+                  BookingServiceDetails(booking: currentBooking),
+                  BookingStatusTimeline(booking: currentBooking),
+
+                  // Schedule details
+                  BookingScheduleDetails(booking: currentBooking),
+
+                  // Location details
+                  BookingLocationDetails(
+                    booking: currentBooking,
+                    onOpenMap: () => _openInMaps(context, currentBooking),
+                  ),
+
+                  // Payment summary
+                  BookingPaymentSummary(booking: currentBooking),
+
+                  // Concierge / support
+                  BookingSupportCard(
+                    booking: currentBooking,
+                    onNeedHelp: () => _handleNeedHelp(context, currentBooking),
+                    onCallSupport: () => _handleNeedHelp(context, currentBooking),
+                  ),
+
+                  // Action buttons
+                  if (currentBooking.isUpcoming)
+                    BookingActionButtons(
+                      booking: currentBooking,
+                      onReschedule: () => _handleReschedule(context, ref, currentBooking),
+                      onCancel: () => _handleCancel(context, ref, currentBooking),
+                      onNeedHelp: null,
+                    ),
+
+                  const SizedBox(height: 32),
+                ],
               ),
-            
-            const SizedBox(height: 32),
-          ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+
+
+  Future<void> _copyBookingId(BuildContext context, Booking booking) async {
+    await HomigoeHaptics.lightImpact();
+    await Clipboard.setData(ClipboardData(text: booking.id));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Booking ID copied'),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -292,6 +328,63 @@ class BookingDetailScreen extends ConsumerWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => const HelpCenterScreen(),
+      ),
+    );
+  }
+}
+
+class _BookingQuickActions extends StatelessWidget {
+  const _BookingQuickActions({
+    required this.bookingId,
+    required this.onCopyId,
+    required this.onNeedHelp,
+  });
+
+  final String bookingId;
+  final VoidCallback onCopyId;
+  final VoidCallback onNeedHelp;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final bool isNarrow = constraints.maxWidth < 360;
+          final double itemWidth = isNarrow
+              ? constraints.maxWidth
+              : (constraints.maxWidth - 12) / 2;
+
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              SizedBox(
+                width: itemWidth,
+                child: OutlinedButton.icon(
+                  onPressed: onCopyId,
+                  icon: const Icon(Icons.copy_rounded),
+                  label: const Text('Copy booking ID'),
+                ),
+              ),
+              SizedBox(
+                width: itemWidth,
+                child: OutlinedButton.icon(
+                  onPressed: onNeedHelp,
+                  icon: const Icon(Icons.support_agent_rounded),
+                  label: const Text('Get help'),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Text(
+                  'ID: $bookingId',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
