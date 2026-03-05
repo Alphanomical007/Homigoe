@@ -20,14 +20,35 @@ class FoodDeliveryWorldPage extends ConsumerStatefulWidget {
 
 class _FoodDeliveryWorldPageState extends ConsumerState<FoodDeliveryWorldPage> {
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = 'Relevance';
+  String _searchQuery = '';
 
   List<Map<String, dynamic>> get _allRestaurants {
     final List<Map<String, dynamic>> list = [];
     for (var sub in widget.mainCategory.subCategories) {
       for (var s in sub.services) {
+        if (_searchQuery.isNotEmpty) {
+          final q = _searchQuery.toLowerCase();
+          if (!s.name.toLowerCase().contains(q) &&
+              !s.description.toLowerCase().contains(q) &&
+              !sub.name.toLowerCase().contains(q)) {
+            continue;
+          }
+        }
         list.add({'service': s, 'sub': sub});
       }
+    }
+    switch (_selectedFilter) {
+      case 'Rating':
+        list.sort((a, b) => (b['service'] as Service).rating.compareTo((a['service'] as Service).rating));
+      case 'Fastest':
+        list.sort((a, b) => (a['service'] as Service).durationMinutes.compareTo((b['service'] as Service).durationMinutes));
+      case 'Cost: Low to High':
+        list.sort((a, b) => (a['service'] as Service).basePrice.compareTo((b['service'] as Service).basePrice));
+      case 'Cost: High to Low':
+        list.sort((a, b) => (b['service'] as Service).basePrice.compareTo((a['service'] as Service).basePrice));
+      default: break;
     }
     return list;
   }
@@ -35,6 +56,7 @@ class _FoodDeliveryWorldPageState extends ConsumerState<FoodDeliveryWorldPage> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -107,26 +129,19 @@ class _FoodDeliveryWorldPageState extends ConsumerState<FoodDeliveryWorldPage> {
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(14),
-            border:
-                Border.all(color: theme.dividerColor.withValues(alpha: 0.15)),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.search, color: theme.colorScheme.primary, size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text('Search for restaurants, cuisines...',
-                    style: TextStyle(color: Colors.grey[500], fontSize: 15)),
-              ),
-              Container(height: 20, width: 1, color: Colors.grey[300]),
-              const SizedBox(width: 12),
-              Icon(Icons.mic_none, color: Colors.grey[500], size: 22),
-            ],
+        child: TextField(
+          controller: _searchController,
+          onChanged: (v) => setState(() => _searchQuery = v),
+          decoration: InputDecoration(
+            hintText: 'Search for restaurants, cuisines...',
+            prefixIcon: Icon(Icons.search, color: theme.colorScheme.primary),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(icon: const Icon(Icons.clear),
+                    onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                : null,
+            filled: true,
+            fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
           ),
         ),
       ),

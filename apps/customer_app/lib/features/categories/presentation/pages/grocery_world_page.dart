@@ -21,10 +21,13 @@ class GroceryWorldPage extends ConsumerStatefulWidget {
 
 class _GroceryWorldPageState extends ConsumerState<GroceryWorldPage> {
   final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -92,27 +95,19 @@ class _GroceryWorldPageState extends ConsumerState<GroceryWorldPage> {
       child: Container(
         color: Colors.yellow[700],
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2)),
-            ],
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.search, color: Colors.grey[600], size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text('Search for groceries...',
-                    style: TextStyle(color: Colors.grey[500], fontSize: 15)),
-              ),
-            ],
+        child: TextField(
+          controller: _searchController,
+          onChanged: (v) => setState(() => _searchQuery = v),
+          decoration: InputDecoration(
+            hintText: 'Search for groceries...',
+            prefixIcon: Icon(Icons.search, color: Colors.grey[600]),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(icon: const Icon(Icons.clear),
+                    onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                : null,
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
           ),
         ),
       ),
@@ -191,7 +186,15 @@ class _GroceryWorldPageState extends ConsumerState<GroceryWorldPage> {
     final List<Widget> slivers = [];
 
     for (var sub in widget.mainCategory.subCategories) {
-      if (sub.services.isEmpty) continue;
+      final services = _searchQuery.isEmpty
+          ? sub.services
+          : sub.services.where((s) {
+              final q = _searchQuery.toLowerCase();
+              return s.name.toLowerCase().contains(q) ||
+                  s.description.toLowerCase().contains(q) ||
+                  sub.name.toLowerCase().contains(q);
+            }).toList();
+      if (services.isEmpty) continue;
 
       // Section header
       slivers.add(SliverToBoxAdapter(
@@ -233,9 +236,9 @@ class _GroceryWorldPageState extends ConsumerState<GroceryWorldPage> {
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemCount: sub.services.length,
+            itemCount: services.length,
             itemBuilder: (context, index) {
-              final item = sub.services[index];
+              final item = services[index];
               return _buildProductCard(item, sub, theme);
             },
           ),
