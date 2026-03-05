@@ -273,22 +273,31 @@ class BookingDetailScreen extends ConsumerWidget {
   }
 
   void _handleCancel(BuildContext context, WidgetRef ref, Booking booking) {
-    HomigoeHaptics.lightImpact(); // Prompt shown
+    HomigoeHaptics.lightImpact();
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel Booking'),
+      builder: (dialogCtx) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.cancel_outlined, color: colorScheme.error, size: 22),
+            const SizedBox(width: 8),
+            const Text('Cancel Booking'),
+          ],
+        ),
         content: const Text(
           'Are you sure you want to cancel this booking? This action cannot be undone.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(dialogCtx).pop(),
             child: const Text('No, Keep It'),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () async {
-              Navigator.of(context).pop();
+              Navigator.of(dialogCtx).pop();
 
               try {
                 await ref
@@ -315,7 +324,9 @@ class BookingDetailScreen extends ConsumerWidget {
                 );
               }
             },
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+            ),
             child: const Text('Yes, Cancel'),
           ),
         ],
@@ -326,8 +337,14 @@ class BookingDetailScreen extends ConsumerWidget {
   void _handleNeedHelp(BuildContext context, Booking booking) {
     HomigoeHaptics.lightImpact();
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => const HelpCenterScreen(),
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => const HelpCenterScreen(),
+        transitionsBuilder: (_, a, __, c) => SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+              .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+          child: c,
+        ),
+        transitionDuration: const Duration(milliseconds: 300),
       ),
     );
   }
@@ -493,6 +510,9 @@ class _BookingLoadError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Booking Details')),
       body: Center(
@@ -501,15 +521,19 @@ class _BookingLoadError extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              Icon(
+                Icons.error_outline,
+                size: 48,
+                color: colorScheme.error,
+              ),
               const SizedBox(height: 12),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16),
+                style: theme.textTheme.bodyLarge,
               ),
               const SizedBox(height: 16),
-              ElevatedButton.icon(
+              FilledButton.tonalIcon(
                 onPressed: () => Navigator.of(context).maybePop(),
                 icon: const Icon(Icons.arrow_back),
                 label: const Text('Go Back'),

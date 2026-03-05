@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../../../shared/theme/design_tokens.dart';
+import 'package:action_helpers/action_helpers.dart';
 import '../../../../core/constants/route_constants.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../chat/presentation/pages/chat_room_page.dart';
@@ -16,6 +16,7 @@ import '../../models/booking.dart';
 import '../../data/booking_repository.dart';
 import 'booking_detail_screen.dart';
 import '../../../../shared/widgets/states/booking_skeleton.dart';
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 /// My Bookings screen with filter tabs and rich booking cards
 class MyBookingsPage extends ConsumerStatefulWidget {
@@ -216,6 +217,9 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   }
 
   Widget _buildErrorState(Object error) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -225,27 +229,28 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
             Icon(
               Icons.cloud_off,
               size: 56,
-              color: DesignTokens.textMuted.withValues(alpha: 0.4),
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
             ),
             const SizedBox(height: 16),
             Text(
               'Unable to load your bookings',
-              style: DesignTokens.headlineSmall.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
               '$error',
-              style: DesignTokens.bodyMedium.copyWith(
-                color: DesignTokens.textMuted,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
-            ElevatedButton(
+            FilledButton.icon(
               onPressed: () {
                 ref.invalidate(userBookingsProvider);
               },
-              child: const Text('Retry'),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
             ),
           ],
         ),
@@ -282,11 +287,17 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
 
   /// Handle reschedule action
   Future<void> _handleReschedule(Booking booking) async {
+    await HomigoeHaptics.lightImpact();
+    if (!mounted) return;
+
     final request = await showModalBottomSheet<_RescheduleRequest>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (context) {
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colorScheme = theme.colorScheme;
+
         DateTime selectedDate = booking.scheduledDate.isAfter(DateTime.now())
             ? booking.scheduledDate
             : DateTime.now().add(const Duration(days: 1));
@@ -299,46 +310,110 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
               padding: EdgeInsets.only(
                 left: 24,
                 right: 24,
-                top: 24,
+                top: 8,
                 bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(Icons.calendar_month, color: colorScheme.primary),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Reschedule Booking',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              booking.serviceName,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Date picker card
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () async {
+                      final now = DateTime.now();
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: selectedDate,
+                        firstDate: now,
+                        lastDate: now.add(const Duration(days: 60)),
+                      );
+                      if (picked != null) {
+                        modalSetState(() => selectedDate = picked);
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.event, color: colorScheme.primary, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'New date',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  DateFormat('EEE, d MMM yyyy').format(selectedDate),
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.edit_calendar, size: 18, color: colorScheme.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
                   Text(
-                    'Reschedule ${booking.serviceName}',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('New date'),
-                    subtitle: Text(
-                      DateFormat('EEE, d MMM yyyy').format(selectedDate),
-                    ),
-                    trailing: TextButton(
-                      onPressed: () async {
-                        final now = DateTime.now();
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: selectedDate,
-                          firstDate: now,
-                          lastDate: now.add(const Duration(days: 60)),
-                        );
-                        if (picked != null) {
-                          modalSetState(() => selectedDate = picked);
-                        }
-                      },
-                      child: const Text('Change'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
                     'Select a time slot',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -356,7 +431,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
                   const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
+                    child: FilledButton.icon(
                       onPressed: () {
                         Navigator.of(context).pop(
                           _RescheduleRequest(
@@ -365,12 +440,17 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
                           ),
                         );
                       },
-                      child: const Text('Send request'),
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Confirm Reschedule'),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
                   ),
                 ],
               ),
@@ -388,6 +468,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
         content: Text(
           'Reschedule request sent for $formattedDate at ${request.slot}.',
         ),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -419,52 +500,44 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
 
   /// Handle view details action
   void _handleViewDetails(Booking booking) {
+    HomigoeHaptics.lightImpact();
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => BookingDetailScreen(booking: booking),
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => BookingDetailScreen(booking: booking),
+        transitionsBuilder: (_, a, __, c) => SlideTransition(
+          position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+              .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+          child: c,
+        ),
+        transitionDuration: const Duration(milliseconds: 300),
       ),
     );
   }
 
   /// Handle call action
-  void _handleCall(Booking booking) {
-    if (booking.providerPhone == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Provider phone number not available')),
-      );
-      return;
-    }
-
-    // Show dialog with phone number
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Call Provider'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(booking.providerName ?? "Provider"),
-            const SizedBox(height: 8),
-            SelectableText(
-              booking.providerPhone!,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+  Future<void> _handleCall(Booking booking) async {
+    await HomigoeHaptics.lightImpact();
+    if (!mounted) return;
+    await ActionHelpers.makePhoneCall(
+      context,
+      booking.providerPhone,
+      errorMessage: 'Provider phone number not available',
     );
   }
 
   /// Handle need help action
   void _handleNeedHelp(Booking booking) {
+    HomigoeHaptics.lightImpact();
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const HelpCenterScreen()),
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => const HelpCenterScreen(),
+        transitionsBuilder: (_, a, __, c) => SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+              .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+          child: c,
+        ),
+        transitionDuration: const Duration(milliseconds: 300),
+      ),
     );
   }
 
@@ -479,11 +552,15 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
 
   /// Handle reorder action
   void _handleReorder(Booking booking) {
-    final serviceId = booking.serviceCategoryKey; // Assuming this maps to service ID
+    HomigoeHaptics.lightImpact();
+    final serviceId = booking.serviceCategoryKey;
     
     if (serviceId == null || serviceId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Service details not available for reordering')),
+        const SnackBar(
+          content: Text('Service details not available for reordering'),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
       return;
     }
@@ -498,20 +575,13 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage>
   void _onReviewSubmitted(Review review) async {
     try {
       await _reviewService.submitReview(review);
-
-      // Show success message is already handled in the bottom sheet
-      // Optionally refresh the bookings to update any UI
       setState(() {});
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to submit review: $e'),
-            backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
           ),
         );
       }

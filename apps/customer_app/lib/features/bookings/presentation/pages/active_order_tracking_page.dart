@@ -622,11 +622,11 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
             leading: Container(
               margin: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(blurRadius: 4, color: Colors.black12)],
+                boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black12)],
               ),
-              child: const BackButton(color: Colors.black),
+              child: BackButton(color: Theme.of(context).colorScheme.onSurface),
             ),
           ),
           bottomNavigationBar: SafeArea(
@@ -952,15 +952,18 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                 minChildSize: 0.25,
                 maxChildSize: 0.8,
                 builder: (context, scrollController) {
+                  final sheetTheme = Theme.of(context);
+                  final sheetCs = sheetTheme.colorScheme;
+
                   return Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                    decoration: BoxDecoration(
+                      color: sheetCs.surface,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black12,
+                          color: Colors.black.withValues(alpha: 0.08),
                           blurRadius: 20,
-                          offset: Offset(0, -5),
+                          offset: const Offset(0, -5),
                         ),
                       ],
                     ),
@@ -976,7 +979,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                               width: 40,
                               height: 4,
                               decoration: BoxDecoration(
-                                color: Colors.grey.shade300,
+                                color: sheetCs.outlineVariant,
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
@@ -1002,16 +1005,16 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                         padding: const EdgeInsets.all(2),
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          border: Border.all(color: Colors.green, width: 2),
+                                          border: Border.all(color: sheetCs.primary, width: 2),
                                         ),
                                         child: CircleAvatar(
                                           radius: 28,
-                                          backgroundColor: Colors.grey.shade200,
+                                          backgroundColor: sheetCs.surfaceContainerHighest,
                                           backgroundImage: _isProbablyHttpUrl(booking.providerPhoto)
                                               ? NetworkImage(booking.providerPhoto!.trim())
                                               : null,
                                           child: !_isProbablyHttpUrl(booking.providerPhoto)
-                                              ? const Icon(Icons.person, color: Colors.grey)
+                                              ? Icon(Icons.person, color: sheetCs.onSurfaceVariant)
                                               : null,
                                         ),
                                       ),
@@ -1022,31 +1025,39 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                           children: [
                                             Text(
                                               booking.providerName ?? 'Provider Assigned',
-                                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                                              style: sheetTheme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                                             ),
+                                            const SizedBox(height: 4),
                                             Row(
                                               children: [
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.amber.shade100,
-                                                    borderRadius: BorderRadius.circular(4),
+                                                    color: Colors.amber.withValues(alpha: 0.15),
+                                                    borderRadius: BorderRadius.circular(6),
                                                   ),
                                                   child: Row(
                                                     children: [
-                                                      const Icon(Icons.star, color: Colors.amber, size: 14),
+                                                      const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
                                                       const SizedBox(width: 2),
                                                       Text(
                                                         (booking.providerRating ?? 4.8).toStringAsFixed(1),
-                                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                                        style: sheetTheme.textTheme.labelSmall?.copyWith(
+                                                          fontWeight: FontWeight.bold,
+                                                        ),
                                                       ),
                                                     ],
                                                   ),
                                                 ),
                                                 const SizedBox(width: 8),
+                                                Icon(Icons.verified_user, size: 14, color: sheetCs.primary),
+                                                const SizedBox(width: 2),
                                                 Text(
-                                                  "Vaccinated",
-                                                  style: TextStyle(color: Colors.green.shade700, fontSize: 12, fontWeight: FontWeight.bold),
+                                                  'Verified',
+                                                  style: sheetTheme.textTheme.labelSmall?.copyWith(
+                                                    color: sheetCs.primary,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
                                                 ),
                                               ],
                                             ),
@@ -1102,7 +1113,7 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                                 decoration: BoxDecoration(
                                                   shape: BoxShape.circle,
                                                   border: Border.all(
-                                                    color: const Color(0xFFFF9800).withValues(alpha: 1.0 - value),
+                                                    color: sheetCs.tertiary.withValues(alpha: 1.0 - value),
                                                     width: 2,
                                                   ),
                                                 ),
@@ -1117,9 +1128,9 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                           height: 56,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: const Color(0xFFFF9800).withValues(alpha: 0.08),
+                                            color: sheetCs.tertiary.withValues(alpha: 0.08),
                                             border: Border.all(
-                                              color: const Color(0xFFFF9800).withValues(alpha: 0.2),
+                                              color: sheetCs.tertiary.withValues(alpha: 0.2),
                                               width: 1.5,
                                             ),
                                           ),
@@ -1128,19 +1139,19 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                         Container(
                                           width: 40,
                                           height: 40,
-                                          decoration: const BoxDecoration(
+                                          decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: Color(0xFFFF9800),
+                                            color: sheetCs.tertiary,
                                           ),
-                                          child: const Icon(Icons.radar, color: Colors.white, size: 22),
+                                          child: Icon(Icons.radar, color: sheetCs.onTertiary, size: 22),
                                         ),
                                       ],
                                     ),
                                   ),
                                   const SizedBox(height: 16),
                                   Text(
-                                    "Finding a provider near you",
-                                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    'Finding a provider near you',
+                                    style: sheetTheme.textTheme.titleMedium?.copyWith(
                                       fontWeight: FontWeight.w700,
                                     ),
                                     textAlign: TextAlign.center,
@@ -1148,8 +1159,8 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                   const SizedBox(height: 6),
                                   Text(
                                     "Hold tight — we're connecting you with the best available provider in your area",
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Colors.grey[600],
+                                    style: sheetTheme.textTheme.bodySmall?.copyWith(
+                                      color: sheetCs.onSurfaceVariant,
                                       height: 1.4,
                                     ),
                                     textAlign: TextAlign.center,
@@ -1158,10 +1169,10 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                   // Progress bar
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(4),
-                                    child: const LinearProgressIndicator(
+                                    child: LinearProgressIndicator(
                                       minHeight: 4,
-                                      backgroundColor: Color(0xFFFFE0B2),
-                                      color: Color(0xFFFF9800),
+                                      backgroundColor: sheetCs.tertiary.withValues(alpha: 0.15),
+                                      color: sheetCs.tertiary,
                                     ),
                                   ),
                                   const SizedBox(height: 12),
@@ -1169,11 +1180,14 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.info_outline, size: 14, color: Colors.grey[500]),
+                                      Icon(Icons.info_outline, size: 14, color: sheetCs.onSurfaceVariant),
                                       const SizedBox(width: 6),
                                       Text(
                                         'Usually takes 1-3 minutes',
-                                        style: TextStyle(fontSize: 12, color: Colors.grey[500], fontWeight: FontWeight.w500),
+                                        style: sheetTheme.textTheme.labelSmall?.copyWith(
+                                          color: sheetCs.onSurfaceVariant,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1181,33 +1195,148 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                               ),
                             ),
 
-                          // Bill / Order Details Placeholder
-                          const Divider(height: 48),
+                          // Service & Payment Details
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 24),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                Divider(color: sheetCs.outlineVariant.withValues(alpha: 0.5)),
+                                const SizedBox(height: 8),
+
                                 // Instructions
                                 if (booking.instructions != null && booking.instructions!.isNotEmpty) ...[
-                                  const SizedBox(height: 12),
-                                  Text("Instructions", style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-                                  const SizedBox(height: 4),
-                                  Text(booking.instructions!, style: Theme.of(context).textTheme.bodyMedium),
+                                  Row(
+                                    children: [
+                                      Icon(Icons.note_alt_outlined, size: 18, color: sheetCs.primary),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Instructions',
+                                        style: sheetTheme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: sheetCs.surfaceContainerHighest.withValues(alpha: 0.5),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      booking.instructions!,
+                                      style: sheetTheme.textTheme.bodyMedium,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
                                 ],
 
-                                const SizedBox(height: 12),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(booking.serviceName),
-                                    Text("₹${booking.price.toStringAsFixed(0)}"),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  "Payment: ${booking.paymentStatus == 'paid' ? 'Paid Online' : 'Cash on Delivery'}",
-                                  style: const TextStyle(color: Colors.grey),
+                                // Order summary card
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: sheetCs.surfaceContainerHighest.withValues(alpha: 0.4),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: sheetCs.outlineVariant.withValues(alpha: 0.3),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Icon(Icons.receipt_long_outlined, size: 18, color: sheetCs.primary),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Order Summary',
+                                            style: sheetTheme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  padding: const EdgeInsets.all(6),
+                                                  decoration: BoxDecoration(
+                                                    color: sheetCs.primary.withValues(alpha: 0.1),
+                                                    borderRadius: BorderRadius.circular(8),
+                                                  ),
+                                                  child: Icon(booking.serviceIconData, size: 16, color: sheetCs.primary),
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Text(
+                                                    booking.serviceName,
+                                                    style: sheetTheme.textTheme.bodyMedium?.copyWith(
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Text(
+                                            booking.formattedAmount,
+                                            style: sheetTheme.textTheme.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Divider(height: 1, color: sheetCs.outlineVariant.withValues(alpha: 0.3)),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            booking.paymentStatus == 'paid'
+                                                ? Icons.credit_card
+                                                : Icons.payments_outlined,
+                                            size: 16,
+                                            color: sheetCs.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            booking.paymentStatus == 'paid'
+                                                ? 'Paid Online'
+                                                : 'Cash on Delivery',
+                                            style: sheetTheme.textTheme.bodySmall?.copyWith(
+                                              color: sheetCs.onSurfaceVariant,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: booking.paymentStatus == 'paid'
+                                                  ? sheetCs.primary.withValues(alpha: 0.1)
+                                                  : Colors.amber.withValues(alpha: 0.15),
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              booking.paymentStatus == 'paid' ? 'Paid' : 'Pending',
+                                              style: sheetTheme.textTheme.labelSmall?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                color: booking.paymentStatus == 'paid'
+                                                    ? sheetCs.primary
+                                                    : Colors.amber.shade800,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
@@ -1281,9 +1410,12 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
   }
 
   void _showProviderDetails(BuildContext context, Map<String, dynamic> data) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1302,11 +1434,12 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                 children: [
                   CircleAvatar(
                     radius: 30,
+                    backgroundColor: colorScheme.surfaceContainerHighest,
                     backgroundImage: _isProbablyHttpUrl(photoUrl)
                         ? NetworkImage(photoUrl!.trim())
                         : null,
                     child: !_isProbablyHttpUrl(photoUrl)
-                        ? const Icon(Icons.person, size: 30)
+                        ? Icon(Icons.person, size: 30, color: colorScheme.onSurfaceVariant)
                         : null,
                   ),
                   const SizedBox(width: 16),
@@ -1316,12 +1449,12 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                       children: [
                         Text(
                           name,
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: theme.textTheme.titleLarge,
                         ),
                         Text(
                           category,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Colors.grey,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
                               ),
                         ),
                       ],
@@ -1335,11 +1468,13 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.star, color: Colors.amber, size: 16),
+                        const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
                         const SizedBox(width: 4),
                         Text(
                           rating.toStringAsFixed(1),
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -1347,7 +1482,6 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                 ],
               ),
               const SizedBox(height: 24),
-              // Could add more details here if available in provider document
             ],
           ),
         );

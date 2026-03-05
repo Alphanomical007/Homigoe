@@ -5,6 +5,7 @@ import '../../models/booking.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
 import 'active_order_tracking_page.dart';
 import '../../../../shared/widgets/states/skeleton.dart';
+import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 
 
 /// "Active Orders" List Page — rich order cards with status progress, provider info, ETA.
@@ -125,7 +126,10 @@ class _ActiveOrdersListView extends StatelessWidget {
     return Scaffold(
       backgroundColor: cs.surface,
       appBar: AppBar(
-        title: Text('Active Orders (${orders.length})', style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(
+          'Active Orders (${orders.length})',
+          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
         centerTitle: false,
       ),
       body: ListView.builder(
@@ -138,17 +142,20 @@ class _ActiveOrdersListView extends StatelessWidget {
           final isSearching = order.status == BookingStatus.searching || order.status == BookingStatus.paymentProcessing;
 
           return GestureDetector(
-            onTap: () => Navigator.of(context).push(
-              PageRouteBuilder(
-                pageBuilder: (_, __, ___) => ActiveOrderTrackingPage(bookingId: order.id),
-                transitionsBuilder: (_, a, __, c) => SlideTransition(
-                  position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
-                      .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-                  child: c,
+            onTap: () {
+              HomigoeHaptics.lightImpact();
+              Navigator.of(context).push(
+                PageRouteBuilder(
+                  pageBuilder: (_, __, ___) => ActiveOrderTrackingPage(bookingId: order.id),
+                  transitionsBuilder: (_, a, __, c) => SlideTransition(
+                    position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+                        .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+                    child: c,
+                  ),
+                  transitionDuration: const Duration(milliseconds: 300),
                 ),
-                transitionDuration: const Duration(milliseconds: 300),
-              ),
-            ),
+              );
+            },
             child: Container(
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(16),
@@ -198,9 +205,8 @@ class _ActiveOrdersListView extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               _statusSubtitle(order),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isSearching ? order.statusColor : Colors.grey[600],
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: isSearching ? order.statusColor : cs.onSurfaceVariant,
                                 fontWeight: isSearching ? FontWeight.w600 : FontWeight.w500,
                               ),
                               maxLines: 1,
@@ -218,8 +224,7 @@ class _ActiveOrdersListView extends StatelessWidget {
                         ),
                         child: Text(
                           order.statusText,
-                          style: TextStyle(
-                            fontSize: 10,
+                          style: theme.textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: order.statusColor,
                             letterSpacing: 0.3,
@@ -246,19 +251,21 @@ class _ActiveOrdersListView extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: cs.surfaceContainerHighest,
-                            border: Border.all(color: Colors.green.withValues(alpha: 0.4), width: 1.5),
+                            border: Border.all(color: cs.primary.withValues(alpha: 0.4), width: 1.5),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: _isProbablyHttpUrl(order.providerPhoto)
                               ? Image.network(order.providerPhoto!.trim(), fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Icon(Icons.person, size: 16, color: Colors.grey[500]))
-                              : Icon(Icons.person, size: 16, color: Colors.grey[500]),
+                                  errorBuilder: (_, __, ___) => Icon(Icons.person, size: 16, color: cs.onSurfaceVariant))
+                              : Icon(Icons.person, size: 16, color: cs.onSurfaceVariant),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             order.providerName ?? 'Provider',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cs.onSurface),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -274,7 +281,10 @@ class _ActiveOrdersListView extends StatelessWidget {
                         Expanded(
                           child: Text(
                             isSearching ? 'Searching...' : 'Awaiting provider',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.grey[500]),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: cs.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ],
@@ -283,7 +293,7 @@ class _ActiveOrdersListView extends StatelessWidget {
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(width: 8),
-                      Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey[400]),
+                      Icon(Icons.arrow_forward_ios, size: 14, color: cs.onSurfaceVariant),
                     ],
                   ),
                 ],
@@ -296,9 +306,9 @@ class _ActiveOrdersListView extends StatelessWidget {
   }
 
   Widget _buildProgressBar(ThemeData theme, ColorScheme cs, int progress) {
-    const labels = ['Booked', 'Matching', 'Confirmed', 'En Route', 'In Progress'];
+    final progressColor = cs.primary;
     return Row(
-      children: List.generate(labels.length, (i) {
+      children: List.generate(5, (i) {
         final isDone = i <= progress;
         final isActive = i == progress;
         return Expanded(
@@ -309,7 +319,7 @@ class _ActiveOrdersListView extends StatelessWidget {
                   child: Container(
                     height: 2,
                     color: isDone
-                        ? const Color(0xFF1BA672)
+                        ? progressColor
                         : cs.outlineVariant.withValues(alpha: 0.3),
                   ),
                 ),
@@ -318,16 +328,16 @@ class _ActiveOrdersListView extends StatelessWidget {
                 height: isActive ? 10 : 6,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isDone ? const Color(0xFF1BA672) : cs.outlineVariant.withValues(alpha: 0.4),
-                  border: isActive ? Border.all(color: const Color(0xFF1BA672), width: 2) : null,
+                  color: isDone ? progressColor : cs.outlineVariant.withValues(alpha: 0.4),
+                  border: isActive ? Border.all(color: progressColor, width: 2) : null,
                 ),
               ),
-              if (i < labels.length - 1)
+              if (i < 4)
                 Expanded(
                   child: Container(
                     height: 2,
                     color: i < progress
-                        ? const Color(0xFF1BA672)
+                        ? progressColor
                         : cs.outlineVariant.withValues(alpha: 0.3),
                   ),
                 ),
