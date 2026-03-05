@@ -216,7 +216,10 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
     final hasRating = s.rating > 0 && s.reviewCount > 0;
     return GestureDetector(
       onTap: () { HomigoeHaptics.selectionChanged();
-        Navigator.push(context, MaterialPageRoute(builder: (_) => ServiceOverviewPage(mainCategory: widget.mainCategory, subCategory: sub, service: s))); },
+        Navigator.push(context, PageRouteBuilder(
+          pageBuilder: (_, __, ___) => ServiceOverviewPage(mainCategory: widget.mainCategory, subCategory: sub, service: s),
+          transitionsBuilder: (_, a, __, c) => SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: FadeTransition(opacity: a, child: c)),
+          transitionDuration: const Duration(milliseconds: 350))); },
       child: Container(margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(16),
             border: Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
