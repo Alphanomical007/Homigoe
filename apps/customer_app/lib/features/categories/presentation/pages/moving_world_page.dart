@@ -6,11 +6,12 @@ import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../domain/models/main_category.dart';
 import '../../domain/models/sub_category.dart';
 import '../../domain/models/service.dart';
-import '../../../cart/application/cart_provider.dart';
-import '../../../cart/presentation/widgets/persistent_cart_bar.dart';
+import '../../../search/domain/models/service_provider.dart';
+import '../../application/nearby_providers_provider.dart';
+import '../widgets/provider_profile_sheet.dart';
 import 'service_overview_page.dart';
 
-/// Moving world — home size selector, insurance option, distance estimator, search/sort, add-to-cart.
+/// Moving world — home size selector, insurance, cost estimator, checklist, provider listings.
 class MovingWorldPage extends ConsumerStatefulWidget {
   final MainCategory mainCategory;
   const MovingWorldPage({super.key, required this.mainCategory});
@@ -21,8 +22,7 @@ class MovingWorldPage extends ConsumerStatefulWidget {
 class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
   int _selectedSubIndex = 0;
   String _searchQuery = '';
-  String _sortBy = 'Popular';
-  int _homeSize = 0; // index: 0=1BHK, 1=2BHK, 2=3BHK, 3=Villa
+  int _homeSize = 0;
   bool _includeInsurance = false;
   final _searchController = TextEditingController();
   bool _showSearch = false;
@@ -31,21 +31,23 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
   static const _sizes = ['1 BHK', '2 BHK', '3 BHK', 'Villa'];
   static const _baseCosts = [3999, 6999, 9999, 14999];
 
-  List<Service> get _filteredServices {
-    final subs = widget.mainCategory.subCategories;
-    if (subs.isEmpty) return [];
-    var list = List<Service>.from(subs[_selectedSubIndex].services);
+  List<SubCategory> get _subs => widget.mainCategory.subCategories;
+
+  List<Service> get _currentServices {
+    if (_subs.isEmpty) return [];
+    var list = List<Service>.from(_subs[_selectedSubIndex].services);
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
       list = list.where((s) => s.name.toLowerCase().contains(q) || s.description.toLowerCase().contains(q)).toList();
     }
-    switch (_sortBy) {
-      case 'Rating': list.sort((a, b) => b.rating.compareTo(a.rating));
-      case 'Price: Low': list.sort((a, b) => a.basePrice.compareTo(b.basePrice));
-      case 'Price: High': list.sort((a, b) => b.basePrice.compareTo(a.basePrice));
-      default: list.sort((a, b) { if (a.isPopular != b.isPopular) return a.isPopular ? -1 : 1; return b.rating.compareTo(a.rating); });
-    }
+    list.sort((a, b) { if (a.isPopular != b.isPopular) return a.isPopular ? -1 : 1; return b.rating.compareTo(a.rating); });
     return list;
+  }
+
+  List<ServiceProvider> _filterProviders(List<ServiceProvider> all) {
+    if (_searchQuery.isEmpty) return all;
+    final q = _searchQuery.toLowerCase();
+    return all.where((p) => p.name.toLowerCase().contains(q) || (p.description?.toLowerCase().contains(q) ?? false)).toList();
   }
 
   @override
@@ -55,9 +57,9 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final subs = widget.mainCategory.subCategories;
-    final services = _filteredServices;
+    final services = _currentServices;
     final est = _baseCosts[_homeSize] + (_includeInsurance ? 999 : 0);
+    final providersAsync = ref.watch(nearbyProvidersStreamProvider(widget.mainCategory.id));
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -66,6 +68,7 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
         body: CustomScrollView(
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           slivers: [
+            // ── App Bar ──
             SliverAppBar(expandedHeight: 200, pinned: true, backgroundColor: kTheme,
               surfaceTintColor: Colors.transparent, iconTheme: const IconThemeData(color: Colors.white),
               actions: [IconButton(icon: Icon(_showSearch ? Icons.close : Icons.search, color: Colors.white),
@@ -81,6 +84,7 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
               ),
             ),
 
+            // ── Search ──
             if (_showSearch) SliverToBoxAdapter(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: TextField(controller: _searchController, autofocus: true, onChanged: (v) => setState(() => _searchQuery = v),
@@ -90,7 +94,7 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
             )),
 
-            // ── Home size selector + estimate (unique feature) ──
+            // ── Moving Estimator ──
             SliverToBoxAdapter(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Container(padding: const EdgeInsets.all(16),
@@ -103,7 +107,6 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
                     Text('Moving Estimator', style: theme.textTheme.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
                   ]),
                   const SizedBox(height: 12),
-                  // Home size selector
                   Row(children: List.generate(4, (i) {
                     final sel = _homeSize == i;
                     return Expanded(child: GestureDetector(
@@ -120,7 +123,6 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
                     ));
                   })),
                   const SizedBox(height: 12),
-                  // Insurance + estimate
                   Row(children: [
                     GestureDetector(
                       onTap: () { setState(() => _includeInsurance = !_includeInsurance); HomigoeHaptics.selectionChanged(); },
@@ -143,7 +145,7 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
               ),
             )),
 
-            // Checklist
+            // ── Checklist ──
             SliverToBoxAdapter(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(children: [
@@ -155,48 +157,56 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
               ]),
             )),
 
-            // Sort
-            SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: SizedBox(height: 44,
-              child: ListView(scrollDirection: Axis.horizontal, children: ['Popular', 'Rating', 'Price: Low', 'Price: High'].map((f) => Padding(
-                padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-                  label: Text(f, style: TextStyle(fontSize: 12, fontWeight: _sortBy == f ? FontWeight.w700 : FontWeight.w500, color: _sortBy == f ? Colors.white : cs.onSurface)),
-                  selected: _sortBy == f, onSelected: (_) => setState(() => _sortBy = f),
-                  selectedColor: kTheme, backgroundColor: cs.surface, side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.3)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-              )).toList()),
-            ))),
-
-            if (subs.isNotEmpty) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: SizedBox(height: 48,
-              child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: subs.length,
+            // ── Subcategory tabs ──
+            if (_subs.isNotEmpty) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: SizedBox(height: 48,
+              child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: _subs.length,
                 itemBuilder: (_, i) { final sel = i == _selectedSubIndex;
                   return Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-                    label: Text(subs[i].name), selected: sel,
+                    label: Text(_subs[i].name), selected: sel,
                     onSelected: (_) { setState(() => _selectedSubIndex = i); HomigoeHaptics.selectionChanged(); },
                     selectedColor: Colors.indigo[100], labelStyle: TextStyle(color: sel ? kTheme : cs.onSurfaceVariant, fontWeight: sel ? FontWeight.w600 : FontWeight.normal),
                     side: sel ? BorderSide(color: Colors.indigo[300]!) : BorderSide(color: cs.outlineVariant)));
                 }),
             ))),
 
+            // ── Services header ──
             SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 6), child: Row(children: [
               Text('SERVICES', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: Colors.grey[600], letterSpacing: 1.2, fontSize: 12)),
               const Spacer(), Text('${services.length} found', style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[500])),
             ]))),
 
+            // ── Service cards ──
             if (services.isNotEmpty)
-              SliverList(delegate: SliverChildBuilderDelegate((ctx, i) {
-                final s = services[i]; final cart = ref.watch(cartProvider); final qty = cart.getItem(s.id)?.quantity ?? 0;
-                return _buildCard(theme, s, subs[_selectedSubIndex], qty);
-              }, childCount: services.length))
-            else SliverFillRemaining(hasScrollBody: false, child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              SliverList(delegate: SliverChildBuilderDelegate((ctx, i) => _buildServiceCard(theme, services[i], _subs[_selectedSubIndex]), childCount: services.length))
+            else SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(vertical: 32), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.local_shipping_outlined, size: 64, color: Colors.grey[300]), const SizedBox(height: 16),
               Text(_searchQuery.isNotEmpty ? 'No results for "$_searchQuery"' : 'No services available',
                   style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey[500])),
+            ])))),
+
+            // ── Nearby Movers ──
+            SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 20, 16, 8), child: Row(children: [
+              Container(width: 4, height: 18, decoration: BoxDecoration(color: kTheme, borderRadius: BorderRadius.circular(2))),
+              const SizedBox(width: 8),
+              Text('NEARBY MOVERS', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: Colors.grey[600], letterSpacing: 1.2, fontSize: 12)),
             ]))),
 
-            SliverPadding(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 100)),
+            providersAsync.when(
+              loading: () => const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(color: kTheme)))),
+              error: (_, __) => SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(
+                child: Text('Unable to load movers', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[500]))))),
+              data: (providers) {
+                final filtered = _filterProviders(providers);
+                if (filtered.isEmpty) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(
+                  child: Text('No movers available nearby', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[500])))));
+                return SliverList(delegate: SliverChildBuilderDelegate(
+                  (_, i) => _buildProviderCard(theme, filtered[i]), childCount: filtered.length));
+              },
+            ),
+
+            SliverPadding(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24)),
           ],
         ),
-        bottomNavigationBar: const PersistentCartBar(),
       ),
     );
   }
@@ -212,7 +222,7 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
     ));
   }
 
-  Widget _buildCard(ThemeData theme, Service s, SubCategory sub, int qty) {
+  Widget _buildServiceCard(ThemeData theme, Service s, SubCategory sub) {
     final hasRating = s.rating > 0 && s.reviewCount > 0;
     return GestureDetector(
       onTap: () { HomigoeHaptics.selectionChanged();
@@ -249,21 +259,72 @@ class _MovingWorldPageState extends ConsumerState<MovingWorldPage> {
                 Text('Insured', style: TextStyle(fontSize: 9, color: Colors.green[700], fontWeight: FontWeight.w600)),
               ]))),
           ]))),
-          Padding(padding: const EdgeInsets.only(right: 12), child: qty > 0
-              ? Container(decoration: BoxDecoration(color: kTheme, borderRadius: BorderRadius.circular(8)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    InkWell(onTap: () => ref.read(cartProvider.notifier).decrementQuantity(s.id), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4), child: Icon(Icons.remove, color: Colors.white, size: 14))),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('$qty', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12))),
-                    InkWell(onTap: () => ref.read(cartProvider.notifier).incrementQuantity(s.id), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4), child: Icon(Icons.add, color: Colors.white, size: 14))),
-                  ]))
-              : GestureDetector(
-                  onTap: () { HomigoeHaptics.selectionChanged(); ref.read(cartProvider.notifier).addItem(s.toSubService());
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${s.name} added'), duration: const Duration(seconds: 1))); },
-                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(border: Border.all(color: kTheme), borderRadius: BorderRadius.circular(8), color: kTheme.withValues(alpha: 0.08)),
-                    child: const Text('ADD', style: TextStyle(fontWeight: FontWeight.w800, color: kTheme, fontSize: 12))))),
+          Padding(padding: const EdgeInsets.only(right: 12), child: Icon(Icons.chevron_right, color: Colors.grey[400])),
         ]),
       ),
     );
+  }
+
+  Widget _buildProviderCard(ThemeData theme, ServiceProvider p) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        elevation: 0,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => ProviderProfileSheet.show(context, provider: p, themeColor: kTheme, categoryName: widget.mainCategory.name),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: theme.dividerColor.withValues(alpha: 0.12))),
+            child: Row(children: [
+              _avatar(_initials(p.name), p.photoUrl, 24),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Flexible(child: Text(p.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+                  if (p.isVerified) ...[const SizedBox(width: 4), Icon(Icons.verified, size: 14, color: Colors.indigo[400])],
+                ]),
+                const SizedBox(height: 2),
+                Row(children: [
+                  Icon(Icons.star, size: 12, color: Colors.amber[700]), const SizedBox(width: 2),
+                  Text(p.rating.toStringAsFixed(1), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey[700])),
+                  Text(' (${p.reviewCount})', style: TextStyle(fontSize: 10, color: Colors.grey[500])),
+                  const SizedBox(width: 8),
+                  Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: p.isAvailable ? Colors.green : Colors.grey)),
+                  const SizedBox(width: 4),
+                  Text(p.isAvailable ? 'Online' : 'Offline', style: TextStyle(fontSize: 10, color: p.isAvailable ? Colors.green[700] : Colors.grey[500], fontWeight: FontWeight.w500)),
+                ]),
+                if (p.services != null && p.services!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(spacing: 4, runSpacing: 4, children: p.services!.take(3).map((sv) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: kTheme.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
+                    child: Text(sv, style: TextStyle(fontSize: 10, color: kTheme, fontWeight: FontWeight.w500)),
+                  )).toList()),
+                ),
+              ])),
+              Icon(Icons.chevron_right, color: Colors.grey[400]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _avatar(String initials, String? url, double radius) {
+    if (url != null && url.isNotEmpty) {
+      return CircleAvatar(radius: radius, backgroundImage: NetworkImage(url),
+        backgroundColor: kTheme.withValues(alpha: 0.1), onBackgroundImageError: (_, __) {});
+    }
+    return CircleAvatar(radius: radius, backgroundColor: kTheme.withValues(alpha: 0.1),
+      child: Text(initials, style: TextStyle(color: kTheme, fontWeight: FontWeight.w700, fontSize: radius * 0.8)));
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    return name.isNotEmpty ? name[0].toUpperCase() : '?';
   }
 }

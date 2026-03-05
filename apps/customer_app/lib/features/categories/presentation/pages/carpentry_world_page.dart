@@ -6,11 +6,12 @@ import '../../../../shared/theme/theme.dart' show HomigoeHaptics;
 import '../../domain/models/main_category.dart';
 import '../../domain/models/sub_category.dart';
 import '../../domain/models/service.dart';
-import '../../../cart/application/cart_provider.dart';
-import '../../../cart/presentation/widgets/persistent_cart_bar.dart';
+import '../../../search/domain/models/service_provider.dart';
+import '../../application/nearby_providers_provider.dart';
+import '../widgets/provider_profile_sheet.dart';
 import 'service_overview_page.dart';
 
-/// Carpentry world — project type filter (Repair/New/Custom), search, sort, add-to-cart.
+/// Carpentry world — project type filter, craftsmanship banner, premium wood badges, nearby carpenters.
 class CarpentryWorldPage extends ConsumerStatefulWidget {
   final MainCategory mainCategory;
   const CarpentryWorldPage({super.key, required this.mainCategory});
@@ -21,36 +22,35 @@ class CarpentryWorldPage extends ConsumerStatefulWidget {
 class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
   int _selectedSubIndex = 0;
   String _searchQuery = '';
-  String _sortBy = 'Popular';
-  String _projectType = 'All'; // All | Repair | New | Custom
+  String _projectType = 'All';
   final _searchController = TextEditingController();
   bool _showSearch = false;
 
   static const Color kTheme = Color(0xFF6D4C41);
 
-  List<Service> get _filteredServices {
-    final subs = widget.mainCategory.subCategories;
-    if (subs.isEmpty) return [];
-    var list = List<Service>.from(subs[_selectedSubIndex].services);
+  List<SubCategory> get _subs => widget.mainCategory.subCategories;
+
+  List<Service> get _currentServices {
+    if (_subs.isEmpty) return [];
+    var list = List<Service>.from(_subs[_selectedSubIndex].services);
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
       list = list.where((s) => s.name.toLowerCase().contains(q) || s.description.toLowerCase().contains(q)).toList();
     }
-    // Project type filter on name/description keywords
     if (_projectType != 'All') {
       final keyword = _projectType.toLowerCase();
-      list = list.where((s) =>
-          s.name.toLowerCase().contains(keyword) || s.description.toLowerCase().contains(keyword) || _projectType == 'All').toList();
-      // If filtering yields nothing, show all (graceful fallback)
-      if (list.isEmpty) list = List<Service>.from(subs[_selectedSubIndex].services);
+      final filtered = list.where((s) =>
+          s.name.toLowerCase().contains(keyword) || s.description.toLowerCase().contains(keyword)).toList();
+      if (filtered.isNotEmpty) list = filtered; // graceful fallback
     }
-    switch (_sortBy) {
-      case 'Rating': list.sort((a, b) => b.rating.compareTo(a.rating));
-      case 'Price: Low': list.sort((a, b) => a.basePrice.compareTo(b.basePrice));
-      case 'Price: High': list.sort((a, b) => b.basePrice.compareTo(a.basePrice));
-      default: list.sort((a, b) { if (a.isPopular != b.isPopular) return a.isPopular ? -1 : 1; return b.rating.compareTo(a.rating); });
-    }
+    list.sort((a, b) { if (a.isPopular != b.isPopular) return a.isPopular ? -1 : 1; return b.rating.compareTo(a.rating); });
     return list;
+  }
+
+  List<ServiceProvider> _filterProviders(List<ServiceProvider> all) {
+    if (_searchQuery.isEmpty) return all;
+    final q = _searchQuery.toLowerCase();
+    return all.where((p) => p.name.toLowerCase().contains(q) || (p.description?.toLowerCase().contains(q) ?? false)).toList();
   }
 
   @override
@@ -60,8 +60,8 @@ class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final subs = widget.mainCategory.subCategories;
-    final services = _filteredServices;
+    final services = _currentServices;
+    final providersAsync = ref.watch(nearbyProvidersStreamProvider(widget.mainCategory.id));
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -70,6 +70,7 @@ class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
         body: CustomScrollView(
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           slivers: [
+            // ── App Bar ──
             SliverAppBar(expandedHeight: 200, pinned: true, backgroundColor: kTheme,
               surfaceTintColor: Colors.transparent, iconTheme: const IconThemeData(color: Colors.white),
               actions: [IconButton(icon: Icon(_showSearch ? Icons.close : Icons.search, color: Colors.white),
@@ -85,6 +86,7 @@ class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
               ),
             ),
 
+            // ── Search ──
             if (_showSearch) SliverToBoxAdapter(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: TextField(controller: _searchController, autofocus: true, onChanged: (v) => setState(() => _searchQuery = v),
@@ -94,7 +96,7 @@ class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
             )),
 
-            // Craftsmanship banner
+            // ── Craftsmanship banner ──
             SliverToBoxAdapter(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Container(padding: const EdgeInsets.all(16),
@@ -113,7 +115,7 @@ class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
               ),
             )),
 
-            // ── Project type filter (unique feature) ──
+            // ── Project type filter ──
             SliverToBoxAdapter(child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(children: [
@@ -138,54 +140,69 @@ class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
               ]),
             )),
 
-            // Sort
-            SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: SizedBox(height: 44,
-              child: ListView(scrollDirection: Axis.horizontal, children: ['Popular', 'Rating', 'Price: Low', 'Price: High'].map((f) => Padding(
-                padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-                  label: Text(f, style: TextStyle(fontSize: 12, fontWeight: _sortBy == f ? FontWeight.w700 : FontWeight.w500, color: _sortBy == f ? Colors.white : cs.onSurface)),
-                  selected: _sortBy == f, onSelected: (_) => setState(() => _sortBy = f),
-                  selectedColor: kTheme, backgroundColor: cs.surface, side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.3)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-              )).toList()),
-            ))),
-
-            // Subcategory
-            if (subs.isNotEmpty) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: SizedBox(height: 48,
-              child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: subs.length,
+            // ── Subcategory tabs ──
+            if (_subs.isNotEmpty) SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 0), child: SizedBox(height: 48,
+              child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: _subs.length,
                 itemBuilder: (_, i) { final sel = i == _selectedSubIndex;
                   return Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(
-                    label: Text(subs[i].name), selected: sel,
+                    label: Text(_subs[i].name), selected: sel,
                     onSelected: (_) { setState(() => _selectedSubIndex = i); HomigoeHaptics.selectionChanged(); },
                     selectedColor: Colors.brown[100], labelStyle: TextStyle(color: sel ? kTheme : cs.onSurfaceVariant, fontWeight: sel ? FontWeight.w600 : FontWeight.normal),
                     side: sel ? BorderSide(color: Colors.brown[300]!) : BorderSide(color: cs.outlineVariant)));
                 }),
             ))),
 
+            // ── Services header ──
             SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 6), child: Row(children: [
               Text('SERVICES', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: Colors.grey[600], letterSpacing: 1.2, fontSize: 12)),
               const Spacer(), Text('${services.length} found', style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[500])),
             ]))),
 
+            // ── Service cards ──
             if (services.isNotEmpty)
-              SliverList(delegate: SliverChildBuilderDelegate((ctx, i) {
-                final s = services[i]; final cart = ref.watch(cartProvider); final qty = cart.getItem(s.id)?.quantity ?? 0;
-                return _buildCard(theme, s, subs[_selectedSubIndex], qty);
-              }, childCount: services.length))
-            else SliverFillRemaining(hasScrollBody: false, child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.handyman, size: 64, color: Colors.grey[300]), const SizedBox(height: 16),
-              Text(_searchQuery.isNotEmpty ? 'No results for "$_searchQuery"' : 'No services available',
-                  style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey[500])),
+              SliverList(delegate: SliverChildBuilderDelegate((ctx, i) => _buildServiceCard(theme, services[i], _subs[_selectedSubIndex]), childCount: services.length))
+            else SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.handyman, size: 64, color: Colors.grey[300]), const SizedBox(height: 16),
+                Text(_searchQuery.isNotEmpty ? 'No results for "$_searchQuery"' : 'No services available',
+                    style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey[500])),
+              ])))),
+
+            // ── Nearby carpenters header ──
+            SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 20, 16, 8), child: Row(children: [
+              Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: kTheme.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                child: const Icon(Icons.handyman, color: kTheme, size: 16)),
+              const SizedBox(width: 8),
+              Text('NEARBY CARPENTERS', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: Colors.grey[600], letterSpacing: 1.2, fontSize: 12)),
             ]))),
 
-            SliverPadding(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 100)),
+            // ── Provider cards ──
+            providersAsync.when(
+              loading: () => const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(color: kTheme)))),
+              error: (e, _) => SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24),
+                child: Center(child: Text('Could not load carpenters', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[500]))))),
+              data: (providers) {
+                final list = _filterProviders(providers);
+                if (list.isEmpty) {
+                  return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.person_search, size: 48, color: Colors.grey[300]), const SizedBox(height: 8),
+                      Text('No carpenters available nearby', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[500])),
+                    ]))));
+                }
+                return SliverList(delegate: SliverChildBuilderDelegate((ctx, i) => _buildProviderCard(theme, list[i]), childCount: list.length));
+              },
+            ),
+
+            SliverPadding(padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 24)),
           ],
         ),
-        bottomNavigationBar: const PersistentCartBar(),
       ),
     );
   }
 
-  Widget _buildCard(ThemeData theme, Service s, SubCategory sub, int qty) {
+  // ── Service card ──
+  Widget _buildServiceCard(ThemeData theme, Service s, SubCategory sub) {
     final hasRating = s.rating > 0 && s.reviewCount > 0;
     return GestureDetector(
       onTap: () { HomigoeHaptics.selectionChanged();
@@ -215,7 +232,6 @@ class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
               Text(s.formattedDuration, style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[500], fontSize: 11)),
             ]),
             const SizedBox(height: 4),
-            // Material badge
             Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: Colors.brown[50], borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.brown[200]!)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -224,21 +240,64 @@ class _CarpentryWorldPageState extends ConsumerState<CarpentryWorldPage> {
                 Text('Premium wood', style: TextStyle(fontSize: 9, color: Colors.brown[700], fontWeight: FontWeight.w600)),
               ])),
           ]))),
-          Padding(padding: const EdgeInsets.only(right: 12), child: qty > 0
-              ? Container(decoration: BoxDecoration(color: kTheme, borderRadius: BorderRadius.circular(8)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    InkWell(onTap: () => ref.read(cartProvider.notifier).decrementQuantity(s.id), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4), child: Icon(Icons.remove, color: Colors.white, size: 14))),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text('$qty', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12))),
-                    InkWell(onTap: () => ref.read(cartProvider.notifier).incrementQuantity(s.id), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4), child: Icon(Icons.add, color: Colors.white, size: 14))),
-                  ]))
-              : GestureDetector(
-                  onTap: () { HomigoeHaptics.selectionChanged(); ref.read(cartProvider.notifier).addItem(s.toSubService());
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${s.name} added'), duration: const Duration(seconds: 1))); },
-                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(border: Border.all(color: kTheme), borderRadius: BorderRadius.circular(8), color: kTheme.withValues(alpha: 0.08)),
-                    child: const Text('ADD', style: TextStyle(fontWeight: FontWeight.w800, color: kTheme, fontSize: 12))))),
+          Padding(padding: const EdgeInsets.only(right: 8),
+            child: Icon(Icons.chevron_right, color: Colors.grey[400], size: 22)),
         ]),
       ),
     );
+  }
+
+  // ── Provider card ──
+  Widget _buildProviderCard(ThemeData theme, ServiceProvider p) {
+    return GestureDetector(
+      onTap: () => ProviderProfileSheet.show(context, provider: p, themeColor: kTheme, categoryName: widget.mainCategory.name),
+      child: Container(margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: theme.dividerColor.withValues(alpha: 0.12)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8, offset: const Offset(0, 2))]),
+        child: Row(children: [
+          _avatar(_initials(p.name), p.photoUrl, 24),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Flexible(child: Text(p.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              if (p.isVerified) ...[const SizedBox(width: 4), Icon(Icons.verified, size: 15, color: Colors.brown[400])],
+            ]),
+            const SizedBox(height: 3),
+            Row(children: [
+              Icon(Icons.star, size: 13, color: Colors.amber[700]), const SizedBox(width: 3),
+              Text(p.rating.toStringAsFixed(1), style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+              Text(' (${p.reviewCount})', style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[500])),
+              const SizedBox(width: 10),
+              Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: p.isAvailable ? Colors.green : Colors.grey[400])),
+              const SizedBox(width: 4),
+              Text(p.isAvailable ? 'Available' : 'Offline', style: TextStyle(fontSize: 11, color: p.isAvailable ? Colors.green[700] : Colors.grey[500], fontWeight: FontWeight.w500)),
+            ]),
+            if (p.services != null && p.services!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6),
+              child: Wrap(spacing: 4, runSpacing: 4, children: p.services!.take(3).map((sv) => Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(color: kTheme.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(6)),
+                child: Text(sv, style: TextStyle(fontSize: 10, color: Colors.brown[700], fontWeight: FontWeight.w500)),
+              )).toList())),
+          ])),
+          Icon(Icons.chevron_right, color: Colors.grey[400], size: 20),
+        ]),
+      ),
+    );
+  }
+
+  Widget _avatar(String initials, String? url, double radius) {
+    if (url != null && url.isNotEmpty) {
+      return CircleAvatar(radius: radius, backgroundImage: NetworkImage(url), backgroundColor: kTheme.withValues(alpha: 0.1));
+    }
+    return CircleAvatar(radius: radius, backgroundColor: kTheme.withValues(alpha: 0.12),
+      child: Text(initials, style: TextStyle(color: kTheme, fontWeight: FontWeight.w700, fontSize: radius * 0.8)));
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    return name.isNotEmpty ? name[0].toUpperCase() : '?';
   }
 }
