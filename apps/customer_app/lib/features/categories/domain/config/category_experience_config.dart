@@ -209,6 +209,28 @@ class CategoryExperienceConfig {
         end: Alignment.bottomRight,
       ),
     ),
+    'dineout': CategoryVisualSpec(
+      icon: Icons.dining_rounded,
+      order: 17,
+      alias: 'Dineout',
+      highlight: 'Book',
+      gradient: LinearGradient(
+        colors: [DesignTokens.error, DesignTokens.warning],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    'restaurants': CategoryVisualSpec(
+      icon: Icons.restaurant_rounded,
+      order: 18,
+      alias: 'Restaurants',
+      highlight: 'Dine',
+      gradient: LinearGradient(
+        colors: [DesignTokens.error, DesignTokens.accentPurple],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
   };
 
   static const List<IconData> _fallbackIcons = <IconData>[
