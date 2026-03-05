@@ -1076,17 +1076,106 @@ class _ActiveOrderTrackingPageState extends ConsumerState<ActiveOrderTrackingPag
                               ),
                             )
                           else
-                            // Searching State Info
+                            // Searching State — engaging "finding provider" experience
                             Padding(
-                              padding: const EdgeInsets.all(24.0),
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                               child: Column(
                                 children: [
-                                  const CircularProgressIndicator(),
+                                  // Animated radar / searching indicator
+                                  SizedBox(
+                                    width: 80,
+                                    height: 80,
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        // Outer pulsing ring
+                                        TweenAnimationBuilder<double>(
+                                          tween: Tween(begin: 0.6, end: 1.0),
+                                          duration: const Duration(milliseconds: 1200),
+                                          curve: Curves.easeInOut,
+                                          builder: (_, value, child) {
+                                            return Transform.scale(
+                                              scale: value,
+                                              child: Container(
+                                                width: 80,
+                                                height: 80,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: const Color(0xFFFF9800).withValues(alpha: 1.0 - value),
+                                                    width: 2,
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                          onEnd: () {},
+                                        ),
+                                        // Middle ring
+                                        Container(
+                                          width: 56,
+                                          height: 56,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: const Color(0xFFFF9800).withValues(alpha: 0.08),
+                                            border: Border.all(
+                                              color: const Color(0xFFFF9800).withValues(alpha: 0.2),
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                        ),
+                                        // Center icon
+                                        Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: const BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: Color(0xFFFF9800),
+                                          ),
+                                          child: const Icon(Icons.radar, color: Colors.white, size: 22),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                   const SizedBox(height: 16),
                                   Text(
-                                    "Connecting you with nearby providers...",
-                                    style: Theme.of(context).textTheme.bodyLarge,
+                                    "Finding a provider near you",
+                                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                     textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    "Hold tight — we're connecting you with the best available provider in your area",
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Colors.grey[600],
+                                      height: 1.4,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  // Progress bar
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: const LinearProgressIndicator(
+                                      minHeight: 4,
+                                      backgroundColor: Color(0xFFFFE0B2),
+                                      color: Color(0xFFFF9800),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  // Tips row
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.info_outline, size: 14, color: Colors.grey[500]),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Usually takes 1-3 minutes',
+                                        style: TextStyle(fontSize: 12, color: Colors.grey[500], fontWeight: FontWeight.w500),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),

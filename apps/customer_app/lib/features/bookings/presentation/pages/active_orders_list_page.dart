@@ -7,8 +7,7 @@ import 'active_order_tracking_page.dart';
 import '../../../../shared/widgets/states/skeleton.dart';
 
 
-/// "Active Orders" List Page.
-/// Used when a user has multiple active orders to choose which one to track.
+/// "Active Orders" List Page — rich order cards with status progress, provider info, ETA.
 class ActiveOrdersListPage extends ConsumerWidget {
   const ActiveOrdersListPage({super.key});
 
@@ -21,17 +20,17 @@ class ActiveOrdersListPage extends ConsumerWidget {
         final activeOrders = bookings.where((b) => 
           b.status == BookingStatus.pending || 
           b.status == BookingStatus.confirmed || 
+          b.status == BookingStatus.enRoute ||
           b.status == BookingStatus.inProgress ||
-          b.status == BookingStatus.searching
+          b.status == BookingStatus.searching ||
+          b.status == BookingStatus.paymentProcessing
         ).toList();
 
         if (activeOrders.isEmpty) {
-          // Should normally not reach here if entry point checks count, but safe fallback
           return const _EmptyActiveOrdersView();
         }
 
         if (activeOrders.length == 1) {
-          // If only 1, redirect directly (though usually handled by parent)
           return ActiveOrderTrackingPage(bookingId: activeOrders.first.id);
         }
 
@@ -44,7 +43,7 @@ class ActiveOrdersListPage extends ConsumerWidget {
           itemCount: 3,
           itemBuilder: (context, index) => const Padding(
             padding: EdgeInsets.only(bottom: 16),
-            child: Skeleton(height: 80, width: double.infinity, borderRadius: 12),
+            child: Skeleton(height: 120, width: double.infinity, borderRadius: 16),
           ),
         ),
       ),
@@ -76,7 +75,7 @@ class _EmptyActiveOrdersView extends StatelessWidget {
           title: 'No active orders',
           message: 'Book a service to see live tracking here.',
           actionLabel: 'Book a Service',
-          onAction: () => Navigator.of(context).pop(), // Go back home
+          onAction: () => Navigator.of(context).pop(),
         ),
       ),
     );
@@ -88,47 +87,254 @@ class _ActiveOrdersListView extends StatelessWidget {
 
   const _ActiveOrdersListView({required this.orders});
 
+  static const _statusSteps = [
+    BookingStatus.pending,
+    BookingStatus.searching,
+    BookingStatus.confirmed,
+    BookingStatus.enRoute,
+    BookingStatus.inProgress,
+  ];
+
+  int _progressIndex(BookingStatus status) {
+    final idx = _statusSteps.indexOf(status);
+    return idx >= 0 ? idx : 0;
+  }
+
+  String _statusSubtitle(Booking order) {
+    return switch (order.status) {
+      BookingStatus.pending => 'Waiting for confirmation',
+      BookingStatus.searching || BookingStatus.paymentProcessing => 'Finding a provider near you...',
+      BookingStatus.confirmed => 'Provider assigned — arriving soon',
+      BookingStatus.enRoute => 'Provider is on the way',
+      BookingStatus.inProgress => 'Service in progress',
+      _ => order.statusText,
+    };
+  }
+
+  bool _isProbablyHttpUrl(String? value) {
+    if (value == null) return false;
+    final v = value.trim();
+    return v.startsWith('http://') || v.startsWith('https://');
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Active Orders')),
+      backgroundColor: cs.surface,
+      appBar: AppBar(
+        title: Text('Active Orders (${orders.length})', style: const TextStyle(fontWeight: FontWeight.w700)),
+        centerTitle: false,
+      ),
       body: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         itemCount: orders.length,
         itemBuilder: (context, index) {
           final order = orders[index];
-          return Card(
-            elevation: 2,
-            margin: const EdgeInsets.only(bottom: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(16),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  shape: BoxShape.circle,
+          final progress = _progressIndex(order.status);
+          final hasProvider = (order.providerId ?? '').trim().isNotEmpty;
+          final isSearching = order.status == BookingStatus.searching || order.status == BookingStatus.paymentProcessing;
+
+          return GestureDetector(
+            onTap: () => Navigator.of(context).push(
+              PageRouteBuilder(
+                pageBuilder: (_, __, ___) => ActiveOrderTrackingPage(bookingId: order.id),
+                transitionsBuilder: (_, a, __, c) => SlideTransition(
+                  position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+                      .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+                  child: c,
                 ),
-                child: Icon(order.serviceIconData, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                transitionDuration: const Duration(milliseconds: 300),
               ),
-              title: Text(order.serviceName, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 4.0),
-                child: Text(
-                  order.statusText,
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w500),
+            ),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: cs.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isSearching
+                      ? order.statusColor.withValues(alpha: 0.35)
+                      : cs.outlineVariant.withValues(alpha: 0.4),
+                  width: isSearching ? 1.5 : 1,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () {
-                 Navigator.of(context).push(
-                   MaterialPageRoute(builder: (_) => ActiveOrderTrackingPage(bookingId: order.id)),
-                 );
-              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Row 1: Service icon + name + status badge
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: order.statusColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(order.serviceIconData, color: order.statusColor, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              order.serviceName,
+                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _statusSubtitle(order),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isSearching ? order.statusColor : Colors.grey[600],
+                                fontWeight: isSearching ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: order.statusColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          order.statusText,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: order.statusColor,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Row 2: Progress stepper
+                  _buildProgressBar(theme, cs, progress),
+
+                  const SizedBox(height: 14),
+
+                  // Row 3: Provider info + price + arrow
+                  Row(
+                    children: [
+                      if (hasProvider) ...[
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: cs.surfaceContainerHighest,
+                            border: Border.all(color: Colors.green.withValues(alpha: 0.4), width: 1.5),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _isProbablyHttpUrl(order.providerPhoto)
+                              ? Image.network(order.providerPhoto!.trim(), fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(Icons.person, size: 16, color: Colors.grey[500]))
+                              : Icon(Icons.person, size: 16, color: Colors.grey[500]),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            order.providerName ?? 'Provider',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cs.onSurface),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ] else ...[
+                        if (isSearching)
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: order.statusColor),
+                          ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isSearching ? 'Searching...' : 'Awaiting provider',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.grey[500]),
+                          ),
+                        ),
+                      ],
+                      Text(
+                        order.formattedAmount,
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey[400]),
+                    ],
+                  ),
+                ],
+              ),
             ),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildProgressBar(ThemeData theme, ColorScheme cs, int progress) {
+    const labels = ['Booked', 'Matching', 'Confirmed', 'En Route', 'In Progress'];
+    return Row(
+      children: List.generate(labels.length, (i) {
+        final isDone = i <= progress;
+        final isActive = i == progress;
+        return Expanded(
+          child: Row(
+            children: [
+              if (i > 0)
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: isDone
+                        ? const Color(0xFF1BA672)
+                        : cs.outlineVariant.withValues(alpha: 0.3),
+                  ),
+                ),
+              Container(
+                width: isActive ? 10 : 6,
+                height: isActive ? 10 : 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isDone ? const Color(0xFF1BA672) : cs.outlineVariant.withValues(alpha: 0.4),
+                  border: isActive ? Border.all(color: const Color(0xFF1BA672), width: 2) : null,
+                ),
+              ),
+              if (i < labels.length - 1)
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: i < progress
+                        ? const Color(0xFF1BA672)
+                        : cs.outlineVariant.withValues(alpha: 0.3),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }),
     );
   }
 }

@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,8 +12,31 @@ import '../../features/chat/presentation/pages/chat_room_page.dart';
 import '../../features/chat/models/chat_message.dart';
 
 
-class GlobalActivityPill extends ConsumerWidget {
+class GlobalActivityPill extends ConsumerStatefulWidget {
   const GlobalActivityPill({super.key});
+
+  @override
+  ConsumerState<GlobalActivityPill> createState() => _GlobalActivityPillState();
+}
+
+class _GlobalActivityPillState extends ConsumerState<GlobalActivityPill>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
 
   bool _isProbablyHttpUrl(String? value) {
     if (value == null) return false;
@@ -138,8 +160,26 @@ class GlobalActivityPill extends ConsumerWidget {
     }
   }
 
+  /// Status-aware accent color
+  Color _alertAccentColor(JobAlert alert) {
+    final msg = alert.message.toLowerCase();
+    if (msg.contains('searching') || msg.contains('finding')) return const Color(0xFFFF9800);
+    if (msg.contains('confirmed') || msg.contains('assigned')) return const Color(0xFF1BA672);
+    if (msg.contains('en route') || msg.contains('on the way')) return const Color(0xFF2196F3);
+    if (msg.contains('progress') || msg.contains('working')) return const Color(0xFF3F51B5);
+    return const Color(0xFF1BA672);
+  }
+
+  IconData _alertStatusIcon(JobAlert alert) {
+    final msg = alert.message.toLowerCase();
+    if (msg.contains('searching') || msg.contains('finding')) return Icons.radar;
+    if (msg.contains('en route') || msg.contains('on the way')) return Icons.navigation;
+    if (msg.contains('progress') || msg.contains('working')) return Icons.build_circle;
+    return Icons.check_circle_outline;
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final alertsAsync = ref.watch(activeJobAlertsProvider);
 
     return alertsAsync.when(
@@ -147,9 +187,8 @@ class GlobalActivityPill extends ConsumerWidget {
         if (alerts.isEmpty) return const SizedBox.shrink();
 
         return SizedBox(
-          height: 72, // Fixed height for consistency
+          height: 76,
           child: PageView.builder(
-            // No side peeking: keeps the lane clean when swiping.
             controller: PageController(viewportFraction: 1.0),
             itemCount: alerts.length,
             itemBuilder: (context, index) {
@@ -178,205 +217,214 @@ class GlobalActivityPill extends ConsumerWidget {
     required int total,
   }) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final accent = _alertAccentColor(alert);
+    final isSearching = alert.message.toLowerCase().contains('searching') ||
+        alert.message.toLowerCase().contains('finding');
 
     return GestureDetector(
       onTap: () => _openBooking(context, ref, alert),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Stack(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    width: 1.5,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
+      child: AnimatedBuilder(
+        animation: _pulseController,
+        builder: (context, child) {
+          final pulseValue = isSearching ? _pulseController.value : 0.0;
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: theme.colorScheme.surface,
+              border: Border.all(
+                color: accent.withValues(alpha: 0.25 + pulseValue * 0.2),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.08 + pulseValue * 0.06),
+                  blurRadius: 12 + pulseValue * 6,
+                  offset: const Offset(0, 4),
                 ),
-                child: Row(
-                  children: [
-                // Service Icon / Animation
-                // Service Icon / Provider Photo
-                if (_isProbablyHttpUrl(alert.providerPhoto))
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Image.network(
-                      alert.providerPhoto!.trim(),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) {
-                        return Container(
-                          color: Colors.orange.shade50.withValues(alpha: 0.8),
-                          child: Icon(alert.icon ?? Icons.work_outline,
-                              color: Colors.orange, size: 24),
-                        );
-                      },
-                    ),
-                  )
-                else
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.orange.shade50.withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(alert.icon ?? Icons.work_outline,
-                        color: Colors.orange, size: 24),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Status icon with accent ring
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent.withValues(alpha: 0.1),
+                    border: Border.all(color: accent.withValues(alpha: 0.3), width: 2),
                   ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _isProbablyHttpUrl(alert.providerPhoto)
+                      ? Image.network(
+                          alert.providerPhoto!.trim(),
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Icon(_alertStatusIcon(alert), color: accent, size: 20),
+                        )
+                      : Icon(_alertStatusIcon(alert), color: accent, size: 20),
+                ),
                 const SizedBox(width: 12),
-      
-                // Text Content
+
+                // Text content
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        alert.title,
-                        style: const TextStyle(
-                          color: Colors.black87,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              alert.title,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (total > 1)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '${index + 1}/$total',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 9,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 2),
-                      if ((alert.providerName ?? '').trim().isNotEmpty) ...[
-                        Text(
-                          'with ${alert.providerName!.trim()}',
-                          style: const TextStyle(
-                            color: Colors.black54,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                      Row(
+                        children: [
+                          if (isSearching)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 5),
+                              child: SizedBox(
+                                width: 10,
+                                height: 10,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.5,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                          Expanded(
+                            child: Text(
+                              alert.message.isNotEmpty
+                                  ? alert.message
+                                  : 'Your service is in progress',
+                              style: TextStyle(
+                                color: accent,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                      ],
-                      Text(
-                        alert.message.isNotEmpty
-                            ? alert.message
-                            : 'Your service is in progress',
-                        style: TextStyle(
-                          color: Colors.green.shade700,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        ],
                       ),
                     ],
                   ),
                 ),
-      
-                // Quick actions + VIEW
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: () => _handleChat(context, ref, alert.bookingId),
-                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                        tooltip: 'Chat',
-                      ),
-                      IconButton(
-                        onPressed: () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          try {
-                            final booking = await ref.read(bookingDetailProvider(alert.bookingId).future);
-                            final phone = booking.providerPhone;
-                            if (phone == null || phone.trim().isEmpty) {
-                              messenger.showSnackBar(
-                                const SnackBar(content: Text('Phone number not available')),
-                              );
-                              return;
-                            }
-                            if (!context.mounted) return;
-                            await _handleCall(context, phone);
-                          } catch (e) {
-                            if (!context.mounted) return;
+
+                const SizedBox(width: 8),
+
+                // Action buttons — compact
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _miniActionButton(
+                      Icons.chat_bubble_outline,
+                      () => _handleChat(context, ref, alert.bookingId),
+                    ),
+                    const SizedBox(width: 4),
+                    _miniActionButton(
+                      Icons.call,
+                      () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        try {
+                          final booking = await ref.read(bookingDetailProvider(alert.bookingId).future);
+                          final phone = booking.providerPhone;
+                          if (phone == null || phone.trim().isEmpty) {
                             messenger.showSnackBar(
-                              SnackBar(content: Text('Failed to start call: $e')),
+                              const SnackBar(content: Text('Phone number not available')),
                             );
+                            return;
                           }
-                        },
-                        icon: const Icon(Icons.call, size: 18),
-                        tooltip: 'Call',
-                      ),
-                      TextButton(
-                        onPressed: () => _openBooking(context, ref, alert),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colorScheme.primary,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
+                          if (!context.mounted) return;
+                          await _handleCall(context, phone);
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          messenger.showSnackBar(
+                            SnackBar(content: Text('Failed to start call: $e')),
+                          );
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: () => _openBooking(context, ref, alert),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                        child: const Text(
-                          'VIEW',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                            letterSpacing: 0.5,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'TRACK',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                                color: Colors.white,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(Icons.arrow_forward_ios, size: 10, color: Colors.white),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
                   ],
                 ),
-              ),
-              if (total > 1)
-                Positioned(
-                  right: 10,
-                  top: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surface.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Text(
-                      '${index + 1}/$total',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _miniActionButton(IconData icon, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          shape: BoxShape.circle,
         ),
+        child: Icon(icon, size: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -384,7 +432,6 @@ class GlobalActivityPill extends ConsumerWidget {
   Future<void> _openBooking(
       BuildContext context, WidgetRef ref, JobAlert alert) async {
     try {
-      // Just for cache warming, but we go to page anyway
       ref.read(bookingDetailProvider(alert.bookingId));
       
       if (!context.mounted) return;
@@ -397,44 +444,5 @@ class GlobalActivityPill extends ConsumerWidget {
     } catch (e) {
       debugPrint('Error opening booking: $e');
     }
-  }
-}
-
-class _PulsingDot extends StatefulWidget {
-  @override
-  State<_PulsingDot> createState() => _PulsingDotState();
-}
-
-class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween(begin: 1.0, end: 0.0).animate(_controller),
-      child: Container(
-        width: 8,
-        height: 8,
-        decoration: const BoxDecoration(
-          color: Colors.greenAccent,
-          shape: BoxShape.circle,
-        ),
-      ),
-    );
   }
 }
