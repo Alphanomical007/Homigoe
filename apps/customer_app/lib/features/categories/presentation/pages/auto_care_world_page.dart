@@ -163,8 +163,10 @@ class _AutoCareWorldPageState extends ConsumerState<AutoCareWorldPage> {
                 child: Center(child: Text('Unable to load auto care providers', style: TextStyle(color: Colors.grey[500]))))),
               data: (providers) {
                 final filtered = _filterProviders(providers);
-                if (filtered.isEmpty) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24),
-                  child: Center(child: Text('No auto care providers available nearby', style: TextStyle(color: Colors.grey[500])))));
+                if (filtered.isEmpty) {
+                  return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24),
+                    child: Center(child: Text('No auto care providers available nearby', style: TextStyle(color: Colors.grey[500])))));
+                }
                 return SliverList(delegate: SliverChildBuilderDelegate((_, i) => _buildProviderCard(theme, filtered[i]), childCount: filtered.length));
               },
             ),

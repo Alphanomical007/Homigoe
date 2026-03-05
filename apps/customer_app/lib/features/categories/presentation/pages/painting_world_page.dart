@@ -182,8 +182,10 @@ class _PaintingWorldPageState extends ConsumerState<PaintingWorldPage> {
                 child: Center(child: Text('Unable to load painters', style: TextStyle(color: Colors.grey[500]))))),
               data: (providers) {
                 final filtered = _filterProviders(providers);
-                if (filtered.isEmpty) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24),
-                  child: Center(child: Text('No painters available nearby', style: TextStyle(color: Colors.grey[500])))));
+                if (filtered.isEmpty) {
+                  return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24),
+                    child: Center(child: Text('No painters available nearby', style: TextStyle(color: Colors.grey[500])))));
+                }
                 return SliverList(delegate: SliverChildBuilderDelegate((_, i) => _buildProviderCard(theme, filtered[i]), childCount: filtered.length));
               },
             ),

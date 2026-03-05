@@ -32,15 +32,6 @@ class _ElectricianWorldPageState extends ConsumerState<ElectricianWorldPage> {
   // ── Derived from MainCategory model ──────────────────────────────────
   List<SubCategory> get _subs => widget.mainCategory.subCategories;
 
-  List<Service> get _services {
-    if (_subs.isEmpty) return [];
-    final all = <Service>[];
-    for (final sub in _subs) {
-      all.addAll(sub.services);
-    }
-    return all;
-  }
-
   List<Service> get _currentServices {
     if (_subs.isEmpty) return [];
     return List<Service>.from(_subs[_selectedSubIndex].services);

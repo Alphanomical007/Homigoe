@@ -168,8 +168,10 @@ class _MedicineWorldPageState extends ConsumerState<MedicineWorldPage> {
                 child: Text('Unable to load pharmacies', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[500]))))),
               data: (providers) {
                 final filtered = _filterProviders(providers);
-                if (filtered.isEmpty) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(
-                  child: Text('No pharmacies available nearby', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[500])))));
+                if (filtered.isEmpty) {
+                  return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(
+                    child: Text('No pharmacies available nearby', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[500])))));
+                }
                 return SliverList(delegate: SliverChildBuilderDelegate(
                   (_, i) => _buildProviderCard(theme, filtered[i]), childCount: filtered.length));
               },

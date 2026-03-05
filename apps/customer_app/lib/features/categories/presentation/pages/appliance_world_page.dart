@@ -132,10 +132,12 @@ class _ApplianceWorldPageState extends ConsumerState<ApplianceWorldPage> {
               error: (e, _) => SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(40), child: Center(child: Text('Could not load providers', style: TextStyle(color: Colors.grey[500]))))),
               data: (raw) {
                 final providers = _filterProviders(raw);
-                if (providers.isEmpty) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(40),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.person_search, size: 64, color: Colors.grey[300]), const SizedBox(height: 16),
-                    Text('No technicians found nearby', style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey[500]))])));
+                if (providers.isEmpty) {
+                  return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(40),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.person_search, size: 64, color: Colors.grey[300]), const SizedBox(height: 16),
+                      Text('No technicians found nearby', style: theme.textTheme.titleMedium?.copyWith(color: Colors.grey[500]))])));
+                }
                 return SliverList(delegate: SliverChildBuilderDelegate((_, i) => _buildProviderCard(theme, providers[i]), childCount: providers.length));
               }),
 

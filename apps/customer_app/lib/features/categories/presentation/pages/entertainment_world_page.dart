@@ -190,8 +190,10 @@ class _EntertainmentWorldPageState extends ConsumerState<EntertainmentWorldPage>
                 child: Text('Unable to load venues', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[600]))))),
               data: (providers) {
                 final filtered = _filterProviders(providers);
-                if (filtered.isEmpty) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(
-                  child: Text('No venues available nearby', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[600])))));
+                if (filtered.isEmpty) {
+                  return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(
+                    child: Text('No venues available nearby', style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey[600])))));
+                }
                 return SliverList(delegate: SliverChildBuilderDelegate(
                   (_, i) => _buildProviderCard(theme, filtered[i]), childCount: filtered.length));
               },
