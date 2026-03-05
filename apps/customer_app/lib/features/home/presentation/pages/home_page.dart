@@ -13,6 +13,19 @@ import '../../../categories/presentation/pages/food_delivery_world_page.dart';
 import '../../../categories/presentation/pages/grocery_world_page.dart';
 import '../../../categories/presentation/pages/dineout_world_page.dart';
 import '../../../categories/presentation/pages/cleaning_world_page.dart';
+import '../../../categories/presentation/pages/appliance_world_page.dart';
+import '../../../categories/presentation/pages/electrician_world_page.dart';
+import '../../../categories/presentation/pages/plumber_world_page.dart';
+import '../../../categories/presentation/pages/carpentry_world_page.dart';
+import '../../../categories/presentation/pages/painting_world_page.dart';
+import '../../../categories/presentation/pages/beauty_world_page.dart';
+import '../../../categories/presentation/pages/laundry_world_page.dart';
+import '../../../categories/presentation/pages/moving_world_page.dart';
+import '../../../categories/presentation/pages/auto_care_world_page.dart';
+import '../../../categories/presentation/pages/medicine_world_page.dart';
+import '../../../categories/presentation/pages/travel_world_page.dart';
+import '../../../categories/presentation/pages/mobility_world_page.dart';
+import '../../../categories/presentation/pages/entertainment_world_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../referral/presentation/pages/referral_screen.dart';
@@ -140,6 +153,32 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
       page = DineoutWorldPage(mainCategory: category);
     } else if (category.id == 'cleaning') {
       page = CleaningWorldPage(mainCategory: category);
+    } else if (category.id == 'appliance') {
+      page = ApplianceWorldPage(mainCategory: category);
+    } else if (category.id == 'electrician') {
+      page = ElectricianWorldPage(mainCategory: category);
+    } else if (category.id == 'plumber') {
+      page = PlumberWorldPage(mainCategory: category);
+    } else if (category.id == 'carpentry') {
+      page = CarpentryWorldPage(mainCategory: category);
+    } else if (category.id == 'painting') {
+      page = PaintingWorldPage(mainCategory: category);
+    } else if (category.id == 'beauty') {
+      page = BeautyWorldPage(mainCategory: category);
+    } else if (category.id == 'laundry') {
+      page = LaundryWorldPage(mainCategory: category);
+    } else if (category.id == 'moving') {
+      page = MovingWorldPage(mainCategory: category);
+    } else if (category.id == 'auto-care') {
+      page = AutoCareWorldPage(mainCategory: category);
+    } else if (category.id == 'medicine') {
+      page = MedicineWorldPage(mainCategory: category);
+    } else if (category.id == 'travel') {
+      page = TravelWorldPage(mainCategory: category);
+    } else if (category.id == 'mobility') {
+      page = MobilityWorldPage(mainCategory: category);
+    } else if (category.id == 'entertainment') {
+      page = EntertainmentWorldPage(mainCategory: category);
     } else {
       page = VisualSubcategoryPage(mainCategory: category);
     }
