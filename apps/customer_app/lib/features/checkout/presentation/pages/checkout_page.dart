@@ -12,6 +12,7 @@ import '../../../profile/domain/models/customer_profile.dart';
 import '../../../profile/domain/models/saved_address.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../../domain/models/checkout_models.dart';
+import '../widgets/category_checkout_section.dart';
 
 typedef PlaceOrderCallback = Future<CheckoutResult> Function({
   required List<CheckoutItem> items,
@@ -585,6 +586,12 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                         ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 12),
+                CategoryCheckoutSection(
+                  serviceCategory: widget.items.isNotEmpty
+                      ? widget.items.first.serviceCategory
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 _SectionCard(
