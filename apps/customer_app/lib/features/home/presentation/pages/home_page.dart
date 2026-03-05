@@ -3,19 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/theme/theme.dart'; // For HomigoeHaptics
 
-import '../widgets/hot_deals_section.dart';
+
 import '../../../categories/domain/models/main_category.dart';
 import '../../../categories/domain/models/service.dart';
 import '../../../categories/domain/models/sub_category.dart';
 import '../../../categories/presentation/pages/service_overview_page.dart';
 import '../../../categories/presentation/pages/visual_subcategory_page.dart';
+import '../../../categories/presentation/pages/food_delivery_world_page.dart';
+import '../../../categories/presentation/pages/grocery_world_page.dart';
+import '../../../categories/presentation/pages/dineout_world_page.dart';
+import '../../../categories/presentation/pages/cleaning_world_page.dart';
 import '../../../categories/presentation/providers/category_providers.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../referral/presentation/pages/referral_screen.dart';
 
 import '../widgets/home_header.dart';
 import '../../domain/models/promotional_banner.dart';
-import '../widgets/category_grid_section.dart';
 import '../widgets/quick_module_section.dart';
 import '../widgets/parallax_banner_carousel.dart';
 import '../widgets/homigoe_safety_pledge.dart';
@@ -64,26 +67,16 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
                     pinned: true,
                     delegate: HomeHeaderDelegate(),
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.only(top: 16),
-                    sliver: SliverToBoxAdapter(
-                      child: const HotDealsSection(),
-                    ),
-                  ),
                   QuickModuleSection(
                     onCategoryTap: _openCategory,
                     onSearchShortcutTap: _openSearchWithQuery,
                   ),
-                  // JOB ALERTS (Moved to Global Floating Pill)
-                  // (Previous Section Removed)
-
-                  CategoryGridSection(
-                    onCategoryTap: _openCategory,
-                    excludedCategoryIds: QuickModuleSection.featuredCategoryIds.toSet(),
-                  ),
-                  SliverToBoxAdapter(
-                    child: ParallaxBannerCarousel(
-                      onBannerTap: _handleBannerTap,
+                  SliverPadding(
+                    padding: const EdgeInsets.only(top: 16),
+                    sliver: SliverToBoxAdapter(
+                      child: ParallaxBannerCarousel(
+                        onBannerTap: _handleBannerTap,
+                      ),
                     ),
                   ),
                   const HomigoeSafetyPledge(),
@@ -138,10 +131,22 @@ class _HomePageState extends ConsumerState<HomePage> with SingleTickerProviderSt
     await HomigoeHaptics.selectionChanged();
     if (!mounted) return;
 
+    Widget page;
+    if (category.id == 'food-delivery') {
+      page = FoodDeliveryWorldPage(mainCategory: category);
+    } else if (category.id == 'grocery') {
+      page = GroceryWorldPage(mainCategory: category);
+    } else if (category.id == 'dineout' || category.id == 'restaurants') {
+      page = DineoutWorldPage(mainCategory: category);
+    } else if (category.id == 'cleaning') {
+      page = CleaningWorldPage(mainCategory: category);
+    } else {
+      page = VisualSubcategoryPage(mainCategory: category);
+    }
+
     navigator.push(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => 
-            VisualSubcategoryPage(mainCategory: category),
+        pageBuilder: (context, animation, secondaryAnimation) => page,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(1.0, 0.0);
           const end = Offset.zero;

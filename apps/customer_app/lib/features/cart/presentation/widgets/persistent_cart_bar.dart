@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/cart_provider.dart';
-import 'cart_bottom_sheet.dart';
+import '../pages/cart_page.dart';
 
 /// Persistent cart bar that appears at the bottom when cart has items
 class PersistentCartBar extends ConsumerWidget {
@@ -68,15 +68,16 @@ class PersistentCartBar extends ConsumerWidget {
                     ),
                     const SizedBox(width: 12),
                     // View Cart button
+
                     FilledButton.icon(
                       onPressed: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => const CartBottomSheet(),
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const CartPage(),
+                          ),
                         );
                       },
+
                       icon: const Icon(Icons.shopping_cart, size: 20),
                       label: const Text('View Cart'),
                       style: FilledButton.styleFrom(

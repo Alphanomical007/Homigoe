@@ -115,12 +115,12 @@ class _ParallaxBannerCarouselState extends ConsumerState<ParallaxBannerCarousel>
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
              BoxShadow(
                color: Colors.black.withValues(alpha: 0.1),
-               blurRadius: 8,
-               offset: const Offset(0, 4),
+               blurRadius: 16,
+               offset: const Offset(0, 8),
              )
           ],
         ),
@@ -137,8 +137,8 @@ class _ParallaxBannerCarouselState extends ConsumerState<ParallaxBannerCarousel>
             
             // Parallax Image
             Positioned.fill(
-              left: relativePosition * -20, // Move image opposite to scroll
-              right: relativePosition * -20,
+              left: relativePosition * -40, // More pronounced parallax effect
+              right: relativePosition * -40,
               child: Image.network(
                 banner.imageUrl,
                 fit: BoxFit.cover,

@@ -44,26 +44,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           authenticated: (AppUser appUser) => appUser,
           orElse: () => null,
         );
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
-            onPressed: profileAsync.isLoading
-                ? null
-                : () => ref.read(profileControllerProvider.notifier).refresh(),
-          ),
-          IconButton(
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-          ),
-        ],
-      ),
+      backgroundColor: colorScheme.surfaceContainerLowest,
       body: SafeArea(
+        top: false,
         child: profileAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (Object error, StackTrace stackTrace) => Center(
@@ -72,17 +58,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               children: [
                 Icon(Icons.error_outline, size: 48, color: DesignTokens.error),
                 const SizedBox(height: 16),
-                const Text(
-                  'Profile could not be loaded',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
+                const Text('Profile could not be loaded', style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Text(
                     'Please retry. If the issue persists, sign out and sign in again.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -108,7 +91,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   ref.read(profileControllerProvider.notifier).refresh();
                 });
               }
-
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -117,18 +99,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     children: [
                       const Icon(Icons.account_circle_outlined, size: 56, color: Colors.grey),
                       const SizedBox(height: 12),
-                      const Text(
-                        'We could not load your profile yet.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
+                      const Text('We could not load your profile yet.', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),
                       Text(
-                        user == null
-                            ? 'Please sign in again to continue.'
-                            : 'Tap retry to sync your profile data.',
+                        user == null ? 'Please sign in again to continue.' : 'Tap retry to sync your profile data.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
                       ),
                       const SizedBox(height: 16),
                       FilledButton.icon(
@@ -143,14 +119,123 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             }
 
             _requestedBootstrapRefresh = false;
+            final email = user?.email ?? profile.email;
 
-            return RefreshIndicator(
-              onRefresh: () async => ref.read(profileControllerProvider.notifier).refresh(),
-              child: _ComprehensiveProfileContent(
-                profile: profile,
-                email: user?.email ?? profile.email,
-                userId: user?.uid,
-              ),
+            return CustomScrollView(
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+              slivers: [
+                // ── Gradient SliverAppBar with profile hero ──
+                SliverAppBar(
+                  expandedHeight: 280,
+                  pinned: true,
+                  stretch: true,
+                  backgroundColor: colorScheme.primary,
+                  surfaceTintColor: Colors.transparent,
+                  title: const Text('Profile', style: TextStyle(color: Colors.white)),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Refresh',
+                      icon: const Icon(Icons.refresh, color: Colors.white),
+                      onPressed: profileAsync.isLoading
+                          ? null
+                          : () => ref.read(profileControllerProvider.notifier).refresh(),
+                    ),
+                    IconButton(
+                      tooltip: 'Sign out',
+                      icon: const Icon(Icons.logout_rounded, color: Colors.white),
+                      onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+                    ),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    background: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            colorScheme.primary,
+                            colorScheme.primary.withValues(alpha: 0.85),
+                            colorScheme.tertiary.withValues(alpha: 0.7),
+                          ],
+                        ),
+                      ),
+                      child: SafeArea(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            // Avatar
+                            GestureDetector(
+                              onTap: () => _ComprehensiveProfileContent._staticHandlePhotoUpdate(context, ref),
+                              child: Stack(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 46,
+                                    backgroundColor: Colors.white.withValues(alpha: 0.25),
+                                    backgroundImage: (profile.photoUrl?.isNotEmpty ?? false)
+                                        ? NetworkImage(profile.photoUrl!)
+                                        : null,
+                                    child: (profile.photoUrl?.isNotEmpty ?? false)
+                                        ? null
+                                        : Text(
+                                            (profile.displayName ?? 'U').substring(0, 1).toUpperCase(),
+                                            style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white),
+                                          ),
+                                  ),
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 6)],
+                                      ),
+                                      child: Icon(Icons.camera_alt_rounded, size: 16, color: colorScheme.primary),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // Name
+                            Text(
+                              profile.displayName ?? 'User',
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              email,
+                              style: TextStyle(fontSize: 14, color: Colors.white.withValues(alpha: 0.85)),
+                            ),
+                            const SizedBox(height: 10),
+                            // Edit Profile button
+                            TextButton.icon(
+                              onPressed: () => _ComprehensiveProfileContent._showEditPersonalInfo(context, ref, profile),
+                              icon: const Icon(Icons.edit_rounded, size: 16, color: Colors.white),
+                              label: const Text('Edit Profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                              style: TextButton.styleFrom(
+                                backgroundColor: Colors.white.withValues(alpha: 0.18),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // ── Content body ──
+                SliverToBoxAdapter(
+                  child: _ComprehensiveProfileContent(
+                    profile: profile,
+                    email: email,
+                    userId: user?.uid,
+                  ),
+                ),
+              ],
             );
           },
         ),
@@ -198,74 +283,31 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
     return (completed / total) * 100;
   }
 
-  /// Handle photo selection from gallery or camera
-  Future<void> _handlePhotoUpdate(BuildContext context, WidgetRef ref) async {
+  /// Static version for the SliverAppBar photo tap
+  static Future<void> _staticHandlePhotoUpdate(BuildContext context, WidgetRef ref) async {
     final picker = ImagePicker();
-    
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      builder: (context) => SafeArea(
+      builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from Gallery'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt),
-              title: const Text('Take a Photo'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
+            ListTile(leading: const Icon(Icons.photo_library), title: const Text('Choose from Gallery'), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+            ListTile(leading: const Icon(Icons.camera_alt), title: const Text('Take a Photo'), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
           ],
         ),
       ),
     );
-
     if (source == null || !context.mounted) return;
-
     try {
-      final image = await picker.pickImage(
-        source: source,
-        maxWidth: 1920,
-        maxHeight: 1920,
-        imageQuality: 90,
-      );
-
+      final image = await picker.pickImage(source: source, maxWidth: 1920, maxHeight: 1920, imageQuality: 90);
       if (image != null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Compressing and uploading photo...'),
-            backgroundColor: Colors.blue,
-            duration: Duration(seconds: 2),
-          ),
-        );
-        
-        // Compress image before upload to reduce file size
-        final imageFile = File(image.path);
-        final compressedFile = await ImageCompressionUtil.compressImage(imageFile);
-        
-        await ref.read(profileControllerProvider.notifier)
-          .uploadProfilePhoto(compressedFile);
-          
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Profile photo updated!'),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Uploading photo...'), backgroundColor: Colors.blue, duration: Duration(seconds: 2)));
+        final compressedFile = await ImageCompressionUtil.compressImage(File(image.path));
+        await ref.read(profileControllerProvider.notifier).uploadProfilePhoto(compressedFile);
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile photo updated!'), backgroundColor: Colors.green));
       }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
     }
   }
 
@@ -291,7 +333,7 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final double completion = _calculateCompletion();
 
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.all(16),
       child: Center(
         child: ConstrainedBox(
@@ -299,18 +341,17 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-          _HeroCard(
+          // ── Quick Actions Grid ──
+          _QuickActionsGrid(
             profile: profile,
-            email: email,
-            onEditProfile: () => _showEditPersonalInfo(context, ref, profile),
-            onPhotoTap: () => _handlePhotoUpdate(context, ref),
+            onWallet: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WalletScreen())),
+            onBookings: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MyBookingsPage(initialIndex: 1))),
+            onAddresses: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ManageAddressesScreen())),
+            onFavourites: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FavoritesScreen())),
+            onSupport: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpCenterScreen())),
+            onSettings: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(profile: profile))),
           ),
-          const SizedBox(height: 12),
-          // _MembershipBanner(
-          //   tier: profile.membershipTier ?? 'Gold',
-          //   onTap: () => _showMembershipSheet(context, profile),
-          // ),
-          // const SizedBox(height: 16),
+          const SizedBox(height: 16),
           _QuickSummaryStrip(
             completion: completion,
             loyalty: profile.loyaltyPoints,
@@ -326,14 +367,6 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           _SectionTitle('Wallet & perks'),
           _ListCard(items: [
             _ListEntry(
-              icon: Icons.account_balance_wallet_outlined,
-              label: 'Wallet',
-              value: 'View',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const WalletScreen()),
-              ),
-            ),
-            _ListEntry(
               icon: Icons.card_giftcard_outlined,
               label: 'Refer & earn',
               value: 'Share and earn rewards',
@@ -341,32 +374,18 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
                 MaterialPageRoute(builder: (_) => const ReferralScreen()),
               ),
             ),
+            _ListEntry(
+              icon: Icons.payment_outlined,
+              label: 'Payment options',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PaymentOptionsScreen()),
+              ),
+            ),
           ]),
 
           const SizedBox(height: 20),
-          _SectionTitle('Service bookings'),
+          _SectionTitle('My services'),
           _ListCard(items: [
-            _ListEntry(
-              icon: Icons.history_rounded,
-              label: 'Your bookings',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const MyBookingsPage(initialIndex: 1)),
-              ),
-            ),
-            _ListEntry(
-              icon: Icons.location_on_outlined,
-              label: 'Address book',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ManageAddressesScreen()),
-              ),
-            ),
-            _ListEntry(
-              icon: Icons.bookmark_border,
-              label: 'Saved services',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const FavoritesScreen()),
-              ),
-            ),
             _ListEntry(
               icon: Icons.tune_outlined,
               label: 'Service preferences',
@@ -376,13 +395,6 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
               icon: Icons.home_repair_service_outlined,
               label: 'On-site service request',
               onTap: () => _showOnSiteServiceRequestSheet(context, profile),
-            ),
-            _ListEntry(
-              icon: Icons.help_center_outlined,
-              label: 'Service booking help',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
-              ),
             ),
             _ListEntry(
               icon: Icons.visibility_off_outlined,
@@ -401,22 +413,8 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
           ]),
 
           const SizedBox(height: 20),
-          _SectionTitle('Support & more'),
+          _SectionTitle('Account'),
           _ListCard(items: [
-            _ListEntry(
-              icon: Icons.support_agent,
-              label: 'Help & support',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const HelpCenterScreen()),
-              ),
-            ),
-            _ListEntry(
-              icon: Icons.settings_outlined,
-              label: 'Settings',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => SettingsPage(profile: profile)),
-              ),
-            ),
             _ListEntry(
               icon: Icons.info_outline,
               label: 'Account info',
@@ -1117,7 +1115,99 @@ class _ComprehensiveProfileContent extends ConsumerWidget {
   }
 }
 
+/// Quick Actions interactive grid — 3×2 grid of primary profile actions
+class _QuickActionsGrid extends StatelessWidget {
+  const _QuickActionsGrid({
+    required this.profile,
+    required this.onWallet,
+    required this.onBookings,
+    required this.onAddresses,
+    required this.onFavourites,
+    required this.onSupport,
+    required this.onSettings,
+  });
 
+  final CustomerProfile profile;
+  final VoidCallback onWallet;
+  final VoidCallback onBookings;
+  final VoidCallback onAddresses;
+  final VoidCallback onFavourites;
+  final VoidCallback onSupport;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    final actions = <_QuickActionItem>[
+      _QuickActionItem(icon: Icons.account_balance_wallet_outlined, label: 'Wallet', onTap: onWallet, gradient: [colorScheme.primary, colorScheme.primary.withValues(alpha: 0.7)]),
+      _QuickActionItem(icon: Icons.calendar_today_rounded, label: 'Bookings', onTap: onBookings, gradient: [Colors.orange.shade600, Colors.orange.shade400]),
+      _QuickActionItem(icon: Icons.location_on_outlined, label: 'Addresses', onTap: onAddresses, gradient: [Colors.teal.shade600, Colors.teal.shade400]),
+      _QuickActionItem(icon: Icons.bookmark_border_rounded, label: 'Favourites', onTap: onFavourites, gradient: [Colors.pink.shade500, Colors.pink.shade300]),
+      _QuickActionItem(icon: Icons.support_agent_rounded, label: 'Support', onTap: onSupport, gradient: [Colors.indigo.shade500, Colors.indigo.shade300]),
+      _QuickActionItem(icon: Icons.settings_outlined, label: 'Settings', onTap: onSettings, gradient: [Colors.grey.shade700, Colors.grey.shade500]),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(color: colorScheme.shadow.withValues(alpha: 0.04), blurRadius: 20, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 8,
+        childAspectRatio: 1.1,
+        children: actions.map((action) {
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: action.onTap,
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: action.gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [BoxShadow(color: action.gradient.first.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 3))],
+                    ),
+                    child: Icon(action.icon, color: Colors.white, size: 24),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    action.label,
+                    style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, color: colorScheme.onSurface),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _QuickActionItem {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final List<Color> gradient;
+  const _QuickActionItem({required this.icon, required this.label, required this.onTap, required this.gradient});
+}
 
 /// Quick glance summary strip
 class _QuickSummaryStrip extends StatelessWidget {
@@ -1232,97 +1322,6 @@ class _SummaryChip extends StatelessWidget {
           ],
         ),
       );
-  }
-}
-
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({
-    required this.profile,
-    required this.email,
-    this.onEditProfile,
-    this.onPhotoTap,
-  });
-
-  final CustomerProfile profile;
-  final String email;
-  final VoidCallback? onEditProfile;
-  final VoidCallback? onPhotoTap;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget avatar = GestureDetector(
-      onTap: onPhotoTap,
-      child: CircleAvatar(
-        radius: 28,
-        backgroundColor: DesignTokens.primary.withValues(alpha: 0.15),
-        backgroundImage: profile.photoUrl?.isNotEmpty == true ? NetworkImage(profile.photoUrl!) : null,
-        child: profile.photoUrl?.isNotEmpty == true
-            ? null
-            : Text(
-                profile.displayName?.isNotEmpty == true
-                    ? profile.displayName![0].toUpperCase()
-                    : email[0].toUpperCase(),
-                style: DesignTokens.titleLarge.copyWith(color: DesignTokens.primary, fontWeight: FontWeight.bold),
-              ),
-      ),
-    );
-
-    Widget details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          profile.displayName ?? 'Guest User',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: DesignTokens.titleLarge.copyWith(fontWeight: FontWeight.w800, color: DesignTokens.textHigh),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          email,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: DesignTokens.bodyMedium.copyWith(color: DesignTokens.textMuted),
-        ),
-        const SizedBox(height: 4),
-        TextButton.icon(
-          onPressed: onEditProfile,
-          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 30)),
-          icon: const Icon(Icons.edit_outlined, size: 16),
-          label: const Text('Edit profile'),
-        ),
-      ],
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 4))],
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < 360) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                avatar,
-                const SizedBox(height: 12),
-                details,
-              ],
-            );
-          }
-
-          return Row(
-            children: [
-              avatar,
-              const SizedBox(width: 14),
-              Expanded(child: details),
-            ],
-          );
-        },
-      ),
-    );
   }
 }
 

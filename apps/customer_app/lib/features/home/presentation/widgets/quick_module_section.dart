@@ -15,7 +15,6 @@ class QuickModuleSection extends ConsumerStatefulWidget {
 
   static const List<String> featuredCategoryIds = <String>[
     'food-delivery',
-    'grocery',
     'mobility',
     'medicine',
     'beauty',
@@ -77,7 +76,7 @@ class _QuickModuleSectionState extends ConsumerState<QuickModuleSection> {
         }
 
         final allQuickEntries = uniqueQuickEntries;
-        const int itemsPerPage = 15; // 5 columns * 3 rows
+        const int itemsPerPage = 10; // 5 columns * 2 rows
         final int pageCount = (allQuickEntries.length / itemsPerPage).ceil();
 
         return SliverToBoxAdapter(
@@ -92,16 +91,16 @@ class _QuickModuleSectionState extends ConsumerState<QuickModuleSection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.xs),
                   decoration: BoxDecoration(
                     color: DesignTokens.surfaceElevated,
-                    borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-                    border: Border.all(color: DesignTokens.borderSubtle),
+                    borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+                    boxShadow: DesignTokens.shadowSm, // Subtle depth
                   ),
                   child: Column(
                     children: [
                       SizedBox(
-                        height: 252, // 3 rows * 72 + 2 * spacing(18) ≈ 252 // TODO: verify height
+                        height: 180, // 2 rows * 80 + spacing
                         child: PageView.builder(
                           controller: _pageController,
                           onPageChanged: (index) {
@@ -117,20 +116,20 @@ class _QuickModuleSectionState extends ConsumerState<QuickModuleSection> {
                               children: [
                                 for (int column = 0; column < 5; column++) ...[
                                   SizedBox(
-                                    width: MediaQuery.of(context).size.width / 5 - 16, // Adjust width based on screen width
+                                    width: MediaQuery.of(context).size.width / 5 - 12,
                                     child: Column(
                                       mainAxisAlignment: MainAxisAlignment.start,
                                       children: [
-                                        for (int row = 0; row < 3; row++) ...[
+                                        for (int row = 0; row < 2; row++) ...[
                                           Builder(
                                             builder: (context) {
-                                              final itemIndex = pageIndex * itemsPerPage + column * 3 + row;
+                                              final itemIndex = pageIndex * itemsPerPage + column * 2 + row;
                                               if (itemIndex >= allQuickEntries.length) {
                                                 return const SizedBox(height: 72);
                                               }
                                               final category = allQuickEntries[itemIndex];
                                               return SizedBox(
-                                                height: 72,
+                                                height: 80,
                                                 child: _QuickAccessIconItem(
                                                   category: category,
                                                   onTap: () => widget.onCategoryTap(category),
@@ -138,8 +137,8 @@ class _QuickModuleSectionState extends ConsumerState<QuickModuleSection> {
                                               );
                                             },
                                           ),
-                                          if (row < 2)
-                                            const SizedBox(height: AppSpacing.sm),
+                                          if (row < 1)
+                                            const SizedBox(height: AppSpacing.md),
                                         ],
                                       ],
                                     ),
@@ -227,9 +226,9 @@ class _QuickAccessIconItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 400),
       curve: Curves.easeOutBack,
-      tween: Tween<double>(begin: 0.0, end: 1.0),
+      tween: Tween<double>(begin: 0.8, end: 1.0),
       builder: (context, value, child) {
         return Transform.scale(
           scale: value,
@@ -243,29 +242,36 @@ class _QuickAccessIconItem extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 gradient: category.gradient,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: DesignTokens.shadowSm,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: category.gradient.colors.first.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              child: Icon(category.icon, color: Colors.white, size: 18),
+              child: Icon(category.icon, color: Colors.white, size: 22),
             ),
-          const SizedBox(height: 6),
-          Text(
-            category.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: DesignTokens.labelSmall.copyWith(
-              color: DesignTokens.textMedium,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 6),
+            Text(
+              category.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: DesignTokens.labelSmall.copyWith(
+                color: DesignTokens.textMedium,
+                fontWeight: FontWeight.w500,
+                fontSize: 11,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }

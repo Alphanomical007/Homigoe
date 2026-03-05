@@ -74,7 +74,7 @@ class _CategoryGridSectionState extends ConsumerState<CategoryGridSection> {
             child: Column(
               children: [
                 SizedBox(
-                  height: 280, // Updated height for 3 rows
+                  height: 310, // Increased height for 3 rows to prevent overflow
                   child: PageView.builder(
                     controller: _pageController,
                     onPageChanged: (index) {
@@ -97,7 +97,7 @@ class _CategoryGridSectionState extends ConsumerState<CategoryGridSection> {
                           crossAxisCount: columns,
                           mainAxisSpacing: AppSpacing.md,
                           crossAxisSpacing: AppSpacing.xs,
-                          childAspectRatio: 0.85,
+                          childAspectRatio: 0.75,
                         ),
                         itemCount: pageItems.length,
                         itemBuilder: (context, index) {

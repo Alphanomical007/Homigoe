@@ -376,7 +376,7 @@ export const PROMOTIONS = [
         actionUrl: 'cleaning',
         actionType: 'category',
         displayOrder: 1,
-        isActive: true,
+        isActive: false,
         isVideo: false
     },
     {
