@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/buttons/secondary_button.dart';
 
@@ -1371,13 +1372,11 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
 
   Future<void> _pickLocation() async {
     final ProviderAddressData? result = await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AddEditAddressScreen(
+      AppRoutes.slide(AddEditAddressScreen(
           initialAddress: _profile.address,
           initialLatitude: _profile.latitude,
           initialLongitude: _profile.longitude,
-        ),
-      ),
+        )),
     );
 
     if (result != null) {
@@ -1671,9 +1670,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage>
               ElevatedButton.icon(
                 onPressed: () async {
                   await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ProviderServiceCatalogPage(),
-                    ),
+                    AppRoutes.slide<void>(const ProviderServiceCatalogPage()),
                   );
                   if (mounted) {
                     await _refreshProfile();

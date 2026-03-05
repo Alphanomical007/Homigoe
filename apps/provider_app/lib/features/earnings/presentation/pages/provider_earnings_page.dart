@@ -16,6 +16,7 @@ import 'package:provider_app/features/payouts/presentation/widgets/provider_with
 import 'package:provider_app/features/settings/presentation/pages/floating_cash_page.dart';
 import 'package:provider_app/features/settings/presentation/pages/help_support_page.dart';
 import 'package:provider_app/shared/theme/design_tokens.dart';
+import 'package:provider_app/shared/navigation/app_routes.dart';
 
 enum _EarningsView { day, week }
 
@@ -344,7 +345,7 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                 icon: const Icon(Icons.help_outline_rounded),
                 onPressed: () {
                   Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(builder: (_) => const HelpSupportPage()),
+                    AppRoutes.slide(const HelpSupportPage()),
                   );
                 },
               ),
@@ -885,9 +886,7 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                       color: colorScheme.primary,
                       onTap: () {
                         Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ProviderHistoryPage(),
-                          ),
+                          AppRoutes.slide(const ProviderHistoryPage()),
                         );
                       },
                   ),
@@ -959,9 +958,7 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                             borderRadius: BorderRadius.circular(16),
                             onTap: () {
                               Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const IncentivesPage(),
-                                ),
+                                AppRoutes.slide(const IncentivesPage()),
                               );
                             },
                             child: Container(
@@ -1022,9 +1019,7 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                             borderRadius: BorderRadius.circular(16),
                             onTap: () {
                               Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const RateCardPage(),
-                                ),
+                                AppRoutes.slide(const RateCardPage()),
                               );
                             },
                             child: Container(
@@ -1120,7 +1115,7 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                   TextButton(
                     onPressed: () {
                       Navigator.of(context, rootNavigator: true).push(
-                        MaterialPageRoute(builder: (_) => const FloatingCashPage()),
+                        AppRoutes.slide(const FloatingCashPage()),
                       );
                     },
                     child: const Text('See All'),
@@ -1173,7 +1168,7 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                       borderRadius: BorderRadius.circular(18),
                       onTap: () {
                         Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(builder: (_) => const FloatingCashPage()),
+                          AppRoutes.slide(const FloatingCashPage()),
                         );
                       },
                       child: Container(
@@ -1309,7 +1304,7 @@ class _ProviderEarningsPageState extends ConsumerState<ProviderEarningsPage> {
                           borderRadius: BorderRadius.circular(16),
                           onTap: () {
                             Navigator.of(context, rootNavigator: true).push(
-                              MaterialPageRoute(builder: (_) => const FloatingCashPage()),
+                              AppRoutes.slide(const FloatingCashPage()),
                             );
                           },
                           child: Container(

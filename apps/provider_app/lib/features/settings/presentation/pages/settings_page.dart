@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../authentication/presentation/pages/login_page.dart';
 import '../../../profile/data/services/provider_profile_service.dart';
@@ -101,7 +102,7 @@ class SettingsPage extends ConsumerWidget {
                                   OutlinedButton.icon(
                                     onPressed: () {
                                       Navigator.of(context, rootNavigator: true).push(
-                                        MaterialPageRoute(builder: (_) => const HelpSupportPage()),
+                                        AppRoutes.slide(const HelpSupportPage()),
                                       );
                                     },
                                     icon: const Icon(CupertinoIcons.chat_bubble_2, size: 16),
@@ -166,7 +167,7 @@ class SettingsPage extends ConsumerWidget {
                           subtitle: 'Manage your personal information',
                           onTap: () {
                             Navigator.of(context, rootNavigator: true).push(
-                              MaterialPageRoute(builder: (_) => const ProviderProfileTab()),
+                              AppRoutes.slide(const ProviderProfileTab()),
                             );
                           },
                         ),
@@ -212,7 +213,7 @@ class SettingsPage extends ConsumerWidget {
                           title: 'Help Center',
                           onTap: () {
                             Navigator.of(context, rootNavigator: true).push(
-                              MaterialPageRoute(builder: (_) => const HelpSupportPage()),
+                              AppRoutes.slide(const HelpSupportPage()),
                             );
                           },
                         ),

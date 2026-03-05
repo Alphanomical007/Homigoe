@@ -13,6 +13,7 @@ import '../../features/jobs/data/services/job_firestore_service.dart';
 import '../../features/jobs/presentation/pages/active_job_details_screen.dart';
 import '../../features/jobs/domain/models/provider_job.dart';
 import '../navigation/app_navigator.dart';
+import '../navigation/app_routes.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -264,8 +265,8 @@ class PushNotificationService {
       }
 
       _lastNavigatedJobId = jobId;
-      navigator.push(MaterialPageRoute<void>(
-        builder: (_) => ActiveJobDetailsScreen(job: job),
+      navigator.push(AppRoutes.slide<void>(
+        ActiveJobDetailsScreen(job: job),
         settings: RouteSettings(name: 'job-details/$jobId'),
       )).whenComplete(() {
         if (_lastNavigatedJobId == jobId) {

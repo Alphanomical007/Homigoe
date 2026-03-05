@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/route_constants.dart';
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import 'package:action_helpers/action_helpers.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../application/job_chat_providers.dart';
@@ -489,9 +490,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   void _showImageFullScreen(String url) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => _ImagePreviewScreen(imageUrl: url),
-      ),
+      AppRoutes.fade(_ImagePreviewScreen(imageUrl: url)),
     );
   }
 }

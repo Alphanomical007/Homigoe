@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../profile/presentation/pages/provider_profile_tab.dart';
 import '../../../emergency/presentation/pages/emergency_page.dart';
@@ -126,7 +127,7 @@ class ProviderMorePage extends ConsumerWidget {
               OutlinedButton.icon(
                 onPressed: () {
                   Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(builder: (_) => const SettingsPage()),
+                    AppRoutes.slide(const SettingsPage()),
                   );
                 },
                 icon: const Icon(Icons.settings_outlined, size: 18),
@@ -144,7 +145,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'View and update your details',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const ProviderProfileTab()),
+                AppRoutes.slide(const ProviderProfileTab()),
               );
             },
           ),
@@ -155,7 +156,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'Incentives, rate card & progress',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const WaysToEarnPage()),
+                AppRoutes.slide(const WaysToEarnPage()),
               );
             },
           ),
@@ -169,9 +170,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'Manage your services and prices',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(
-                  builder: (_) => const ProviderServiceCatalogPage(),
-                ),
+                AppRoutes.slide(const ProviderServiceCatalogPage()),
               );
             },
           ),
@@ -182,7 +181,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'Share Homigoe and earn rewards',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const ProviderReferralPage()),
+                AppRoutes.slide(const ProviderReferralPage()),
               );
             },
           ),
@@ -193,7 +192,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'Perks & partner benefits',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const PartnerClubPage()),
+                AppRoutes.slide(const PartnerClubPage()),
               );
             },
           ),
@@ -204,7 +203,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'Report issues with orders or tasks',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const WrongActionPage()),
+                AppRoutes.slide(const WrongActionPage()),
               );
             },
           ),
@@ -218,7 +217,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'FAQs and contact support',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const HelpSupportPage()),
+                AppRoutes.slide(const HelpSupportPage()),
               );
             },
           ),
@@ -238,7 +237,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'Know your cash status',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const FloatingCashPage()),
+                AppRoutes.slide(const FloatingCashPage()),
               );
             },
           ),
@@ -249,7 +248,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'Track and manage bags',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const ReusableBagsPage()),
+                AppRoutes.slide(const ReusableBagsPage()),
               );
             },
           ),
@@ -260,7 +259,7 @@ class ProviderMorePage extends ConsumerWidget {
             subtitle: 'Recent sign-ins on this account',
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const LoginHistoryPage()),
+                AppRoutes.slide(const LoginHistoryPage()),
               );
             },
           ),
@@ -272,7 +271,7 @@ class ProviderMorePage extends ConsumerWidget {
             iconColor: DesignTokens.error,
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const EmergencyPage()),
+                AppRoutes.slide(const EmergencyPage()),
               );
             },
           ),

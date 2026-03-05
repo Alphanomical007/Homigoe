@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../data/services/provider_profile_service.dart';
 import '../../domain/models/provider_profile.dart';
 import '../pages/service_area_page.dart';
@@ -124,12 +125,10 @@ class _ProviderProfileEditSheetState extends State<ProviderProfileEditSheet> {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
-                            builder: (context) => ServiceAreaPage(
+                          AppRoutes.slide(ServiceAreaPage(
                               profile: widget.profile,
                               service: widget.service,
-                            ),
-                          ),
+                            )),
                         ).then((_) {
                           // Ideally refresh locally if returned value
                         });

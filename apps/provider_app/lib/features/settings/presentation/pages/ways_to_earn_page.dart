@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../dashboard/presentation/pages/incentives_page.dart';
 import '../../../dashboard/presentation/providers/dashboard_providers.dart'
     show providerIncentivesProvider, providerRateCardProvider;
@@ -87,7 +88,7 @@ class WaysToEarnPage extends ConsumerWidget {
             foreground: theme.colorScheme.onSecondaryContainer,
             onTap: () {
               Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(builder: (_) => const IncentivesPage()),
+                AppRoutes.slide(const IncentivesPage()),
               );
             },
             trailing: incentivesAsync.when(

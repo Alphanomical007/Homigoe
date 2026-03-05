@@ -7,6 +7,7 @@ import 'package:provider_app/shared/widgets/cards/modern_card.dart' as modern;
 
 import 'package:provider_app/features/location/services/location_service.dart';
 
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../../shared/theme/design_tokens.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 
@@ -300,7 +301,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                   })(),
                   onEmergencyTap: () {
                      Navigator.of(context).push(
-                       MaterialPageRoute(builder: (_) => const EmergencyPage()),
+                       AppRoutes.slide(const EmergencyPage()),
                      );
                   },
                 ),
@@ -376,9 +377,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                         icon: Icons.task_alt_rounded,
                                         onTap: () {
                                           Navigator.of(context, rootNavigator: true).push(
-                                            MaterialPageRoute(
-                                              builder: (_) => const ProviderHistoryPage(),
-                                            ),
+                                            AppRoutes.slide(const ProviderHistoryPage()),
                                           );
                                         },
                                       ),
@@ -408,9 +407,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                         icon: Icons.task_alt_rounded,
                                         onTap: () {
                                           Navigator.of(context, rootNavigator: true).push(
-                                            MaterialPageRoute(
-                                              builder: (_) => const ProviderHistoryPage(),
-                                            ),
+                                            AppRoutes.slide(const ProviderHistoryPage()),
                                           );
                                         },
                                       ),
@@ -462,9 +459,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                               icon: Icons.schedule_rounded,
                               onTap: () {
                                 Navigator.of(context, rootNavigator: true).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const ProviderHistoryPage(),
-                                  ),
+                                  AppRoutes.slide(const ProviderHistoryPage()),
                                 );
                               },
                             );
@@ -513,9 +508,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                                   child: OutlinedButton.icon(
                                     onPressed: () {
                                       Navigator.of(context, rootNavigator: true).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => const ProviderHistoryPage(),
-                                        ),
+                                        AppRoutes.slide(const ProviderHistoryPage()),
                                       );
                                     },
                                     icon: const Icon(Icons.history_rounded),
@@ -566,9 +559,7 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
                               color: Theme.of(context).colorScheme.secondary,
                               onTap: () {
                                 Navigator.of(context, rootNavigator: true).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const ProviderHistoryPage(),
-                                  ),
+                                  AppRoutes.slide(const ProviderHistoryPage()),
                                 );
                               },
                               cardWidth: cardWidth,
@@ -886,8 +877,8 @@ class _ProviderDashboardPageState extends ConsumerState<ProviderDashboardPage> {
         }
 
         await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (context) => ActiveJobDetailsScreen(job: job),
+          AppRoutes.slide<void>(
+            ActiveJobDetailsScreen(job: job),
             settings: RouteSettings(name: 'job-details/$orderId'),
           ),
         );

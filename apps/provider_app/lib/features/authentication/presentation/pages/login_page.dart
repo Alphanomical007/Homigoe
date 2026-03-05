@@ -8,6 +8,7 @@ import '../../domain/provider_user.dart';
 import '../../domain/providers/auth_providers.dart';
 import 'sign_up_page.dart';
 import '../../../onboarding/presentation/pages/provider_entry_gate.dart';
+import '../../../../shared/navigation/app_routes.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -36,7 +37,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             return;
           }
           Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(builder: (_) => const ProviderEntryGate()),
+            AppRoutes.slide<void>(const ProviderEntryGate()),
           );
         },
         error: (message) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import 'help_support_page.dart';
 
 class WrongActionPage extends StatelessWidget {
@@ -132,7 +133,7 @@ class WrongActionPage extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () {
                       Navigator.of(context, rootNavigator: true).push(
-                        MaterialPageRoute(builder: (_) => const HelpSupportPage()),
+                        AppRoutes.slide(const HelpSupportPage()),
                       );
                     },
                     icon: const Icon(Icons.support_agent_rounded),

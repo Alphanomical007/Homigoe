@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:provider_app/shared/theme/design_tokens.dart' as dt;
+import 'package:provider_app/shared/navigation/app_routes.dart';
 import 'package:provider_app/features/jobs/domain/models/provider_job.dart';
 import 'package:provider_app/features/jobs/presentation/providers/job_providers.dart';
 import 'package:provider_app/features/jobs/presentation/pages/active_job_details_screen.dart';
@@ -331,17 +332,14 @@ class _ProviderActivityPillState extends ConsumerState<ProviderActivityPill> {
   void _navigateToDetails(BuildContext context, ProviderJob job) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ActiveJobDetailsScreen(job: job),
-      ),
+      AppRoutes.slide(ActiveJobDetailsScreen(job: job)),
     );
   }
 
   void _handleChat(BuildContext context, ProviderJob job) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ChatPage(
+      AppRoutes.slide(ChatPage(
           args: ChatPageArgs(
             jobId: job.id,
             jobTitle: job.serviceName,
@@ -353,8 +351,7 @@ class _ProviderActivityPillState extends ConsumerState<ProviderActivityPill> {
             otherUserAvatar: job.customerPhoto,
             serviceIcon: job.serviceIconData,
           ),
-        ),
-      ),
+        )),
     );
   }
 

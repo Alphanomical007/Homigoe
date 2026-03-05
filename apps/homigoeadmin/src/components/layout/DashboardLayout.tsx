@@ -38,9 +38,11 @@ import {
   NearMe as NearMeIcon,
   FactCheck as FactCheckIcon,
 } from '@mui/icons-material';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import NotificationsMenu from './NotificationsMenu';
 import ProfileMenu from './ProfileMenu';
+import PageTransition from './PageTransition';
 
 const drawerWidth = 280;
 const collapsedDrawerWidth = 73;
@@ -75,7 +77,6 @@ const menuItems = [
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const theme = useTheme();
-  const router = useRouter();
   const pathname = usePathname();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -127,8 +128,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
           const listItemButton = (
             <ListItemButton
+              component={Link}
+              href={item.path}
               onClick={() => {
-                router.push(item.path);
                 if (isMobile) setMobileOpen(false);
               }}
               sx={{
@@ -358,7 +360,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         }}
       >
         <Box sx={{ maxWidth: 1600, mx: 'auto', width: '100%' }}>
-          {children}
+          <PageTransition>
+            {children}
+          </PageTransition>
         </Box>
       </Box>
     </Box>

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:action_helpers/action_helpers.dart'; 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/buttons/secondary_button.dart';
 import '../../domain/models/provider_job.dart';
@@ -677,9 +678,7 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
 
   void _openLiveTracking() {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ProviderLiveTrackingPage(jobId: _currentJob.id),
-      ),
+      AppRoutes.slide(ProviderLiveTrackingPage(jobId: _currentJob.id)),
     );
   }
 
@@ -744,8 +743,7 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
   /// Handle chat with customer action
   void _handleChatWithCustomer() {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatPage(
+      AppRoutes.slide(ChatPage(
           args: ChatPageArgs(
             jobId: _currentJob.id,
             jobTitle: _currentJob.serviceName,
@@ -757,8 +755,7 @@ class _ActiveJobDetailsScreenState extends ConsumerState<ActiveJobDetailsScreen>
             otherUserPhone: _currentJob.customerPhone,
             serviceIcon: _currentJob.serviceIconData,
           ),
-        ),
-      ),
+        )),
     );
   }
 

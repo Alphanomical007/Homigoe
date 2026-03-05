@@ -18,6 +18,7 @@ import 'features/notifications/presentation/pages/provider_notifications_page.da
 import 'features/settings/presentation/pages/settings_page.dart';
 import 'features/shell/presentation/pages/provider_app_shell.dart';
 import 'shared/navigation/app_navigator.dart';
+import 'shared/navigation/app_routes.dart';
 import 'shared/notifications/push_notification_service.dart';
 import 'shared/theme/homigoe_scroll_behavior.dart';
 import 'core/constants/route_constants.dart';
@@ -115,13 +116,13 @@ class MyApp extends StatelessWidget {
 
             if (!isAuthenticated) {
               navigator.pushReplacement(
-                MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+                AppRoutes.slide<void>(const LoginPage()),
               );
               return;
             }
 
             navigator.pushReplacement(
-              MaterialPageRoute<void>(builder: (_) => const ProviderEntryGate()),
+              AppRoutes.slide<void>(const ProviderEntryGate()),
             );
           },
         ),

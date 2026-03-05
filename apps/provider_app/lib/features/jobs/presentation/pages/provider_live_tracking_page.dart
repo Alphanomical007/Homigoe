@@ -11,6 +11,7 @@ import 'package:latlong2/latlong.dart' as latlong;
 import 'package:http/http.dart' as http;
 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../data/services/job_firestore_service.dart';
 import '../../domain/models/provider_job.dart';
@@ -747,8 +748,7 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
 
   void _openChat(ProviderJob job) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatPage(
+      AppRoutes.slide(ChatPage(
           args: ChatPageArgs(
             jobId: job.id,
             jobTitle: job.serviceName,
@@ -760,8 +760,7 @@ class _ProviderLiveTrackingPageState extends ConsumerState<ProviderLiveTrackingP
             otherUserPhone: job.customerPhone,
             serviceIcon: job.serviceIconData,
           ),
-        ),
-      ),
+        )),
     );
   }
 

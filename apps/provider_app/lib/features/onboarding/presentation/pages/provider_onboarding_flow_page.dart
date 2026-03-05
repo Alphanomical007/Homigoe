@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import 'provider_entry_gate.dart';
 
@@ -122,7 +123,7 @@ class _ProviderOnboardingFlowPageState
     if (_step >= 2) {
       // Final: after save, user will be allowed into shell by ProviderEntryGate.
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const ProviderEntryGate()),
+        AppRoutes.slide<void>(const ProviderEntryGate()),
         (route) => false,
       );
       return;

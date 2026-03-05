@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../authentication/domain/providers/auth_providers.dart';
 import '../../../profile/domain/models/provider_profile.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
@@ -808,7 +809,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
                                 job: job,
                                 isUpcoming: true,
                                 onViewDetails: () => Navigator.of(context).push(
-                                   MaterialPageRoute(builder: (_) => ActiveJobDetailsScreen(job: job)),
+                                   AppRoutes.slide(ActiveJobDetailsScreen(job: job)),
                                 ),
                             ),
                          );
@@ -842,9 +843,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
                     job: job,
                     // You might want a slightly different styling or distinct card for history
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ActiveJobDetailsScreen(job: job),
-                      ),
+                      AppRoutes.slide(ActiveJobDetailsScreen(job: job)),
                     ),
                   ),
                 );
@@ -880,9 +879,7 @@ class _ProviderShiftsPageState extends ConsumerState<ProviderShiftsPage> {
   
   void _handleJobTap(BuildContext context, ProviderJob job) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ActiveJobDetailsScreen(job: job),
-      ),
+      AppRoutes.slide(ActiveJobDetailsScreen(job: job)),
     );
   }
 

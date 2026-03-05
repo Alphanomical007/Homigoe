@@ -6,6 +6,8 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../../shared/navigation/app_routes.dart';
+
 /// Represents a map-picked location with both coordinates and a human-readable address.
 class PickedLocation {
   const PickedLocation({
@@ -33,12 +35,10 @@ class LocationPickerPage extends StatefulWidget {
     String? initialAddress,
   }) {
     return Navigator.of(context).push<PickedLocation>(
-      MaterialPageRoute(
-        builder: (_) => LocationPickerPage(
+      AppRoutes.slide(LocationPickerPage(
           initialPosition: initialPosition,
           initialAddress: initialAddress,
-        ),
-      ),
+        )),
     );
   }
 

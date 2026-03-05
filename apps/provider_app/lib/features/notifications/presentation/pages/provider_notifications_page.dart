@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import '../../../jobs/data/services/job_firestore_service.dart';
 import '../../../jobs/presentation/pages/active_job_details_screen.dart';
 import '../../../jobs/domain/models/provider_job.dart';
@@ -146,8 +147,7 @@ class _ProviderNotificationsPageState
         }
 
         await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ActiveJobDetailsScreen(job: job),
+          AppRoutes.slide<void>(ActiveJobDetailsScreen(job: job),
             settings: RouteSettings(name: 'job-details/$orderId'),
           ),
         );

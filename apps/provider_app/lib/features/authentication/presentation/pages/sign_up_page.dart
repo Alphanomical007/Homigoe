@@ -8,6 +8,7 @@ import '../../../../shared/widgets/widgets.dart';
 import '../../domain/provider_user.dart';
 import '../../domain/providers/auth_providers.dart';
 import '../../../onboarding/presentation/pages/provider_entry_gate.dart';
+import '../../../../shared/navigation/app_routes.dart';
 
 class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
@@ -39,7 +40,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         authenticated: (user) {
           if (mounted) {
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute<void>(builder: (_) => const ProviderEntryGate()),
+              AppRoutes.slide<void>(const ProviderEntryGate()),
               (route) => false,
             );
           }

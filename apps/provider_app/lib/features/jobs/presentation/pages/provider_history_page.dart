@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/theme/design_tokens.dart';
+import '../../../../shared/navigation/app_routes.dart';
 import 'package:action_helpers/action_helpers.dart';
 import '../../../../shared/widgets/states/empty_state_card.dart';
 import '../../../../shared/widgets/states/job_card_skeleton.dart';
@@ -310,7 +311,7 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
         title: 'No Completed Jobs',
         message: 'Jobs you complete will appear here.',
         actionLabel: 'View Services',
-        onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProviderShiftsPage())),
+        onAction: () => Navigator.of(context).push(AppRoutes.slide(const ProviderShiftsPage())),
       );
     }
 
@@ -359,9 +360,7 @@ class _ProviderHistoryPageState extends ConsumerState<ProviderHistoryPage> {
 
   void _handleViewJobDetails(ProviderJob job) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => ActiveJobDetailsScreen(job: job),
-      ),
+      AppRoutes.slide(ActiveJobDetailsScreen(job: job)),
     );
   }
 
